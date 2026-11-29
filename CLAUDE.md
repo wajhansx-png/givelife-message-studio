@@ -1,3 +1,10 @@
+# RULE #1, FOREVER (owner): USE GRAPHIFY BEFORE READING ANY CODE — it saves tokens
+- Every session, every task, every time you need to find or read code: run `graphify query "<question>"`, `graphify explain "<name>"` or `graphify path "<A>" "<B>"` FIRST. Then open only the files and line ranges it names.
+- Never scan folders, read whole files or grep the repo to search for code. grep only for an exact string inside a file graphify already named.
+- New session (no `graphify-out/graph.json`, it is git-ignored): run `pip install -q graphifyy && graphify update .` before anything else.
+- After editing code: `graphify update .` so the next search is current.
+- This applies to subagents too: tell them to use graphify first.
+
 # TOKEN-EFFICIENT CODING RULES
 
 Goal: Minimize total token usage without sacrificing code quality, accuracy or security.
@@ -22,11 +29,6 @@ Goal: Minimize total token usage without sacrificing code quality, accuracy or s
 
 
 Apply these rules automatically to every coding task.
-
-# GRAPHIFY: ALWAYS USE IT TO FIND CODE (owner's rule, saves tokens)
-- Every session, every time you need to find code: run `graphify query "<question>"` or `graphify explain "<name>"` FIRST, then open only the files and lines it names. Do not scan or read files to search.
-- Session start with no `graphify-out/graph.json` (git-ignored, so new sessions lack it): run `pip install -q graphifyy && graphify update .` first.
-- grep only for an exact string inside files graphify already named. After editing code: `graphify update .`.
 
 # MAIN LINK
 - Live site: Oracle, https://129-225-68-143.sslip.io. Render is suspended: never resume it while Oracle runs. Oracle's /health says `version: local`; check a deploy by comparing a served file (CRLF stripped) with main.

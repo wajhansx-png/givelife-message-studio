@@ -102,8 +102,14 @@ HELP = (
     "45k left = the amount left\n"
     "1 2000 = item 1 paid Rs. 2,000 · 1 no = not received\n"
     "2 yes · 2 no = answer item 2\n"
-    "wait = keep a complete case open"
+    "wait = keep a complete case open\n"
+    "finish = end the case (every row stops)"
 )
+IDLE = "GiveLife Case: no case is running now. Start one on the Case page."
+WORDS = ("status", "?", "stop", "pause", "start", "resume", "wait", "finish")
+LEFT_RE = re.compile(r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)? left")
+ANSWER_RE = re.compile(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
+WELCOME = "GiveLife Case: alerts are on. They reach you here.\n\n"
 ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
     ("payment", "no"): ("not_paid", "not received"),
     ("giki_reply", "yes"): ("agreed", "agreed"),
@@ -111,6 +117,8 @@ ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
     ("uncertain", "yes"): ("mark_sent", "marked sent"),
     ("uncertain", "no"): ("mark_not_sent", "marked not sent"),
     ("giki_uncertain", "yes"): ("giki_checked", "checked"),
+    ("stopped", "yes"): ("restart", "started again"),
+    ("changed", "yes"): ("review", "noted: the new words are fine"),
 }
 HINTS = {
     "payment": "reply {n} 2000 or {n} no",
@@ -118,6 +126,9 @@ HINTS = {
     "uncertain": "reply {n} yes if it went, {n} no if not",
     "giki_uncertain": "reply {n} yes when you checked WhatsApp",
     "goal": "reply wait to keep it open",
+    "stopped": "reply {n} yes to start it again",
+    "changed": "reply {n} yes if the new words are fine",
+    "all_done": "reply finish to end the case",
 }
 
 
@@ -509,6 +520,11 @@ class CaseRun:
         for name, label in (("group", "Group messages"), ("donor", "Donor messages")):
             if self.checks(st, m)[name] != "ok":
                 warnings.append(f"{label}: check again before you start.")
+        hours = self.settings()["hours"]
+        if not self.in_hours(hours):
+            warnings.append(
+                f"Outside sending hours now: it starts by itself at {self._opens(hours)}."
+            )
         rows = {}
         for key in ROWS:
             rows[key] = {
@@ -1204,7 +1220,7 @@ class CaseRun:
         )
 
     # ------------------------------------------------------------------ Needs you
-    def needs(self, st=None):
+    def needs(self, st=None, messages=None):
         st = st or self._read()
         items = [dict(i) for i in st["needs"].values() if i["state"] == "open"]
         running = st["status"] in ("running", "paused")
@@ -1246,7 +1262,8 @@ class CaseRun:
                 )
         ap = st["approved"] or {}
         if running and ap.get("msg"):
-            texts = {k: v["text"] for k, v in self._messages().items() if isinstance(v, dict)}
+            m = messages or self._messages()
+            texts = {k: v["text"] for k, v in m.items() if isinstance(v, dict)}
             words = ap.get("words")
             # only a change of words counts: amounts change by themselves when money comes
             if words:
@@ -1298,6 +1315,19 @@ class CaseRun:
                     "actions": ["finish"] if goal["keep"] else ["finish", "keep_open"],
                 }
             )
+        active = [r for r in st["rows"].values() if r["state"] in ("running", "queued", "night")]
+        done = sorted(k for k, r in st["rows"].items() if r["state"] == "done")
+        if st["status"] == "running" and done and not active and self.app.read_left() > 0:
+            nid = "all_done:" + ",".join(done)  # another row finishing later is told again
+            if nid not in st["resolved"]:
+                items.append(
+                    {
+                        "id": nid,
+                        "type": "all_done",
+                        "title": "Everything is sent. Switch on more rows, or finish the case.",
+                        "actions": ["finish", "dismiss"],
+                    }
+                )
         return items
 
     def need_act(self, nid, op, amount=None, text=None):
@@ -1328,6 +1358,12 @@ class CaseRun:
             return self._resolve(nid)
         if op == "keep_open":
             return self.keep_open()
+        if op == "restart":  # "stopped:<row>:<n>": start that row again
+            part = nid.split(":")
+            if len(part) != 3 or part[0] != "stopped":
+                raise ValueError("That item is already handled.")
+            self.row_op(part[1], "start")
+            return self._resolve(nid)
         if op in (
             "not_paid",
             "dismiss",
@@ -1452,8 +1488,6 @@ class CaseRun:
     def _commands(self):
         """Commands the owner sends from their own WhatsApp to the GiveLife number. Each gets a reply. Only that chat
         is read, a command older than 10 minutes never runs, and each message runs at most once."""
-        if self._read()["status"] not in ("running", "paused"):
-            return
         store = self.app.STORE
         if not store:
             return
@@ -1478,25 +1512,32 @@ class CaseRun:
         """One owner command -> the reply ('' = not a command)."""
         t = " ".join(str(text).lower().replace(",", "").split())
         try:
-            if t in ("status", "?"):
-                return self._status_text()
             if t in ("help", "commands"):
                 return HELP
+            m = LEFT_RE.fullmatch(t)
+            if m:  # the amount can be set with or without a running case
+                left = _rupees(m[1], m[2])
+                self.set_left(left)
+                return f"✓ Done: Rs. {left:,} left."
+            if self._read()["status"] not in ("running", "paused"):
+                return IDLE if t in WORDS or ANSWER_RE.fullmatch(t) else ""
+            if t in ("status", "?"):
+                return self._status_text()
             if t in ("stop", "pause"):
                 self.pause()
                 return "✓ Done: everything is paused. Send start to carry on."
             if t in ("start", "resume"):
                 self.resume()
+                if not self.in_hours():  # the rows wait for the hours (set on the next tick)
+                    return f"✓ Done: it starts by itself at {self._opens(self.settings()['hours'])} (sending hours)."
                 return "✓ Done: sending again. Nobody gets a message twice."
             if t == "wait":
                 self.keep_open()
                 return "✓ Done: the case stays open. Nothing stops by itself."
-            m = re.fullmatch(r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)? left", t)
-            if m:
-                left = _rupees(m[1], m[2])
-                self.set_left(left)
-                return f"✓ Done: Rs. {left:,} left."
-            m = re.fullmatch(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)", t)
+            if t == "finish":
+                self.finish(True)
+                return "✓ Done: the case is finished. Every row stopped. History is kept."
+            m = ANSWER_RE.fullmatch(t)
             if m:
                 return self._answer(int(m[1]), m[2], m[3], m[4])
         except ValueError as e:
@@ -1681,7 +1722,10 @@ class CaseRun:
         store = self.app.STORE
         if not store:
             raise ValueError("Persistent storage is unavailable. Nothing was saved.")
+        turned_on = changes.get("alerts") is True and not self.settings()["alerts"]
         store.put(SETTINGS, {**self.settings(), **changes})
+        if turned_on:  # a first message: where alerts arrive, and what can be replied
+            self.app.owner_alert(WELCOME + HELP, team=False)
         self.tick(quick=True)  # new hours apply at once
         return self.view()
 
@@ -1945,7 +1989,7 @@ class CaseRun:
             },
             "whatsapp": bool(self.app.wa_ok()),
             "rows": [self._row_view(st, k, aud, m) for k in ROWS],
-            "needs": self.needs(st),
+            "needs": self.needs(st, m),
             "checks": self.checks(st, m),
             "approved": bool(st["approved"]),
             "plan_ids": {"important": list(st["plan"]["important"].get("ids") or [])},
@@ -1956,6 +2000,7 @@ class CaseRun:
                 {"id": c["id"], "name": c["name"], "current": c["id"] == reg["current"]}
                 for c in reg["cases"]
             ],
+            "deleted_cases": self.hub.cases.deleted(),
         }
 
     def set_left(self, left):

@@ -7,6 +7,8 @@ import base64, json, re, threading, time, uuid
 
 class Cases:
     KEY = "cases"
+    DELETED = "cases_deleted"  # the backup list: a deleted case is kept whole and can be restored
+    BACKUP = "case_backup:"  # one stored copy per deleted case (its snapshot can be large)
     # The marks a new case may carry over (who is Important, who is a Top donor, and their order).
     LIST_FIELDS = ("important", "important_order", "top_donor", "top_order")
 
@@ -220,7 +222,74 @@ class Cases:
                         **s,
                     }
                 )
-            return {"current": cur, "cases": out}
+            return {"current": cur, "cases": out, "deleted": self.deleted()}
+
+    # --- delete with a backup: nothing is lost
+    def _deleted_raw(self):
+        raw = self.app.STORE.get(self.DELETED) if self.app.STORE else None
+        return (
+            [x for x in raw if isinstance(x, dict) and x.get("id")] if isinstance(raw, list) else []
+        )
+
+    def deleted(self):
+        """The backup list, newest first: name, when it was made and when it was deleted."""
+        keys = ("id", "name", "created_at", "deleted_at")
+        return [{k: x.get(k) for k in keys} for x in reversed(self._deleted_raw())]
+
+    def delete(self, cid):
+        """A saved case leaves the list and is kept whole as a backup (in storage and as a file), so it can be
+        restored. The open case cannot be deleted: open another case first."""
+        with self.lock:
+            store = self.app.STORE
+            if not store:
+                raise ValueError("Persistent storage is unavailable. Nothing was deleted.")
+            d = self._load()
+            if cid == d["current"]:
+                raise ValueError(
+                    "This case is open. Open another case first, then delete this one."
+                )
+            case = next((c for c in d["cases"] if c["id"] == cid), None)
+            if not case:
+                raise ValueError("That case was not found.")
+            # the backup first: if anything below fails, the case is still whole somewhere
+            store.put(self.BACKUP + cid, case)
+            folder = self.app.DATA / "case-backups"
+            folder.mkdir(exist_ok=True)
+            atomic_write(folder / f"{cid}.json", json.dumps(case, ensure_ascii=False))
+            index = [x for x in self._deleted_raw() if x["id"] != cid]
+            index.append(
+                {
+                    "id": cid,
+                    "name": case["name"],
+                    "created_at": case.get("created_at"),
+                    "deleted_at": time.time(),
+                }
+            )
+            store.put(self.DELETED, index)
+            d["cases"] = [c for c in d["cases"] if c["id"] != cid]
+            self._save(d)
+            return {**self.view(), "reply": f'Deleted "{case["name"]}". It is kept as a backup.'}
+
+    def restore(self, cid):
+        """A deleted case comes back to the list exactly as it was (it is not opened)."""
+        with self.lock:
+            store = self.app.STORE
+            if not store or not any(x["id"] == cid for x in self._deleted_raw()):
+                raise ValueError("That backup was not found.")
+            case = store.get(self.BACKUP + cid)
+            path = self.app.DATA / "case-backups" / f"{cid}.json"
+            if not isinstance(case, dict) and path.exists():
+                case = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(case, dict) or case.get("id") != cid:
+                raise ValueError("That backup could not be read. Nothing was changed.")
+            d = self._load()
+            if not any(c["id"] == cid for c in d["cases"]):
+                d["cases"].append(case)
+                self._save(d)
+            store.put(self.DELETED, [x for x in self._deleted_raw() if x["id"] != cid])
+            store.put(self.BACKUP + cid, None)  # back in the list: the copy is no longer needed
+            path.unlink(missing_ok=True)
+            return {**self.view(), "reply": f'Restored "{case["name"]}". Open it from the list.'}
 
     def rename(self, cid, name):
         name = str(name or "").strip()

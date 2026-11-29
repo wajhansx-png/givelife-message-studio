@@ -385,7 +385,10 @@
   margin: auto;
 }
 .poster-choose {
-  display: block !important;
+  display: flex !important; /* the icon and its word on one line, centred */
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-align: center;
   background: var(--gs);
   border: 1px solid var(--line2);
@@ -1170,7 +1173,6 @@ html body #donorPasteDialog #pastePoster {
   margin: 0;
   font-size: 15px;
 }
-.poster-extras .poster-extras-note,
 .poster-extras .poster-extras-msg {
   margin: 0;
   color: var(--ink-muted, #aab0c5);
@@ -1180,10 +1182,111 @@ html body #donorPasteDialog #pastePoster {
 .poster-extras .poster-extras-msg:empty {
   display: none;
 }
+/* Poster and files: one numbered list in send order. 1 = the message (its photo or video), then the files. */
+.poster-dialog .poster-sub {
+  margin: -4px 0 4px;
+  color: var(--ink-muted, #aab0c5);
+  font-size: 13px;
+}
+.poster-dialog .poster-first {
+  display: grid;
+  gap: 8px;
+}
+.poster-dialog .poster-first-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.poster-dialog .poster-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #2a2f40;
+  color: #d3d7e6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.poster-dialog .poster-lead {
+  margin: 0;
+  font-weight: 600;
+}
+.poster-dialog .poster-lead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.poster-dialog .poster-lead-rm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+}
+.poster-dialog .poster-lead-rm[hidden] {
+  display: none;
+}
+.poster-dialog[data-lead='video'] #posterCurrent,
+.poster-dialog[data-lead='video'] #posterCurrentVideo {
+  display: none !important;
+}
 .poster-extra {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'num name sw'
+    '. acts acts';
   align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line2, #3a4052);
+}
+.poster-extra[hidden],
+.poster-extras .poster-extra-up[hidden],
+.poster-extras .poster-extra-rm[hidden],
+.poster-extras .poster-extra-sw[hidden] {
+  display: none;
+}
+.poster-extra > .poster-num {
+  grid-area: num;
+}
+.poster-extra > .poster-extra-name {
+  grid-area: name;
+}
+.poster-extra > .poster-extra-sw {
+  grid-area: sw;
+}
+/* icons: the button's picture, beside its word (or alone, with its name for screen readers) */
+.poster-dialog .poster-ico {
+  display: inline-flex;
+  flex: none;
+}
+.poster-dialog .poster-text-on button,
+.poster-extra-name b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.poster-extra-name b {
+  justify-content: flex-start;
+}
+.poster-extras .poster-extra-add {
+  gap: 6px;
+}
+.poster-extras .poster-extra-up,
+.poster-extras .poster-extra-rm {
+  min-width: 44px;
+  padding: 0 10px;
+}
+.poster-extra-acts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: acts;
   gap: 8px;
 }
 .poster-extra-name {
@@ -1198,6 +1301,7 @@ html body #donorPasteDialog #pastePoster {
   white-space: nowrap;
 }
 .poster-extras .poster-extra-add,
+.poster-extras .poster-extra-up,
 .poster-extras .poster-extra-rm {
   display: inline-flex;
   align-items: center;
@@ -1251,14 +1355,6 @@ html body #donorPasteDialog #pastePoster {
 }
 .poster-extra[data-on='0'] .poster-extra-name b {
   opacity: 0.55;
-}
-@media (max-width: 359px) {
-  .poster-extra {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  .poster-extra .poster-extra-rm {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Donors → Msgs: "Also send: PDF / Video" beside Write Case (the same ticks as the Donors bar and the DM batch). */

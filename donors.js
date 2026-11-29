@@ -468,32 +468,47 @@
   document.body.append(add);
   const poster = make('dialog', 'poster-dialog');
   poster.id = 'posterDialog';
-  poster.setAttribute('aria-label', 'Change DM poster');
-  poster.innerHTML = `<h2>Poster · groups and DMs</h2><img width="320" height="400" id="posterCurrent" alt="Current campaign poster"><video id="posterCurrentVideo" controls playsinline preload="metadata" aria-label="Saved campaign video" hidden></video><label class="poster-choose" for="posterFile">Choose new poster (a picture only)</label><input type="file" id="posterFile" accept="image/*" hidden><p id="posterNote" role="status" aria-live="polite"></p><div id="posterProgress" class="poster-save-progress" hidden><div id="posterProgressTrack" class="poster-save-track" role="progressbar" aria-label="Poster upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="posterProgressFill"></span></div><span id="posterProgressText" role="status" aria-live="polite"></span></div><div class="donor-form-actions"><button id="posterClose" type="button">Cancel</button><button id="posterSave" type="button" class="primary" disabled>Save poster</button></div>`;
+  poster.setAttribute('aria-label', 'Poster and files');
+  poster.innerHTML = `<h2>Poster and files</h2><p class="poster-sub">Sent in this order, in groups and DMs.</p><section class="poster-first" aria-label="1: the message"><div class="poster-first-head"><span class="poster-num">1</span><b>The message text goes with</b></div><img width="320" height="400" id="posterCurrent" alt="Current campaign poster"><video id="posterCurrentVideo" controls playsinline preload="metadata" aria-label="Saved campaign video" hidden></video><p id="posterLead" class="poster-lead" hidden></p><label class="poster-choose" for="posterFile">Change photo</label><input type="file" id="posterFile" accept="image/*,video/mp4" hidden><p id="posterNote" role="status" aria-live="polite"></p><div id="posterProgress" class="poster-save-progress" hidden><div id="posterProgressTrack" class="poster-save-track" role="progressbar" aria-label="Poster upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="posterProgressFill"></span></div><span id="posterProgressText" role="status" aria-live="polite"></span></div></section><div class="donor-form-actions"><button id="posterClose" type="button">Cancel</button><button id="posterSave" type="button" class="primary" disabled>Save photo</button></div>`;
   document.body.append(poster);
-  /* A PDF and a video that follow the poster in every GROUP post: poster + caption first, then the PDF, then the
-     video. Each can be switched off without being removed. They belong to the case. */
+  /* After the message, one by one in the owner's order: the extra photo, the video (unless it carries the text) and the
+     PDF. Each can be switched off without being removed, and moved earlier (↑). They belong to the case. */
   const extrasBox = make('section', 'poster-extras');
   extrasBox.id = 'posterExtras';
-  extrasBox.setAttribute('aria-label', 'Sent after the poster in groups');
-  extrasBox.append(
-    make('h3', '', 'Video and PDF (groups and DMs)'),
-    make(
-      'p',
-      'poster-extras-note',
-      'Order: the file with the text first, then the other one alone, then the PDF. Switch one off to skip it.',
-    ),
-  );
-  /* Which file carries the case text, for this case: the video (then the poster alone) or the poster (then the video). */
+  extrasBox.setAttribute('aria-label', 'Then, one by one');
+  extrasBox.append(make('h3', '', 'Then, one by one'));
+  /* clear line icons (the app's style); a word stays only where an icon alone could be misread */
+  const ICON = {
+    photo:
+      '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 16-5-5-8 9"/>',
+    video:
+      '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+    pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    replace:
+      '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    trash:
+      '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  };
+  const icon = (name) => {
+    const span = make('span', 'poster-ico');
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+    return span;
+  };
+  const KIND_ICON = { poster: 'photo', video: 'video', pdf: 'pdf' };
+  /* 1: the message text goes with the photo or with the video (one choice for groups and DMs, per case) */
   const textOn = make('div', 'poster-text-on');
   textOn.setAttribute('role', 'group');
-  textOn.setAttribute('aria-label', 'Text goes with');
-  textOn.append(make('span', '', 'Text goes with:'));
+  textOn.setAttribute('aria-label', 'The message text goes with');
   for (const [v, label] of [
+    ['poster', 'Photo'],
     ['video', 'Video'],
-    ['poster', 'Poster'],
   ]) {
-    const b = make('button', '', label);
+    const b = make('button');
+    b.append(icon(v === 'poster' ? 'photo' : 'video'), make('span', '', label));
     b.type = 'button';
     b.dataset.v = v;
     b.id = 'posterTextOn-' + v;
@@ -501,27 +516,68 @@
     b.onclick = () =>
       extrasCall(
         { action: 'text_on', value: v },
-        'Saved: the text goes with the ' + label.toLowerCase() + '.',
+        'Saved: the message text goes with the ' + label.toLowerCase() + '.',
       );
     textOn.append(b);
   }
-  extrasBox.append(textOn);
+  poster.querySelector('.poster-first-head').after(textOn);
+  const leadRemove = make('button', 'poster-lead-rm');
+  leadRemove.type = 'button';
+  leadRemove.id = 'posterLeadRemove';
+  leadRemove.title = 'Remove';
+  leadRemove.setAttribute('aria-label', 'Remove the video');
+  leadRemove.append(icon('trash'));
+  leadRemove.onclick = () =>
+    extrasCall({ action: 'remove', kind: 'video' }, 'Video removed. The photo goes with the text.');
+  const leadRow = make('div', 'poster-lead-row');
+  el('posterLead').before(leadRow);
+  leadRow.append(el('posterLead'), leadRemove);
+  const LABELS = { pdf: 'PDF', video: 'Video', poster: 'Extra photo' };
   const extraRows = {};
   let extrasBusy = false;
   const extrasMsg = make('p', 'poster-extras-msg', '');
   extrasMsg.id = 'posterExtrasMsg';
   extrasMsg.setAttribute('role', 'status');
+  /* the video carries the text only when it is saved and on; otherwise the photo does */
+  const leadOf = (v) => !!v && v.text_on === 'video' && !!v.video?.has && !!v.video?.on;
   const paintExtras = (v) => {
+    const withVideo = (v && v.text_on) === 'video';
+    const lead = leadOf(v);
     for (const b of textOn.querySelectorAll('button'))
-      b.setAttribute('aria-pressed', String(!!v && (v.text_on || 'video') === b.dataset.v));
-    for (const [kind, r] of Object.entries(extraRows)) {
+      b.setAttribute('aria-pressed', String((withVideo ? 'video' : 'poster') === b.dataset.v));
+    /* 1: the photo (shown) or the video (named), and the one button that changes it */
+    poster.dataset.lead = lead ? 'video' : 'photo';
+    const leadLine = el('posterLead');
+    leadLine.hidden = !withVideo;
+    leadRemove.hidden = !lead;
+    leadLine.textContent = lead
+      ? 'Video: ' + v.video.name
+      : 'No video yet. Until one is added, the photo goes with the text.';
+    const choose = poster.querySelector('.poster-choose');
+    choose.replaceChildren(
+      icon('upload'),
+      withVideo ? (v && v.video?.has ? 'Change video' : 'Add a video') : 'Change photo',
+    );
+    choose.htmlFor = withVideo ? 'posterExtraFile-video' : 'posterFile';
+    /* then the files, in the saved order, numbered from 2; ↑ moves one earlier */
+    let n = 1;
+    for (const kind of (v && v.order) || ['poster', 'video', 'pdf']) {
+      const r = extraRows[kind];
+      if (!r) continue;
+      extrasBox.insertBefore(r.row, extrasMsg);
+      r.row.hidden = kind === 'video' && lead; // it went with the text, above
+      if (!r.row.hidden) {
+        r.num.textContent = String(++n);
+        r.up.hidden = n === 2;
+      }
       if (r.row.dataset.up) continue; // an upload is showing its own live percentage
       const x = (v && v[kind]) || {};
       r.small.textContent = x.has
         ? x.name +
           (x.kb ? ' · ' + (x.kb > 1024 ? (x.kb / 1024).toFixed(1) + ' MB' : x.kb + ' KB') : '')
         : 'Not added';
-      r.add.firstChild.textContent = x.has ? 'Replace' : 'Add';
+      r.add.replaceChildren(icon(x.has ? 'replace' : 'add'), r.addText);
+      r.addText.textContent = x.has ? 'Replace' : 'Add';
       r.sw.hidden = r.rm.hidden = !x.has;
       r.sw.setAttribute('aria-checked', String(!!x.on));
       r.row.dataset.on = x.on ? '1' : '0';
@@ -544,16 +600,98 @@
       extrasBusy = false;
     }
   };
-  for (const [kind, label, accept] of [
-    ['pdf', 'PDF', 'application/pdf'],
-    ['video', 'Video', 'video/mp4'],
-    ['poster', 'After poster', 'image/jpeg,image/png,image/webp'],
+  /* ↑: one place earlier among the files shown (the video that carries the text is not in this list) */
+  async function moveUp(kind) {
+    if (extrasBusy) return;
+    extrasBusy = true;
+    extrasMsg.textContent = '';
+    try {
+      let v = await api('/group-extras');
+      const shown = v.order.filter((k) => !(k === 'video' && leadOf(v)));
+      const before = shown[shown.indexOf(kind) - 1];
+      while (before && v.order.indexOf(kind) > v.order.indexOf(before))
+        v = await api('/group-extras', { action: 'move_up', kind });
+      paintExtras(v);
+      dispatchEvent(new CustomEvent('group-extras-changed'));
+      extrasMsg.textContent = LABELS[kind] + ' moved earlier.';
+    } catch (e) {
+      extrasMsg.textContent = e.message;
+    } finally {
+      extrasBusy = false;
+    }
+  }
+  /* Upload one file with a live percentage in its row (and at the top when it is the message's video).
+     True when it was saved. */
+  async function uploadExtra(kind, f) {
+    const label = LABELS[kind];
+    const { row, small, addText } = extraRows[kind];
+    if (extrasBusy) return false;
+    if (f.size > 15_000_000) {
+      extrasMsg.textContent = 'Choose a ' + label + ' under 15 MB.';
+      return false;
+    }
+    extrasBusy = true;
+    extrasMsg.textContent = '';
+    row.dataset.up = '1';
+    row.setAttribute('aria-busy', 'true');
+    const mb = (n) => (n / 1048576).toFixed(1);
+    const top = kind === 'video' && poster.dataset.lead === 'video';
+    /* Live percentage: the bar fills behind the row, the line shows percent and megabytes. */
+    const show = (sent, total, phase) => {
+      const pct = total ? Math.min(99, Math.floor((sent / total) * 100)) : 0;
+      row.style.setProperty('--p', (phase === 'saving' ? 100 : pct) + '%');
+      small.textContent =
+        phase === 'saving'
+          ? 'Saving…'
+          : 'Uploading ' + pct + '% · ' + mb(sent) + ' of ' + mb(total) + ' MB';
+      if (top || kind === 'video') el('posterNote').textContent = small.textContent;
+      addText.textContent = phase === 'saving' ? 'Saving' : pct + '%';
+    };
+    const done = () => {
+      row.removeAttribute('data-up'); // before painting, so the final answer is shown
+      row.removeAttribute('aria-busy');
+      row.style.removeProperty('--p');
+    };
+    try {
+      const saved = await uploadFile(
+        '/group-extras-file',
+        f,
+        { 'X-Extra-Kind': kind, 'X-File-Name': encodeURIComponent(f.name) },
+        show,
+      );
+      done();
+      paintExtras(saved);
+      dispatchEvent(new CustomEvent('group-extras-changed'));
+      el('posterNote').textContent = '';
+      extrasMsg.textContent = label + ' saved. It goes out in the order shown.';
+      return true;
+    } catch (e) {
+      done();
+      extrasMsg.textContent = e.message;
+      el('posterNote').textContent = '';
+      try {
+        paintExtras(await api('/group-extras'));
+      } catch (x) {}
+      return false;
+    } finally {
+      extrasBusy = false;
+      done();
+    }
+  }
+  for (const [kind, accept] of [
+    ['poster', 'image/jpeg,image/png,image/webp'],
+    ['video', 'video/mp4'],
+    ['pdf', 'application/pdf'],
   ]) {
+    const label = LABELS[kind];
     const row = make('div', 'poster-extra');
     row.dataset.kind = kind;
+    const num = make('span', 'poster-num');
     const name = make('div', 'poster-extra-name');
     const small = make('small', '', 'Not added');
-    name.append(make('b', '', label), small);
+    const title = make('b');
+    title.append(icon(KIND_ICON[kind]), label);
+    name.append(title, small);
     const file = make('input');
     file.type = 'file';
     file.accept = accept;
@@ -561,72 +699,38 @@
     file.id = 'posterExtraFile-' + kind;
     const add = make('label', 'poster-extra-add');
     add.htmlFor = file.id;
-    add.append(make('span', '', 'Add'));
+    const addText = make('span', '', 'Add');
+    add.append(icon('add'), addText);
     const sw = make('button', 'poster-extra-sw');
     sw.type = 'button';
     sw.hidden = true;
     sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-label', 'Send the ' + label + ' after the poster in groups');
-    const rm = make('button', 'poster-extra-rm', 'Remove');
+    sw.setAttribute('aria-label', 'Send the ' + label);
+    const up = make('button', 'poster-extra-up');
+    up.append(icon('up'));
+    up.type = 'button';
+    up.title = 'Send earlier';
+    up.setAttribute('aria-label', 'Send the ' + label + ' earlier');
+    const rm = make('button', 'poster-extra-rm');
+    rm.append(icon('trash'));
+    rm.title = 'Remove';
     rm.type = 'button';
     rm.hidden = true;
     rm.setAttribute('aria-label', 'Remove the ' + label);
     sw.onclick = () =>
       extrasCall({ action: 'toggle', kind, on: sw.getAttribute('aria-checked') !== 'true' });
     rm.onclick = () => extrasCall({ action: 'remove', kind }, label + ' removed.');
-    file.onchange = async () => {
+    up.onclick = () => moveUp(kind);
+    file.onchange = () => {
       const f = file.files[0];
       file.value = '';
-      if (!f || extrasBusy) return;
-      if (f.size > 15_000_000) {
-        extrasMsg.textContent = 'Choose a ' + label + ' under 15 MB.';
-        return;
-      }
-      extrasBusy = true;
-      extrasMsg.textContent = '';
-      row.dataset.up = '1';
-      row.setAttribute('aria-busy', 'true');
-      const mb = (n) => (n / 1048576).toFixed(1);
-      /* Live percentage: the bar fills behind the row, the line shows percent and megabytes. */
-      const show = (sent, total, phase) => {
-        const pct = total ? Math.min(99, Math.floor((sent / total) * 100)) : 0;
-        row.style.setProperty('--p', (phase === 'saving' ? 100 : pct) + '%');
-        small.textContent =
-          phase === 'saving'
-            ? 'Saving…'
-            : 'Uploading ' + pct + '% · ' + mb(sent) + ' of ' + mb(total) + ' MB';
-        extraRows[kind].add.firstChild.textContent = phase === 'saving' ? 'Saving' : pct + '%';
-      };
-      const done = () => {
-        row.removeAttribute('data-up'); // before painting, so the final answer is shown
-        row.removeAttribute('aria-busy');
-        row.style.removeProperty('--p');
-      };
-      try {
-        const saved = await uploadFile(
-          '/group-extras-file',
-          f,
-          { 'X-Extra-Kind': kind, 'X-File-Name': encodeURIComponent(f.name) },
-          show,
-        );
-        done();
-        paintExtras(saved);
-        dispatchEvent(new CustomEvent('group-extras-changed'));
-        extrasMsg.textContent = label + ' saved. It goes out after the poster in group posts.';
-      } catch (e) {
-        done();
-        extrasMsg.textContent = e.message;
-        try {
-          paintExtras(await api('/group-extras'));
-        } catch (x) {}
-      } finally {
-        extrasBusy = false;
-        done();
-      }
+      if (f) uploadExtra(kind, f);
     };
-    row.append(name, add, sw, rm, file);
+    const acts = make('div', 'poster-extra-acts');
+    acts.append(add, up, rm);
+    row.append(num, name, sw, acts, file);
     extrasBox.append(row);
-    extraRows[kind] = { row, small, add, sw, rm };
+    extraRows[kind] = { row, num, small, add, addText, sw, up, rm };
   }
   extrasBox.append(extrasMsg);
   poster.querySelector('.donor-form-actions').before(extrasBox);
@@ -3908,7 +4012,7 @@
     el('posterProgressTrack').setAttribute('aria-valuenow', '0');
     el('posterProgressFill').style.width = '0%';
     el('posterProgressText').textContent = '';
-    el('posterSave').textContent = 'Save poster';
+    el('posterSave').textContent = 'Save photo';
   }
   // The upload percentage is based on bytes actually sent, not an estimated timer.
   // Reaching 100% means the server confirmed that it saved the poster.
@@ -3998,14 +4102,18 @@
     el('posterSave').disabled = true;
     try {
       if (f.type.startsWith('video/')) {
-        throw Error(
-          'The Poster must be a picture. Add the video in the Video box under the message.',
-        );
+        // a video is the message's video: saved in the Video place, and the message text goes with it
+        if (await uploadExtra('video', f))
+          await extrasCall(
+            { action: 'text_on', value: 'video' },
+            'Video saved. The message text goes with it.',
+          );
+        return;
       }
       if (!f.type.startsWith('image/') || f.size > 20000000)
-        throw Error('Choose a picture under 20 MB.');
+        throw Error('Choose a photo (under 20 MB) or an MP4 video.');
       const bitmap = await createImageBitmap(f);
-      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height)); // sharp: sent uncompressed
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(bitmap.width * scale));
       c.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -4014,14 +4122,15 @@
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(bitmap, 0, 0, c.width, c.height);
       bitmap.close();
-      posterData = c.toDataURL('image/jpeg', 0.9);
+      posterData = c.toDataURL('image/jpeg', 0.95);
       if (posterUrl) URL.revokeObjectURL(posterUrl);
       posterUrl = null;
       el('posterCurrentVideo').pause();
       el('posterCurrentVideo').hidden = true;
       el('posterCurrent').hidden = false;
       el('posterCurrent').src = posterData;
-      el('posterNote').textContent = 'Preview only. Save to use this poster for future sends.';
+      el('posterNote').textContent =
+        'Preview. Tap Save photo to use it. It is sent sharp, at full quality.';
       el('posterSave').disabled = false;
     } catch (e) {
       el('posterNote').textContent = e.message;

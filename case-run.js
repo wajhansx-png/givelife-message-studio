@@ -40,7 +40,8 @@
   let data = null,
     sig = '',
     timer = 0,
-    busy = false;
+    busy = false,
+    inflight = null; // the request being answered: one at a time, so a slow server is never asked twice
 
   /* ---------------------------------------------------------------- server */
   async function post(body) {
@@ -53,17 +54,33 @@
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
-  async function load() {
-    try {
-      const r = await fetch('/case-run');
-      if (!r.ok) throw Error();
-      data = await r.json();
-      say('');
-    } catch (e) {
-      say('The case page is unavailable right now. Nothing was changed.');
-    }
-    paint();
-    return data;
+  /* The newest view from the server. A slow answer is given up after 12 s with a note, and asked again. */
+  function load() {
+    if (inflight) return inflight.then(load); // after a change: a fresh answer, not the one already on its way
+    const ask = new AbortController();
+    const stop = setTimeout(() => ask.abort(), 12000);
+    inflight = (async () => {
+      try {
+        const r = await fetch('/case-run', { signal: ask.signal });
+        if (!r.ok) throw Error('down'); // the server answered with a problem (not slow)
+        data = await r.json();
+        say('');
+      } catch (e) {
+        say(
+          e.message === 'down'
+            ? 'The case page is unavailable right now. It keeps trying by itself.'
+            : data
+              ? 'Could not refresh just now. It keeps trying by itself.'
+              : 'Still loading. It keeps trying by itself.',
+        );
+      } finally {
+        clearTimeout(stop);
+        inflight = null;
+      }
+      paint();
+      return data;
+    })();
+    return inflight;
   }
   const take = (d) => {
     if (d && d.rows) {
@@ -83,7 +100,7 @@
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
     '<section aria-labelledby="crPlanH"><h2 id="crPlanH">Sending plan</h2><div id="crRows" class="cr-list"></div></section>' +
     '<section id="crDone" class="cr-done" hidden></section></main>' +
-    '<footer class="cr-foot"><div class="cr-bar"><button type="button" id="crResume" class="cr-go">Resume all</button>' +
+    '<footer class="cr-foot"><div class="cr-bar" hidden><button type="button" id="crResume" class="cr-go">Resume all</button>' +
     '<button type="button" id="crPause" class="cr-stop">Pause all</button>' +
     '<button type="button" id="crFinish" class="cr-end">Finish case</button></div>' +
     '<nav class="cr-nav" aria-label="Case menu"><button type="button" id="crTools" class="cr-link">Tools</button>' +
@@ -99,6 +116,23 @@
     const n = $('crSay');
     if (n) n.textContent = t || '';
   };
+  /* Before the first answer the page already looks like itself (the rows by name, no buttons): never blank. */
+  const TITLES = [
+    'GiveLife Group',
+    'GIKI 1',
+    'GIKI 2',
+    'Top Donors',
+    'Volunteers',
+    'Important Donors',
+  ];
+  $('crWa').replaceChildren(make('span', 'cr-state', 'Loading…'));
+  $('crRows').replaceChildren(
+    ...TITLES.map((t) => {
+      const li = make('article', 'cr-li cr-row-wait');
+      li.append(make('b', '', t), make('span', 'cr-cnt', '…'));
+      return li;
+    }),
+  );
 
   /* ---------------------------------------------------------------- the sheet (one reusable pop-up) */
   function openSheet(title, body, buttons = []) {
@@ -141,6 +175,8 @@
     if (data.status === 'finished') return 'Case finished';
     if (data.night) return 'Resumes at ' + data.opens_at;
     if (n) return n === 1 ? '1 thing needs you' : `${n} things need you`;
+    if (!data.rows.some((r) => ['running', 'queued', 'night'].includes(r.state)))
+      return 'Everything sent';
     const next = data.rows
       .map((r) => r.next_at)
       .filter(Boolean)
@@ -281,6 +317,15 @@
         return it.actions.includes('keep_open')
           ? [one('Finish now', finishSheet), one('Keep open', () => quick(it, 'keep_open'))]
           : [one('Finish case', finishSheet)];
+      case 'stopped':
+        return [
+          one('Start again', () => quick(it, 'restart')),
+          one('OK', () => quick(it, 'dismiss')),
+        ];
+      case 'changed':
+        return [one('Read it', prepareSheet), one("It's fine", () => quick(it, 'review'))];
+      case 'all_done':
+        return [one('Finish case', finishSheet), one('OK', () => quick(it, 'dismiss'))];
       default:
         return [one('Review', () => quick(it, 'review'))];
     }
@@ -920,9 +965,65 @@
     again: 'Changed since you checked. Read it again.',
     check: 'Read it, then tap Looks right.',
   };
+  /* line icons for Prepare case (the same stroke as the poster dialog) */
+  const PI = {
+    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    photo:
+      '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 16-5-5-8 9"/>',
+    video:
+      '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+    pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  };
+  const svg = (name) =>
+    `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">${PI[name]}</svg>`;
+  const ico = (name) => {
+    const s = make('span', 'cr-ico');
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = svg(name);
+    return s;
+  };
+  /* a button with an icon and a short word (the word is its name for screen readers) */
+  const ibtn = (name, text, cls, fn) => {
+    const b = btn('', (cls ? cls + ' ' : '') + 'cr-ib', fn);
+    b.append(ico(name), make('span', 'cr-ib-t', text));
+    return b;
+  };
+  const relabel = (b, text) => (b.querySelector('.cr-ib-t').textContent = text);
+  /* The tap answers on the button itself: "Sending…" while it works, then a tick and "Sent" for a moment. */
+  async function react(b, doing, done, fn) {
+    if (b.disabled) return undefined;
+    const t = b.querySelector('.cr-ib-t');
+    const ic = b.querySelector('.cr-ico');
+    const was = t.textContent;
+    const icon = ic.innerHTML;
+    b.disabled = true;
+    t.textContent = doing;
+    try {
+      const out = await fn();
+      t.textContent = done;
+      ic.innerHTML = svg('check');
+      setTimeout(() => {
+        t.textContent = was;
+        ic.innerHTML = icon;
+      }, 1800);
+      return out;
+    } catch (e) {
+      t.textContent = was;
+      throw e;
+    } finally {
+      b.disabled = false;
+    }
+  }
   let prepTop = null; // repaints "2 of 4 ready · Next: …" at the top of Prepare case
-  /* The line that is always shown: step number, name, what is there now, and its state. Tapping it opens it. */
-  function prepHead(box, n, title) {
+  /* The line that is always shown: step number, name, what is there now, and its state. Tapping it opens it.
+     Opened, the first line says in plain words what the step is. */
+  function prepHead(box, n, title, what) {
     const sum = make('summary');
     const head = make('span', 'cr-prep-head');
     const small = make('small', 'cr-prep-detail');
@@ -930,13 +1031,33 @@
     head.append(make('b', '', title), small);
     sum.append(make('span', 'cr-stepno', String(n)), head, pill);
     box.append(sum);
+    if (what) box.append(make('p', 'cr-prep-what', what));
     return { small, pill };
   }
-  /* One block per message: its base text, Save Base, Next (read the versions), Test 3 versions, Looks right. */
+  /* The label above a text box. Save shows on its right only while the text is changed. */
+  function textBar(name) {
+    const bar = make('div', 'cr-text-bar');
+    const label = make('span', 'cr-text-label', name);
+    const save = ibtn('check', 'Save', 'cr-save');
+    save.hidden = true;
+    bar.append(label, save);
+    return { bar, label, save };
+  }
+  /* One message step: what it is, the text (Save shows once you change it), ‹ › to read the wordings the app wrote
+     from it, then Test and Looks right. o.extra = a second text checked with it (the share question). */
   function block(o) {
     const box = make('details', 'cr-prep');
     box.dataset.k = o.key;
-    const { small, pill } = prepHead(box, o.n, o.title);
+    const { small, pill } = prepHead(box, o.n, o.title, o.what);
+    const { bar, label, save: saveB } = textBar('Your message');
+    const nav = make('span', 'cr-nav');
+    const prev = btn('‹', 'cr-nav-b');
+    const next = btn('›', 'cr-nav-b');
+    prev.setAttribute('aria-label', 'Previous wording');
+    next.setAttribute('aria-label', 'Next wording');
+    nav.append(prev, next);
+    nav.hidden = true;
+    bar.insertBefore(nav, saveB);
     const text = make('textarea', 'cr-text');
     text.rows = 5;
     text.setAttribute('aria-label', o.title);
@@ -948,13 +1069,34 @@
     const acts = make('div', 'cr-row-actions');
     let saved = null,
       items = [],
-      at = -1;
+      at = -1, // -1 = your message; 0, 1, … = the wordings the app wrote from it (read only)
+      flash = '',
+      okB = null;
+    const changed = () => saved !== null && text.value !== saved;
+    const paintText = () => {
+      const ch = changed();
+      saveB.hidden = !ch;
+      nav.hidden = ch || !items.length;
+      prev.disabled = at < 0;
+      next.disabled = at >= items.length - 1;
+      text.hidden = at >= 0;
+      view.hidden = at < 0;
+      label.textContent = ch
+        ? 'Your message · not saved'
+        : flash || (at < 0 ? 'Your message' : `Wording ${at + 1} of ${items.length}`);
+    };
     const setPill = () => {
       if (o.check) {
         const s = data.checks[o.check];
         pill.textContent = PILL[s];
         small.textContent = s === 'ok' ? o.done : CHECK_NEXT[s];
         box.dataset.s = s;
+        /* checked and unchanged: the button says so and rests; any change makes it the next tap again */
+        const done = s === 'ok' && !changed() && !o.extra?.changed();
+        relabel(okB, done ? 'Checked' : 'Looks right');
+        okB.classList.toggle('cr-go', !done);
+        okB.classList.toggle('cr-more', done);
+        okB.disabled = done;
       } else {
         const s = saved && saved.trim() ? 'ok' : 'optional';
         pill.textContent = s === 'ok' ? '✓ Saved' : 'Optional';
@@ -963,83 +1105,201 @@
       }
       prepTop?.();
     };
-    const run = (b, fn) => async () => {
-      if (b.disabled) return;
-      b.disabled = true;
-      try {
-        note.textContent = (await fn()) || '';
-      } catch (e) {
-        note.textContent = e.message;
-      } finally {
-        b.disabled = false;
-        setPill();
-      }
-    };
     const fetchIt = async () => {
       const d = await o.load();
-      items = d.items || [];
+      // the wordings the app wrote: never the message itself again
+      items = (d.items || []).filter((t) => t && t.trim() !== (d.text || '').trim());
       if (saved === null || text.value === saved) text.value = d.text || '';
       saved = d.text || '';
-      text.placeholder = '';
+      text.placeholder = o.example || '';
+      if (at >= items.length) at = -1;
+      paintText();
       return d;
     };
-    const save = async () => {
-      if (text.value === saved) return false;
+    const saveText = async () => {
+      if (!changed()) return false;
       await o.save(text.value);
       saved = text.value;
-      await load();
       return true;
     };
-    const b = {};
-    b.save = btn('Save Base', 'cr-act');
-    b.save.onclick = run(b.save, async () => {
-      const changed = await save();
-      if (!o.versions) return changed ? 'Saved.' : 'Nothing changed.';
-      if (changed || !items.length) await o.versions();
+    /* Test and Looks right save first, so what is tested and checked is what is on the screen */
+    const saveAll = async () => {
+      const a = await saveText();
+      const b = o.extra ? await o.extra.save() : false;
+      if (a || b) await load();
+    };
+    const wordings = async () => {
+      items = [];
       at = -1;
-      view.hidden = true;
-      return changed
-        ? 'Saved. Writing the wording versions now; press Next to read them.'
-        : 'This is already your base. Press Next to read the versions.';
-    });
-    acts.append(b.save);
-    if (o.versions) {
-      b.next = btn('Next', 'cr-more');
-      b.next.onclick = run(b.next, async () => {
+      paintText();
+      note.textContent = 'Writing new wordings from it…';
+      try {
+        await o.versions();
         await fetchIt();
-        if (!items.length) return 'No versions yet. Press Save Base, then wait a moment.';
-        at = (at + 1) % items.length;
-        view.textContent = items[at];
-        view.hidden = false;
-        return `Version ${at + 1} of ${items.length}`;
-      });
-      acts.append(b.next);
-    }
+        note.textContent = items.length
+          ? `${items.length} wordings ready. Read them with ‹ ›.`
+          : '';
+      } catch (e) {
+        note.textContent = e.message;
+      }
+    };
+    saveB.onclick = async () => {
+      try {
+        await react(saveB, 'Saving…', 'Saved', saveText);
+        await load();
+        flash = '✓ Saved';
+        setTimeout(() => {
+          flash = '';
+          paintText();
+        }, 1800);
+        note.textContent = '';
+        if (o.versions) wordings();
+      } catch (e) {
+        note.textContent = e.message;
+      }
+      paintText();
+      setPill();
+    };
+    const show = (i) => {
+      if (at < 0) view.style.minHeight = text.offsetHeight + 'px'; // the same height: nothing jumps
+      at = i;
+      if (i >= 0) view.textContent = items[i];
+      paintText();
+    };
+    prev.onclick = () => show(Math.max(-1, at - 1));
+    next.onclick = async () => {
+      if (at < 0) await fetchIt().catch((e) => (note.textContent = e.message)); // the newest wordings
+      if (at < items.length - 1) show(at + 1);
+    };
     if (o.test) {
-      b.test = btn('Test 3 versions', 'cr-more');
-      b.test.onclick = run(b.test, async () => {
-        await save();
-        return await o.test();
-      });
-      acts.append(b.test);
+      const t = ibtn('send', o.testLabel, 'cr-more');
+      t.onclick = async () => {
+        try {
+          note.textContent = await react(t, 'Sending…', 'Sent', async () => {
+            await saveAll();
+            return o.test();
+          });
+        } catch (e) {
+          note.textContent = e.message;
+        }
+        paintText();
+        setPill();
+      };
+      acts.append(t);
     }
     if (o.check) {
-      b.ok = btn('Looks right', 'cr-go');
-      b.ok.onclick = run(b.ok, async () => {
-        await save();
-        take(await post({ action: 'check', name: o.check }));
-        return 'Checked. If the wording changes later this shows “Check again”.';
-      });
-      acts.append(b.ok);
+      okB = ibtn('check', 'Looks right', 'cr-go');
+      okB.onclick = async () => {
+        if (okB.disabled) return;
+        okB.disabled = true;
+        relabel(okB, 'Saving…');
+        try {
+          await saveAll();
+          take(await post({ action: 'check', name: o.check }));
+          note.textContent = 'Checked. If you change it later, it asks again.';
+        } catch (e) {
+          note.textContent = e.message;
+        } finally {
+          okB.disabled = false;
+          paintText();
+          setPill();
+        }
+      };
+      acts.append(okB);
     }
-    box.append(...(o.before || []), text, view, acts, note);
+    text.addEventListener('input', () => {
+      paintText();
+      setPill();
+    });
+    box.append(bar, text, view);
+    if (o.extra) box.append(o.extra.el);
+    if (acts.childElementCount) box.append(acts);
+    box.append(note, ...(o.after || []));
     box.addEventListener(
       'toggle',
       () => box.open && saved === null && fetchIt().catch((e) => (note.textContent = e.message)),
     );
+    paintText();
     setPill();
     box.refresh = setPill;
+    box.reload = async () => {
+      saved = null; // the text was changed elsewhere (Use this message): show the new one
+      at = -1;
+      await fetchIt();
+      setPill();
+    };
     return box;
+  }
+  /* Write the donor message from the case facts (the same writer as Case Writer): Write, read it, Use this message. */
+  function factsWriter(onUse) {
+    const fold = make('details', 'cr-fold');
+    const sum = make('summary');
+    sum.append(ico('pen'), make('span', '', 'Write it from the case facts'));
+    const facts = make('textarea', 'cr-text');
+    facts.rows = 4;
+    facts.placeholder = 'Name, age, illness, hospital, cost, what is needed…';
+    facts.setAttribute('aria-label', 'Case facts');
+    const written = make('p', 'cr-quote');
+    written.hidden = true;
+    const note = make('p', 'cr-sub');
+    note.setAttribute('role', 'status');
+    const write = ibtn('pen', 'Write', 'cr-act');
+    const use = ibtn('check', 'Use this message', 'cr-go');
+    const acts = make('div', 'cr-row-actions');
+    acts.append(write, use);
+    let cw = null,
+      queue = Promise.resolve();
+    const paintUse = () => {
+      written.textContent = cw?.text || '';
+      written.hidden = !cw?.text;
+      use.hidden = !(cw?.text && cw.generated_details === facts.value); // only what was written from these facts
+    };
+    /* one call at a time, each with the newest revision, so typing and then Write never clash */
+    const send = (action) => {
+      const p = queue.then(async () => {
+        if (!cw) cw = await call('/case-message');
+        cw = await call('/case-message', {
+          action,
+          case_id: cw.case_id,
+          revision: cw.revision,
+          details: facts.value,
+          text: cw.text || '',
+          style: cw.style || 'ur_en',
+        });
+        paintUse();
+      });
+      queue = p.catch(() => {});
+      return p;
+    };
+    facts.addEventListener('input', paintUse);
+    facts.addEventListener('change', () => {
+      if (cw && facts.value !== cw.details)
+        send('save').catch((e) => (note.textContent = e.message));
+    });
+    write.onclick = () =>
+      react(write, 'Writing…', 'Written', () => send('generate'))
+        .then(() => (note.textContent = 'Read it. If it is right, tap Use this message.'))
+        .catch((e) => (note.textContent = e.message));
+    use.onclick = () =>
+      react(use, 'Saving…', 'Done', () => send('use'))
+        .then(async () => {
+          note.textContent = 'It is now your donor message above.';
+          await onUse();
+        })
+        .catch((e) => (note.textContent = e.message));
+    fold.addEventListener('toggle', () => {
+      if (fold.open && !cw)
+        call('/case-message')
+          .then((d) => {
+            cw = d;
+            facts.value = d.details || '';
+            paintUse();
+          })
+          .catch((e) => (note.textContent = e.message));
+    });
+    fold.append(sum, facts, written, acts, note);
+    paintUse();
+    return fold;
   }
   async function testGroup() {
     for (let i = 0; i < 3; i++) {
@@ -1051,19 +1311,17 @@
           r.message || `Test ${i + 1} was not confirmed. Check the Test group before trying again.`,
         );
     }
-    return 'Sent 3 versions to the Test group. Check the poster and wording there.';
+    return 'Sent 3 to your Test group. Look at them there, then tap Looks right.';
   }
   async function testDonor() {
-    let last = '';
     for (let i = 0; i < 3; i++) {
       const r = await call('/donor-messages', { action: 'test', poster: true, files: i === 0 });
       if (r.code && r.code !== 'SUCCESS')
         throw Error(
           r.message || `Test ${i + 1} was not confirmed. Check WhatsApp before trying again.`,
         );
-      last = r.reply || '';
     }
-    return `Sent 3 test DMs (last: ${last}). Check the greeting says Bhai or Sister correctly.`;
+    return 'Sent 3 tests to your WhatsApp. Check Bhai or Sister is right, then tap Looks right.';
   }
   /* The poster dialog (photo or video, PDF, video): when it closes, Prepare case comes back with the new state. */
   function editPoster() {
@@ -1077,10 +1335,11 @@
   }
   const STEPS = [
     ['case', 'Case'],
-    ['poster', 'Poster'],
+    ['poster', 'Poster and files'],
     ['group', 'GiveLife Group message'],
     ['donor', 'Donor message'],
   ];
+  const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
   function prepareSheet() {
     const body = make('div', 'cr-sum cr-prepare');
     const c = data.case;
@@ -1094,14 +1353,14 @@
         todo.length ? ` · Next: ${todo[0][1]}` : ' · You can switch rows on.',
       );
     };
-    const head = (box, n, title, key, detail) => {
-      const { small, pill } = prepHead(box, n, title);
+    const head = (box, n, title, key, detail, what) => {
+      const { small, pill } = prepHead(box, n, title, what);
       box.dataset.s = data.checks[key];
       pill.textContent = PILL[data.checks[key]];
       small.textContent = detail;
       return small;
     };
-    /* 1. Case facts, target and payment details */
+    /* 1. Which case, and the amount still needed: one row each, tap to change */
     const caseBox = make('details', 'cr-prep');
     head(
       caseBox,
@@ -1111,105 +1370,75 @@
       data.checks.case === 'ok'
         ? `${c.name || 'This case'} · ${rs(c.left)} left`
         : 'Set the amount left',
+      'Which case runs, and how much is still needed.',
     );
-    caseBox.append(
-      make('p', '', `${c.name || 'This case'} · ${rs(c.left)} left · Confirmed ${rs(c.confirmed)}`),
-      make('p', 'cr-sub', `Payment: ${data.payment?.number || ''} (Easypaisa)`),
-    );
-    const ca = make('div', 'cr-row-actions');
-    ca.append(
-      btn('Change amount', 'cr-act', () => amountSheet()),
-      btn('Switch or new case', 'cr-more', () => caseSheet()),
-    );
-    /* Case facts and the donor message written from them, right here (same server logic as Case Writer) */
-    const facts = make('textarea', 'cr-text');
-    facts.rows = 4;
-    facts.placeholder = 'Case facts';
-    facts.setAttribute('aria-label', 'Case facts');
-    const written = make('p', 'cr-quote');
-    written.hidden = true;
-    const fnote = make('p', 'cr-sub');
-    fnote.setAttribute('role', 'status');
-    let cw = null;
-    const cwBody = (action) => ({
-      action,
-      case_id: cw.case_id,
-      revision: cw.revision,
-      details: facts.value,
-      text: cw.text || '',
-      style: cw.style || 'ur_en',
-    });
-    const showCw = (d) => {
-      cw = d;
-      written.textContent = d.text || '';
-      written.hidden = !d.text;
+    const list = make('div', 'cr-list');
+    const row = (icon, name, value, action, fn) => {
+      const r = fn ? btn('', 'cr-li2', fn) : make('div', 'cr-li2');
+      r.append(ico(icon), make('span', 'cr-li2-name', name), make('span', 'cr-li2-val', value));
+      if (fn) r.setAttribute('aria-label', `${name}: ${value}. ${action}`);
+      return r;
     };
-    const cwRun = (b, action, done) => async () => {
-      if (!cw || b.disabled) return;
-      b.disabled = true;
-      try {
-        showCw(await call('/case-message', cwBody(action)));
-        fnote.textContent = done;
-        if (action === 'use') await load();
-      } catch (e) {
-        fnote.textContent = e.message;
-      } finally {
-        b.disabled = false;
-      }
-    };
-    const fa = make('div', 'cr-row-actions');
-    const fSave = btn('Save facts', 'cr-more'),
-      fWrite = btn('Write message', 'cr-act'),
-      fUse = btn('Use message', 'cr-go');
-    fSave.onclick = cwRun(fSave, 'save', 'Saved.');
-    fWrite.onclick = cwRun(fWrite, 'generate', 'Written. Read it, then Use message.');
-    fUse.onclick = cwRun(fUse, 'use', 'Now your donor message.');
-    fa.append(fSave, fWrite, fUse);
-    caseBox.append(ca, facts, fa, written, fnote);
-    caseBox.addEventListener('toggle', () => {
-      if (caseBox.open && !cw)
-        call('/case-message')
-          .then((d) => {
-            showCw(d);
-            facts.value = d.details || '';
-          })
-          .catch((e) => (fnote.textContent = e.message));
-    });
-    /* 2. Poster, and the PDF / video that follow it */
+    list.append(
+      row('case', 'Case', c.name || 'This case', 'Switch or new case', () => caseSheet()),
+      row('money', 'Amount left', rs(c.left), 'Change amount', () => amountSheet()),
+      row('card', 'Payment', `${data.payment?.number || ''} · Easypaisa`),
+    );
+    caseBox.append(list);
+    /* 2. Poster and files: what goes with the message, numbered in the order it goes */
     const posterBox = make('details', 'cr-prep');
     const posterLine = head(
       posterBox,
       2,
-      'Poster',
+      'Poster and files',
       'poster',
       data.checks.poster === 'ok' ? 'Saved' : 'Add a photo or video',
+      'Sent with the message, in this order.',
     );
-    const img = make('img', 'cr-poster');
-    img.alt = 'Current poster';
-    posterBox.addEventListener(
-      'toggle',
-      () => posterBox.open && !img.src && (img.src = '/poster?v=' + Date.now()),
-    );
-    img.onerror = () => (img.hidden = true);
-    const files = make('p', 'cr-sub');
+    const files = make('ol', 'cr-files');
+    const missing = make('p', 'cr-sub');
     const pa = make('div', 'cr-row-actions');
     pa.append(
-      btn(
-        data.checks.poster === 'ok' ? 'Change poster, PDF or video' : 'Add poster',
-        'cr-go',
-        editPoster,
-      ),
+      data.checks.poster === 'ok'
+        ? ibtn('pen', 'Change poster and files', 'cr-more', editPoster)
+        : ibtn('plus', 'Add poster', 'cr-go', editPoster),
     );
-    posterBox.append(img, files, pa);
+    posterBox.append(files, missing, pa);
     call('/group-extras')
       .then((x) => {
-        const kind = { video: 'Video poster', image: 'Photo' }[x.poster_kind];
-        const part = (k, label) => (x[k]?.has ? label + (x[k].on ? '' : ' (off)') : '');
-        const parts = [kind, part('pdf', 'PDF'), part('video', 'Video')].filter(Boolean);
-        if (kind) posterLine.textContent = parts.join(' · ');
-        files.textContent = ['pdf', 'video']
-          .map((k) => `${k === 'pdf' ? 'PDF' : 'Video'}: ${x[k]?.has ? x[k].name : 'not added'}`)
-          .join(' · ');
+        const video = x.text_on === 'video' && x.video?.has && x.video?.on; // the video carries the text
+        const order = x.order || ['poster', 'video', 'pdf'];
+        const after = order.filter((k) => x[k]?.has && !(k === 'video' && video));
+        const rows = [];
+        const li = (icon, label, sub, thumb) => {
+          const r = make('li');
+          r.append(make('span', 'cr-fno', String(rows.length + 1)));
+          if (thumb) {
+            const im = make('img');
+            im.alt = '';
+            im.onerror = () => im.replaceWith(ico(icon));
+            im.src = '/poster?v=' + Date.now();
+            r.append(im);
+          } else r.append(ico(icon));
+          r.append(make('span', 'cr-fname', label));
+          if (sub) r.append(make('small', '', sub));
+          rows.push(r);
+        };
+        const lead = video ? 'Video' : { image: 'Photo', video: 'Video' }[x.poster_kind];
+        if (lead)
+          li(
+            lead === 'Video' ? 'video' : 'photo',
+            `${lead} + message text`,
+            '',
+            !video && x.poster_kind === 'image',
+          );
+        else li('photo', 'Message text', 'no photo yet');
+        for (const k of after) li(k === 'poster' ? 'photo' : k, FILE[k], x[k].on ? '' : 'off');
+        files.replaceChildren(...rows);
+        const none = order.filter((k) => !x[k]?.has).map((k) => FILE[k]);
+        missing.textContent = none.length ? `Not added: ${none.join(', ')}` : '';
+        const parts = [lead, ...after.map((k) => FILE[k] + (x[k].on ? '' : ' (off)'))];
+        if (lead) posterLine.textContent = parts.join(' · ');
       })
       .catch(() => {});
     /* 3. and 4. the messages */
@@ -1217,8 +1446,11 @@
       key: 'group',
       n: 3,
       title: 'GiveLife Group message',
+      what: 'Posted in the GiveLife group with the poster.',
       done: 'Checked. It goes to the group as it is.',
       check: 'group',
+      testLabel: 'Test group',
+      example: 'Write the group message here.',
       load: async () => {
         const d = await call('/focus-bank?kind=group');
         return { text: d.source, items: d.items, revision: d.revision };
@@ -1227,16 +1459,53 @@
       versions: () => call('/focus-bank', { kind: 'group', action: 'generate' }),
       test: testGroup,
     });
+    /* the GIKI share question goes right after the donor message: both are checked together */
     const ask = make('textarea', 'cr-text');
-    ask.rows = 3;
+    ask.rows = 2;
     ask.setAttribute('aria-label', 'Share question (GIKI)');
+    ask.placeholder = '{name}, please do consider helping.';
+    const askBar = textBar('Then the share question (GIKI)');
+    const askBox = make('div', 'cr-then');
+    askBox.append(askBar.bar, ask);
     let askSaved = null;
+    const askChanged = () => askSaved !== null && ask.value !== askSaved;
+    const askSave = async () => {
+      if (!askChanged()) return false;
+      await call('/donor-messages', { action: 'follow_up', text: ask.value });
+      askSaved = ask.value;
+      return true;
+    };
+    ask.addEventListener('input', () => {
+      askBar.save.hidden = !askChanged();
+      donor.refresh();
+    });
+    askBar.save.onclick = async () => {
+      try {
+        await react(askBar.save, 'Saving…', 'Saved', askSave);
+        await load();
+        $('csError').textContent = '';
+      } catch (e) {
+        $('csError').textContent = e.message;
+      }
+      askBar.save.hidden = !askChanged();
+      donor.refresh();
+    };
     const donor = block({
       key: 'donor',
       n: 4,
       title: 'Donor message',
-      done: 'Checked, with the GIKI share question.',
+      what: 'Each donor gets this, then the share question.',
+      done: 'Checked, with the share question.',
       check: 'donor',
+      testLabel: 'Send me a test',
+      example: 'Write the donor message here.',
+      extra: { el: askBox, changed: askChanged, save: askSave },
+      after: [
+        factsWriter(async () => {
+          await load();
+          await donor.reload();
+        }),
+      ],
       load: async () => {
         const d = await call('/donor-messages');
         const items = (d.items || []).map((x) => x.text).filter(Boolean);
@@ -1249,27 +1518,13 @@
       versions: () => call('/donor-messages', { action: 'regenerate' }),
       test: testDonor,
     });
-    /* the GIKI share question lives with the donor message: both are checked together */
-    const askRow = make('div', 'cr-row-actions');
-    askRow.append(
-      btn('Save share question', 'cr-more', async () => {
-        try {
-          await call('/donor-messages', { action: 'follow_up', text: ask.value });
-          askSaved = ask.value;
-          await load();
-          $('csError').textContent = '';
-          donor.refresh();
-        } catch (e) {
-          $('csError').textContent = e.message;
-        }
-      }),
-    );
-    donor.append(make('b', 'cr-label', 'Share question (GIKI)'), ask, askRow);
     const vol = block({
       key: 'volunteers',
       n: 5,
       title: 'Volunteers sharing request',
-      done: 'What volunteers are asked to share.',
+      what: 'Volunteers get the case first, then this.',
+      done: 'Asks volunteers to share the case.',
+      example: 'Please share this case in your groups. JazakAllah.',
       load: async () => ({ text: (await call('/volunteers')).message || '' }),
       save: (text) => call('/volunteers', { action: 'message', text }),
     });
@@ -1303,13 +1558,57 @@
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     location.reload(); // every screen reads the new case
   }
-  function caseSheet() {
+  /* A case change that keeps the open case (delete, restore): no reload; the Case sheet shows the result. */
+  async function caseChange(body) {
+    const r = await fetch('/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
+    await load();
+    return d.reply || 'Done.';
+  }
+  function caseSheet(note = '') {
     const body = make('div', 'cr-sum');
+    if (note) body.append(make('p', 'cr-done-note', note));
     const pick = make('select');
-    for (const c of data.cases || []) {
-      const o = new Option(c.name, c.id, false, c.current);
-      pick.append(o);
-    }
+    for (const c of data.cases || [])
+      pick.append(new Option(c.name + (c.current ? ' (open now)' : ''), c.id, false, c.current));
+    /* delete: never the open case; two taps; the case is kept as a backup and can be restored below */
+    const del = btn('Delete this case', 'cr-more');
+    const why = make('p', 'cr-sub');
+    const paintDel = () => {
+      const open = (data.cases || []).find((c) => c.id === pick.value)?.current;
+      del.disabled = !!open;
+      why.textContent = open
+        ? 'This case is open. Choose another case above to delete it.'
+        : 'A deleted case is kept as a backup and can be restored.';
+    };
+    pick.onchange = paintDel;
+    let armed = 0;
+    del.onclick = async () => {
+      if (!armed) {
+        del.textContent = 'Tap again to delete';
+        del.classList.add('cr-armed');
+        armed = setTimeout(() => {
+          armed = 0;
+          del.textContent = 'Delete this case';
+          del.classList.remove('cr-armed');
+        }, 4000);
+        return;
+      }
+      clearTimeout(armed);
+      del.disabled = true;
+      try {
+        caseSheet('✓ ' + (await caseChange({ action: 'delete', id: pick.value })));
+      } catch (e) {
+        $('csError').textContent = e.message;
+        del.disabled = false;
+      }
+    };
+    paintDel();
     const name = make('input'),
       left = make('input');
     name.placeholder = 'For example the child’s name';
@@ -1325,11 +1624,36 @@
           $('csError').textContent = e.message;
         }
       }),
+      del,
+      why,
       make('b', '', 'Start a new case'),
       make('p', 'cr-sub', 'Starts from zero: no old amount, stars, sent marks or plan are reused.'),
       field('Name', name),
       field('Amount needed (Rs.)', left),
     );
+    const gone = data.deleted_cases || [];
+    if (gone.length) {
+      const list = make('div', 'cr-list');
+      for (const c of gone) {
+        const row = make('div', 'cr-li');
+        const back = btn('Restore', 'cr-tx');
+        back.onclick = async () => {
+          back.disabled = true;
+          back.textContent = 'Restoring…';
+          try {
+            caseSheet('✓ ' + (await caseChange({ action: 'restore', id: c.id })));
+          } catch (e) {
+            $('csError').textContent = e.message;
+            back.disabled = false;
+            back.textContent = 'Restore';
+          }
+        };
+        const when = c.deleted_at ? new Date(c.deleted_at * 1000).toLocaleDateString() : '';
+        row.append(make('b', '', c.name), make('span', 'cr-cnt', when), back);
+        list.append(row);
+      }
+      body.append(make('b', '', 'Deleted cases (backup)'), list);
+    }
     openSheet('Case', body, [
       [
         'Start new case',
@@ -1360,14 +1684,12 @@
     ['Message versions and tests', () => Nav.go('preview')],
     ['Case Writer', () => window.CaseWriter?.open?.()],
     ['Volunteers', donors('volunteers')],
-    ['Auto replies', () => document.querySelector('.reply-open')?.click()],
     ['Setup'],
-    ['WhatsApp connection', press('whatsappConnection')],
     ['Resume group messages', () => document.querySelector('.resume-open')?.click()],
     ['Find groups', () => (location.href = '/new/group-finder')],
-    ['Settings', press('gear')],
   ];
-  /* Settings: the few things that belong to the case, then the shared app settings */
+  /* Each thing lives in one place: Prepare case = the case (amount, poster, messages), Settings = how it runs,
+     Tools = the other pages. */
   function settingsSheet() {
     const mk = (label, value, action, fn) => {
       const row = make('div', 'cr-li');
@@ -1377,36 +1699,23 @@
       return row;
     };
     const close = (fn) => () => (sheet.close(), fn());
-    const body = make('div', 'cr-sets');
-    const a = make('div', 'cr-list'),
-      b = make('div', 'cr-list');
-    a.append(
-      mk('Case', data.case.name || '', 'Change', () => caseSheet()),
-      mk('Amount left', rs(data.case.left), 'Change', () => amountSheet()),
-      mk(
-        'Poster',
-        '',
-        'Change',
-        close(() => window.DonorHub?.openPoster?.()),
-      ),
-    );
     const alerts = data.settings.alerts;
-    b.append(
-      mk('Sending times', '', 'Open', () => timingSheet()),
+    const body = make('div', 'cr-list');
+    body.append(
       mk('Sending hours', data.settings.hours_text, 'Change', () => hoursSheet()),
+      /* turning alerts on sends a first message, with what can be replied from WhatsApp */
       mk('Alerts on my WhatsApp', alerts ? 'On' : 'Off', alerts ? 'Turn off' : 'Turn on', (e) =>
         saveSetting({ alerts: !alerts }, e.currentTarget),
       ),
+      mk('WhatsApp', data.whatsapp ? 'On' : 'Off', 'Open', close(press('whatsappConnection'))),
       mk(
         'Auto replies',
         '',
         'Open',
         close(() => document.querySelector('.reply-open')?.click()),
       ),
-      mk('WhatsApp', data.whatsapp ? 'On' : 'Off', 'Open', close(press('whatsappConnection'))),
       mk('App settings', '', 'Open', close(press('gear'))),
     );
-    body.append(a, b);
     openSheet('Settings', body, [['Close', 'cr-soft', null]]);
   }
   /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
@@ -1452,18 +1761,6 @@
     body.append(list);
     openSheet('Sending hours', body, [['Close', 'cr-soft', null]]);
   }
-  function timingSheet() {
-    const list = make('div', 'cr-list');
-    for (const r of data.rows) {
-      const row = make('div', 'cr-li');
-      row.append(
-        make('b', '', r.title),
-        btn('Open', 'cr-tx', () => rowSheet(r.key, 'timing')),
-      );
-      list.append(row);
-    }
-    openSheet('Sending times', list, [['Close', 'cr-soft', null]]);
-  }
   /* Tools opens as a bottom sheet (never a menu dropping from the top) */
   function toolsSheet() {
     const list = make('div', 'cr-menu');
@@ -1479,7 +1776,7 @@
   const path = () => (typeof Nav !== 'undefined' ? Nav.path() : '');
   function poll() {
     clearInterval(timer);
-    timer = setInterval(() => page.open && !document.hidden && !busy && load(), 3000);
+    timer = setInterval(() => page.open && !document.hidden && !busy && !inflight && load(), 3000);
   }
   function show() {
     if (!page.open) page.showModal();
@@ -1510,18 +1807,10 @@
   window.CaseRun = { open: () => Nav.go('case'), load };
 
   /* When a case is running or paused, the app opens on this page. */
-  (async () => {
-    try {
-      const d = await (await fetch('/case-run')).json();
-      if (d && d.rows) {
-        data = d; // ready before the page opens, so it shows at once
-        paint();
-      }
-      if ((d.status === 'running' || d.status === 'paused') && path() === '')
-        Nav.go('case', { replace: true });
-      else sync();
-    } catch (e) {
-      sync();
-    }
-  })();
+  /* The first answer is asked once and shared: opening the page meanwhile waits for the same answer. */
+  load().then((d) => {
+    if (d && (d.status === 'running' || d.status === 'paused') && path() === '')
+      Nav.go('case', { replace: true });
+    else sync();
+  });
 })();

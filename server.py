@@ -7209,6 +7209,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(c.switch(body.get("id")))
                 if act == "rename":
                     return self.reply(c.rename(body.get("id"), body.get("name")))
+                if act == "delete":
+                    return self.reply(c.delete(body.get("id")))
+                if act == "restore":
+                    return self.reply(c.restore(body.get("id")))
                 raise ValueError("Unknown case action.")
             except ValueError as e:
                 return self.reply({"error": str(e)}, status=400)

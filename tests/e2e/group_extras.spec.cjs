@@ -26,8 +26,12 @@ test('the poster dialog lists the PDF and the video, empty at first, with the se
   page,
 }) => {
   await openPoster(page);
-  await expect(page.locator('#posterExtras h3')).toHaveText('Video and PDF (groups and DMs)');
-  await expect(page.locator('.poster-extras-note')).toContainText('the file with the text first');
+  await expect(page.locator('#posterDialog h2')).toHaveText('Poster and files');
+  await expect(page.locator('.poster-sub')).toHaveText('Sent in this order, in groups and DMs.');
+  await expect(page.locator('#posterExtras h3')).toHaveText('Then, one by one');
+  // the files are numbered in send order after 1 (the message); the first one cannot move earlier
+  await expect(page.locator('.poster-extra:not([hidden]) .poster-num')).toHaveText(['2', '3', '4']);
+  await expect(page.locator('.poster-extra:not([hidden]) .poster-extra-up').first()).toBeHidden();
   await expect(page.locator('#posterTextOn-video')).toHaveAttribute('aria-pressed', 'true'); // a new case: text on the video
   await page.locator('#posterTextOn-poster').click();
   await expect(page.locator('#posterTextOn-poster')).toHaveAttribute('aria-pressed', 'true');
@@ -62,7 +66,11 @@ test('add a PDF and a video: both switched on, and the server sends PDF first th
   );
   const v = await api(port, '/group-extras');
   expect([v.pdf.has, v.pdf.on, v.video.has, v.video.on]).toEqual([true, true, true, true]);
-  await expect(page.locator('#posterExtrasMsg')).toContainText('goes out after the poster');
+  await expect(page.locator('#posterExtrasMsg')).toContainText('goes out in the order shown');
+  // the text goes with the video (a new case's choice): it is named under 1, not in the list below
+  await expect(page.locator('#posterLead')).toHaveText('Video: cylinders.mp4');
+  await expect(row(page, 'video')).toBeHidden();
+  await expect(page.locator('.poster-choose')).toHaveText('Change video');
 });
 
 test('switching the PDF off keeps it saved but skips it; the choice survives a reload', async ({
@@ -90,6 +98,26 @@ test('switching the PDF off keeps it saved but skips it; the choice survives a r
   );
 });
 
+test('the up arrow sends a file earlier, and the numbers follow the new order', async ({
+  page,
+}) => {
+  await openPoster(page);
+  await page.locator('#posterTextOn-poster').click(); // the photo carries the text: every file is listed
+  await expect(page.locator('#posterTextOn-poster')).toHaveAttribute('aria-pressed', 'true');
+  const shown = page.locator('.poster-extra:not([hidden])');
+  await expect(shown).toHaveCount(3);
+  const before = await shown.evaluateAll((rows) => rows.map((r) => r.dataset.kind));
+  await shown.last().locator('.poster-extra-up').click();
+  await expect(page.locator('#posterExtrasMsg')).toContainText('moved earlier');
+  await expect(shown.nth(1)).toHaveAttribute('data-kind', before[2]); // the last one is now second
+  await expect(shown.locator('.poster-num')).toHaveText(['2', '3', '4']);
+  expect((await api(port, '/group-extras')).order).toEqual([before[0], before[2], before[1]]);
+  await page.locator('#posterTextOn-video').click(); // back to the case's usual choice
+  await expect(page.locator('#posterTextOn-video')).toHaveAttribute('aria-pressed', 'true');
+  await api(port, '/group-extras', { action: 'move_up', kind: before[1] }); // the usual order again
+  expect((await api(port, '/group-extras')).order).toEqual(before);
+});
+
 test('a wrong file is refused with a plain reason and nothing changes; remove clears one', async ({
   page,
 }) => {
@@ -99,9 +127,11 @@ test('a wrong file is refused with a plain reason and nothing changes; remove cl
     .setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: MP4 });
   await expect(page.locator('#posterExtrasMsg')).toContainText('Choose a PDF');
   await expect(row(page, 'pdf').locator('small')).toContainText('oxygen-report.pdf'); // unchanged
-  await row(page, 'video').locator('.poster-extra-rm').click();
+  await page.locator('#posterLeadRemove').click(); // the video carries the text: removed where it is named
+  await expect(page.locator('#posterExtrasMsg')).toContainText('Video removed');
   await expect(row(page, 'video').locator('small')).toHaveText('Not added');
   expect((await api(port, '/group-extras')).video.has).toBe(false);
+  await expect(page.locator('#posterLead')).toContainText('No video yet');
 });
 
 for (const width of [320, 390, 1440])

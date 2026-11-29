@@ -102,6 +102,7 @@ test('DM Important Donors: owner picks the count, it sends at once, shows live n
 });
 
 test('DM Top Donors messages only Top donors, and only when switched ON', async ({ page }) => {
+  test.setTimeout(120000); // real batch timing: the first person's messages all have to go
   // Three fresh donors become Important and then Top (a Top donor is always Important too).
   const fresh = (await api(PORT, '/donors?tab=all')).items.filter((d) => !d.important).slice(0, 3);
   expect(fresh).toHaveLength(3);
@@ -136,7 +137,8 @@ test('DM Top Donors messages only Top donors, and only when switched ON', async 
       { timeout: 30000 },
     )
     .toBe('sent');
-  await expect(stat(page, 'donor_dm', 'sent')).not.toHaveText('0', { timeout: 15000 });
+  // a person counts as sent once all their messages went (case, then files): slower machines need longer
+  await expect(stat(page, 'donor_dm', 'sent')).not.toHaveText('0', { timeout: 45000 });
   await card(page, 'donor_dm').locator('.auto-switch').click();
   await expect(card(page, 'donor_dm').locator('.auto-switch')).toHaveText('OFF', {
     timeout: 15000,

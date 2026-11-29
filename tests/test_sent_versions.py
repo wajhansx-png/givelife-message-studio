@@ -13,6 +13,11 @@ class SentVersionsTests(unittest.TestCase):
     def setUp(self):
         fixture.SendTests.setUp(self)
 
+    def tearDown(self):
+        fixture.SendTests.tearDown(
+            self
+        )  # stops the fake WhatsApp (subprocess.run) for the next tests
+
     def test_sent_wording_is_marked_even_with_a_new_amount(self):
         jid = app.GROUPS["main"][1]
         app.record_delivery(

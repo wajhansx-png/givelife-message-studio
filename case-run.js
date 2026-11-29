@@ -915,14 +915,28 @@
     if (!r.ok || d.error) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
-  const PILL = { ok: 'Ready', again: 'Check again', check: 'Not yet' };
+  const PILL = { ok: '✓ Ready', again: 'Check again', check: 'To do' };
+  const CHECK_NEXT = {
+    again: 'Changed since you checked. Read it again.',
+    check: 'Read it, then tap Looks right.',
+  };
+  let prepTop = null; // repaints "2 of 4 ready · Next: …" at the top of Prepare case
+  /* The line that is always shown: step number, name, what is there now, and its state. Tapping it opens it. */
+  function prepHead(box, n, title) {
+    const sum = make('summary');
+    const head = make('span', 'cr-prep-head');
+    const small = make('small', 'cr-prep-detail');
+    const pill = make('span', 'cr-pill');
+    head.append(make('b', '', title), small);
+    sum.append(make('span', 'cr-stepno', String(n)), head, pill);
+    box.append(sum);
+    return { small, pill };
+  }
   /* One block per message: its base text, Save Base, Next (read the versions), Test 3 versions, Looks right. */
   function block(o) {
     const box = make('details', 'cr-prep');
     box.dataset.k = o.key;
-    const sum = make('summary');
-    const pill = make('span', 'cr-pill');
-    sum.append(make('b', '', o.title), pill);
+    const { small, pill } = prepHead(box, o.n, o.title);
     const text = make('textarea', 'cr-text');
     text.rows = 5;
     text.setAttribute('aria-label', o.title);
@@ -936,9 +950,18 @@
       items = [],
       at = -1;
     const setPill = () => {
-      const s = o.check ? data.checks[o.check] : saved && saved.trim() ? 'ok' : 'check';
-      pill.textContent = o.check ? PILL[s] : s === 'ok' ? 'Saved' : 'Not yet';
-      box.dataset.s = s;
+      if (o.check) {
+        const s = data.checks[o.check];
+        pill.textContent = PILL[s];
+        small.textContent = s === 'ok' ? o.done : CHECK_NEXT[s];
+        box.dataset.s = s;
+      } else {
+        const s = saved && saved.trim() ? 'ok' : 'optional';
+        pill.textContent = s === 'ok' ? '✓ Saved' : 'Optional';
+        small.textContent = o.done;
+        box.dataset.s = s;
+      }
+      prepTop?.();
     };
     const run = (b, fn) => async () => {
       if (b.disabled) return;
@@ -1009,7 +1032,7 @@
       });
       acts.append(b.ok);
     }
-    box.append(sum, ...(o.before || []), text, view, acts, note);
+    box.append(...(o.before || []), text, view, acts, note);
     box.addEventListener(
       'toggle',
       () => box.open && saved === null && fetchIt().catch((e) => (note.textContent = e.message)),
@@ -1042,17 +1065,54 @@
     }
     return `Sent 3 test DMs (last: ${last}). Check the greeting says Bhai or Sister correctly.`;
   }
+  /* The poster dialog (photo or video, PDF, video): when it closes, Prepare case comes back with the new state. */
+  function editPoster() {
+    sheet.close();
+    window.DonorHub?.openPoster?.();
+    document
+      .getElementById('posterDialog')
+      ?.addEventListener('close', () => load().then(() => page.open && prepareSheet()), {
+        once: true,
+      });
+  }
+  const STEPS = [
+    ['case', 'Case'],
+    ['poster', 'Poster'],
+    ['group', 'GiveLife Group message'],
+    ['donor', 'Donor message'],
+  ];
   function prepareSheet() {
     const body = make('div', 'cr-sum cr-prepare');
     const c = data.case;
-    const ready = (k) => PILL[data.checks[k]] || 'Not yet';
-    /* Case facts, target and payment details */
+    /* at the top: how far along, and the next step by name */
+    const top = make('p', 'cr-prep-top');
+    top.setAttribute('role', 'status');
+    prepTop = () => {
+      const todo = STEPS.filter(([k]) => data.checks[k] !== 'ok');
+      top.replaceChildren(
+        make('b', '', `${STEPS.length - todo.length} of ${STEPS.length} ready`),
+        todo.length ? ` · Next: ${todo[0][1]}` : ' · You can switch rows on.',
+      );
+    };
+    const head = (box, n, title, key, detail) => {
+      const { small, pill } = prepHead(box, n, title);
+      box.dataset.s = data.checks[key];
+      pill.textContent = PILL[data.checks[key]];
+      small.textContent = detail;
+      return small;
+    };
+    /* 1. Case facts, target and payment details */
     const caseBox = make('details', 'cr-prep');
-    caseBox.dataset.s = data.checks.case;
-    const cs = make('summary');
-    cs.append(make('b', '', 'Case'), make('span', 'cr-pill', ready('case')));
+    head(
+      caseBox,
+      1,
+      'Case',
+      'case',
+      data.checks.case === 'ok'
+        ? `${c.name || 'This case'} · ${rs(c.left)} left`
+        : 'Set the amount left',
+    );
     caseBox.append(
-      cs,
       make('p', '', `${c.name || 'This case'} · ${rs(c.left)} left · Confirmed ${rs(c.confirmed)}`),
       make('p', 'cr-sub', `Payment: ${data.payment?.number || ''} (Easypaisa)`),
     );
@@ -1115,11 +1175,15 @@
           })
           .catch((e) => (fnote.textContent = e.message));
     });
-    /* Poster */
+    /* 2. Poster, and the PDF / video that follow it */
     const posterBox = make('details', 'cr-prep');
-    posterBox.dataset.s = data.checks.poster;
-    const ps = make('summary');
-    ps.append(make('b', '', 'Poster'), make('span', 'cr-pill', ready('poster')));
+    const posterLine = head(
+      posterBox,
+      2,
+      'Poster',
+      'poster',
+      data.checks.poster === 'ok' ? 'Saved' : 'Add a photo or video',
+    );
     const img = make('img', 'cr-poster');
     img.alt = 'Current poster';
     posterBox.addEventListener(
@@ -1127,14 +1191,33 @@
       () => posterBox.open && !img.src && (img.src = '/poster?v=' + Date.now()),
     );
     img.onerror = () => (img.hidden = true);
-    posterBox.append(
-      ps,
-      img,
-      btn('Change poster', 'cr-act', () => (sheet.close(), window.DonorHub?.openPoster?.())),
+    const files = make('p', 'cr-sub');
+    const pa = make('div', 'cr-row-actions');
+    pa.append(
+      btn(
+        data.checks.poster === 'ok' ? 'Change poster, PDF or video' : 'Add poster',
+        'cr-go',
+        editPoster,
+      ),
     );
+    posterBox.append(img, files, pa);
+    call('/group-extras')
+      .then((x) => {
+        const kind = { video: 'Video poster', image: 'Photo' }[x.poster_kind];
+        const part = (k, label) => (x[k]?.has ? label + (x[k].on ? '' : ' (off)') : '');
+        const parts = [kind, part('pdf', 'PDF'), part('video', 'Video')].filter(Boolean);
+        if (kind) posterLine.textContent = parts.join(' · ');
+        files.textContent = ['pdf', 'video']
+          .map((k) => `${k === 'pdf' ? 'PDF' : 'Video'}: ${x[k]?.has ? x[k].name : 'not added'}`)
+          .join(' · ');
+      })
+      .catch(() => {});
+    /* 3. and 4. the messages */
     const group = block({
       key: 'group',
+      n: 3,
       title: 'GiveLife Group message',
+      done: 'Checked. It goes to the group as it is.',
       check: 'group',
       load: async () => {
         const d = await call('/focus-bank?kind=group');
@@ -1150,7 +1233,9 @@
     let askSaved = null;
     const donor = block({
       key: 'donor',
+      n: 4,
       title: 'Donor message',
+      done: 'Checked, with the GIKI share question.',
       check: 'donor',
       load: async () => {
         const d = await call('/donor-messages');
@@ -1182,14 +1267,17 @@
     donor.append(make('b', 'cr-label', 'Share question (GIKI)'), ask, askRow);
     const vol = block({
       key: 'volunteers',
+      n: 5,
       title: 'Volunteers sharing request',
+      done: 'What volunteers are asked to share.',
       load: async () => ({ text: (await call('/volunteers')).message || '' }),
       save: (text) => call('/volunteers', { action: 'message', text }),
     });
     const boxes = [caseBox, posterBox, group, donor, vol];
     /* open the first thing that is not ready, so the next step is always in front of you */
-    (boxes.find((x) => x.dataset.s !== 'ok') || group).open = true;
-    body.append(...boxes);
+    (boxes.find((x) => ['check', 'again'].includes(x.dataset.s)) || group).open = true;
+    prepTop();
+    body.append(top, ...boxes);
     openSheet('Prepare case', body, [['Done', 'cr-go', null]]);
   }
 

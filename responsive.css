@@ -617,6 +617,17 @@ html body #donorsPage#donorsPage .vol-progress {
   }
 }
 
+/* ---- Prepare case on small phones (<= 359px): the step names get the room, the state stays readable ---- */
+@media (max-width: 359px) {
+  html body:not(#a):not(#b):not(#c) dialog.case-sheet .cr-prep > summary {
+    gap: 6px !important;
+  }
+  html body:not(#a):not(#b):not(#c) dialog.case-sheet .cr-prep > summary .cr-pill {
+    padding: 3px 8px !important;
+    font-size: 12px !important;
+  }
+}
+
 /* ---- Wide screens (>= 900px): the list starts right under the tabs ----
    The follow-up checkbox and expand button move up into the empty sides of the title row, and
    follow-up rows are no taller than other rows, so many more donors fit without scrolling. The expanded

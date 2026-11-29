@@ -2000,6 +2000,7 @@ class CaseRun:
                 {"id": c["id"], "name": c["name"], "current": c["id"] == reg["current"]}
                 for c in reg["cases"]
             ],
+            "deleted_cases": self.hub.cases.deleted(),
         }
 
     def set_left(self, left):

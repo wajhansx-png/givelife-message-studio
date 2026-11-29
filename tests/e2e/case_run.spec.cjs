@@ -630,3 +630,32 @@ test('opened before the first answer: rows by name, no buttons, never blank; a s
   await expect(page.locator('#crSay')).toBeEmpty();
   await expect(page.locator('#crWa')).toContainText('WhatsApp');
 });
+
+test('a saved case can be deleted with two taps, is kept as a backup, and restores', async ({
+  page,
+}) => {
+  await api(port, '/cases', { action: 'new', name: 'To delete', left: 1000 });
+  await api(port, '/cases', { action: 'new', name: 'Keeper', left: 2000 }); // "To delete" is saved
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  await page.locator('#crPrepare').click();
+  const step = sheet.locator('.cr-prep').first();
+  if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
+  await step.getByRole('button', { name: 'Switch or new case' }).click();
+  const del = sheet.getByRole('button', { name: 'Delete this case' });
+  await expect(del).toBeDisabled(); // the open case cannot be deleted
+  await sheet.locator('select').selectOption({ label: 'To delete' });
+  await expect(del).toBeEnabled();
+  await del.click();
+  await sheet.getByRole('button', { name: 'Tap again to delete' }).click();
+  await expect(sheet.locator('.cr-done-note')).toHaveText(
+    '✓ Deleted "To delete". It is kept as a backup.',
+  );
+  await expect(sheet.locator('select option', { hasText: 'To delete' })).toHaveCount(0);
+  const backup = sheet.locator('.cr-li', { hasText: 'To delete' });
+  await expect(backup).toBeVisible();
+  await backup.getByRole('button', { name: 'Restore' }).click();
+  await expect(sheet.locator('.cr-done-note')).toContainText('✓ Restored "To delete"');
+  await expect(sheet.locator('select option', { hasText: 'To delete' })).toHaveCount(1);
+  expect((await api(port, '/cases')).deleted).toEqual([]);
+});

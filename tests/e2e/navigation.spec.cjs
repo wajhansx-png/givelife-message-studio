@@ -86,16 +86,34 @@ test('poster upload shows real progress, stays open until confirmed, and then cl
   await expect(page.locator('#donorNotice')).toContainText('Poster saved for groups and DMs.');
 });
 
-test('a video chosen as the Poster is refused with a clear message', async ({ page, request }) => {
+test('a video chosen with Change photo becomes the message video, and the text goes with it', async ({
+  page,
+  request,
+}) => {
   await open(page, request, 390, 844);
+  await request.post('/group-extras', {
+    headers: auth,
+    data: { action: 'text_on', value: 'poster' },
+  });
   await page.evaluate(() => window.DonorHub.openPoster());
+  await expect(page.locator('.poster-choose')).toHaveText('Change photo');
   await page.locator('#posterFile').setInputFiles({
     name: 'sample.mp4',
     mimeType: 'video/mp4',
     buffer: Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(512)]),
   });
-  await expect(page.locator('#posterNote')).toContainText('Poster must be a picture');
-  await expect(page.locator('#posterSave')).toBeDisabled();
+  await expect(page.locator('#posterExtrasMsg')).toHaveText(
+    'Video saved. The message text goes with it.',
+  );
+  await expect(page.locator('#posterTextOn-video')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#posterLead')).toHaveText('Video: sample.mp4');
+  await expect(page.locator('#posterSave')).toBeDisabled(); // no new photo to save
+  // leave the shared preview as it was: no video, the text with the photo
+  await request.post('/group-extras', { headers: auth, data: { action: 'remove', kind: 'video' } });
+  await request.post('/group-extras', {
+    headers: auth,
+    data: { action: 'text_on', value: 'poster' },
+  });
 });
 
 test('poster saving errors remain visible and retry can complete', async ({ page, request }) => {

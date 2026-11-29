@@ -4899,6 +4899,34 @@
   border: 1px solid var(--cr-line);
   background: var(--cr-bg);
 }
+/* Poster and files: a solid card (it was see-through here, so the page behind showed through the words) */
+.UI2 dialog.poster-dialog {
+  border: 1px solid #2a2f40;
+  background: #171a22 !important; /* a 90% see-through glass gradient wins otherwise */
+  color: #f3f5f9;
+}
+/* its buttons: Add / Replace, ↑ and the bin share one frame; the switch shows alone, with no frame around it */
+.UI2 dialog.poster-dialog .poster-extras :is(.poster-extra-up, .poster-extra-rm),
+.UI2 dialog.poster-dialog .poster-lead-rm {
+  border: 1px solid #3a4052 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.UI2 dialog.poster-dialog .poster-extras .poster-extra-sw {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* Case sheet: delete asks for a second tap (red), and the result shows at the top */
+.UI2 dialog.case-sheet .cr-armed {
+  border-color: #f87171 !important;
+  color: #f87171 !important;
+}
+.UI2 dialog.case-sheet .cr-done-note {
+  margin: 0;
+  color: #6ee7b7;
+  font-weight: 600;
+}
 /* one choice per line (Sending hours): the time under its name */
 .UI2 dialog.case-sheet .cr-menu.cr-one {
   grid-template-columns: 1fr;

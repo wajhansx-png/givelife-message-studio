@@ -223,6 +223,41 @@ class CaseIsolation(unittest.TestCase):
         self.assertEqual(self.drafts(), original)
         self.assertNotEqual(self.app.studio_state()["case_name"], "New child")
 
+    # a deleted case is never lost: it is kept whole (storage and a file) and restores exactly as it was
+    def test_a_deleted_case_is_kept_as_a_backup_and_restores_whole(self):
+        book, a, b, c = self._starred_people()
+        cases = self.app.donors().cases
+        first = cases.view()["current"]
+        cases.new("New child", 30000)
+        with self.assertRaises(ValueError):
+            cases.delete(cases.view()["current"])  # the open case: open another one first
+        out = cases.delete(first)
+        self.assertNotIn(first, [x["id"] for x in out["cases"]])
+        self.assertEqual([x["id"] for x in out["deleted"]], [first])
+        self.assertIn("kept as a backup", out["reply"])
+        self.assertTrue((self.app.DATA / "case-backups" / f"{first}.json").exists())
+        cases.restore(first)
+        v = cases.view()
+        self.assertIn(first, [x["id"] for x in v["cases"]])
+        self.assertEqual(v["deleted"], [])
+        self.assertFalse((self.app.DATA / "case-backups" / f"{first}.json").exists())
+        cases.switch(first)  # it opens with its own marks, exactly as before
+        self.assertTrue(book.export_case_fields()[b]["donated"])
+        for bad in (lambda: cases.restore(first), lambda: cases.delete("nope")):
+            with self.assertRaises(ValueError):
+                bad()
+
+    def test_the_file_copy_restores_the_case_if_storage_lost_it(self):
+        cases = self.app.donors().cases
+        first = cases.view()["current"]
+        cases.new("New child", 30000)
+        cases.delete(first)
+        self.app.STORE.put(
+            cases.BACKUP + first, None
+        )  # the stored copy is gone; the file copy is not
+        cases.restore(first)
+        self.assertIn(first, [x["id"] for x in cases.view()["cases"]])
+
 
 if __name__ == "__main__":
     unittest.main()

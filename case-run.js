@@ -62,14 +62,16 @@
     inflight = (async () => {
       try {
         const r = await fetch('/case-run', { signal: ask.signal });
-        if (!r.ok) throw Error();
+        if (!r.ok) throw Error('down'); // the server answered with a problem (not slow)
         data = await r.json();
         say('');
       } catch (e) {
         say(
-          data
-            ? 'Could not refresh just now. It keeps trying by itself.'
-            : 'Still loading. It keeps trying by itself.',
+          e.message === 'down'
+            ? 'The case page is unavailable right now. It keeps trying by itself.'
+            : data
+              ? 'Could not refresh just now. It keeps trying by itself.'
+              : 'Still loading. It keeps trying by itself.',
         );
       } finally {
         clearTimeout(stop);
@@ -1346,13 +1348,57 @@
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     location.reload(); // every screen reads the new case
   }
-  function caseSheet() {
+  /* A case change that keeps the open case (delete, restore): no reload; the Case sheet shows the result. */
+  async function caseChange(body) {
+    const r = await fetch('/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
+    await load();
+    return d.reply || 'Done.';
+  }
+  function caseSheet(note = '') {
     const body = make('div', 'cr-sum');
+    if (note) body.append(make('p', 'cr-done-note', note));
     const pick = make('select');
-    for (const c of data.cases || []) {
-      const o = new Option(c.name, c.id, false, c.current);
-      pick.append(o);
-    }
+    for (const c of data.cases || [])
+      pick.append(new Option(c.name + (c.current ? ' (open now)' : ''), c.id, false, c.current));
+    /* delete: never the open case; two taps; the case is kept as a backup and can be restored below */
+    const del = btn('Delete this case', 'cr-more');
+    const why = make('p', 'cr-sub');
+    const paintDel = () => {
+      const open = (data.cases || []).find((c) => c.id === pick.value)?.current;
+      del.disabled = !!open;
+      why.textContent = open
+        ? 'This case is open. Choose another case above to delete it.'
+        : 'A deleted case is kept as a backup and can be restored.';
+    };
+    pick.onchange = paintDel;
+    let armed = 0;
+    del.onclick = async () => {
+      if (!armed) {
+        del.textContent = 'Tap again to delete';
+        del.classList.add('cr-armed');
+        armed = setTimeout(() => {
+          armed = 0;
+          del.textContent = 'Delete this case';
+          del.classList.remove('cr-armed');
+        }, 4000);
+        return;
+      }
+      clearTimeout(armed);
+      del.disabled = true;
+      try {
+        caseSheet('✓ ' + (await caseChange({ action: 'delete', id: pick.value })));
+      } catch (e) {
+        $('csError').textContent = e.message;
+        del.disabled = false;
+      }
+    };
+    paintDel();
     const name = make('input'),
       left = make('input');
     name.placeholder = 'For example the child’s name';
@@ -1368,11 +1414,36 @@
           $('csError').textContent = e.message;
         }
       }),
+      del,
+      why,
       make('b', '', 'Start a new case'),
       make('p', 'cr-sub', 'Starts from zero: no old amount, stars, sent marks or plan are reused.'),
       field('Name', name),
       field('Amount needed (Rs.)', left),
     );
+    const gone = data.deleted_cases || [];
+    if (gone.length) {
+      const list = make('div', 'cr-list');
+      for (const c of gone) {
+        const row = make('div', 'cr-li');
+        const back = btn('Restore', 'cr-tx');
+        back.onclick = async () => {
+          back.disabled = true;
+          back.textContent = 'Restoring…';
+          try {
+            caseSheet('✓ ' + (await caseChange({ action: 'restore', id: c.id })));
+          } catch (e) {
+            $('csError').textContent = e.message;
+            back.disabled = false;
+            back.textContent = 'Restore';
+          }
+        };
+        const when = c.deleted_at ? new Date(c.deleted_at * 1000).toLocaleDateString() : '';
+        row.append(make('b', '', c.name), make('span', 'cr-cnt', when), back);
+        list.append(row);
+      }
+      body.append(make('b', '', 'Deleted cases (backup)'), list);
+    }
     openSheet('Case', body, [
       [
         'Start new case',

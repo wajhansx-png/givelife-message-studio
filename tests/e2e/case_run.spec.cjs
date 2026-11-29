@@ -356,7 +356,7 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   ]);
 });
 
-test('Prepare case: edit, Save Base, Next, Test 3 versions and Looks right, all in one panel', async ({
+test('Prepare case: each step says what it is, Save shows only after a change, and every tap answers on its button', async ({
   page,
 }) => {
   await open(page, 390, 844);
@@ -365,29 +365,51 @@ test('Prepare case: edit, Save Base, Next, Test 3 versions and Looks right, all 
   await expect(sheet.locator('.cr-prep')).toHaveCount(5);
   await expect(sheet.locator('.cr-prep summary b')).toHaveText([
     'Case',
-    'Poster',
+    'Poster and files',
     'GiveLife Group message',
     'Donor message',
     'Volunteers sharing request',
   ]);
+  await expect(sheet.locator('.cr-prep-what')).toHaveCount(5); // one plain line per step: what it is
   const group = sheet.locator('.cr-prep[data-k="group"]');
   if (!(await group.evaluate((e) => e.open))) await group.locator('summary').click();
   const text = group.locator('textarea');
   await expect(text).not.toHaveValue('');
-  await group.getByRole('button', { name: 'Next' }).click();
-  await expect(group.locator('[role=status]')).toContainText(/Version \d+ of \d+|No versions yet/);
-  await group.getByRole('button', { name: 'Test 3 versions' }).click();
-  await expect(group.locator('[role=status]')).toContainText('Sent 3 versions', { timeout: 20000 });
+  const save = group.locator('.cr-text-bar').getByRole('button', { name: 'Save' });
+  await expect(save).toBeHidden(); // nothing changed, nothing to save
+  // ‹ › reads the wordings the app wrote from the message, in the same place
+  const next = group.getByRole('button', { name: 'Next wording' });
+  if (await next.isVisible()) {
+    await next.click();
+    await expect(group.locator('.cr-text-label')).toHaveText(/^Wording 1 of \d+$/);
+    await expect(text).toBeHidden();
+    await group.getByRole('button', { name: 'Previous wording' }).click();
+    await expect(group.locator('.cr-text-label')).toHaveText('Your message');
+  }
+  await group.getByRole('button', { name: 'Test group' }).click();
+  await expect(group.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
+    timeout: 20000,
+  });
   await group.getByRole('button', { name: 'Looks right' }).click();
   await expect(group.locator('summary .cr-pill')).toHaveText('✓ Ready');
+  await expect(group.getByRole('button', { name: 'Checked' })).toBeDisabled(); // done, and says so
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  // a change shows Save and makes Looks right the next tap again; undoing it hides Save
+  const saved = await text.inputValue();
+  await text.fill(saved + ' Thank you.');
+  await expect(save).toBeVisible();
+  await expect(group.locator('.cr-text-label')).toHaveText('Your message · not saved');
+  await expect(group.getByRole('button', { name: 'Looks right' })).toBeEnabled();
+  await text.fill(saved);
+  await expect(save).toBeHidden();
 
   const vol = sheet.locator('.cr-prep[data-k="volunteers"]');
   await vol.locator('summary').click();
-  await expect(vol.locator('textarea')).toHaveAttribute('placeholder', '');
+  await expect(vol.locator('textarea')).toHaveAttribute('placeholder', /share this case/);
   await vol.locator('textarea').fill('Please share this case in your groups.');
-  await vol.getByRole('button', { name: 'Save Base' }).click();
-  await expect(vol.locator('[role=status]')).toHaveText('Saved.');
+  await vol.getByRole('button', { name: 'Save' }).click();
+  await expect(vol.getByRole('button', { name: 'Save' })).toBeHidden();
+  await expect(vol.locator('summary .cr-pill')).toHaveText('✓ Saved');
   expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');
   const before = (await api(port, '/case-run')).status;
   expect(['idle', 'finished']).toContain(before); // preparing never starts sending
@@ -587,12 +609,60 @@ test('Prepare case is a numbered list that says what is there, and the poster op
   await expect(sheet.locator('.cr-prep-detail').first()).not.toBeEmpty(); // the case line says what is there
   const poster = sheet.locator('.cr-prep').nth(1);
   if (!(await poster.evaluate((e) => e.open))) await poster.locator('summary').click();
-  await expect(poster.locator('.cr-sub')).toContainText('PDF: ');
+  // numbered in the order it goes: the photo (or video) with the message text first
+  await expect(poster.locator('.cr-files li').first()).toContainText(/message text/i);
+  await expect(poster.locator('.cr-files .cr-fno').first()).toHaveText('1');
   await poster.getByRole('button', { name: /poster/i }).click();
   await expect(page.locator('#posterDialog')).toBeVisible();
   await page.locator('#posterClose').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
   await sheet.getByRole('button', { name: 'Done' }).click();
+});
+
+test('Case step is one row each; the share question and the case facts writer are inside the donor step', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await open(page, 390, 844);
+  await page.locator('#crPrepare').click();
+  const sheet = page.locator('#caseSheet');
+  const step = sheet.locator('.cr-prep').first();
+  if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
+  await expect(step.locator('.cr-li2-name')).toHaveText(['Case', 'Amount left', 'Payment']);
+  await expect(step.locator('.cr-li2-val').nth(1)).toHaveText(/^Rs\. [\d,]+$/);
+  await expect(step.locator('textarea')).toHaveCount(0); // the case facts moved to the donor message
+  const donor = sheet.locator('.cr-prep[data-k="donor"]');
+  await donor.locator(':scope > summary').click();
+  const main = donor.getByLabel('Donor message', { exact: true });
+  await expect(main).not.toHaveAttribute('placeholder', 'Loading…');
+  // the share question saves from its own label, and only once it is changed
+  const ask = donor.getByLabel('Share question (GIKI)');
+  const askSave = donor.locator('.cr-then').getByRole('button', { name: 'Save' });
+  await expect(askSave).toBeHidden();
+  await ask.fill('{name}, are you from GIKI? Please share this.');
+  await askSave.click();
+  await expect(askSave).toBeHidden();
+  expect((await api(port, '/donor-messages')).follow_up).toBe(
+    '{name}, are you from GIKI? Please share this.',
+  );
+  // write it from the case facts: Write, read it, Use this message: it becomes the donor message above
+  const before = await main.inputValue();
+  await donor.locator('.cr-fold > summary').click();
+  const use = donor.getByRole('button', { name: 'Use this message' });
+  await expect(use).toBeHidden(); // nothing written from these facts yet
+  await donor
+    .getByLabel('Case facts')
+    .fill('A father of three needs help paying for his son’s kidney treatment in Lahore.');
+  await donor.getByRole('button', { name: 'Write', exact: true }).click();
+  await expect(use).toBeVisible({ timeout: 20000 });
+  await expect(donor.locator('.cr-fold .cr-quote')).not.toBeEmpty();
+  await use.click();
+  await expect(donor.locator('.cr-fold [role=status]')).toHaveText(
+    'It is now your donor message above.',
+  );
+  const base = (await api(port, '/donor-messages')).base;
+  expect(base).not.toBe(before);
+  await expect(main).toHaveValue(base);
 });
 
 test('opened before the first answer: rows by name, no buttons, never blank; a slow answer gets a note', async ({

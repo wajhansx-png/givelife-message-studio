@@ -4690,6 +4690,224 @@
   white-space: pre-wrap;
 }
 
+/* Prepare case steps, opened: one plain line says what the step is, a label sits above each text (Save shows on its
+   right only while the text is changed; ‹ › reads the app's wordings), and the next tap is the blue one. */
+.UI2 dialog.case-sheet .cr-prep-what {
+  margin: -4px 0 2px !important;
+  color: var(--cr-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.UI2 dialog.case-sheet .cr-ico {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.UI2 dialog.case-sheet .cr-ib {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.UI2 dialog.case-sheet .cr-ib:disabled {
+  opacity: 0.6;
+}
+.UI2 dialog.case-sheet .cr-text-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.UI2 dialog.case-sheet .cr-text-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cr-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-nav {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid #3a4057;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.UI2 dialog.case-sheet .cr-nav[hidden],
+.UI2 dialog.case-sheet .cr-save[hidden],
+.UI2 dialog.case-sheet .cr-ib[hidden] {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-nav-b {
+  width: 44px;
+  height: 40px;
+  border: 0;
+  background: transparent !important;
+  color: var(--cr-ink) !important;
+  font-size: 22px;
+  line-height: 1;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet .cr-nav-b + .cr-nav-b {
+  border-left: 1px solid #3a4057;
+}
+.UI2 dialog.case-sheet .cr-nav-b:active {
+  background: #2a2f40 !important;
+}
+.UI2 dialog.case-sheet .cr-nav-b:disabled {
+  opacity: 0.3;
+}
+.UI2 dialog.case-sheet .cr-save {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #f3f5f9 !important;
+  color: #0b0d12 !important;
+  font-size: 14px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-then {
+  display: grid;
+  gap: 2px;
+}
+/* step 1: one row per thing, tap a row to change it */
+.UI2 dialog.case-sheet .cr-list {
+  display: grid;
+  border: 1px solid var(--cr-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.UI2 dialog.case-sheet .cr-li2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--cr-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.UI2 dialog.case-sheet .cr-li2 + .cr-li2 {
+  border-top: 1px solid var(--cr-line);
+}
+.UI2 dialog.case-sheet button.cr-li2 {
+  background: transparent !important;
+  color: var(--cr-ink) !important;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet button.cr-li2:active {
+  background: #1d212b !important;
+}
+.UI2 dialog.case-sheet button.cr-li2::after {
+  content: '›';
+  color: var(--cr-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+.UI2 dialog.case-sheet .cr-li2 .cr-ico {
+  color: var(--cr-muted);
+}
+.UI2 dialog.case-sheet .cr-li2-name {
+  flex: none;
+}
+.UI2 dialog.case-sheet .cr-li2-val {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cr-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* step 2: what goes with the message, numbered in the order it goes */
+.UI2 dialog.case-sheet .cr-files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cr-line);
+  border-radius: 12px;
+  list-style: none;
+}
+.UI2 dialog.case-sheet .cr-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 14.5px;
+}
+.UI2 dialog.case-sheet .cr-files li + li {
+  border-top: 1px solid var(--cr-line);
+}
+.UI2 dialog.case-sheet .cr-fno {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2a2f40;
+  color: #d3d7e6;
+  font-size: 12px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-files img {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.UI2 dialog.case-sheet .cr-files .cr-fname {
+  flex: 1;
+  min-width: 0;
+}
+.UI2 dialog.case-sheet .cr-files small {
+  color: var(--cr-muted);
+  font-size: 13px;
+}
+/* step 4: write the donor message from the case facts (folded until needed) */
+.UI2 dialog.case-sheet .cr-fold {
+  gap: 8px;
+  border-top: 1px solid var(--cr-line);
+}
+.UI2 dialog.case-sheet .cr-fold[open] {
+  display: grid;
+}
+.UI2 dialog.case-sheet .cr-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--cr-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.UI2 dialog.case-sheet .cr-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-fold > summary::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--cr-muted);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+.UI2 dialog.case-sheet .cr-fold[open] > summary::after {
+  transform: rotate(90deg);
+}
+
 .UI2 dialog.case-sheet .cr-block {
   margin: 0;
   color: #fca5a5;

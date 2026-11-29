@@ -7,11 +7,13 @@ their guards (opt-outs, gaps, receipts, restart recovery, "never repeat a person
 - Only one DM queue runs at a time (an engine rule), so approved DM rows run one after another.
 - GIKI: DM + saved question first; after a clear "yes" the poster, the screenshot request and the share request.
   An unclear reply waits in "Needs you". Silence is never agreement. An uncertain send is never retried by itself.
-- A payment claim is only a claim. Confirming it records the money and the amount left once."""
+- A payment claim is only a claim. Confirming it records the money and the amount left once.
+- Sending hours: outside them every row stops between people and starts again by itself.
+- Alerts: what waits in "Needs you" reaches the owner's WhatsApp (one numbered message, never at night)."""
 
-import copy, hashlib, json, re, threading, time
+import copy, datetime, hashlib, json, re, threading, time
 
-import autopilot, dm_composer, reply_intent
+import autopilot, dm_composer, reply_intent, team_rules
 from donor_book import normalize_phone
 
 KEY = "case_run"
@@ -75,10 +77,96 @@ AGREE = re.compile(
 )
 DECLINE = re.compile(r"(?i)^\W*(no|nope|nahi|nahin|na|not now|sorry)\b")
 GIKI_SHARES = 3  # poster + caption, screenshot request, share request
+SETTINGS = "case_run_settings"  # sending hours and alerts: one choice for every case
+HOURS = {  # when the case may send: Pakistan time, minutes after midnight
+    "team": team_rules.WORK_WINDOWS,  # the team rule: 12:00-3:30 PM and 6:00-10:30 PM
+    "day": ((9 * 60, 22 * 60 + 30),),
+    "any": ((0, 24 * 60),),
+}
+HOURS_TEXT = {
+    "team": "Team hours",
+    "day": "9 AM–10:30 PM",
+    "any": "Any time",
+}  # short, for Settings
+ALERT_GAP = 20 * 60  # at most one alert message every 20 minutes
+ALERT_SLEEP = (23, 8)  # alerts wait for the morning
+WA_GRACE = 5 * 60  # a dropped WhatsApp link is reconnected by the watchdog first
+DAY_SUMMARY = 22 * 60 + 30  # the day summary goes at 10:30 PM
+# at Rs 0 every row stops by itself after 15 minutes, unless the owner keeps the case open
+GOAL_HOLD = 15 * 60
+COMMANDS = "case_run_commands"  # the owner's WhatsApp commands already read
+COMMAND_AGE = 10 * 60  # an older command is never carried out
+HELP = (
+    "GiveLife Case commands:\n"
+    "status · stop · start\n"
+    "45k left = the amount left\n"
+    "1 2000 = item 1 paid Rs. 2,000 · 1 no = not received\n"
+    "2 yes · 2 no = answer item 2\n"
+    "wait = keep a complete case open"
+)
+ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
+    ("payment", "no"): ("not_paid", "not received"),
+    ("giki_reply", "yes"): ("agreed", "agreed"),
+    ("giki_reply", "no"): ("not_agreed", "not agreed"),
+    ("uncertain", "yes"): ("mark_sent", "marked sent"),
+    ("uncertain", "no"): ("mark_not_sent", "marked not sent"),
+    ("giki_uncertain", "yes"): ("giki_checked", "checked"),
+}
+HINTS = {
+    "payment": "reply {n} 2000 or {n} no",
+    "giki_reply": "reply {n} yes or {n} no",
+    "uncertain": "reply {n} yes if it went, {n} no if not",
+    "giki_uncertain": "reply {n} yes when you checked WhatsApp",
+    "goal": "reply wait to keep it open",
+}
 
 
 def _digest(text):
     return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()[:16]
+
+
+def clock_text(minute):
+    """'12:00 PM' for minutes after midnight."""
+    h, m = divmod(int(minute) % (24 * 60), 60)
+    return f"{h % 12 or 12}:{m:02d} {'AM' if h < 12 else 'PM'}"
+
+
+def at_text(ts):
+    """'6:15 PM' for a moment in time, Pakistan time."""
+    when = datetime.datetime.fromtimestamp(ts, team_rules.PKT)
+    return clock_text(when.hour * 60 + when.minute)
+
+
+def _count(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _wording(text):
+    """A digest of the words only: amounts and counts in a message change by themselves when money comes."""
+    return _digest(re.sub(r"\d[\d,.]*", "#", str(text or "")))
+
+
+def _alertable(items):
+    """What is worth a WhatsApp alert: a thank-you goes by itself (only one that could not go counts), and a wording
+    change counts only when it is a change of words (an older approval also counted amount changes)."""
+    return [
+        i
+        for i in items
+        if (i["type"] != "thank" or i.get("note")) and (i["type"] != "changed" or i.get("wording"))
+    ]
+
+
+def _kind(item):
+    """A Needs-you item's kind for answers from WhatsApp (a GIKI share that may have gone is its own kind)."""
+    return "giki_uncertain" if item["id"].startswith("giki-") else item["type"]
+
+
+def _rupees(number, thousand):
+    """'45' + 'k' -> 45000. Refuses what is not a sensible amount."""
+    value = round(float(number) * (1000 if thousand else 1))
+    if not 0 <= value <= 100000000:
+        raise ValueError("Write an amount from 0 to 100,000,000.")
+    return value
 
 
 def agreement(text):
@@ -122,6 +210,10 @@ class CaseRun:
             "log": [],
             "cursor": 0,
             "finished": None,
+            "night": False,
+            "alerts": {},
+            "goal": None,
+            "chat_checked": [],
         }
 
     def _read(self):
@@ -168,6 +260,7 @@ class CaseRun:
         st["log"] = st["log"][-60:]
         st["seen"] = st["seen"][-2000:]
         st["resolved"] = st["resolved"][-300:]
+        st["chat_checked"] = st["chat_checked"][-300:]
         done = [k for k, v in st["needs"].items() if v["state"] != "open"]
         for k in done[:-100]:
             st["needs"].pop(k, None)
@@ -463,6 +556,7 @@ class CaseRun:
             "warnings": warnings,
             "audiences": aud,
             "msg": {k: m[k]["digest"] for k in ("group", "dm", "question", "volunteers")},
+            "words": {k: _wording(m[k]["text"]) for k in ("group", "dm", "question", "volunteers")},
         }
 
     # ------------------------------------------------------------------ run control
@@ -487,6 +581,7 @@ class CaseRun:
                 "plan": plan,
                 "ids": s["audiences"],
                 "msg": s["msg"],
+                "words": s["words"],
                 "left": self.app.read_left(),
             }
             st["starts"] += 1
@@ -537,9 +632,9 @@ class CaseRun:
             if st["status"] != "running":
                 return self.view()
             self._stop_engines()
-            st["status"] = "paused"
+            st.update(status="paused", night=False)
             for row in st["rows"].values():
-                if row["state"] in ("running", "queued"):
+                if row["state"] in ("running", "queued", "night"):
                     row["state"] = "paused"
             self._log(st, "Pause all: no more sends. Messages already sent stay sent.")
             self._write(st)
@@ -624,6 +719,8 @@ class CaseRun:
             for name in MSG_OF[key]:
                 if name not in used:
                     ap["msg"][name] = s["msg"][name]
+                    if "words" in ap:  # an approval saved before word checks keeps the old check
+                        ap["words"][name] = s["words"][name]
             joins = key == "group" or bool(s["audiences"][key])
             state = ("queued" if st["status"] == "running" else "paused") if joins else "off"
             st["rows"][key] = {"state": state, "starts": 1 if joins else 0}
@@ -653,9 +750,9 @@ class CaseRun:
                 if f["step"] in ("waiting", "agreed", "needs") and f.get("shared", 0) < GIKI_SHARES:
                     f["step"] = "cancelled"
             for row in st["rows"].values():
-                if row["state"] in ("running", "queued", "paused"):
+                if row["state"] in ("running", "queued", "paused", "night"):
                     row["state"] = "done"
-            st.update(status="finished", finished=self.clock())
+            st.update(status="finished", finished=self.clock(), night=False)
             st["drafts"] = self._drafts(done)
             self._log(st, "Case finished. History is kept.")
             self._write(st)
@@ -802,6 +899,8 @@ class CaseRun:
     def _advance(self, st):
         if st["status"] != "running" or not st["approved"]:
             return
+        if self._night(st):
+            return
         if st["rows"].get("group", {}).get("state") in ("queued", "running"):
             self._group_tick(st)
         for key in DM_ORDER:
@@ -890,7 +989,7 @@ class CaseRun:
     def _flow(self, checked=None):
         """At most one share message per tick (the DM guard keeps its own gap). Reserved before sending."""
         st = self._read()
-        if st["status"] != "running":
+        if st["status"] != "running" or st["night"]:
             return
         for phone, f in st["giki"].items():
             if checked is not None and phone not in checked:
@@ -1133,19 +1232,6 @@ class CaseRun:
                         }
                     )
             if (
-                row["state"] == "done"
-                and ("done:" + key) not in st["resolved"]
-                and st["status"] == "running"
-            ):
-                items.append(
-                    {
-                        "id": "done:" + key,
-                        "type": "audience_done",
-                        "title": f"{TITLES[key]} finished",
-                        "actions": ["wait", "choose_audience"],
-                    }
-                )
-            if (
                 row["state"] == "stopped"
                 and row.get("error")
                 and (f"stopped:{key}:{row.get('starts', 0)}") not in st["resolved"]
@@ -1160,16 +1246,21 @@ class CaseRun:
                 )
         ap = st["approved"] or {}
         if running and ap.get("msg"):
-            now = {
-                k: _digest(v["text"]) for k, v in self._messages().items() if isinstance(v, dict)
-            }
+            texts = {k: v["text"] for k, v in self._messages().items() if isinstance(v, dict)}
+            words = ap.get("words")
+            # only a change of words counts: amounts change by themselves when money comes
+            if words:
+                now = {k: _wording(t) for k, t in texts.items()}
+                changed = [k for k, d in words.items() if now.get(k) != d]
+            else:
+                now = {k: _digest(t) for k, t in texts.items()}
+                changed = [k for k, d in ap["msg"].items() if now.get(k) != d]
             names = {
                 "group": "group message",
                 "dm": "donor message",
                 "question": "share question",
                 "volunteers": "volunteer message",
             }
-            changed = [k for k, d in ap["msg"].items() if now.get(k) != d]
             if changed:
                 nid = "changed:" + _digest(",".join(k + now.get(k, "") for k in changed))
                 if nid not in st["resolved"]:
@@ -1180,6 +1271,7 @@ class CaseRun:
                             "title": "Wording changed after you approved: "
                             + ", ".join(names[k] for k in changed),
                             "actions": ["review"],
+                            "wording": bool(words),
                         }
                     )
         for phone, f in st["giki"].items():
@@ -1194,12 +1286,16 @@ class CaseRun:
                     }
                 )
         if running and self.app.read_left() <= 0:
+            goal = st["goal"] or {"at": self.clock(), "keep": False}
+            stops = at_text(goal["at"] + GOAL_HOLD)
             items.append(
                 {
                     "id": "goal",
                     "type": "goal",
-                    "title": "The amount is complete.",
-                    "actions": ["finish"],
+                    "title": "The amount is complete. The case stays open."
+                    if goal["keep"] or st["status"] == "paused"
+                    else f"The amount is complete. Every row stops at {stops}.",
+                    "actions": ["finish"] if goal["keep"] else ["finish", "keep_open"],
                 }
             )
         return items
@@ -1216,6 +1312,12 @@ class CaseRun:
         if op == "reply" or op == "send_thanks":
             if not item or not str(text or "").strip():
                 raise ValueError("Write the message first.")
+            if (
+                item.get("sending")
+                and not item.get("note")
+                and self.clock() - item["sending"] < 300
+            ):
+                raise ValueError("This thank-you is already going by itself.")
             res, note = self._send(item["phone"], str(text).strip(), kind="owner_text")
             if res != "ok":
                 raise ValueError(note or "Not sent. Nothing was changed.")
@@ -1224,11 +1326,11 @@ class CaseRun:
             ):  # a reply keeps the question open: their next answer is read again
                 self._edit(lambda s: s["giki"].get(item["phone"], {}).update(step="waiting"))
             return self._resolve(nid)
+        if op == "keep_open":
+            return self.keep_open()
         if op in (
             "not_paid",
             "dismiss",
-            "wait",
-            "choose_audience",
             "review",
             "mark_sent",
             "mark_not_sent",
@@ -1332,14 +1434,399 @@ class CaseRun:
             st = self._read()
             if not quick and st.get("pending_optouts"):
                 self._edit(self._retry_optouts)
-            if st["status"] != "running":
-                return
-            self._edit(self._advance)
+            if st["status"] == "running":
+                self._edit(self._advance)
             if quick:  # a tap only starts the next row; reading chats (slow WhatsApp calls) is the background loop's job
                 return
-            self._flow(self._scan() or set())
+            if st["status"] == "running":
+                self._flow(self._scan() or set())
+                self._thank()
+                self._goal()
+            self._check_unsure()
+            self._commands()
+            self._tell_owner()
         finally:
             self.worker.release()
+
+    # ------------------------------------------------------------------ the owner's WhatsApp: short commands
+    def _commands(self):
+        """Commands the owner sends from their own WhatsApp to the GiveLife number. Each gets a reply. Only that chat
+        is read, a command older than 10 minutes never runs, and each message runs at most once."""
+        if self._read()["status"] not in ("running", "paused"):
+            return
+        store = self.app.STORE
+        if not store:
+            return
+        try:
+            msgs = self.app.scan_messages(self.app.owner_jid())
+        except Exception:
+            return
+        seen = list((store.get(COMMANDS) or {}).get("seen", []))
+        for m in sorted(msgs, key=autopilot._stamp):
+            mid = m.get("id")
+            if not mid or m.get("is_from_me") or mid in seen:
+                continue
+            seen.append(mid)
+            # saved before it runs: a crash never runs it twice
+            store.put(COMMANDS, {"seen": seen[-200:]})
+            if self.clock() - autopilot._stamp(m) <= COMMAND_AGE:
+                reply = self.command(str(m.get("content") or ""))
+                if reply:
+                    self.app.owner_alert(reply, team=False)
+
+    def command(self, text):
+        """One owner command -> the reply ('' = not a command)."""
+        t = " ".join(str(text).lower().replace(",", "").split())
+        try:
+            if t in ("status", "?"):
+                return self._status_text()
+            if t in ("help", "commands"):
+                return HELP
+            if t in ("stop", "pause"):
+                self.pause()
+                return "✓ Done: everything is paused. Send start to carry on."
+            if t in ("start", "resume"):
+                self.resume()
+                return "✓ Done: sending again. Nobody gets a message twice."
+            if t == "wait":
+                self.keep_open()
+                return "✓ Done: the case stays open. Nothing stops by itself."
+            m = re.fullmatch(r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)? left", t)
+            if m:
+                left = _rupees(m[1], m[2])
+                self.set_left(left)
+                return f"✓ Done: Rs. {left:,} left."
+            m = re.fullmatch(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)", t)
+            if m:
+                return self._answer(int(m[1]), m[2], m[3], m[4])
+        except ValueError as e:
+            return f"Not done: {e}"
+        return ""
+
+    def _answer(self, n, word, number, thousand):
+        numbers = self._read()["alerts"].get("numbers") or []
+        if not 1 <= n <= len(numbers):
+            return f"Not done: there is no item {n}. Send status for the list."
+        item = next((i for i in self.needs() if i["id"] == numbers[n - 1]), None)
+        if not item:
+            return f"Item {n} is already handled."
+        if number is None:
+            op, done = ANSWERS.get((_kind(item), word), (None, ""))
+            if not op:
+                return f"Not done: item {n} needs the Case page."
+            self.need_act(item["id"], op)
+            return f"✓ Done: item {n} {done}."
+        if item["type"] != "payment":
+            return f"Not done: item {n} is not a payment."
+        amount = _rupees(number, thousand)
+        self.need_act(item["id"], "check_payment", amount=amount)
+        return (
+            f"✓ Done: Rs. {amount:,} from {item['name']}. The thank-you goes by itself. "
+            f"Rs. {self.app.read_left():,} left."
+        )
+
+    def _status_text(self):
+        st = self._read()
+        hours = self.settings()["hours"]
+        state = {"running": "sending", "paused": "paused"}.get(st["status"], st["status"])
+        if st["status"] == "running" and st["night"]:
+            state = f"waiting for sending hours, starts at {self._opens(hours)}"
+        lines = [f"GiveLife Case: {state}", *self._row_lines(st)]
+        lines.append(f"Rs. {self.app.read_left():,} left")
+        items = _alertable(self.needs(st))
+        if items:
+            lines += self._item_lines(items)
+        self._edit(lambda s: s["alerts"].update(numbers=[i["id"] for i in items[:6]]))
+        return "\n".join(lines)
+
+    # ------------------------------------------------------------------ settles by itself
+    def _thank(self):
+        """After the owner confirms money, the prepared thank-you goes by itself, once, in sending hours. A send that
+        may have gone is never repeated: it waits for the owner."""
+        st = self._read()
+        if st["night"]:
+            return
+        item = next(
+            (
+                i
+                for i in st["needs"].values()
+                if i["type"] == "thank" and i["state"] == "open" and not i.get("sending")
+            ),
+            None,
+        )
+        if not item:
+            return
+        nid = item["id"]
+        now = self.clock()
+        # reserved first: a crash never sends it twice
+        self._edit(lambda s: s["needs"][nid].update(sending=now))
+        result, note = self._send(item["phone"], item["text"], kind="owner_text")
+
+        def done(s):
+            it = s["needs"][nid]
+            if result == "ok":
+                it["state"] = "done"
+                self._log(s, f"Thank-you sent to {it['name']}.")
+            elif result == "blocked":
+                it["state"] = "done"
+                self._log(s, f"No thank-you for {it['name']}: {note}")
+            elif result == "retry" and it.get("tries", 0) < 2:
+                # refused, so nothing went: it is tried again later
+                it.update(sending=0, tries=it.get("tries", 0) + 1)
+            else:
+                it["note"] = note or "Not sent. Send it yourself."
+
+        self._edit(done)
+
+    def keep_open(self):
+        """The owner keeps a complete case open: nothing stops by itself until the amount changes."""
+        self._edit(lambda s: s.__setitem__("goal", {"at": self.clock(), "keep": True}))
+        return self.view()
+
+    def _goal(self):
+        """Rs 0 (only money the owner confirmed, or an amount the owner set): every row stops by itself after
+        15 minutes, unless the owner keeps the case open. The final update is prepared and sent to the owner."""
+        st = self._read()
+        if self.app.read_left() > 0:
+            if st["goal"]:
+                self._edit(lambda s: s.__setitem__("goal", None))
+            return
+        if not st["goal"]:
+            self._edit(lambda s: s.__setitem__("goal", {"at": self.clock(), "keep": False}))
+            return
+        if st["goal"]["keep"] or self.clock() - st["goal"]["at"] < GOAL_HOLD:
+            return
+        view = self.finish(True)
+        self._edit(lambda s: self._log(s, "Rs. 0 left: every row stopped by itself."))
+        if self.settings()["alerts"]:
+            update = (view.get("drafts") or {}).get("update")
+            text = "GiveLife Case: the amount is complete. Every row stopped by itself."
+            if update:
+                text += (
+                    "\n\nFinal update for the group (forward it when you are ready):\n\n" + update
+                )
+            self.app.owner_alert(text)
+
+    def _check_unsure(self):
+        """An unsure DM is looked up once in the chat: the poster (or text) is there from around that time = marked
+        sent, as the owner's "It was sent". Not there or cannot tell = it waits for the owner. Nothing is sent again."""
+        st = self._read()
+        if st["status"] not in ("running", "paused"):
+            return
+        checked, found = [], []
+        for row in st["rows"].values():
+            job = self._job(row) if row.get("request_id") else None
+            for rec in (job or {}).get("receipts", []):
+                nid = "uncertain:" + str(rec.get("id"))
+                if (
+                    rec.get("state") != "Uncertain"
+                    or nid in st["resolved"]
+                    or nid in st["chat_checked"]
+                ):
+                    continue
+                checked.append(nid)
+                donor = self._donor(rec.get("id"))
+                if (
+                    donor
+                    and rec.get("time")
+                    and self._went(donor["phone"], rec["time"], job.get("poster", True))
+                ):
+                    found.append((nid, rec["id"]))
+        if not checked:
+            return
+        for _, did in found:
+            try:
+                self.hub.book.delivery(did, "Sent")
+            except Exception:
+                pass
+
+        def apply(s):
+            s["chat_checked"] += checked
+            for nid, _ in found:
+                if nid not in s["resolved"]:
+                    s["resolved"].append(nid)
+                self._log(s, "An unsure DM was found in the chat: marked sent.")
+
+        self._edit(apply)
+
+    def _went(self, phone, when, poster):
+        try:
+            msgs = self.app.scan_messages(normalize_phone(phone) + "@s.whatsapp.net", fresh=True)
+        except Exception:
+            return False
+        return any(
+            m.get("is_from_me")
+            and (not poster or m.get("media_type") == "image")
+            and when - 15 * 60 <= autopilot._stamp(m) <= when + 120
+            for m in msgs
+        )
+
+    # ------------------------------------------------------------------ sending hours and alerts (one choice for all cases)
+    def settings(self):
+        store = self.app.STORE
+        raw = store.get(SETTINGS) if store else None
+        raw = raw if isinstance(raw, dict) else {}
+        return {
+            "hours": raw.get("hours") if raw.get("hours") in HOURS else "team",
+            "alerts": raw.get("alerts") is not False,
+        }
+
+    def set_settings(self, changes):
+        if not isinstance(changes, dict) or not changes or set(changes) - {"hours", "alerts"}:
+            raise ValueError("Choose a setting to change.")
+        if "hours" in changes and changes["hours"] not in HOURS:
+            raise ValueError("Choose sending hours from the list.")
+        if "alerts" in changes and not isinstance(changes["alerts"], bool):
+            raise ValueError("Choose alerts on or off.")
+        store = self.app.STORE
+        if not store:
+            raise ValueError("Persistent storage is unavailable. Nothing was saved.")
+        store.put(SETTINGS, {**self.settings(), **changes})
+        self.tick(quick=True)  # new hours apply at once
+        return self.view()
+
+    def _now(self):
+        return datetime.datetime.fromtimestamp(self.clock(), team_rules.PKT)
+
+    def _minute(self):
+        now = self._now()
+        return now.hour * 60 + now.minute
+
+    def in_hours(self, hours=None):
+        minute = self._minute()
+        return any(a <= minute < b for a, b in HOURS[hours or self.settings()["hours"]])
+
+    def _opens(self, hours):
+        """When sending starts again, as the owner reads it: '6:00 PM'."""
+        minute = self._minute()
+        starts = sorted(a for a, _ in HOURS[hours])
+        return clock_text(next((a for a in starts if a > minute), starts[0]))
+
+    def _group_off(self):
+        try:
+            if self.app.auto_on():
+                self.app.set_auto(False)
+        except Exception:
+            pass
+
+    def _night(self, st):
+        """Outside the sending hours every row stops between people (as Pause all does) and starts again by itself
+        when the hours come back. Nobody already contacted is repeated. True while sending waits."""
+        if self.in_hours():
+            if st["night"]:
+                st["night"] = False
+                for row in st["rows"].values():
+                    if row["state"] == "night":
+                        row.update(state="queued", starts=row.get("starts", 0) + 1, job=None)
+                self._log(st, "Sending hours: started again by itself.")
+            return False
+        for key, row in st["rows"].items():
+            if row["state"] in ("running", "queued"):
+                if key == "group":
+                    self._group_off()
+                else:
+                    self._cancel_row(row)
+                row["state"] = "night"
+            if row["state"] == "night" and key in GIKI_GROUPS and row.get("request_id"):
+                # the person being finished when sending stopped still joins GIKI sharing
+                job = self._job(row)
+                if job:
+                    self._giki_sync(st, job, key)
+        if not st["night"]:
+            st["night"] = True
+            self._log(st, "Outside sending hours: everything waits and starts again by itself.")
+        return True
+
+    def _tell_owner(self):
+        """WhatsApp to the owner: what waits in Needs you (one numbered message, at most every 20 minutes; at night it
+        waits for the morning) and a short day summary at 10:30 PM. WhatsApp off counts after 5 minutes."""
+        st = self._read()
+        if st["status"] not in ("running", "paused") or not self.settings()["alerts"]:
+            return
+        now, minute = self.clock(), self._minute()
+        old = {"sent": [], "last": 0, "wa_down": 0, "day": "", **st["alerts"]}
+        al = copy.deepcopy(old)
+        items = _alertable(self.needs(st))
+        down = any(i["type"] == "whatsapp" for i in items)
+        al["wa_down"] = (al["wa_down"] or now) if down else 0
+        if down and now - al["wa_down"] < WA_GRACE:
+            items = [i for i in items if i["type"] != "whatsapp"]
+        ids = [i["id"] for i in items]
+        al["sent"] = [
+            i for i in al["sent"] if i in ids
+        ]  # an item that comes back later is told again
+        awake = ALERT_SLEEP[1] * 60 <= minute < ALERT_SLEEP[0] * 60
+        if (
+            awake
+            and now - al["last"] >= ALERT_GAP
+            and set(ids) - set(al["sent"])
+            and self.app.owner_alert(self._alert_text(items))
+        ):
+            # "1 2000" answers item 1 of this message
+            al.update(sent=ids, last=now, numbers=ids[:6])
+        day = self._now().date().isoformat()
+        if (
+            DAY_SUMMARY <= minute < ALERT_SLEEP[0] * 60
+            and al["day"] != day
+            and self.app.owner_alert(self._day_text(st, items))
+        ):
+            al["day"] = day
+        if al != old:
+            self._edit(lambda s: s.__setitem__("alerts", al))
+
+    def _alert_text(self, items):
+        head = (
+            f"GiveLife Case: {_count(len(items), 'thing')} need{'s' if len(items) == 1 else ''} you"
+        )
+        lines = [head, *self._item_lines(items)]
+        lines.append(f"Rs. {self.app.read_left():,} left. Or open the Case page.")
+        return "\n".join(lines)
+
+    def _item_lines(self, items):
+        """Numbered, at most 6, each with how to answer it from WhatsApp."""
+        lines = []
+        for n, it in enumerate(items[:6], 1):
+            who = ""
+            if it["type"] == "uncertain" and it.get("donor_id"):
+                who = ((self._donor(it["donor_id"]) or {}).get("name") or "") + ": "
+            quote = f' "{it["text"][:80]}"' if it.get("text") else ""
+            hint = HINTS.get(_kind(it), "")
+            hint = f" ({hint.format(n=n)})" if hint else ""
+            lines.append(f"{n}) {who}{it['title']}{quote}{hint}")
+        if len(items) > 6:
+            lines.append(f"…and {len(items) - 6} more on the Case page")
+        return lines
+
+    def _row_lines(self, st):
+        m, lines = self._messages(), []
+        for key in ROWS:
+            row = st["rows"].get(key)
+            if not row or row["state"] == "off":
+                continue
+            v = self._row_view(st, key, {}, m)
+            if key == "group":
+                lines.append(f"{TITLES[key]}: {_count(v['sent'], 'post')} today")
+            elif row["state"] == "done":
+                lines.append(f"{TITLES[key]}: done, {v['sent']} sent")
+            else:
+                lines.append(f"{TITLES[key]}: {v['sent']} sent, {v['left'] or 0} left")
+        return lines
+
+    def _day_text(self, st, items):
+        lines = ["GiveLife Case: today", *self._row_lines(st)]
+        start = self._now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        came = sum(p["amount"] for p in st["payments"].values() if p.get("at", 0) >= start)
+        lines.append(f"Rs. {came:,} confirmed today · Rs. {self.app.read_left():,} left")
+        if items:
+            lines.append(
+                f"{_count(len(items), 'thing')} wait{'s' if len(items) == 1 else ''} for you."
+            )
+        hours = self.settings()["hours"]
+        if st["status"] == "paused":
+            lines.append("Paused: nothing sends until you resume.")
+        elif hours != "any":
+            lines.append(f"Sending starts again at {self._opens(hours)}.")
+        return "\n".join(lines)
 
     def _live_outside(self, st, key):
         """Is this row's engine already ON, started from the main page (Auto) or the Donors page instead of by this
@@ -1427,7 +1914,7 @@ class CaseRun:
                 "people": [{"name": f["name"], "step": f["step"]} for f in people[:60]],
             }
         action = "review"
-        if out["state"] == "running":
+        if out["state"] in ("running", "night"):
             action = "pause"
         elif out["state"] in ("paused", "stopped", "queued") and st["status"] == "running":
             action = "start"
@@ -1443,8 +1930,13 @@ class CaseRun:
         cur = next((c for c in reg["cases"] if c["id"] == reg["current"]), {})
         m = self._messages()
         status = st["status"]
+        cfg = self.settings()
+        night = status == "running" and st["night"]
         return {
             "status": status,
+            "settings": {**cfg, "hours_text": HOURS_TEXT[cfg["hours"]]},
+            "night": night,
+            "opens_at": self._opens(cfg["hours"]) if night else None,
             "case": {
                 "id": reg["current"],
                 "name": cur.get("name", ""),
@@ -1499,6 +1991,8 @@ class CaseRun:
             return self.mark_checked(body.get("name"))
         if op == "left":
             return self.set_left(body.get("left"))
+        if op == "settings":
+            return self.set_settings(body.get("settings"))
         if op == "need":
             return self.need_act(
                 body.get("id"), body.get("op"), body.get("amount"), body.get("text")

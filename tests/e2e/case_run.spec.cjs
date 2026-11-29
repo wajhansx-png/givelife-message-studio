@@ -343,6 +343,8 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
     'Amount left',
     'Poster',
     'Sending times',
+    'Sending hours',
+    'Alerts on my WhatsApp',
     'Auto replies',
     'WhatsApp',
     'App settings',
@@ -490,3 +492,81 @@ for (const width of [280, 320, 360, 412])
     }
     await sheet.getByRole('button', { name: 'Cancel' }).click();
   });
+
+test('Settings: sending hours and WhatsApp alerts change with one tap each, and the tap answers', async ({
+  page,
+}) => {
+  await api(port, '/cases', { action: 'new', name: 'Hours and alerts', left: 30000 });
+  try {
+    await open(page, 390, 844);
+    const sheet = page.locator('#caseSheet');
+    await page.locator('#crSettings').click();
+    const hours = sheet.locator('.cr-li', { hasText: 'Sending hours' });
+    await expect(hours.locator('.cr-cnt')).toHaveText('Any time'); // the fake preview sends at any hour
+    await hours.getByRole('button', { name: 'Change' }).click();
+    await expect(sheet.locator('#csTitle')).toHaveText('Sending hours');
+    await expect(sheet.getByRole('button', { name: /^✓ Any time/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await sheet.getByRole('button', { name: /^Team hours/ }).click();
+    await expect(sheet.getByRole('button', { name: '✓ Saved' })).toBeVisible();
+    await expect(sheet.locator('#csTitle')).toHaveText('Settings'); // back, showing the new choice
+    await expect(hours.locator('.cr-cnt')).toHaveText('Team hours');
+    expect((await api(port, '/case-run')).settings.hours).toBe('team');
+    const alerts = sheet.locator('.cr-li', { hasText: 'Alerts on my WhatsApp' });
+    await expect(alerts.locator('.cr-cnt')).toHaveText('Off');
+    await alerts.getByRole('button', { name: 'Turn on' }).click();
+    await expect(alerts.locator('.cr-cnt')).toHaveText('On');
+    expect((await api(port, '/case-run')).settings.alerts).toBe(true);
+  } finally {
+    // the other specs run at any hour
+    await api(port, '/case-run', { action: 'settings', settings: { hours: 'any', alerts: false } });
+  }
+});
+
+test('the top line says what is happening and Prepare says what is missing', async ({ page }) => {
+  /* what the server says is shaped here, so each state can be shown in turn */
+  let shape = (d) => d;
+  await page.route('**/case-run', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: shape(await res.json()) });
+  });
+  const checks = (c) => (shape = (d) => ({ ...d, checks: { ...d.checks, ...c } }));
+  checks({ case: 'ok', poster: 'check', group: 'check', donor: 'check' });
+  await open(page, 390, 844);
+  const why = page.locator('.cr-prep-row .cr-prep-why');
+  await expect(why).toHaveText('Poster missing');
+  await expect(page.locator('#crPrepare')).toHaveText('Open');
+  for (const [c, words] of [
+    [{ case: 'ok', poster: 'ok', group: 'check', donor: 'again' }, 'Check the 2 messages'],
+    [{ case: 'ok', poster: 'ok', group: 'ok', donor: 'check' }, 'Check the donor message'],
+    [{ case: 'check', poster: 'ok', group: 'ok', donor: 'ok' }, 'Set the amount left'],
+  ]) {
+    checks(c);
+    await expect(why).toHaveText(words, { timeout: 8000 });
+  }
+  checks({ case: 'ok', poster: 'ok', group: 'ok', donor: 'ok' });
+  await expect(why).toHaveCount(0, { timeout: 8000 }); // ready: nothing to say
+  await expect(page.locator('#crWa .cr-state')).toHaveCount(0); // nothing runs: just "WhatsApp"
+  // outside the sending hours: the words say when it starts again, and the waiting row stays ON
+  shape = (d) => ({
+    ...d,
+    rows: d.rows.map((r) => (r.key === 'top' ? { ...r, state: 'night' } : r)),
+    status: 'running',
+    night: true,
+    opens_at: '6:00 PM',
+    needs: [],
+  });
+  await expect(page.locator('#crWa .cr-state')).toHaveText('· Resumes at 6:00 PM', {
+    timeout: 8000,
+  });
+  await expect(page.locator('.cr-row[data-key="top"] .cr-sw')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  shape = (d) => ({ ...d, status: 'paused' });
+  await expect(page.locator('#crWa .cr-state')).toHaveText('· Paused', { timeout: 8000 });
+  await page.unroute('**/case-run');
+});

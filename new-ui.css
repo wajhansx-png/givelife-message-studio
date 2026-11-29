@@ -4847,6 +4847,20 @@
   border: 1px solid var(--cr-line);
   background: var(--cr-bg);
 }
+/* one choice per line (Sending hours): the time under its name */
+.UI2 dialog.case-sheet .cr-menu.cr-one {
+  grid-template-columns: 1fr;
+}
+.UI2 dialog.case-sheet .cr-one .cr-tool {
+  padding-block: 8px;
+  text-align: left;
+}
+.UI2 dialog.case-sheet .cr-one .cr-tool small {
+  display: block;
+  color: var(--cr-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
 @media (min-width: 360px) {
   .UI2 dialog.case-sheet .cr-menu {
     grid-template-columns: 1fr 1fr;
@@ -5073,6 +5087,16 @@
   border-radius: 50%;
   background: #34d399;
 }
+/* the top line in words ("All fine · next 3:40 PM"): on a narrow phone it shortens, it never wraps */
+.UI2 dialog.case-page .cr-wa {
+  min-width: 0;
+}
+.UI2 dialog.case-page .cr-state {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .UI2 dialog.case-page .cr-main {
   flex: 1;
@@ -5108,6 +5132,14 @@
 }
 .UI2 .cr-prep-row {
   margin-bottom: 14px;
+}
+/* under "Prepare case": what is still missing, in words (lined up past the dot) */
+.UI2 .cr-prep-row .cr-prep-why {
+  display: block;
+  margin: 2px 0 0 17px;
+  color: #fbbf24;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .UI2 .cr-prep-row .cr-li[data-todo='1'] > b::before {
   content: '';

@@ -212,6 +212,9 @@ class Store(SqliteStore):
 
 
 server.STORE = Store()
+server.STORE.put(
+    "case_run_settings", {"hours": "any", "alerts": False}
+)  # fake WhatsApp: any hour is fine
 server.set_left(25000)
 server.ENGINE.s["dm_enabled"] = False
 type(server.donors().team).JITTER = (0, 0)

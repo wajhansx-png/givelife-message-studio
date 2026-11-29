@@ -13,6 +13,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         fixture.SendTests.setUp(self)
         app._WA.update(t=0.0)  # the shared WhatsApp status is cached: every test starts fresh
+        # Case tests run at any hour; sending hours and owner alerts have their own tests (test_case_run.Hours).
+        app.STORE.put("case_run_settings", {"hours": "any", "alerts": False})
         self.h = app.donors()
         self.h.jobs.import_jobs({"jobs": []})
         self.h.book._save({"version": 1, "records": []})

@@ -133,6 +133,33 @@
   sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
 
   /* ---------------------------------------------------------------- painting */
+  /* the top line says what is happening, in words */
+  function stateText() {
+    const n = (data.needs || []).length;
+    if (!data.whatsapp || data.status === 'idle') return '';
+    if (data.status === 'paused') return 'Paused';
+    if (data.status === 'finished') return 'Case finished';
+    if (data.night) return 'Resumes at ' + data.opens_at;
+    if (n) return n === 1 ? '1 thing needs you' : `${n} things need you`;
+    const next = data.rows
+      .map((r) => r.next_at)
+      .filter(Boolean)
+      .sort((a, b) => a - b)[0];
+    if (!next) return 'All fine';
+    if (next * 1000 <= Date.now()) return 'All fine · sending now';
+    const at = new Date(next * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return 'All fine · next ' + at;
+  }
+  /* under "Prepare case": what is still missing, in words ('' = ready) */
+  function prepText(c) {
+    if (c.case !== 'ok') return 'Set the amount left';
+    if (c.poster !== 'ok') return 'Poster missing';
+    const left = ['group', 'donor'].filter((k) => c[k] !== 'ok');
+    if (left.length === 2) return 'Check the 2 messages';
+    if (left.length)
+      return left[0] === 'group' ? 'Check the group message' : 'Check the donor message';
+    return '';
+  }
   function paint() {
     if (!data) return;
     const s = JSON.stringify(data);
@@ -143,14 +170,18 @@
       make('span', 'cr-dot'),
       make('span', '', data.whatsapp ? 'WhatsApp' : 'WhatsApp off'),
     );
+    const words = stateText();
+    if (words) wa.append(make('span', 'cr-state', '· ' + words));
     wa.dataset.ok = data.whatsapp ? '1' : '0';
-    const ready = Object.values(data.checks || {}).every((v) => v === 'ok');
+    const checks = data.checks || {};
+    const ready = Object.values(checks).every((v) => v === 'ok');
+    const why = prepText(checks);
+    const li = $('crPrepare').closest('.cr-li');
+    li.querySelector('b').replaceChildren('Prepare case');
+    if (why) li.querySelector('b').append(make('small', 'cr-prep-why', why));
     $('crPrepare').replaceChildren(make('span', 'cr-open', 'Open'));
-    $('crPrepare').closest('.cr-li').dataset.todo = ready ? '0' : '1';
-    $('crPrepare').setAttribute(
-      'aria-label',
-      ready ? 'Prepare case' : 'Prepare case: something is not ready',
-    );
+    li.dataset.todo = ready ? '0' : '1';
+    $('crPrepare').setAttribute('aria-label', why ? 'Prepare case: ' + why : 'Prepare case');
     paintNeeds();
     paintRows();
     const run = data.status === 'running',
@@ -245,16 +276,11 @@
                 ),
               ),
             ];
-      case 'audience_done':
-        return [
-          one('Continue waiting', () => quick(it, 'wait')),
-          one('Choose another audience', async () => {
-            await quick(it, 'choose_audience');
-            rowSheet('important');
-          }),
-        ];
       case 'goal':
-        return [one('Finish case', finishSheet)];
+        /* every row stops by itself after 15 minutes; Keep open stops that */
+        return it.actions.includes('keep_open')
+          ? [one('Finish now', finishSheet), one('Keep open', () => quick(it, 'keep_open'))]
+          : [one('Finish case', finishSheet)];
       default:
         return [one('Review', () => quick(it, 'review'))];
     }
@@ -282,8 +308,9 @@
       const li = make('article', 'cr-li cr-row');
       li.dataset.key = r.key;
       /* r.live: already ON outside this case run (the main page's Auto, or a batch from the Donors page). */
+      /* "night": outside the sending hours the row waits and starts again by itself, so it stays ON */
       const on =
-        (live && (r.state === 'running' || r.state === 'queued')) || asking === r.key || !!r.live;
+        (live && ['running', 'queued', 'night'].includes(r.state)) || asking === r.key || !!r.live;
       li.dataset.state = live ? r.state : 'idle';
       const name = make('button', 'cr-name', '');
       name.append(make('b', '', r.title));
@@ -1275,8 +1302,13 @@
         close(() => window.DonorHub?.openPoster?.()),
       ),
     );
+    const alerts = data.settings.alerts;
     b.append(
       mk('Sending times', '', 'Open', () => timingSheet()),
+      mk('Sending hours', data.settings.hours_text, 'Change', () => hoursSheet()),
+      mk('Alerts on my WhatsApp', alerts ? 'On' : 'Off', alerts ? 'Turn off' : 'Turn on', (e) =>
+        saveSetting({ alerts: !alerts }, e.currentTarget),
+      ),
       mk(
         'Auto replies',
         '',
@@ -1288,6 +1320,49 @@
     );
     body.append(a, b);
     openSheet('Settings', body, [['Close', 'cr-soft', null]]);
+  }
+  /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
+  async function saveSetting(change, b) {
+    const title = $('csTitle').textContent;
+    b.disabled = true;
+    b.textContent = 'Saving…';
+    $('csError').textContent = '';
+    try {
+      take(await post({ action: 'settings', settings: change }));
+      b.textContent = '✓ Saved';
+      setTimeout(() => sheet.open && $('csTitle').textContent === title && settingsSheet(), 700);
+    } catch (e) {
+      $('csError').textContent = e.message;
+      b.disabled = false;
+      b.textContent = 'Try again';
+    }
+  }
+  const HOURS = [
+    ['team', 'Team hours', '12–3:30 PM and 6–10:30 PM'],
+    ['day', '9 AM–10:30 PM', 'One long window'],
+    ['any', 'Any time', 'Day and night, also at 2 AM'],
+  ];
+  function hoursSheet() {
+    const body = make('div', 'cr-sum');
+    body.append(
+      make(
+        'p',
+        '',
+        'Outside these hours nothing is sent. It starts again by itself. Pakistan time.',
+      ),
+    );
+    const list = make('div', 'cr-menu cr-one');
+    for (const [key, label, note] of HOURS) {
+      const chosen = data.settings.hours === key;
+      const b = btn('', 'cr-tool', (e) =>
+        chosen ? settingsSheet() : saveSetting({ hours: key }, e.currentTarget),
+      );
+      b.append(make('b', '', (chosen ? '✓ ' : '') + label), make('small', '', note));
+      b.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+      list.append(b);
+    }
+    body.append(list);
+    openSheet('Sending hours', body, [['Close', 'cr-soft', null]]);
   }
   function timingSheet() {
     const list = make('div', 'cr-list');

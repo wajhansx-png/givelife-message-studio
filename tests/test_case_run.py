@@ -622,12 +622,12 @@ class Money(Base):
         self.assertEqual((row["donated"], row["amount"]), (True, 2000))
         with self.assertRaises(ValueError):
             self.cr.need_act(item["id"], "check_payment", amount=2000)  # no duplicate entry
-        self.cr.tick()
+        self.cr.tick()  # the prepared thank-you goes by itself
         self.assertEqual(app.read_left(), left - 2000)
-        thanks = [i for i in self.cr.view()["needs"] if i["type"] == "thank"]
-        self.assertEqual(len(thanks), 1)  # the thank-you is prepared, not sent
-        self.assertIn("JazakAllah", thanks[0]["text"])
+        self.assertEqual([i for i in self.cr.view()["needs"] if i["type"] == "thank"], [])
         self.tick_until(lambda: False, 6)
+        thanked = [p for p, m, _ in self.shared if "JazakAllah" in m]
+        self.assertEqual(thanked, [self.phone(did)])  # once, to the donor who paid
         self.assertEqual(
             [i for i in self.cr.view()["needs"] if i["type"] == "payment"], []
         )  # seen once
@@ -653,7 +653,340 @@ class Amount(Base):
         self.assertTrue(any(c["current"] for c in self.cr.view()["cases"]))
 
 
+def at(hour, minute=0, day=0):
+    """A case clock stopped at this Pakistan time (day=1: tomorrow)."""
+    pkt = case_run.team_rules.PKT
+    d = datetime.datetime.now(pkt).date() + datetime.timedelta(days=day)
+    when = datetime.datetime(d.year, d.month, d.day, hour, minute, tzinfo=pkt).timestamp()
+    return lambda: when
+
+
+class Hours(Base):
+    """Sending hours and WhatsApp alerts to the owner. The owner's phone is a list here: nothing is sent."""
+
+    def setUp(self):
+        super().setUp()
+        self.alerts = []
+        told = patch.object(
+            app, "owner_alert", lambda text, team=True: self.alerts.append(text) or True
+        )
+        told.start()
+        self.addCleanup(told.stop)
+        self.cr.clock = at(13)  # 1 PM: inside the team hours
+        self.addCleanup(setattr, self.cr, "clock", time.time)
+        self.cr.set_settings({"hours": "team", "alerts": True})
+
+    def start_top(self, n=1):
+        top, _ = self.people(n, 0)
+        self.approve()
+        self.addCleanup(self.stop_everything)
+        self.assertTrue(self.tick_until(lambda: len(self.sent) >= 1))
+        return top
+
+    def claim(self, top, text, mid):
+        did = next(i for i in top if self.phone(i) in {m["phone"] for m in self.sent})
+        self.reply(did, text, mid)
+
+    def test_outside_the_hours_every_row_waits_and_starts_again_by_itself(self):
+        self.start_top(3)
+        self.cr.clock = at(16)  # 4 PM: the afternoon break
+        self.cr.tick()
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        st = self.state()
+        self.assertTrue(st["night"])
+        self.assertEqual(
+            (st["rows"]["group"]["state"], st["rows"]["top"]["state"]), ("night", "night")
+        )
+        self.assertFalse(app.auto_on())
+        sent = len(self.sent)
+        for _ in range(3):
+            self.cr.tick()
+        time.sleep(0.2)
+        self.assertEqual(len(self.sent), sent)  # nothing leaves outside the hours
+        v = self.cr.view()
+        self.assertEqual((v["night"], v["opens_at"]), (True, "6:00 PM"))
+        self.assertEqual({r["key"]: r["action"] for r in v["rows"]}["top"], "pause")
+        self.fast.start()
+        self.addCleanup(self.fast.stop)
+        self.cr.clock = at(18, 5)
+        self.assertTrue(self.tick_until(lambda: self.state()["rows"]["top"]["state"] == "done"))
+        self.assertFalse(self.state()["night"])
+        self.assertTrue(app.auto_on())  # group posts are back on by themselves
+        phones = [m["phone"] for m in self.sent]
+        self.assertEqual(len(phones), len(set(phones)), "a person was messaged twice")
+        self.assertEqual(len(phones), 3)
+
+    def test_pause_all_at_night_stays_paused_and_resume_waits_for_the_hours(self):
+        self.start_top(2)
+        self.cr.clock = at(2)
+        self.cr.tick()
+        self.cr.pause()
+        st = self.state()
+        self.assertEqual(
+            (st["status"], st["night"], st["rows"]["top"]["state"]), ("paused", False, "paused")
+        )
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        self.cr.resume()
+        st = self.state()
+        self.assertEqual(
+            (st["status"], st["night"], st["rows"]["top"]["state"]), ("running", True, "night")
+        )
+
+    def test_needs_you_reaches_the_owner_once_numbered_and_waits_for_the_morning(self):
+        top = self.start_top(2)
+        self.claim(top, "I have donated, sending the screenshot", "pay1")
+        self.assertTrue(self.tick_until(lambda: self.alerts))
+        first = self.alerts[0]
+        self.assertTrue(first.startswith("GiveLife Case: 1 thing needs you\n1) Donor 0"), first)
+        self.assertIn('says they donated "I have donated, sending the screenshot"', first)
+        self.assertIn("(reply 1 2000 or 1 no)", first)
+        self.assertIn("Or open the Case page.", first)
+        self.tick_until(lambda: False, 5)
+        self.assertEqual(len(self.alerts), 1)  # told once
+        self.cr.clock = at(23, 30)
+        self.claim(top, "I have donated again, screenshot coming", "pay2")
+        self.tick_until(lambda: False, 10)
+        self.assertEqual(len(self.alerts), 1)  # alerts sleep at night
+        self.cr.clock = at(8, 0, day=1)
+        self.assertTrue(self.tick_until(lambda: len(self.alerts) == 2))
+        self.assertTrue(
+            self.alerts[1].startswith("GiveLife Case: 2 things need you"), self.alerts[1]
+        )
+
+    def test_whatsapp_off_is_told_after_five_minutes(self):
+        self.start_top(1)
+        self.status_connected = False
+        app._WA.update(t=0.0)
+        self.cr.tick()
+        self.assertEqual(self.alerts, [])  # the watchdog reconnects first
+        later = self.cr.clock() + case_run.WA_GRACE + 1
+        self.cr.clock = lambda: later
+        self.cr.tick()
+        self.assertEqual(len(self.alerts), 1)
+        self.assertIn("1) WhatsApp is disconnected", self.alerts[0])
+
+    def test_a_short_day_summary_goes_once_at_half_past_ten(self):
+        self.start_top(2)
+        self.cr.clock = at(22, 31)
+        self.cr.tick()
+        self.cr.tick()
+        days = [a for a in self.alerts if a.startswith("GiveLife Case: today")]
+        self.assertEqual(len(days), 1)
+        self.assertIn("\nTop Donors: 1 sent, 1 left\n", days[0])
+        self.assertIn("Rs. 0 confirmed today", days[0])
+        self.assertTrue(days[0].endswith("Sending starts again at 12:00 PM."), days[0])
+
+    def test_settings_are_checked_and_alerts_can_be_switched_off(self):
+        for bad in ({"hours": "night"}, {"alerts": "yes"}, {"nope": 1}, {}, None):
+            with self.assertRaises(ValueError):
+                self.cr.set_settings(bad)
+        v = self.cr.set_settings({"hours": "day", "alerts": False})
+        self.assertEqual(
+            v["settings"], {"hours": "day", "alerts": False, "hours_text": "9 AM–10:30 PM"}
+        )
+        top = self.start_top(2)
+        self.claim(top, "I have donated, sending the screenshot", "pay1")
+        self.assertTrue(
+            self.tick_until(lambda: [i for i in self.cr.view()["needs"] if i["type"] == "payment"])
+        )
+        self.cr.tick()
+        self.assertEqual(self.alerts, [])
+
+
+class Settles(Base):
+    """Things that used to wait for a tap now settle by themselves."""
+
+    def setUp(self):
+        super().setUp()
+        self.alerts = []
+        told = patch.object(
+            app, "owner_alert", lambda text, team=True: self.alerts.append(text) or True
+        )
+        told.start()
+        self.addCleanup(told.stop)
+        self.addCleanup(setattr, self.cr, "clock", time.time)
+
+    def run_case(self):
+        self.people(2, 0)
+        self.approve()
+        self.addCleanup(self.stop_everything)
+        self.assertTrue(self.tick_until(lambda: len(self.sent) >= 1))
+
+    def test_rs_0_stops_every_row_after_15_minutes_and_the_owner_gets_the_final_update(self):
+        self.cr.set_settings({"alerts": True})
+        self.run_case()
+        self.cr.set_left(0)
+        self.cr.tick()
+        goal = next(i for i in self.cr.view()["needs"] if i["type"] == "goal")
+        self.assertEqual(goal["actions"], ["finish", "keep_open"])
+        self.assertIn("Every row stops at", goal["title"])
+        self.assertEqual(self.state()["status"], "running")  # not yet: the owner has 15 minutes
+        later = time.time() + case_run.GOAL_HOLD + 1
+        self.cr.clock = lambda: later
+        self.cr.tick()
+        self.assertEqual(self.state()["status"], "finished")
+        self.assertFalse(app.auto_on())
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        self.assertTrue(
+            self.alerts[-1].startswith("GiveLife Case: the amount is complete."), self.alerts
+        )
+
+    def test_keep_open_and_a_new_amount_stop_the_automatic_finish(self):
+        self.run_case()
+        self.cr.set_left(0)
+        self.cr.tick()
+        self.cr.need_act("goal", "keep_open")
+        goal = next(i for i in self.cr.view()["needs"] if i["type"] == "goal")
+        self.assertEqual(
+            (goal["actions"], goal["title"]),
+            (["finish"], "The amount is complete. The case stays open."),
+        )
+        later = time.time() + case_run.GOAL_HOLD + 1
+        self.cr.clock = lambda: later
+        self.cr.tick()
+        self.assertEqual(self.state()["status"], "running")
+        self.cr.set_left(5000)  # a new amount: the next Rs 0 counts again
+        self.cr.tick()
+        self.assertIsNone(self.state()["goal"])
+
+    def test_a_finished_row_no_longer_waits_for_a_tap(self):
+        self.fast.start()
+        self.addCleanup(self.fast.stop)
+        self.run_case()
+        self.assertTrue(self.tick_until(lambda: self.state()["rows"]["top"]["state"] == "done"))
+        self.assertEqual([i for i in self.cr.view()["needs"] if i["id"].startswith("done:")], [])
+
+    def test_an_unsure_dm_found_in_the_chat_is_marked_sent_and_one_not_there_waits(self):
+        top, _ = self.people(2, 0)
+        sent_at = time.time()
+        rows = {  # the first chat shows the poster; the second chat is empty
+            self.phone(top[0]): [
+                {"id": "o1", "is_from_me": True, "media_type": "image", "timestamp": stamp()}
+            ],
+            self.phone(top[1]): [],
+        }
+        with patch.object(
+            app, "scan_messages", lambda jid, fresh=False: rows.get(jid.split("@")[0], [])
+        ):
+            job = {
+                "poster": True,
+                "receipts": [{"id": i, "state": "Uncertain", "time": sent_at} for i in top],
+            }
+            with patch.object(self.cr, "_job", return_value=job):
+                self.cr._edit(
+                    lambda s: s.update(
+                        status="running", rows={"top": {"state": "done", "request_id": "r"}}
+                    )
+                )
+                self.cr._check_unsure()
+        st = self.state()
+        self.assertIn("uncertain:" + top[0], st["resolved"])
+        self.assertNotIn("uncertain:" + top[1], st["resolved"])
+        self.assertEqual(sorted(st["chat_checked"]), sorted("uncertain:" + i for i in top))
+        self.assertEqual(self.h.book.resolve(top[0])["delivery"], "Sent")
+
+
+class Commands(Base):
+    """Short commands from the owner's own WhatsApp. A fake chat: nothing is sent."""
+
+    def setUp(self):
+        super().setUp()
+        self.alerts, self.n = [], 0
+        told = patch.object(
+            app, "owner_alert", lambda text, team=True: self.alerts.append((text, team)) or True
+        )
+        told.start()
+        self.addCleanup(told.stop)
+        self.cr.set_settings({"alerts": True})
+        self.owner = app.owner_jid().split("@")[0]
+
+    def say(self, text, age=0, mine=False):
+        """The owner writes `text` (age seconds ago); one tick reads it. Returns the newest reply (a reply goes to the
+        owner only; an alert also goes to the team)."""
+        self.n += 1
+        when = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=age)
+        self.replies.setdefault(self.owner, []).append(
+            {
+                "id": "own%d" % self.n,
+                "content": text,
+                "is_from_me": mine,
+                "timestamp": when.isoformat(),
+                "media_type": "",
+            }
+        )
+        self.cr.tick()
+        return next((t for t, team in reversed(self.alerts) if not team), "")
+
+    def run_case(self):
+        top, _ = self.people(2, 0)
+        self.approve()
+        self.addCleanup(self.stop_everything)
+        self.assertTrue(self.tick_until(lambda: len(self.sent) >= 1))
+        return top
+
+    def test_stop_start_status_and_the_amount_from_whatsapp(self):
+        self.run_case()
+        self.assertEqual(self.say("Stop"), "✓ Done: everything is paused. Send start to carry on.")
+        self.assertEqual(self.state()["status"], "paused")
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        self.assertEqual(self.say("start"), "✓ Done: sending again. Nobody gets a message twice.")
+        self.assertEqual(self.state()["status"], "running")
+        self.assertEqual(self.say("45k left"), "✓ Done: Rs. 45,000 left.")
+        self.assertEqual(app.read_left(), 45000)
+        status = self.say("status")
+        self.assertTrue(status.startswith("GiveLife Case: sending\n"), status)
+        self.assertIn("\nRs. 45,000 left", status)
+        # replies go to the owner only, and a new amount is not a "wording changed" alert
+        self.assertEqual({team for _, team in self.alerts}, {False})
+
+    def test_item_1_2000_confirms_the_money_and_the_thank_you_goes_by_itself(self):
+        top = self.run_case()
+        did = next(i for i in top if self.phone(i) in {m["phone"] for m in self.sent})
+        self.reply(did, "I have donated, sending the screenshot", "pay1")
+        self.assertTrue(self.tick_until(lambda: any("needs you" in t for t, _ in self.alerts)))
+        left = app.read_left()
+        reply = self.say("1 2,000")
+        self.assertTrue(reply.startswith("✓ Done: Rs. 2,000 from Donor 0"), reply)
+        self.assertEqual(app.read_left(), left - 2000)
+        self.assertTrue(self.tick_until(lambda: any("JazakAllah" in m for _, m, _ in self.shared)))
+        self.assertEqual(self.say("1 2000"), "Item 1 is already handled.")
+        self.assertEqual(app.read_left(), left - 2000)  # counted once
+
+    def test_old_own_repeated_and_chatty_messages_never_run(self):
+        self.run_case()
+        self.say("stop", age=case_run.COMMAND_AGE + 60)
+        self.assertEqual(self.state()["status"], "running")  # too old: never carried out
+        self.say("stop", mine=True)
+        self.assertEqual(self.state()["status"], "running")  # GiveLife's own message
+        before = len(self.alerts)
+        self.say("thanks bhai, how is it going?")
+        self.assertEqual(len(self.alerts), before)  # not a command: no reply
+        self.say("stop")
+        self.assertEqual(self.state()["status"], "paused")
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        self.cr.resume()
+        self.cr.tick()
+        self.assertEqual(self.state()["status"], "running")  # the same "stop" never runs twice
+
+    def test_wait_keeps_a_complete_case_open_and_mistakes_say_what_to_do(self):
+        self.run_case()
+        self.assertEqual(self.say("0 left"), "✓ Done: Rs. 0 left.")
+        self.assertEqual(self.say("wait"), "✓ Done: the case stays open. Nothing stops by itself.")
+        self.assertTrue(self.state()["goal"]["keep"])
+        self.assertEqual(
+            self.say("7 yes"), "Not done: there is no item 7. Send status for the list."
+        )
+        self.assertTrue(self.say("999999k left").startswith("Not done: "))
+        self.assertEqual(self.say("help"), case_run.HELP)
+
+
 class Words(unittest.TestCase):
+    def test_times_read_the_way_people_say_them(self):
+        self.assertEqual(
+            [case_run.clock_text(m) for m in (0, 9 * 60, 12 * 60 + 30, 22 * 60 + 30)],
+            ["12:00 AM", "9:00 AM", "12:30 PM", "10:30 PM"],
+        )
+
     def test_only_a_short_clear_yes_or_no_counts(self):
         for text in ("Yes", "yes sure", "ok", "Haan ji", "Jee zaroor"):
             self.assertEqual(case_run.agreement(text), "agree", text)

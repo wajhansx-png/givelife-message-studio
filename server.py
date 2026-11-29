@@ -4032,6 +4032,27 @@ def alert_jids():
     return out
 
 
+def owner_jid():
+    return norm_phone(OWNER_PHONE) + "@s.whatsapp.net"
+
+
+def owner_alert(text, team=True):
+    """One WhatsApp message from the Case page to the owner (team=True: also the numbers in AUTO_ALERT_PHONES).
+    Through the main number; when that one is down, through the Giki 1 number if it is linked. True when sent."""
+    line = "" if wa_ok() else ("giki" if line_ok("giki") else None)
+    if not norm_phone(OWNER_PHONE) or line is None:
+        return False
+    sent = False
+    for jid in [owner_jid(), *(alert_jids() if team else [])]:
+        try:
+            with on_line(line):
+                send_text(jid, text)
+            sent = True
+        except Exception:
+            pass
+    return sent
+
+
 AUTO_CONTROLS = None
 _AUTO_CONTROLS_LOCK = threading.Lock()
 

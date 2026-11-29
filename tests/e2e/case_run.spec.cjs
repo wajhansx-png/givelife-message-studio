@@ -86,7 +86,7 @@ test('phone: Case opens from More (Notes took its tab), and Tools opens the exis
     'Reports',
     'Message versions and tests',
     'Case Writer',
-    'Settings',
+    'Find groups',
   ]);
   await page.locator('#crMenu').getByRole('button', { name: 'Donors', exact: true }).click();
   await expect(page.locator('#donorsPage')).toBeVisible();
@@ -309,28 +309,37 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const settings = () => page.locator('#crSettings').click();
-  const row = (name) => sheet.locator('.cr-li', { hasText: name });
-  await settings();
-  await row('Amount left').getByRole('button', { name: 'Change' }).click();
+  /* the amount and the case live in Prepare case, step 1 (one place each) */
+  const caseStep = async () => {
+    await page.locator('#crPrepare').click();
+    const step = sheet.locator('.cr-prep').first();
+    if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
+    return step;
+  };
+  await (await caseStep()).getByRole('button', { name: 'Change amount' }).click();
   await sheet.locator('input[type=number]').fill('19000');
   await sheet.getByRole('button', { name: 'Save' }).click();
   expect((await api(port, '/case-run')).case.left).toBe(19000);
-  await settings();
-  await expect(row('Amount left')).toContainText('Rs. 19,000');
-  await row('Case').getByRole('button', { name: 'Change' }).click();
+  const step = await caseStep();
+  await expect(step.locator('.cr-prep-detail')).toContainText('Rs. 19,000');
+  await step.getByRole('button', { name: 'Switch or new case' }).click();
   await expect(sheet.locator('select option')).not.toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Start new case' })).toBeVisible();
   await sheet.locator('#csFoot').getByRole('button', { name: 'Close' }).click();
   await page.locator('#crTools').click();
-  await expect(page.locator('#crMenu .cr-tool')).toContainText([
+  // other pages only: nothing here is also in Settings or Prepare case
+  await expect(page.locator('#crMenu .cr-tool')).toHaveText([
     'Donors',
+    'Message and send',
+    'Chat',
+    'Notes',
     'Thank donors',
     'Reports',
+    'Message versions and tests',
+    'Case Writer',
     'Volunteers',
-    'Auto replies',
-    'WhatsApp connection',
     'Resume group messages',
-    'Settings',
+    'Find groups',
   ]);
   await page.locator('#caseSheet #csFoot').getByRole('button', { name: 'Close' }).click();
   await page.locator('#crWa').click();
@@ -339,14 +348,10 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   // every Settings line is there, nothing to look for elsewhere
   await settings();
   await expect(sheet.locator('.cr-li b')).toHaveText([
-    'Case',
-    'Amount left',
-    'Poster',
-    'Sending times',
     'Sending hours',
     'Alerts on my WhatsApp',
-    'Auto replies',
     'WhatsApp',
+    'Auto replies',
     'App settings',
   ]);
 });
@@ -588,4 +593,40 @@ test('Prepare case is a numbered list that says what is there, and the poster op
   await page.locator('#posterClose').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
   await sheet.getByRole('button', { name: 'Done' }).click();
+});
+
+test('opened before the first answer: rows by name, no buttons, never blank; a slow answer gets a note', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  let hold = true; // the server does not answer yet (the live server can be slow)
+  await page.route(/\/case-run(\?|$)/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    while (hold) await new Promise((r) => setTimeout(r, 100));
+    await route.continue();
+  });
+  await page.goto('/new');
+  await page.waitForFunction(() => window.CaseRun && typeof Nav !== 'undefined');
+  await page.evaluate(() => window.CaseRun.open());
+  await expect(page.locator('#casePage')).toBeVisible();
+  await expect(page.locator('#crWa')).toHaveText('Loading…');
+  await expect(page.locator('#crRows .cr-row-wait b')).toHaveText([
+    'GiveLife Group',
+    'GIKI 1',
+    'GIKI 2',
+    'Top Donors',
+    'Volunteers',
+    'Important Donors',
+  ]);
+  await expect(page.locator('#casePage .cr-bar')).toBeHidden(); // no Resume / Pause / Finish yet
+  // no answer for 12 s: a plain note, and it asks again by itself
+  await expect(page.locator('#crSay')).toHaveText('Still loading. It keeps trying by itself.', {
+    timeout: 16000,
+  });
+  hold = false;
+  await expect(page.locator('.cr-row')).toHaveCount(6, { timeout: 15000 });
+  await expect(page.locator('#crSay')).toBeEmpty();
+  await expect(page.locator('#crWa')).toContainText('WhatsApp');
 });

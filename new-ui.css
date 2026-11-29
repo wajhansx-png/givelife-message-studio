@@ -5176,6 +5176,10 @@
 .UI2 .cr-li:last-child {
   border-bottom: 0;
 }
+/* before the first answer: the rows by name, quiet, nothing to press */
+.UI2 dialog.case-page .cr-row-wait {
+  color: var(--cr-muted);
+}
 .UI2 .cr-li > b {
   flex: 1;
   min-width: 0;
@@ -5430,11 +5434,6 @@
 }
 .UI2 dialog.case-page .cr-say:empty {
   display: none;
-}
-/* the Settings sheet is two plain lists */
-.UI2 dialog.case-sheet .cr-sets {
-  display: grid;
-  gap: 16px;
 }
 .UI2 dialog.case-sheet .cr-tx {
   min-height: 44px;

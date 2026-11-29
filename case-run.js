@@ -40,7 +40,8 @@
   let data = null,
     sig = '',
     timer = 0,
-    busy = false;
+    busy = false,
+    inflight = null; // the request being answered: one at a time, so a slow server is never asked twice
 
   /* ---------------------------------------------------------------- server */
   async function post(body) {
@@ -53,17 +54,31 @@
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
-  async function load() {
-    try {
-      const r = await fetch('/case-run');
-      if (!r.ok) throw Error();
-      data = await r.json();
-      say('');
-    } catch (e) {
-      say('The case page is unavailable right now. Nothing was changed.');
-    }
-    paint();
-    return data;
+  /* The newest view from the server. A slow answer is given up after 12 s with a note, and asked again. */
+  function load() {
+    if (inflight) return inflight.then(load); // after a change: a fresh answer, not the one already on its way
+    const ask = new AbortController();
+    const stop = setTimeout(() => ask.abort(), 12000);
+    inflight = (async () => {
+      try {
+        const r = await fetch('/case-run', { signal: ask.signal });
+        if (!r.ok) throw Error();
+        data = await r.json();
+        say('');
+      } catch (e) {
+        say(
+          data
+            ? 'Could not refresh just now. It keeps trying by itself.'
+            : 'Still loading. It keeps trying by itself.',
+        );
+      } finally {
+        clearTimeout(stop);
+        inflight = null;
+      }
+      paint();
+      return data;
+    })();
+    return inflight;
   }
   const take = (d) => {
     if (d && d.rows) {
@@ -83,7 +98,7 @@
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
     '<section aria-labelledby="crPlanH"><h2 id="crPlanH">Sending plan</h2><div id="crRows" class="cr-list"></div></section>' +
     '<section id="crDone" class="cr-done" hidden></section></main>' +
-    '<footer class="cr-foot"><div class="cr-bar"><button type="button" id="crResume" class="cr-go">Resume all</button>' +
+    '<footer class="cr-foot"><div class="cr-bar" hidden><button type="button" id="crResume" class="cr-go">Resume all</button>' +
     '<button type="button" id="crPause" class="cr-stop">Pause all</button>' +
     '<button type="button" id="crFinish" class="cr-end">Finish case</button></div>' +
     '<nav class="cr-nav" aria-label="Case menu"><button type="button" id="crTools" class="cr-link">Tools</button>' +
@@ -99,6 +114,23 @@
     const n = $('crSay');
     if (n) n.textContent = t || '';
   };
+  /* Before the first answer the page already looks like itself (the rows by name, no buttons): never blank. */
+  const TITLES = [
+    'GiveLife Group',
+    'GIKI 1',
+    'GIKI 2',
+    'Top Donors',
+    'Volunteers',
+    'Important Donors',
+  ];
+  $('crWa').replaceChildren(make('span', 'cr-state', 'Loading…'));
+  $('crRows').replaceChildren(
+    ...TITLES.map((t) => {
+      const li = make('article', 'cr-li cr-row-wait');
+      li.append(make('b', '', t), make('span', 'cr-cnt', '…'));
+      return li;
+    }),
+  );
 
   /* ---------------------------------------------------------------- the sheet (one reusable pop-up) */
   function openSheet(title, body, buttons = []) {
@@ -141,6 +173,8 @@
     if (data.status === 'finished') return 'Case finished';
     if (data.night) return 'Resumes at ' + data.opens_at;
     if (n) return n === 1 ? '1 thing needs you' : `${n} things need you`;
+    if (!data.rows.some((r) => ['running', 'queued', 'night'].includes(r.state)))
+      return 'Everything sent';
     const next = data.rows
       .map((r) => r.next_at)
       .filter(Boolean)
@@ -281,6 +315,15 @@
         return it.actions.includes('keep_open')
           ? [one('Finish now', finishSheet), one('Keep open', () => quick(it, 'keep_open'))]
           : [one('Finish case', finishSheet)];
+      case 'stopped':
+        return [
+          one('Start again', () => quick(it, 'restart')),
+          one('OK', () => quick(it, 'dismiss')),
+        ];
+      case 'changed':
+        return [one('Read it', prepareSheet), one("It's fine", () => quick(it, 'review'))];
+      case 'all_done':
+        return [one('Finish case', finishSheet), one('OK', () => quick(it, 'dismiss'))];
       default:
         return [one('Review', () => quick(it, 'review'))];
     }
@@ -1360,14 +1403,12 @@
     ['Message versions and tests', () => Nav.go('preview')],
     ['Case Writer', () => window.CaseWriter?.open?.()],
     ['Volunteers', donors('volunteers')],
-    ['Auto replies', () => document.querySelector('.reply-open')?.click()],
     ['Setup'],
-    ['WhatsApp connection', press('whatsappConnection')],
     ['Resume group messages', () => document.querySelector('.resume-open')?.click()],
     ['Find groups', () => (location.href = '/new/group-finder')],
-    ['Settings', press('gear')],
   ];
-  /* Settings: the few things that belong to the case, then the shared app settings */
+  /* Each thing lives in one place: Prepare case = the case (amount, poster, messages), Settings = how it runs,
+     Tools = the other pages. */
   function settingsSheet() {
     const mk = (label, value, action, fn) => {
       const row = make('div', 'cr-li');
@@ -1377,36 +1418,23 @@
       return row;
     };
     const close = (fn) => () => (sheet.close(), fn());
-    const body = make('div', 'cr-sets');
-    const a = make('div', 'cr-list'),
-      b = make('div', 'cr-list');
-    a.append(
-      mk('Case', data.case.name || '', 'Change', () => caseSheet()),
-      mk('Amount left', rs(data.case.left), 'Change', () => amountSheet()),
-      mk(
-        'Poster',
-        '',
-        'Change',
-        close(() => window.DonorHub?.openPoster?.()),
-      ),
-    );
     const alerts = data.settings.alerts;
-    b.append(
-      mk('Sending times', '', 'Open', () => timingSheet()),
+    const body = make('div', 'cr-list');
+    body.append(
       mk('Sending hours', data.settings.hours_text, 'Change', () => hoursSheet()),
+      /* turning alerts on sends a first message, with what can be replied from WhatsApp */
       mk('Alerts on my WhatsApp', alerts ? 'On' : 'Off', alerts ? 'Turn off' : 'Turn on', (e) =>
         saveSetting({ alerts: !alerts }, e.currentTarget),
       ),
+      mk('WhatsApp', data.whatsapp ? 'On' : 'Off', 'Open', close(press('whatsappConnection'))),
       mk(
         'Auto replies',
         '',
         'Open',
         close(() => document.querySelector('.reply-open')?.click()),
       ),
-      mk('WhatsApp', data.whatsapp ? 'On' : 'Off', 'Open', close(press('whatsappConnection'))),
       mk('App settings', '', 'Open', close(press('gear'))),
     );
-    body.append(a, b);
     openSheet('Settings', body, [['Close', 'cr-soft', null]]);
   }
   /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
@@ -1452,18 +1480,6 @@
     body.append(list);
     openSheet('Sending hours', body, [['Close', 'cr-soft', null]]);
   }
-  function timingSheet() {
-    const list = make('div', 'cr-list');
-    for (const r of data.rows) {
-      const row = make('div', 'cr-li');
-      row.append(
-        make('b', '', r.title),
-        btn('Open', 'cr-tx', () => rowSheet(r.key, 'timing')),
-      );
-      list.append(row);
-    }
-    openSheet('Sending times', list, [['Close', 'cr-soft', null]]);
-  }
   /* Tools opens as a bottom sheet (never a menu dropping from the top) */
   function toolsSheet() {
     const list = make('div', 'cr-menu');
@@ -1479,7 +1495,7 @@
   const path = () => (typeof Nav !== 'undefined' ? Nav.path() : '');
   function poll() {
     clearInterval(timer);
-    timer = setInterval(() => page.open && !document.hidden && !busy && load(), 3000);
+    timer = setInterval(() => page.open && !document.hidden && !busy && !inflight && load(), 3000);
   }
   function show() {
     if (!page.open) page.showModal();
@@ -1510,18 +1526,10 @@
   window.CaseRun = { open: () => Nav.go('case'), load };
 
   /* When a case is running or paused, the app opens on this page. */
-  (async () => {
-    try {
-      const d = await (await fetch('/case-run')).json();
-      if (d && d.rows) {
-        data = d; // ready before the page opens, so it shows at once
-        paint();
-      }
-      if ((d.status === 'running' || d.status === 'paused') && path() === '')
-        Nav.go('case', { replace: true });
-      else sync();
-    } catch (e) {
-      sync();
-    }
-  })();
+  /* The first answer is asked once and shared: opening the page meanwhile waits for the same answer. */
+  load().then((d) => {
+    if (d && (d.status === 'running' || d.status === 'paused') && path() === '')
+      Nav.go('case', { replace: true });
+    else sync();
+  });
 })();

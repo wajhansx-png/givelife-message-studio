@@ -674,7 +674,8 @@ class Hours(Base):
         self.addCleanup(told.stop)
         self.cr.clock = at(13)  # 1 PM: inside the team hours
         self.addCleanup(setattr, self.cr, "clock", time.time)
-        self.cr.set_settings({"hours": "team", "alerts": True})
+        # saved directly: switching alerts on through Settings sends a first message (its own test)
+        app.STORE.put(case_run.SETTINGS, {"hours": "team", "alerts": True})
 
     def start_top(self, n=1):
         top, _ = self.people(n, 0)
@@ -775,6 +776,14 @@ class Hours(Base):
         self.assertIn("\nTop Donors: 1 sent, 1 left\n", days[0])
         self.assertIn("Rs. 0 confirmed today", days[0])
         self.assertTrue(days[0].endswith("Sending starts again at 12:00 PM."), days[0])
+
+    def test_starting_outside_the_hours_says_when_it_starts(self):
+        self.people(1, 0)
+        self.cr.clock = at(2)
+        self.assertIn(
+            "Outside sending hours now: it starts by itself at 12:00 PM.",
+            self.cr.summary()["warnings"],
+        )
 
     def test_settings_are_checked_and_alerts_can_be_switched_off(self):
         for bad in ({"hours": "night"}, {"alerts": "yes"}, {"nope": 1}, {}, None):
@@ -897,14 +906,16 @@ class Commands(Base):
         )
         told.start()
         self.addCleanup(told.stop)
-        self.cr.set_settings({"alerts": True})
+        app.STORE.put(case_run.SETTINGS, {"hours": "any", "alerts": True})
         self.owner = app.owner_jid().split("@")[0]
 
     def say(self, text, age=0, mine=False):
         """The owner writes `text` (age seconds ago); one tick reads it. Returns the newest reply (a reply goes to the
         owner only; an alert also goes to the team)."""
         self.n += 1
-        when = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=age)
+        when = datetime.datetime.fromtimestamp(
+            self.cr.clock(), datetime.timezone.utc
+        ) - datetime.timedelta(seconds=age)
         self.replies.setdefault(self.owner, []).append(
             {
                 "id": "own%d" % self.n,
@@ -978,6 +989,88 @@ class Commands(Base):
         )
         self.assertTrue(self.say("999999k left").startswith("Not done: "))
         self.assertEqual(self.say("help"), case_run.HELP)
+
+
+class Gaps(Base):
+    """Nothing is left without a clear next tap (page) or reply (WhatsApp)."""
+
+    def setUp(self):
+        super().setUp()
+        self.alerts, self.n = [], 0
+        told = patch.object(
+            app, "owner_alert", lambda text, team=True: self.alerts.append((text, team)) or True
+        )
+        told.start()
+        self.addCleanup(told.stop)
+        self.addCleanup(setattr, self.cr, "clock", time.time)
+        self.owner = app.owner_jid().split("@")[0]
+
+    say = Commands.say
+
+    def run_case(self, group=True):
+        if not group:
+            self.cr.set_plan({"group": {"enabled": False}})
+        self.people(2, 0)
+        self.approve()
+        self.addCleanup(self.stop_everything)
+        self.assertTrue(self.tick_until(lambda: len(self.sent) >= 1))
+
+    def stop_top(self):
+        self.cr._edit(lambda s: s["rows"]["top"].update(state="stopped", error="WhatsApp refused"))
+
+    def test_everything_sent_is_told_once_and_ok_clears_it(self):
+        self.fast.start()
+        self.addCleanup(self.fast.stop)
+        self.run_case(group=False)
+        everything = lambda: [i for i in self.cr.view()["needs"] if i["type"] == "all_done"]
+        self.assertTrue(self.tick_until(everything))
+        self.assertEqual(everything()[0]["actions"], ["finish", "dismiss"])
+        self.cr.need_act(everything()[0]["id"], "dismiss")
+        self.assertEqual(everything(), [])
+
+    def test_a_stopped_row_starts_again_from_its_item(self):
+        self.run_case()
+        self.stop_top()
+        item = next(i for i in self.cr.view()["needs"] if i["type"] == "stopped")
+        self.cr.need_act(item["id"], "restart")
+        self.assertIn(self.state()["rows"]["top"]["state"], ("queued", "running"))
+        self.assertEqual([i for i in self.cr.view()["needs"] if i["type"] == "stopped"], [])
+
+    def test_whatsapp_yes_starts_a_stopped_row_and_finish_ends_the_case(self):
+        self.run_case()
+        self.stop_top()
+        self.assertIn("(reply 1 yes to start it again)", self.say("status"))
+        self.assertEqual(self.say("1 yes"), "✓ Done: item 1 started again.")
+        self.assertIn(self.state()["rows"]["top"]["state"], ("queued", "running"))
+        self.assertEqual(
+            self.say("finish"), "✓ Done: the case is finished. Every row stopped. History is kept."
+        )
+        self.assertEqual(self.state()["status"], "finished")
+
+    def test_with_no_case_running_a_command_gets_a_plain_answer(self):
+        self.assertEqual(self.say("status"), case_run.IDLE)
+        before = len(self.alerts)
+        self.say("hello there")
+        self.assertEqual(len(self.alerts), before)  # not a command: no reply
+        self.assertEqual(self.say("30k left"), "✓ Done: Rs. 30,000 left.")  # the amount, any time
+
+    def test_start_outside_the_hours_says_when_sending_starts(self):
+        self.cr.set_settings({"alerts": True})
+        self.run_case()
+        self.say("stop")
+        self.assertTrue(self.wait(lambda: not self.h.jobs.active))
+        self.cr.set_settings({"hours": "team"})
+        self.cr.clock = at(2)
+        self.assertEqual(
+            self.say("start"), "✓ Done: it starts by itself at 12:00 PM (sending hours)."
+        )
+
+    def test_turning_alerts_on_sends_a_first_message_with_the_commands(self):
+        self.cr.set_settings({"alerts": False})
+        self.cr.set_settings({"alerts": True})
+        self.assertEqual(self.alerts, [(case_run.WELCOME + case_run.HELP, False)])
+        self.cr.set_settings({"alerts": True})  # already on: nothing more
+        self.assertEqual(len(self.alerts), 1)
 
 
 class Words(unittest.TestCase):

@@ -4588,6 +4588,58 @@
   background: #12332a;
   color: #6ee7b7;
 }
+/* Prepare case is a numbered list: each line says what is there now, its state, and (›) that it opens */
+.UI2 dialog.case-sheet .cr-prep-top {
+  margin: 0 2px 2px;
+  color: var(--cr-muted);
+  font-size: 14px;
+}
+.UI2 dialog.case-sheet .cr-prep-top b {
+  color: var(--cr-ink);
+}
+.UI2 dialog.case-sheet .cr-stepno {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2a2f40;
+  color: #d3d7e6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-prep[data-s='ok'] > summary .cr-stepno {
+  background: #12332a;
+  color: #6ee7b7;
+}
+.UI2 dialog.case-sheet .cr-prep:is([data-s='check'], [data-s='again']) > summary .cr-pill {
+  background: #3a2f12;
+  color: #fbbf24;
+}
+.UI2 dialog.case-sheet .cr-prep-head {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  padding-block: 8px;
+}
+.UI2 dialog.case-sheet .cr-prep-detail {
+  color: var(--cr-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.UI2 dialog.case-sheet .cr-prep > summary::after {
+  content: '›';
+  flex: none;
+  color: var(--cr-muted);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+.UI2 dialog.case-sheet .cr-prep[open] > summary::after {
+  transform: rotate(90deg);
+}
 
 .UI2 dialog.case-sheet .cr-text {
   width: 100%;

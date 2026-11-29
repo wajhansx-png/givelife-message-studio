@@ -374,7 +374,7 @@ test('Prepare case: edit, Save Base, Next, Test 3 versions and Looks right, all 
   await group.getByRole('button', { name: 'Test 3 versions' }).click();
   await expect(group.locator('[role=status]')).toContainText('Sent 3 versions', { timeout: 20000 });
   await group.getByRole('button', { name: 'Looks right' }).click();
-  await expect(group.locator('summary .cr-pill')).toHaveText('Ready');
+  await expect(group.locator('summary .cr-pill')).toHaveText('✓ Ready');
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
 
   const vol = sheet.locator('.cr-prep[data-k="volunteers"]');
@@ -569,4 +569,23 @@ test('the top line says what is happening and Prepare says what is missing', asy
   shape = (d) => ({ ...d, status: 'paused' });
   await expect(page.locator('#crWa .cr-state')).toHaveText('· Paused', { timeout: 8000 });
   await page.unroute('**/case-run');
+});
+
+test('Prepare case is a numbered list that says what is there, and the poster opens from it', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  await page.locator('#crPrepare').click();
+  const sheet = page.locator('#caseSheet');
+  await expect(sheet.locator('.cr-stepno')).toHaveText(['1', '2', '3', '4', '5']);
+  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 4 ready · /);
+  await expect(sheet.locator('.cr-prep-detail').first()).not.toBeEmpty(); // the case line says what is there
+  const poster = sheet.locator('.cr-prep').nth(1);
+  if (!(await poster.evaluate((e) => e.open))) await poster.locator('summary').click();
+  await expect(poster.locator('.cr-sub')).toContainText('PDF: ');
+  await poster.getByRole('button', { name: /poster/i }).click();
+  await expect(page.locator('#posterDialog')).toBeVisible();
+  await page.locator('#posterClose').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
+  await sheet.getByRole('button', { name: 'Done' }).click();
 });

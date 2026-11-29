@@ -27,6 +27,8 @@ jobs:
           node-version: '22'
       - name: Python dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: ffmpeg (the case-file shrinking tests need it; newer runner images leave it out)
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Frontend dependencies
         run: |
           corepack enable

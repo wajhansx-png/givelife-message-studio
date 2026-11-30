@@ -908,6 +908,12 @@ class Commands(Base):
         self.addCleanup(told.stop)
         app.STORE.put(case_run.SETTINGS, {"hours": "any", "alerts": True})
         self.owner = app.owner_jid().split("@")[0]
+        # Alerts sleep from 11 PM to 8 AM (Pakistan) and the day summary goes at 10:30 PM: both are tested in Hours.
+        # Here they are switched off, so these command tests give the same answer at any time of day.
+        for name, value in (("ALERT_SLEEP", (24, 0)), ("DAY_SUMMARY", 24 * 60)):
+            awake = patch.object(case_run, name, value)
+            awake.start()
+            self.addCleanup(awake.stop)
 
     def say(self, text, age=0, mine=False):
         """The owner writes `text` (age seconds ago); one tick reads it. Returns the newest reply (a reply goes to the

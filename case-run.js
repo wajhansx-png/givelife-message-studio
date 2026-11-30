@@ -1470,7 +1470,7 @@
       surgery: ['Surgery', 'surgery'],
       accident: ['Accident', 'treatment after an accident'],
       burns: ['Burns', 'burn treatment'],
-      fees: ['Fees', 'school fees'],
+      fees: ['School fees', 'school fees'],
       rent: ['Rent', 'house rent'],
       food: ['Food', 'food for the family'],
     };
@@ -1480,7 +1480,7 @@
       surgery: ['Surgery', 'the surgery'],
       medicine: ['Medicine', 'medicine'],
       tests: ['Tests', 'tests'],
-      fees: ['Fees', 'school fees'],
+      fees: ['School fees', 'school fees'],
       rent: ['Rent', 'house rent'],
       food: ['Food', 'food'],
     };
@@ -1776,7 +1776,7 @@
     return el;
   }
 
-  const BSTEPS = ['Who needs help?', 'What is wrong?', 'Money and time', 'First line'];
+  const BSTEPS = ['Who needs help?', 'What is wrong?', 'What is the money for?', 'Pick the first line'];
   /* the Build message page, in the case sheet. target: 'group' | 'donor'; back: where ‹ Back on step 1 goes */
   function builderPage(target, back) {
     const pick0 = { hook: 0, story: 0, verse: 0, amount: 0, soon: 0, people: 0, ask: 0, done: 0 };
@@ -1809,12 +1809,10 @@
     const ptop = make('div', 'mb-ptop');
     const live = make('span', 'mb-live', 'Builds as you type');
     const vnav = make('span', 'mb-vnav');
-    const vlab = make('span', 'mb-vlab');
     const vprev = btn('‹', 'cr-nav-b');
-    const vnext = btn('›', 'cr-nav-b');
     vprev.setAttribute('aria-label', 'Previous version');
-    vnext.setAttribute('aria-label', 'New version');
-    vnav.append(vlab, vprev, vnext);
+    const vnext = ibtn('redo', 'Try another', 'mb-try'); // a whole new version of the message
+    vnav.append(vprev, vnext);
     ptop.append(live, vnav);
     const bubble = make('div', 'mb-bubble');
     bubble.setAttribute('role', 'group');
@@ -1878,10 +1876,9 @@
       }
       const txt = GLBuild.text(L);
       const ck = GLBuild.check(a, c, txt);
-      pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Safe' : ck.why);
+      pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Ready' : ck.why);
       pill.dataset.ok = ck.ok ? '1' : '0';
-      vlab.textContent = `Version ${v + 1}`;
-      vprev.disabled = v === 0;
+      vprev.hidden = v === 0;
       if (step === 3) {
         nextB.disabled = !ck.ok;
         nextB.title = ck.ok ? '' : ck.why;
@@ -1943,7 +1940,7 @@
     const heading = (t, sub) => {
       const h = make('h3', 'mb-h', t);
       h.tabIndex = -1;
-      return sub ? [h, make('p', 'mb-sub', sub)] : [h];
+      return [make('p', 'mb-step', `Step ${step + 1} of 4`), h, ...(sub ? [make('p', 'mb-sub', sub)] : [])];
     };
     const label = (t) => make('p', 'mb-label', t);
     function field(name, value, attrs, onInput) {
@@ -2030,7 +2027,6 @@
       },
       () => [
         ...heading(BSTEPS[2]),
-        label('The money is for'),
         chips('The money is for', Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]), a.for, false, (x) => {
           a.for = x;
           changed();
@@ -2077,15 +2073,15 @@
         };
         paintHooks();
         return [
-          ...heading(BSTEPS[3]),
+          ...heading(BSTEPS[3], 'Tap one. ↻ shows 3 new ones.'),
           segmented('Language', [['en', 'English'], ['ur_en', 'Urdu + English']], a.lang, (x) => {
             a.lang = x;
             changed();
             paintHooks();
           }),
           list,
-          label('Use it for'),
-          segmented('Use it for', [['group', 'Group message'], ['donor', 'Donor message']], a.target, (x) => {
+          label('Send it as'),
+          segmented('Send it as', [['group', 'Group message'], ['donor', 'Donor message']], a.target, (x) => {
             a.target = x;
             changed();
           }),

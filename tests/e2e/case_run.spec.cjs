@@ -663,7 +663,7 @@ test('Case step is one row each; the share question and Build message are inside
   await expect(donor.locator('.cr-fold')).toHaveCount(0);
   await donor.getByRole('button', { name: 'Build message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
-  await expect(sheet.getByRole('radio', { name: 'Donor message' })).toHaveAttribute('aria-checked', 'true');
+  await expect(sheet.locator('.mb-line[data-key="amount"]')).toContainText('💰'); // the donor message format
   await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
 });

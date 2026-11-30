@@ -7235,17 +7235,31 @@
   align-items: center;
   white-space: nowrap;
 }
-.UI2 dialog.case-sheet .mb-vlab {
-  margin-right: 4px;
-  color: var(--ios-mut);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
 .UI2 dialog.case-sheet .mb-vnav .cr-nav-b {
   height: 44px;
 }
-.UI2 dialog.case-sheet .mb-vnav .cr-nav-b + .cr-nav-b {
-  border-left: 0;
+.UI2 dialog.case-sheet .mb-vnav .cr-nav-b[hidden] {
+  display: none;
+}
+/* Try another: a whole new version (tinted words, 44px tall) */
+.UI2 dialog.case-sheet .mb-try {
+  min-height: 44px !important;
+  padding: 0 6px 0 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ios-tint) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .mb-try:active {
+  opacity: 0.6;
+}
+.UI2 dialog.case-sheet .mb-step {
+  margin: 0 0 -8px;
+  color: var(--ios-mut);
+  font-size: 13px;
+  font-weight: 600;
 }
 .UI2 dialog.case-sheet .mb-bubble {
   max-height: 30dvh;
@@ -7394,10 +7408,10 @@
   font-size: 15px;
 }
 .UI2 dialog.case-sheet .mb-label {
-  margin: 2px 0 -4px;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin: 4px 0 -4px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
 }
 .UI2 dialog.case-sheet .mb-chips {
   display: flex;

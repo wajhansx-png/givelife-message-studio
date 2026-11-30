@@ -148,11 +148,12 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'story')).toContainText('Yousuf is 2.');
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(s.locator('.mb-h')).toHaveText('What is wrong?');
+  await expect(s.locator('.mb-step')).toHaveText('Step 2 of 4');
   await s.getByRole('button', { name: 'Brain', exact: true }).click();
   await expect(line(page, 'story')).toContainText('He needs brain treatment.');
   await s.getByLabel('In your words').fill('fluid is filling his brain');
   await expect(line(page, 'story')).toContainText('Fluid is filling his brain. 💔');
-  await expect(s.locator('.mb-pill')).toContainText('✓ Safe');
+  await expect(s.locator('.mb-pill')).toContainText('✓ Ready');
   // tap a line: only that line changes
   const before = {};
   for (const k of ['hook', 'story', 'amount', 'people', 'ask']) before[k] = await line(page, k).textContent();
@@ -161,8 +162,9 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   for (const k of ['hook', 'story', 'people', 'ask']) await expect(line(page, k)).toHaveText(before[k]);
   // › a new version: every line moves; ‹ brings the last one back exactly
   const v1 = await s.locator('.mb-bubble').textContent();
-  await s.getByRole('button', { name: 'New version' }).click();
-  await expect(s.locator('.mb-vlab')).toHaveText('Version 2');
+  await expect(s.getByRole('button', { name: 'Previous version' })).toBeHidden(); // nothing to go back to yet
+  await s.getByRole('button', { name: 'Try another' }).click();
+  await expect(s.getByRole('button', { name: 'Previous version' })).toBeVisible();
   await expect(line(page, 'hook')).not.toHaveText(before.hook);
   await expect(line(page, 'people')).not.toHaveText(before.people);
   await s.getByRole('button', { name: 'Previous version' }).click();
@@ -263,7 +265,7 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeDisabled();
   await s.locator('.mb-dot').nth(1).click(); // the steps are tappable
   await box.fill('He needs surgery');
-  await expect(pill).toContainText('✓ Safe');
+  await expect(pill).toContainText('✓ Ready');
   await s.locator('.mb-dot').nth(3).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeEnabled();
 });

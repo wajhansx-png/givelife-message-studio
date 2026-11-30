@@ -4583,6 +4583,11 @@
   white-space: pre-wrap;
 }
 
+/* Case page shown from the last saved answer (slow connection): what sends rests until the fresh answer arrives */
+.UI2 dialog.case-page[data-stale='1'] :is(.cr-sw, .cr-bar button, .cr-need button) {
+  opacity: 0.5;
+  pointer-events: none;
+}
 /* Prepare case, Apple style: one grouped list of the steps (a badge, the name, one grey line, the state, ›); a step
    opens on its own page inside the sheet: grouped sections (a small header, the card, a footer line), tinted action
    rows, and ‹ Back + the main action at the bottom. */

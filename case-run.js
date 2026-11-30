@@ -1485,10 +1485,12 @@
       food: ['Food', 'food'],
     };
     const SOON = { today: 'Today', week: 'This week', none: 'No rush' };
-    const NEVER = /\b(danger\w*|beg|begs|begging|begged|beggar\w*|gift\w*|dying|die|dies|last chance)\b/i;
+    const NEVER =
+      /\b(danger\w*|beg|begs|begging|begged|beggar\w*|gift\w*|dying|die|dies|last chance)\b/i;
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const money = (n) => Number(n || 0).toLocaleString('en-US');
-    const ppl = (n, kind) => (n === 1 ? `1 ${kind ? 'kind ' : ''}person` : `${money(n)} ${kind ? 'kind ' : ''}people`);
+    const ppl = (n, kind) =>
+      n === 1 ? `1 ${kind ? 'kind ' : ''}person` : `${money(n)} ${kind ? 'kind ' : ''}people`;
     const clean = (s) =>
       String(s || '')
         .replace(/[*_~`]+/g, '')
@@ -1498,14 +1500,21 @@
       s = clean(s);
       return s ? cap(s).replace(/[\s.!?]*$/, '.') : '';
     };
-    const join = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
+    const join = (a) =>
+      a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
     const ageOf = (a) => (String(a.age || '').match(/\d{1,3}/) || [''])[0];
 
     /* who the message is about: name (or "this child"), pronouns, counts */
     function person(a, c) {
       const w = WHO[a.who] || {};
       const name = clean(a.name).slice(0, 40);
-      const fallback = w.kid ? 'this child' : w.role ? 'this ' + a.who : a.who ? 'this ' + a.who : 'this family';
+      const fallback = w.kid
+        ? 'this child'
+        : w.role
+          ? 'this ' + a.who
+          : a.who
+            ? 'this ' + a.who
+            : 'this family';
       const they = !a.who && !name;
       const left = Math.max(0, Math.round(Number(c.left) || 0));
       return {
@@ -1530,7 +1539,9 @@
       const Ns = cap(N) + "'s";
       const today = a.soon === 'today';
       const en = [
-        p.medical ? `Doctors can treat ${cap(N)}. ${cap(p.his)} family cannot pay.` : `${cap(N)} needs help. ${cap(p.his)} family cannot pay.`,
+        p.medical
+          ? `Doctors can treat ${cap(N)}. ${cap(p.his)} family cannot pay.`
+          : `${cap(N)} needs help. ${cap(p.his)} family cannot pay.`,
         `Just ${ppl(p.n2)} can finish this today.`,
         `If you are reading this, ${N} needs you.`,
         w.kid
@@ -1540,9 +1551,15 @@
             : a.who === 'father'
               ? `${Ns} children are waiting for their father.`
               : `${Ns} family has done all they can. Now it is our turn.`,
-        w.kid ? `${cap(N)} cannot ask you for help. So we are asking.` : `${cap(N)} did not want to ask. The family had no choice.`,
-        p.n1 === 1 ? `One person. Rs. ${p.L}. That is all ${N} needs.` : `${ppl(p.n1)}. Rs. 1,000 each. That is all ${N} needs.`,
-        today ? `${cap(N)} needs this today, not tomorrow.` : `Your Rs. 1,000 can be the reason ${N} gets help.`,
+        w.kid
+          ? `${cap(N)} cannot ask you for help. So we are asking.`
+          : `${cap(N)} did not want to ask. The family had no choice.`,
+        p.n1 === 1
+          ? `One person. Rs. ${p.L}. That is all ${N} needs.`
+          : `${ppl(p.n1)}. Rs. 1,000 each. That is all ${N} needs.`,
+        today
+          ? `${cap(N)} needs this today, not tomorrow.`
+          : `Your Rs. 1,000 can be the reason ${N} gets help.`,
         `Please don't scroll past ${N}.`,
         `${cap(N)} is waiting for people like you.`,
       ];
@@ -1550,7 +1567,9 @@
         p.medical
           ? `ڈاکٹر ${N} کا علاج کر سکتے ہیں، مگر گھر والوں کے پاس پیسے نہیں۔`
           : `${N} کو مدد چاہیے، گھر والوں کے پاس پیسے نہیں۔`,
-        p.n2 === 1 ? 'صرف ایک شخص آج یہ کام پورا کر سکتا ہے۔' : `صرف ${p.n2} لوگ آج یہ کام پورا کر سکتے ہیں۔`,
+        p.n2 === 1
+          ? 'صرف ایک شخص آج یہ کام پورا کر سکتا ہے۔'
+          : `صرف ${p.n2} لوگ آج یہ کام پورا کر سکتے ہیں۔`,
         `اگر آپ یہ پڑھ رہے ہیں تو ${N} کو آپ کی ضرورت ہے۔`,
         w.kid
           ? `${N} کی ماں سب کچھ کر چکی ہے، اب ہماری باری ہے۔`
@@ -1560,8 +1579,12 @@
               ? `${N} کے بچے اپنے والد کا انتظار کر رہے ہیں۔`
               : `${N} کے گھر والے سب کچھ کر چکے ہیں، اب ہماری باری ہے۔`,
         `${N} خود مدد نہیں مانگ ${p.fem ? 'سکتی' : 'سکتا'}، اس لیے ہم آپ سے کہہ رہے ہیں۔`,
-        p.n1 === 1 ? `ایک شخص، ${p.L} روپے، بس اتنا ہی چاہیے۔` : `${p.n1} لوگ، ایک ایک ہزار روپے، بس اتنا ہی چاہیے۔`,
-        today ? `${N} کو یہ مدد آج چاہیے، کل نہیں۔` : `آپ کے ایک ہزار روپے ${N} کی مدد کی وجہ بن سکتے ہیں۔`,
+        p.n1 === 1
+          ? `ایک شخص، ${p.L} روپے، بس اتنا ہی چاہیے۔`
+          : `${p.n1} لوگ، ایک ایک ہزار روپے، بس اتنا ہی چاہیے۔`,
+        today
+          ? `${N} کو یہ مدد آج چاہیے، کل نہیں۔`
+          : `آپ کے ایک ہزار روپے ${N} کی مدد کی وجہ بن سکتے ہیں۔`,
         `${N} کو نظر انداز نہ کریں۔`,
         `${N} آپ جیسے لوگوں کا انتظار کر ${p.fem ? 'رہی' : 'رہا'} ہے۔`,
       ];
@@ -1593,7 +1616,9 @@
 
     /* the owner's payment lines, from the saved message, exactly as written (ends at the GiveLife line) */
     function payment(text) {
-      const lines = String(text || '').trim().split('\n');
+      const lines = String(text || '')
+        .trim()
+        .split('\n');
       for (let i = lines.length - 1; i >= 0; i--) {
         if (/\b0?\d{10,12}\b/.test(lines[i].replace(/[* ]/g, ''))) {
           const start = i && /easypaisa|jazz\s?cash|account/i.test(lines[i - 1]) ? i - 1 : i;
@@ -1611,7 +1636,8 @@
     function lines(a, c) {
       const p = person(a, c);
       const pick = a.pick || {};
-      const at = (key, list) => list[(((pick[key] || 0) % list.length) + list.length) % list.length];
+      const at = (key, list) =>
+        list[(((pick[key] || 0) % list.length) + list.length) % list.length];
       const group = a.target === 'group';
       const ur = a.lang !== 'en';
       const out = [];
@@ -1623,7 +1649,11 @@
       add('hook', 'First line', p.name || a.who ? H.map((h) => `*${h}*`) : []);
       const f = facts(a, c);
       const I = intros(a, c);
-      add('story', 'The story', f || p.name ? I.map((i) => `_${clean(i + ' ' + f)}_` + (f ? ' 💔' : '')) : []);
+      add(
+        'story',
+        'The story',
+        f || p.name ? I.map((i) => `_${clean(i + ' ' + f)}_` + (f ? ' 💔' : '')) : [],
+      );
       if (group) {
         const V = (c.verses || []).map((v) => (ur ? v.ur : v.en)).filter(Boolean);
         if (V.length) add('verse', 'Verse', V);
@@ -1641,8 +1671,10 @@
               `💰 *_Rs. ${L} more is needed for ${why}._*`,
             ],
       );
-      if (a.soon === 'today') add('soon', 'How soon', ['_Needed today._', '_It cannot wait. Needed today._'], true);
-      if (a.soon === 'week') add('soon', 'How soon', ['_Needed this week._', '_Needed in the next few days._'], true);
+      if (a.soon === 'today')
+        add('soon', 'How soon', ['_Needed today._', '_It cannot wait. Needed today._'], true);
+      if (a.soon === 'week')
+        add('soon', 'How soon', ['_Needed this week._', '_Needed in the next few days._'], true);
       /* Rs. 2,000 first, then Rs. 1,000; one person when Rs. 1,000 or less is left */
       const two = ppl(p.n2),
         one = ppl(p.n1),
@@ -1657,7 +1689,11 @@
                 `• *_Just 1 person giving Rs. ${L} can finish this._* 🤲`,
                 `• *_1 person donating Rs. ${L} can help ${p.N}._* 🤲`,
               ]
-            : [`*_Just 1 person donating Rs. ${L}_* 🤲`, `*_Just 1 person giving Rs. ${L}_* 🤲`, `*_1 person × Rs. ${L}_* 🤲`]
+            : [
+                `*_Just 1 person donating Rs. ${L}_* 🤲`,
+                `*_Just 1 person giving Rs. ${L}_* 🤲`,
+                `*_1 person × Rs. ${L}_* 🤲`,
+              ]
           : group
             ? [
                 `• *_Just ${kind} donating Rs. 2,000 or ${one} donating Rs. 1,000 can complete this amount._* 🤲`,
@@ -1686,13 +1722,21 @@
             ],
       );
       /* payment lines as saved; Reply Done goes before the signature line when there is one */
-      const pay = (payment(group ? c.pay?.group : c.pay?.donor) || payment(c.pay?.donor) || payment(c.pay?.group) || c.footer || '').split('\n');
+      const pay = (
+        payment(group ? c.pay?.group : c.pay?.donor) ||
+        payment(c.pay?.donor) ||
+        payment(c.pay?.group) ||
+        c.footer ||
+        ''
+      ).split('\n');
       const sign = pay.length > 1 && /^\s*[—-]/.test(pay.at(-1)) ? pay.pop() : '';
       add('pay', 'Payment', [pay.join('\n').trim()].filter(Boolean));
       add(
         'done',
         'Reply Done',
-        ['Reply *Done* after you donate.', 'Reply *Done* after donating.'].map((d) => (sign ? d + '\n' + sign : d)),
+        ['Reply *Done* after you donate.', 'Reply *Done* after donating.'].map((d) =>
+          sign ? d + '\n' + sign : d,
+        ),
       );
       return out;
     }
@@ -1709,17 +1753,21 @@
       let why = '';
       const typed = clean(a.words);
       const bad = (typed + ' ' + clean(a.name)).match(NEVER);
-      const said = [...typed.matchAll(/rs\.?\s*([\d,]{3,})/gi)].map((m) => Number(m[1].replace(/,/g, '')));
+      const said = [...typed.matchAll(/rs\.?\s*([\d,]{3,})/gi)].map((m) =>
+        Number(m[1].replace(/,/g, '')),
+      );
       if (p.left <= 0) why = 'The amount left is Rs. 0';
       else if (!p.name) why = 'Add a name';
       else if (!facts(a, c)) why = 'Say what is wrong';
       else if (bad) why = `Take out "${bad[0]}"`;
-      else if (said.some((n) => n !== p.left)) why = `Your words say Rs. ${money(said.find((n) => n !== p.left))}, the case says Rs. ${money(p.left)}`;
+      else if (said.some((n) => n !== p.left))
+        why = `Your words say Rs. ${money(said.find((n) => n !== p.left))}, the case says Rs. ${money(p.left)}`;
       return { ok: !why, why, secs };
     }
 
     /* WhatsApp's *bold* and _italic_ for the preview (the text is escaped first) */
-    const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const esc = (s) =>
+      s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     const wa = (s) =>
       esc(s)
         .replace(/\*_([^*\n]+?)_\*/g, '<strong><em>$1</em></strong>')
@@ -1776,7 +1824,12 @@
     return el;
   }
 
-  const BSTEPS = ['Who needs help?', 'What is wrong?', 'What is the money for?', 'Pick the first line'];
+  const BSTEPS = [
+    'Who needs help?',
+    'What is wrong?',
+    'What is the money for?',
+    'Pick the first line',
+  ];
   /* the Build message page, in the case sheet. target: 'group' | 'donor'; back: where ‹ Back on step 1 goes */
   function builderPage(target, back) {
     const pick0 = { hook: 0, story: 0, verse: 0, amount: 0, soon: 0, people: 0, ask: 0, done: 0 };
@@ -1866,7 +1919,10 @@
         }
         if (tappable) {
           const i = ((a.pick[line.key] || 0) % line.n) + 1;
-          el.setAttribute('aria-label', `${line.label}, wording ${i} of ${line.n}. Tap for another.`);
+          el.setAttribute(
+            'aria-label',
+            `${line.label}, wording ${i} of ${line.n}. Tap for another.`,
+          );
         }
       }
       const keys = L.map((l) => l.key).join();
@@ -1890,7 +1946,18 @@
       (queue = queue
         .then(async () => {
           if (!cw) return;
-          const answers = { who: a.who, name: a.name, age: a.age, ill: a.ill, words: a.words, for: a.for, soon: a.soon, lang: a.lang, target: a.target, pick: a.pick };
+          const answers = {
+            who: a.who,
+            name: a.name,
+            age: a.age,
+            ill: a.ill,
+            words: a.words,
+            for: a.for,
+            soon: a.soon,
+            lang: a.lang,
+            target: a.target,
+            pick: a.pick,
+          };
           const r = await call('/case-message', {
             action: 'save',
             case_id: cw.case_id,
@@ -1940,7 +2007,11 @@
     const heading = (t, sub) => {
       const h = make('h3', 'mb-h', t);
       h.tabIndex = -1;
-      return [make('p', 'mb-step', `Step ${step + 1} of 4`), h, ...(sub ? [make('p', 'mb-sub', sub)] : [])];
+      return [
+        make('p', 'mb-step', `Step ${step + 1} of 4`),
+        h,
+        ...(sub ? [make('p', 'mb-sub', sub)] : []),
+      ];
     };
     const label = (t) => make('p', 'mb-label', t);
     function field(name, value, attrs, onInput) {
@@ -1957,21 +2028,37 @@
       () => {
         const card = make('div', 'cr-card');
         card.append(
-          field('Name', a.name, { autocomplete: 'off', maxLength: 40, enterKeyHint: 'next' }, (x) => {
-            a.name = x;
-            changed();
-          }),
-          field('Age', a.age, { inputMode: 'numeric', autocomplete: 'off', maxLength: 3, placeholder: 'Optional' }, (x) => {
-            a.age = x;
-            changed();
-          }),
+          field(
+            'Name',
+            a.name,
+            { autocomplete: 'off', maxLength: 40, enterKeyHint: 'next' },
+            (x) => {
+              a.name = x;
+              changed();
+            },
+          ),
+          field(
+            'Age',
+            a.age,
+            { inputMode: 'numeric', autocomplete: 'off', maxLength: 3, placeholder: 'Optional' },
+            (x) => {
+              a.age = x;
+              changed();
+            },
+          ),
         );
         return [
           ...heading(BSTEPS[0]),
-          chips('Who', Object.entries(GLBuild.WHO).map(([k, w]) => [k, w.label]), a.who, false, (x) => {
-            a.who = x;
-            changed();
-          }),
+          chips(
+            'Who',
+            Object.entries(GLBuild.WHO).map(([k, w]) => [k, w.label]),
+            a.who,
+            false,
+            (x) => {
+              a.who = x;
+              changed();
+            },
+          ),
           card,
         ];
       },
@@ -2018,24 +2105,44 @@
         }
         return [
           ...heading(BSTEPS[1], 'Tap all that fit, or type.'),
-          chips('What is wrong', Object.entries(GLBuild.ILL).map(([k, x]) => [k, x[0]]), a.ill, true, (x) => {
-            a.ill = x;
-            changed();
-          }),
+          chips(
+            'What is wrong',
+            Object.entries(GLBuild.ILL).map(([k, x]) => [k, x[0]]),
+            a.ill,
+            true,
+            (x) => {
+              a.ill = x;
+              changed();
+            },
+          ),
           card,
         ];
       },
       () => [
         ...heading(BSTEPS[2]),
-        chips('The money is for', Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]), a.for, false, (x) => {
-          a.for = x;
-          changed();
-        }, true),
+        chips(
+          'The money is for',
+          Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]),
+          a.for,
+          false,
+          (x) => {
+            a.for = x;
+            changed();
+          },
+          true,
+        ),
         label('How soon?'),
-        chips('How soon', Object.entries(GLBuild.SOON), a.soon, false, (x) => {
-          a.soon = x;
-          changed();
-        }, true),
+        chips(
+          'How soon',
+          Object.entries(GLBuild.SOON),
+          a.soon,
+          false,
+          (x) => {
+            a.soon = x;
+            changed();
+          },
+          true,
+        ),
       ],
       () => {
         const list = make('div', 'cr-card mb-hooks');
@@ -2074,17 +2181,33 @@
         paintHooks();
         return [
           ...heading(BSTEPS[3], 'Tap one. ↻ shows 3 new ones.'),
-          segmented('Language', [['en', 'English'], ['ur_en', 'Urdu + English']], a.lang, (x) => {
-            a.lang = x;
-            changed();
-            paintHooks();
-          }),
+          segmented(
+            'Language',
+            [
+              ['en', 'English'],
+              ['ur_en', 'Urdu + English'],
+            ],
+            a.lang,
+            (x) => {
+              a.lang = x;
+              changed();
+              paintHooks();
+            },
+          ),
           list,
           label('Send it as'),
-          segmented('Send it as', [['group', 'Group message'], ['donor', 'Donor message']], a.target, (x) => {
-            a.target = x;
-            changed();
-          }),
+          segmented(
+            'Send it as',
+            [
+              ['group', 'Group message'],
+              ['donor', 'Donor message'],
+            ],
+            a.target,
+            (x) => {
+              a.target = x;
+              changed();
+            },
+          ),
         ];
       },
     ];
@@ -2144,7 +2267,8 @@
         if (typeof d.left === 'number') c.left = d.left;
         const b = d.builder;
         if (b && !touched) {
-          for (const k of ['who', 'name', 'age', 'words', 'for', 'soon', 'lang']) if (typeof b[k] === 'string') a[k] = b[k];
+          for (const k of ['who', 'name', 'age', 'words', 'for', 'soon', 'lang'])
+            if (typeof b[k] === 'string') a[k] = b[k];
           if (Array.isArray(b.ill)) a.ill = b.ill.filter((k) => GLBuild.ILL[k]);
           if (!target && (b.target === 'group' || b.target === 'donor')) a.target = b.target;
           if (b.pick && typeof b.pick === 'object') a.pick = versions[0] = { ...pick0, ...b.pick };

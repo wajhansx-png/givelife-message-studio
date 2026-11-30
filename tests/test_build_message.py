@@ -23,7 +23,9 @@ class BuildMessageTests(unittest.TestCase):
             DATA=root,
             STORE=self.store,
             read_left=lambda: 39000,
-            donors=lambda: SimpleNamespace(cases=SimpleNamespace(view=lambda: {"current": self.case})),
+            donors=lambda: SimpleNamespace(
+                cases=SimpleNamespace(view=lambda: {"current": self.case})
+            ),
         )
         self.writer = CaseWriter(self.app)
 
@@ -45,7 +47,13 @@ class BuildMessageTests(unittest.TestCase):
         self.assertEqual(v["footer"], "\n".join(team_rules.FOOTER))
 
     def test_answers_are_kept_per_case_and_survive_a_restart(self):
-        answers = {"who": "boy", "name": "Yousuf", "age": "2", "ill": ["brain"], "pick": {"hook": 3}}
+        answers = {
+            "who": "boy",
+            "name": "Yousuf",
+            "age": "2",
+            "ill": ["brain"],
+            "pick": {"hook": 3},
+        }
         saved = self.writer.save(self.body(builder=answers))
         self.assertEqual(saved["builder"], answers)
         self.assertEqual(CaseWriter(self.app).view()["builder"], answers)

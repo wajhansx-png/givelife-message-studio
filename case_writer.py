@@ -75,8 +75,7 @@ class CaseWriter:
             details, text, style = body.get("details"), body.get("text"), body.get("style")
             builder = body.get("builder", value.get("builder"))
             if builder is not None and (
-                not isinstance(builder, dict)
-                or len(json.dumps(builder, ensure_ascii=False)) > 4000
+                not isinstance(builder, dict) or len(json.dumps(builder, ensure_ascii=False)) > 4000
             ):
                 raise ValueError("The Build message answers are too long.")
             if not isinstance(details, str) or len(details) > 12000:

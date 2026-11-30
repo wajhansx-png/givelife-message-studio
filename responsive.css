@@ -636,6 +636,18 @@ html body #donorsPage#donorsPage .vol-progress {
     dialog.poster-dialog
     .poster-text-on {
     width: 100%;
+  } /* Build message: the preview's top line keeps one line; the hint gives its room to the check */
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet
+    .mb-hint {
+    display: none;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet
+    .mb-chip {
+    padding: 0 13px;
   }
 }
 

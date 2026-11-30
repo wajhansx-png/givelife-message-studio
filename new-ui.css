@@ -4880,58 +4880,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* donor message: write it from the case facts (a tinted row that opens in place) */
-.UI2 dialog.case-sheet .cr-fold {
-  display: block;
-  padding: 0 14px;
-}
-.UI2 dialog.case-sheet .cr-fold[open] {
-  display: grid;
-  gap: 10px;
-  padding-bottom: 12px;
-}
-.UI2 dialog.case-sheet .cr-fold > summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 50px;
-  color: var(--ios-tint);
-  font-size: 15.5px;
-  cursor: pointer;
-  list-style: none;
-}
-.UI2 dialog.case-sheet .cr-fold > summary::-webkit-details-marker {
-  display: none;
-}
-.UI2 dialog.case-sheet .cr-fold > summary::after {
-  content: '›';
-  margin-left: auto;
-  color: #6b6b70;
-  font-size: 22px;
-  line-height: 1;
-  transition: transform 0.2s;
-}
-.UI2 dialog.case-sheet .cr-fold[open] > summary::after {
-  transform: rotate(90deg);
-}
-.UI2 dialog.case-sheet .cr-fold .cr-text {
-  border: 0;
-  border-radius: 10px;
-  background: #1c1c1e;
-}
-.UI2 dialog.case-sheet .cr-fold .cr-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.UI2 dialog.case-sheet .cr-fold .cr-row-actions button {
-  flex: 1 0 auto;
-  min-height: 44px;
-  padding: 0 12px !important;
-  border-radius: 12px !important;
-  font-size: 14px !important;
-  white-space: nowrap;
-}
 /* the footer on a step's page: ‹ Back (small) and the main action (wide) */
 .UI2 dialog.case-sheet footer .cr-back {
   flex: 0 0 auto;
@@ -7239,4 +7187,362 @@
   .UI2 .ui2-message-home #ui2GnavMain {
     display: none !important;
   }
+}
+
+/* Build message (Case page + Prepare case > Group / Donor message): short questions, the message builds itself
+   live in a WhatsApp bubble above them; a line is a button that shows its next wording. */
+.UI2 dialog.case-sheet .cr-build {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.UI2 dialog.case-sheet .mb-pv {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 8px 10px 9px;
+  border-radius: 16px;
+  background: #0b141a;
+}
+.UI2 dialog.case-sheet .mb-ptop,
+.UI2 dialog.case-sheet .mb-pfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .mb-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ios-mut);
+  font-size: 12.5px;
+}
+.UI2 dialog.case-sheet .mb-live::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #30d158;
+}
+.UI2 dialog.case-sheet .mb-vnav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .mb-vnav .cr-nav-b {
+  height: 44px;
+}
+.UI2 dialog.case-sheet .mb-vnav .cr-nav-b[hidden] {
+  display: none;
+}
+/* Try another: a whole new version (tinted words, 44px tall) */
+.UI2 dialog.case-sheet .mb-try {
+  min-height: 44px !important;
+  padding: 0 6px 0 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ios-tint) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .mb-try:active {
+  opacity: 0.6;
+}
+.UI2 dialog.case-sheet .mb-step {
+  margin: 0 0 -8px;
+  color: var(--ios-mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .mb-bubble {
+  max-height: 30dvh;
+  padding: 8px 10px;
+  border-radius: 10px 3px 10px 10px;
+  background: #005c4b;
+  color: #e9edef;
+  font-size: 12px;
+  line-height: 1.42;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.UI2 dialog.case-sheet .mb-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 1px 3px;
+  border: 0 !important;
+  border-radius: 4px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: start;
+  white-space: normal;
+}
+.UI2 dialog.case-sheet .mb-line + .mb-line {
+  margin-top: 5px; /* a blank line in WhatsApp */
+}
+.UI2 dialog.case-sheet .mb-line.mb-glue {
+  margin-top: 0;
+}
+.UI2 dialog.case-sheet button.mb-line:active {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+.UI2 dialog.case-sheet button.mb-line:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.UI2 dialog.case-sheet .mb-line strong {
+  font-weight: 700;
+}
+/* not answered yet: a quiet grey bar where the line will be */
+.UI2 dialog.case-sheet .mb-line.mb-sk {
+  width: 78%;
+  height: 10px;
+  margin-block: 4px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+/* a line that just changed glows for a moment (colour only: nothing moves) */
+.UI2 dialog.case-sheet .mb-line.mb-new::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: rgba(10, 132, 255, 0.45);
+  animation: mb-glow 2s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes mb-glow {
+  to {
+    opacity: 0;
+  }
+}
+.UI2 dialog.case-sheet .mb-pfoot {
+  margin-top: 7px;
+}
+.UI2 dialog.case-sheet .mb-pill {
+  min-width: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #1f2c34;
+  color: #d1d1d6;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .mb-pill[data-ok='1'] {
+  color: #30d158;
+}
+.UI2 dialog.case-sheet .mb-pill[data-ok='0'] {
+  color: #ff9f0a;
+}
+.UI2 dialog.case-sheet .mb-pfoot:has(.mb-pill[data-ok='0']) .mb-hint {
+  display: none; /* the reason to fix comes first */
+}
+.UI2 dialog.case-sheet .mb-hint {
+  flex: none;
+  color: var(--ios-mut);
+  font-size: 12px;
+}
+/* the 4 steps: a short bar each (44px tall to tap) */
+.UI2 dialog.case-sheet .mb-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: -12px 0 -16px;
+}
+.UI2 dialog.case-sheet .mb-dot {
+  width: 40px;
+  height: 44px;
+  min-height: 0 !important;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.UI2 dialog.case-sheet .mb-dot::before {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 4px;
+  margin: auto;
+  border-radius: 2px;
+  background: #3a3a3c;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet .mb-dot[data-done='1']::before {
+  background: rgba(10, 132, 255, 0.5);
+}
+.UI2 dialog.case-sheet .mb-dot[aria-current='step']::before {
+  background: var(--ios-tint);
+}
+.UI2 dialog.case-sheet .mb-q {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.UI2 dialog.case-sheet .mb-h {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  outline: none;
+}
+.UI2 dialog.case-sheet .mb-sub,
+.UI2 dialog.case-sheet .mb-label {
+  margin: -6px 0 0;
+  color: var(--ios-mut);
+  font-size: 15px;
+}
+.UI2 dialog.case-sheet .mb-label {
+  margin: 4px 0 -4px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .mb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .mb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px !important;
+  padding: 0 16px;
+  border: 0 !important;
+  border-radius: 22px;
+  background: var(--ios-row) !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet .mb-chip[aria-pressed='true'] {
+  background: var(--ios-tint) !important;
+}
+.UI2 dialog.case-sheet .mb-chip[aria-pressed='true']::before {
+  content: '✓';
+  font-size: 14px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .mb-chip:active {
+  opacity: 0.7;
+}
+.UI2 dialog.case-sheet .mb-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.UI2 dialog.case-sheet .mb-field-k {
+  flex: none;
+  width: 52px;
+  font-size: 16px;
+}
+.UI2 dialog.case-sheet .mb-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.UI2 dialog.case-sheet .mb-words {
+  position: relative;
+}
+.UI2 dialog.case-sheet .mb-words .cr-text {
+  padding-right: 58px;
+}
+.UI2 dialog.case-sheet .mb-mic {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  min-height: 0 !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  color: var(--ios-tint) !important;
+}
+.UI2 dialog.case-sheet .mb-mic[aria-pressed='true'] {
+  background: #ff453a !important;
+  color: #fff !important;
+}
+.UI2 dialog.case-sheet .mb-seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--ios-row);
+}
+.UI2 dialog.case-sheet .mb-seg-b {
+  flex: 1;
+  min-height: 40px !important;
+  padding: 0 6px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #d1d1d6 !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet .mb-seg-b[aria-checked='true'] {
+  background: #636366 !important;
+  color: #fff !important;
+}
+.UI2 dialog.case-sheet .mb-hook {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px !important;
+  padding: 10px 14px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: start;
+}
+.UI2 dialog.case-sheet .mb-hook:active {
+  background: #3a3a3c !important;
+}
+.UI2 dialog.case-sheet .mb-tick {
+  flex: none;
+  width: 16px;
+  color: var(--ios-tint);
+  font-weight: 700;
+}
+/* Case page: Build message sits right under Prepare case, in the same card */
+.UI2 dialog.case-page .cr-prep-row .cr-build-row {
+  position: relative;
 }

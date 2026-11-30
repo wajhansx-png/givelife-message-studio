@@ -64,6 +64,14 @@ DEEP = [
 ]
 
 
+def run_batch(b, kind, revision=None):
+    """Run one batch the way _spawn does: marked as running first, so get() never starts a second,
+    competing background run that races this one (a slow CI machine would then see its writes)."""
+    key = (kind, revision or b._load()[kind]["revision"])
+    b.running.add(key)
+    b._generate(kind, b.get(kind), key)
+
+
 class Store:
     def __init__(self):
         self.data = {}
@@ -148,12 +156,12 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=versions),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
             self.assertEqual(b.get("group")["items"], versions[:5])  # exactly 5, never more
             self.assertEqual(b.get("group")["state"], "Ready")
             with patch.object(b, "_spawn"):
                 b.generate("group")
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         self.assertEqual(b.get("group")["items"], versions)  # the next click adds the next 5
         self.assertEqual(self.drafts["group"], source)
         with patch.object(b, "_spawn"):
@@ -234,7 +242,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=versions),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         got = b.get("group")
         self.assertEqual((got["state"], len(got["items"])), ("Ready", 5), got.get("error"))
         for text in got["items"]:
@@ -252,7 +260,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=junk),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         err = b.get("group")["error"]
         self.assertIn("0 of 5 new versions passed every check.", err)
         self.assertRegex(err, r"\(\d+x\)")  # how often each reason happened
@@ -270,7 +278,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants._sleep"),
             patch.object(focus_bank, "MAX_RUN_SECONDS", 0),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         got = b.get("group")
         self.assertNotEqual(got["state"], "Generating")  # never left "Writing 5 more…" forever
         self.assertEqual(got["note"], "")
@@ -293,7 +301,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants._call", side_effect=copies),
             patch("dm_variants._sleep"),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         self.assertFalse(flags[0])  # the first round is the normal, fast writer
         self.assertTrue(any(flags[3:]))  # after near-copies the next round reads in depth
         self.assertIn("repeated wording", b.get("group")["error"])
@@ -349,7 +357,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=candidates[:2]),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         partial = b.get("group")
         self.assertEqual(partial["state"], "Partial")
         self.assertEqual(len(partial["items"]), 2)
@@ -361,7 +369,7 @@ class FocusTests(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=candidates[2:]),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         self.assertEqual(b.get("group")["state"], "Ready")
         self.assertEqual(len(b.get("group")["items"]), 7)  # 2 kept + 5 new
         self.assertEqual(b.get("group")["items"][:2], partial["items"])
@@ -573,7 +581,7 @@ class SendingWorkflow(unittest.TestCase):
                 b.reserve_groups("x", 1, auto=True)
             self.assertEqual(b._load()["group"]["state"], "Generating")
             with patch("dm_variants._call", return_value=list(DEEP[5:10])):
-                b._generate("group", b.get("group"), ("group", b.get("group")["revision"]))
+                run_batch(b, "group")
         row = b.get("group")
         self.assertEqual(row["state"], "Ready")
         self.assertEqual(len(row["items"]), 5)  # not 10: the used ones are gone
@@ -588,7 +596,7 @@ class SendingWorkflow(unittest.TestCase):
             patch("dm_variants.assistant.client", return_value="fake"),
             patch("dm_variants._call", return_value=list(DEEP[5:10])),
         ):
-            b._generate("group", b.get("group"), ("group", b.get("group")["revision"]))
+            run_batch(b, "group")
         self.assertEqual(len(b.get("group")["items"]), 10)
 
     def test_rotation_never_repeats_inside_a_round(self):
@@ -641,7 +649,7 @@ class SendingWorkflow(unittest.TestCase):
             patch.object(b, "record", side_effect=spy),
             patch.object(b, "_spawn"),  # get() must not start a second, competing run
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         self.assertEqual(seen[:3], [2, 4, 5])  # 2/5, 4/5, 5/5: shown as they arrive, not at the end
         self.assertEqual(b.get("group")["state"], "Ready")
 
@@ -658,7 +666,7 @@ class SendingWorkflow(unittest.TestCase):
             patch("dm_variants._sleep"),
             patch("focus_bank.MAX_RUN_SECONDS", 0),
         ):
-            b._generate("group", b.get("group"), ("group", row["revision"]))
+            run_batch(b, "group", row["revision"])
         got = b.get("group")
         self.assertTrue(got["retry"])  # the owner never has to press anything again
         data = b._load()

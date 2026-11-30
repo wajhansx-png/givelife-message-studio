@@ -19,9 +19,11 @@ test('Enter starts the next paragraph in the default colour; earlier colour is k
   page,
 }) => {
   await unlock(page, 1280, 800);
+  await expect(page.locator('#notesSync')).toHaveText('Saved'); // loaded: nothing refills the editor later
   const editor = page.locator('#notesEditor');
   await editor.evaluate((e) => {
     e.innerHTML = '<p><font color="#f4a4ad">Red line</font></p>';
+    e.dispatchEvent(new Event('input', { bubbles: true })); // an edit, as typing would be: a late load keeps it
     const r = document.createRange();
     r.selectNodeContents(e.querySelector('font'));
     r.collapse(false);

@@ -3185,7 +3185,7 @@ fetch('/left')
     }
   });
 function loadPoster() {
-  fetch('/poster', { cache: 'no-store' })
+  fetch('/poster-preview', { cache: 'no-cache' }) // the small copy, revalidated: a repeat open downloads nothing
     .then((r) => (r.ok ? r.blob() : null))
     .then((b) => {
       if (b) {

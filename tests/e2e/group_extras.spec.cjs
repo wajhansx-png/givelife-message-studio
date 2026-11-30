@@ -28,10 +28,14 @@ test('the poster dialog lists the PDF and the video, empty at first, with the se
   await openPoster(page);
   await expect(page.locator('#posterDialog h2')).toHaveText('Poster and files');
   await expect(page.locator('.poster-sub')).toHaveText('Sent in this order, in groups and DMs.');
-  await expect(page.locator('#posterExtras h3')).toHaveText('Then, one by one');
-  // the files are numbered in send order after 1 (the message); the first one cannot move earlier
+  // Apple's grouped list: a small header over each section
+  await expect(page.locator('#posterDialog .ios-head')).toHaveText([
+    'Message',
+    'Then, in this order',
+  ]);
+  // the files are numbered in send order after 1 (the message); each has ≡ to drag
   await expect(page.locator('.poster-extra:not([hidden]) .poster-num')).toHaveText(['2', '3', '4']);
-  await expect(page.locator('.poster-extra:not([hidden]) .poster-extra-up').first()).toBeHidden();
+  await expect(page.locator('.poster-extra:not([hidden]) .gl-grip')).toHaveCount(3);
   await expect(page.locator('#posterTextOn-video')).toHaveAttribute('aria-pressed', 'true'); // a new case: text on the video
   await page.locator('#posterTextOn-poster').click();
   await expect(page.locator('#posterTextOn-poster')).toHaveAttribute('aria-pressed', 'true');
@@ -98,7 +102,7 @@ test('switching the PDF off keeps it saved but skips it; the choice survives a r
   );
 });
 
-test('the up arrow sends a file earlier, and the numbers follow the new order', async ({
+test('hold ≡ and drag to change the order; the arrow keys on ≡ do the same; the numbers follow', async ({
   page,
 }) => {
   await openPoster(page);
@@ -107,15 +111,26 @@ test('the up arrow sends a file earlier, and the numbers follow the new order', 
   const shown = page.locator('.poster-extra:not([hidden])');
   await expect(shown).toHaveCount(3);
   const before = await shown.evaluateAll((rows) => rows.map((r) => r.dataset.kind));
-  await shown.last().locator('.poster-extra-up').click();
-  await expect(page.locator('#posterExtrasMsg')).toContainText('moved earlier');
-  await expect(shown.nth(1)).toHaveAttribute('data-kind', before[2]); // the last one is now second
+  const order = async () => (await api(port, '/group-extras')).order;
+  // drag the last one to the top
+  const g = await shown.last().locator('.gl-grip').boundingBox();
+  const top = await shown.first().boundingBox();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2, top.y + 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('#posterExtrasMsg')).toContainText('moved');
+  await expect(shown.first()).toHaveAttribute('data-kind', before[2]);
   await expect(shown.locator('.poster-num')).toHaveText(['2', '3', '4']);
-  expect((await api(port, '/group-extras')).order).toEqual([before[0], before[2], before[1]]);
+  await expect.poll(order).toEqual([before[2], before[0], before[1]]);
+  // the keyboard: ↓ on the first one's ≡ moves it one place down
+  await shown.first().locator('.gl-grip').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(order).toEqual([before[0], before[2], before[1]]);
   await page.locator('#posterTextOn-video').click(); // back to the case's usual choice
   await expect(page.locator('#posterTextOn-video')).toHaveAttribute('aria-pressed', 'true');
-  await api(port, '/group-extras', { action: 'move_up', kind: before[1] }); // the usual order again
-  expect((await api(port, '/group-extras')).order).toEqual(before);
+  await api(port, '/group-extras', { action: 'order', order: before }); // the usual order again
+  expect(await order()).toEqual(before);
 });
 
 test('a wrong file is refused with a plain reason and nothing changes; remove clears one', async ({
@@ -132,6 +147,17 @@ test('a wrong file is refused with a plain reason and nothing changes; remove cl
   await expect(row(page, 'video').locator('small')).toHaveText('Not added');
   expect((await api(port, '/group-extras')).video.has).toBe(false);
   await expect(page.locator('#posterLead')).toContainText('No video yet');
+  // tap a saved file: Apple's action sheet, Replace or Remove (in red), then Cancel
+  const sheet = page.locator('#iosActions');
+  await row(page, 'pdf').locator('.poster-extra-main').click();
+  await expect(sheet.locator('button')).toHaveText(['Replace PDF', 'Remove PDF', 'Cancel']);
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toBeHidden();
+  expect((await api(port, '/group-extras')).pdf.has).toBe(true); // Cancel changes nothing
+  await row(page, 'pdf').locator('.poster-extra-main').click();
+  await sheet.getByRole('button', { name: 'Remove PDF' }).click();
+  await expect(row(page, 'pdf').locator('small')).toHaveText('Not added');
+  expect((await api(port, '/group-extras')).pdf.has).toBe(false);
 });
 
 for (const width of [320, 390, 1440])
@@ -141,7 +167,12 @@ for (const width of [320, 390, 1440])
     await openPoster(page, width);
     const dlg = await page.locator('#posterDialog').boundingBox();
     for (const kind of ['pdf', 'video']) {
-      for (const sel of ['.poster-extra-add', '.poster-extra-sw', '.poster-extra-rm']) {
+      for (const sel of [
+        '.poster-extra-main',
+        '.poster-extra-add',
+        '.poster-extra-sw',
+        '.gl-grip',
+      ]) {
         const el = row(page, kind).locator(sel);
         if (!(await el.isVisible())) continue;
         const b = await el.boundingBox();
@@ -154,6 +185,40 @@ for (const width of [320, 390, 1440])
       true,
     );
   });
+
+test('on a slow connection the poster screen is calm: names first, then the last saved list at once', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  let wait = 0;
+  await page.route('**/group-extras', async (r) => {
+    if (r.request().method() === 'GET' && wait) await new Promise((x) => setTimeout(x, wait));
+    await r.continue();
+  });
+  const whole = [];
+  page.on('request', (q) => q.url().endsWith('/dm-poster') && whole.push(q.url()));
+  await page.goto('/new');
+  await page.waitForFunction(() => window.DonorHub && window.DonorHub.openPoster);
+  await page.evaluate(() => localStorage.removeItem('givelife-group-extras'));
+  wait = 3000;
+  await page.evaluate(() => window.DonorHub.openPoster());
+  const dlg = page.locator('#posterDialog');
+  // the first time: the rows by name and number, nothing to tap yet, no stray bin
+  await expect(dlg).toHaveAttribute('data-state', 'loading');
+  await expect(page.locator('.poster-extra .poster-num')).toHaveText(['2', '3', '4']);
+  await expect(page.locator('.poster-extra small').first()).toHaveText('Loading…');
+  await expect(page.locator('#posterLeadRemove')).toBeHidden();
+  await expect(dlg).toHaveAttribute('data-state', 'ready', { timeout: 8000 });
+  await page.locator('#posterClose').click();
+  // the next time: the last saved list at once (its buttons rest), then the fresh one
+  await page.evaluate(() => window.DonorHub.openPoster());
+  await expect(dlg).toHaveAttribute('data-state', 'stale');
+  await expect(page.locator('.poster-extra small').first()).not.toHaveText('Loading…');
+  await expect(dlg).toHaveAttribute('data-state', 'ready', { timeout: 8000 });
+  expect(whole).toEqual([]); // the screen shows the small copy; the whole poster loads only when tapped
+});
 
 /* The main Message page has no PDF / Video row: the ticks live in the message screen (reader) and in Donors. */
 test('Message page: no Also send row', async ({ page }) => {
@@ -622,8 +687,14 @@ test('Reader: More is simple - Case message, then 1st / 2nd / 3rd (the order the
       els.map((e) => e.dataset.kind + ':' + e.querySelector('.ui2-rx-rank').textContent),
     );
   expect(await ranks()).toEqual(['poster:1st', 'video:2nd', 'pdf:3rd']);
-  await expect(page.locator('#ui2RxUp-poster')).toBeHidden(); // the first one cannot go earlier
-  await page.locator('#ui2RxUp-pdf').click();
+  await expect(page.locator('#ui2RxGrip-poster')).toBeVisible(); // ≡ on every file: drag to reorder
+  // drag the PDF's ≡ one place up
+  const g = await page.locator('#ui2RxGrip-pdf').boundingBox();
+  const mid = await rows.nth(1).boundingBox();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2, mid.y + 2, { steps: 8 });
+  await page.mouse.up();
   await expect.poll(ranks).toEqual(['poster:1st', 'pdf:2nd', 'video:3rd']);
   expect(
     (
@@ -638,9 +709,12 @@ test('Reader: More is simple - Case message, then 1st / 2nd / 3rd (the order the
   await page.locator('#messageFocus .focus-rail-more > summary').click();
   await expect(page.locator('#ui2ReaderExtras')).toBeVisible();
   await expect.poll(ranks).toEqual(['poster:1st', 'pdf:2nd', 'video:3rd']); // kept
-  await page.locator('#ui2RxUp-pdf').click();
+  // the keyboard on ≡: ↑ moves one place up
+  await page.locator('#ui2RxGrip-pdf').focus();
+  await page.keyboard.press('ArrowUp');
   await expect.poll(ranks).toEqual(['pdf:1st', 'poster:2nd', 'video:3rd']);
-  await page.locator('#ui2RxUp-video').click();
+  await page.locator('#ui2RxGrip-video').focus();
+  await page.keyboard.press('ArrowUp');
   await expect.poll(ranks).toEqual(['pdf:1st', 'video:2nd', 'poster:3rd']);
   // a video that carries the case text goes with the case, not after it
   await page.locator('#ui2RxText-video').click();

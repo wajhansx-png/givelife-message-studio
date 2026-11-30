@@ -2299,14 +2299,16 @@ document.addEventListener('click', (e) => {
         }
       });
       const rank = mk('span', 'ui2-rx-rank', '');
-      const up = mk('button', 'ui2-rx-up', '↑');
-      up.type = 'button';
-      up.id = 'ui2RxUp-' + kind;
-      up.title = 'Send this one earlier';
-      up.addEventListener('click', () => moveUp(kind));
-      item.append(rank, th, lab, add, up, file);
+      /* ≡: hold and drag to change the order (Apple's reorder control); keyboard: the arrow keys */
+      const grip = mk('button', 'ui2-rx-grip gl-grip');
+      grip.type = 'button';
+      grip.id = 'ui2RxGrip-' + kind;
+      grip.title = 'Drag to change the order';
+      grip.innerHTML =
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"/></svg>';
+      item.append(rank, th, lab, add, grip, file);
       box.append(item);
-      items[kind] = { item, cb, add: addWord, file: add, lab, meta, th, rank, up };
+      items[kind] = { item, cb, add: addWord, file: add, lab, meta, th, rank, grip };
     }
     /* Which file carries the message text (same setting as in Poster): only shown once a video is attached */
     const textRow = mk('div', 'ui2-rx-text');
@@ -2516,10 +2518,11 @@ document.addEventListener('click', (e) => {
       order.forEach((k, i) => {
         const it = items[k];
         it.rank.textContent = ORD[i];
-        it.up.hidden = false;
-        it.up.style.visibility = i ? '' : 'hidden';
-        it.up.disabled = !i || uploading;
-        it.up.setAttribute('aria-label', 'Send the ' + (k === 'pdf' ? 'PDF' : k) + ' earlier');
+        it.grip.disabled = uploading;
+        it.grip.setAttribute(
+          'aria-label',
+          'Move the ' + (k === 'pdf' ? 'PDF' : k) + ' (drag, or the arrow keys)',
+        );
         it.item.dataset.led = k === 'video' && led && it.cb.checked ? '1' : '0';
       });
     };
@@ -2541,10 +2544,13 @@ document.addEventListener('click', (e) => {
         if (r.ok) take(await r.json());
       } catch (e) {}
     };
-    async function moveUp(kind) {
+    /* a drag (or an arrow key) on ≡: the new order shows at once, then the server's answer */
+    async function saveOrder(next) {
       msg.textContent = '';
+      order = next;
+      paint();
       try {
-        const r = await post('/group-extras', { action: 'move_up', kind }),
+        const r = await post('/group-extras', { action: 'order', order: next }),
           d = await r.json().catch(() => ({}));
         if (!r.ok) throw Error(d.error || 'Could not move that.');
         take(d);
@@ -2554,6 +2560,11 @@ document.addEventListener('click', (e) => {
         load();
       }
     }
+    window.GLDrag?.(
+      box,
+      () => [...box.querySelectorAll('.ui2-rx-item')],
+      (rows) => saveOrder(rows.map((r) => r.dataset.kind)),
+    );
     async function change(kind, on) {
       msg.textContent = '';
       if (isDm()) {

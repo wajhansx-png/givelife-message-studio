@@ -1105,11 +1105,12 @@
       }
       prepTop?.();
     };
-    const fetchIt = async () => {
+    const fetchIt = async (force = false) => {
       const d = await o.load();
       // the wordings the app wrote: never the message itself again
       items = (d.items || []).filter((t) => t && t.trim() !== (d.text || '').trim());
-      if (saved === null || text.value === saved) text.value = d.text || '';
+      // typing while it loads (a slow connection) is kept: the loaded text only fills an untouched box
+      if (force || (saved === null ? !text.value : text.value === saved)) text.value = d.text || '';
       saved = d.text || '';
       text.placeholder = o.example || '';
       if (at >= items.length) at = -1;
@@ -1223,9 +1224,8 @@
     setPill();
     box.refresh = setPill;
     box.reload = async () => {
-      saved = null; // the text was changed elsewhere (Use this message): show the new one
-      at = -1;
-      await fetchIt();
+      at = -1; // the text was changed elsewhere (Use this message): show the new one
+      await fetchIt(true);
       setPill();
     };
     return box;
@@ -1291,8 +1291,8 @@
       if (fold.open && !cw)
         call('/case-message')
           .then((d) => {
-            cw = d;
-            facts.value = d.details || '';
+            cw = cw || d;
+            if (!facts.value) facts.value = d.details || ''; // never over what was typed while it loaded
             paintUse();
           })
           .catch((e) => (note.textContent = e.message));
@@ -1417,8 +1417,18 @@
             const im = make('img');
             im.alt = '';
             im.onerror = () => im.replaceWith(ico(icon));
-            im.src = '/poster?v=' + Date.now();
             r.append(im);
+            /* the small copy this phone keeps (the poster screen saves it), else the server's small copy */
+            let kept = null;
+            try {
+              kept = JSON.parse(localStorage.getItem('givelife-poster-preview') || 'null');
+            } catch (e) {}
+            if (kept?.url) im.src = kept.url;
+            else
+              fetch('/poster-preview', { cache: 'no-cache' })
+                .then((p) => (p.ok ? p.blob() : Promise.reject(Error('none'))))
+                .then((b) => (im.src = URL.createObjectURL(b)))
+                .catch(() => im.onerror());
           } else r.append(ico(icon));
           r.append(make('span', 'cr-fname', label));
           if (sub) r.append(make('small', '', sub));

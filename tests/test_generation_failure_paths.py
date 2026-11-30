@@ -103,9 +103,10 @@ class GroupGenerationFailures(unittest.TestCase):
         ):
             bank._generate("group", bank.get("group"), ("group", row["revision"]))
         got = bank.get("group")
-        self.assertEqual(
-            (got["state"], wire.call_count), ("Needs retry", 3)
-        )  # one round of 3 parallel calls, then stop
+        self.assertEqual(got["state"], "Needs retry")
+        # One round of 3 parallel calls, then stop. A key error cancels the calls that have not started
+        # yet (on purpose), so 1 to 3 of them run; a second round would make it 4 or more.
+        self.assertIn(wire.call_count, (1, 2, 3))
         self.assertIn("403", got["error"])
 
     def test_rejected_candidates_use_at_most_six_calls(self):

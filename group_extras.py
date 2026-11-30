@@ -74,6 +74,14 @@ def move_up(store, kind):
     return view(store)
 
 
+def set_order(store, kinds):
+    """The whole order at once (drag to reorder): the three kinds, each once."""
+    if not isinstance(kinds, list) or sorted(map(str, kinds)) != sorted(DEFAULT_ORDER):
+        raise ValueError("Send the PDF, the video and the photo, each once.")
+    store.put(KEY, {**_raw(store), "after_order": [str(k) for k in kinds]})
+    return view(store)
+
+
 def dm_after(store, pdf, video):
     """The DM's follow-up files in the owner's order, ONLY when that order is not the usual one (None = nothing
     changes: the poster goes inline, then the video, then the PDF, as always). A kind is listed when it is saved and
@@ -364,6 +372,8 @@ def act(store, body):
         return set_setup(store, body.get("profile"), body.get("field"), body.get("value"))
     if op == "move_up":
         return move_up(store, body.get("kind"))
+    if op == "order":
+        return set_order(store, body.get("order"))
     if op == "remove":
         return remove(store, body.get("kind"))
     raise ValueError("Unknown action.")

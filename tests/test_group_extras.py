@@ -69,6 +69,21 @@ class Rules(unittest.TestCase):
         ]  # a damaged saved order: the usual one
         self.assertEqual(group_extras.order(self.s), group_extras.DEFAULT_ORDER)
 
+    def test_drag_to_reorder_saves_the_whole_order_at_once(self):
+        v = group_extras.act(self.s, {"action": "order", "order": ["pdf", "poster", "video"]})
+        self.assertEqual(v["order"], ["pdf", "poster", "video"])
+        self.assertEqual(group_extras.order(self.s), ("pdf", "poster", "video"))
+        for bad in (
+            ["pdf", "pdf", "video"],
+            ["pdf", "video"],
+            "pdf",
+            None,
+            ["pdf", "video", "gif"],
+        ):
+            with self.assertRaises(ValueError):
+                group_extras.act(self.s, {"action": "order", "order": bad})
+        self.assertEqual(group_extras.order(self.s), ("pdf", "poster", "video"))  # unchanged
+
     def test_video_then_pdf_in_that_order_each_switched_on_when_added(self):
         group_extras.add(self.s, "video", url(MP4, "video/mp4"), "oxygen.mp4")
         group_extras.add(self.s, "pdf", url(PDF, "application/pdf"), "report.pdf")

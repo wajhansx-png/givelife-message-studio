@@ -3341,7 +3341,65 @@ def write_atomic(path, raw):
     temp.replace(path)
 
 
-def save_upload(data_url, use):
+_MEDIA_TAGS = {}
+_PREVIEW = {}
+
+
+def media_tag(path):
+    """A file's fingerprint (its ETag), remembered while the file is unchanged."""
+    st = path.stat()
+    key = (
+        str(path),
+        st.st_ino,
+        st.st_mtime_ns,
+        st.st_size,
+    )  # a new poster is a new file (written then renamed)
+    tag = _MEDIA_TAGS.get(key)
+    if not tag:
+        if len(_MEDIA_TAGS) > 16:
+            _MEDIA_TAGS.clear()
+        tag = _MEDIA_TAGS[key] = hashlib.sha1(path.read_bytes()).hexdigest()[:20]
+    return tag
+
+
+def save_poster_preview(raw, data_url):
+    """A small copy of the poster for the screens (the browser makes it). It is kept with the poster's fingerprint,
+    so it is only ever shown for that exact poster; without one the screens get the whole poster."""
+    small = b""
+    if isinstance(data_url, str) and data_url.startswith("data:image/jpeg;base64,"):
+        if len(data_url) <= 400_000:
+            try:
+                small = base64.b64decode(data_url.split(",", 1)[1], validate=True)
+            except ValueError:
+                small = b""
+    if not small.startswith(b"\xff\xd8\xff"):
+        small = b""
+    if STORE:
+        STORE.put(
+            "poster_preview",
+            {
+                "tag": hashlib.sha1(raw).hexdigest()[:20],
+                "b64": base64.b64encode(small).decode() if small else "",
+            },
+        )
+    return bool(small)
+
+
+def poster_preview(tag):
+    """The saved small copy when it belongs to the poster with this fingerprint, else None."""
+    saved = STORE.get("poster_preview") if STORE else None
+    if not isinstance(saved, dict) or saved.get("tag") != tag or not saved.get("b64"):
+        return None
+    if tag not in _PREVIEW:
+        _PREVIEW.clear()
+        try:
+            _PREVIEW[tag] = base64.b64decode(saved["b64"])
+        except ValueError:
+            return None
+    return _PREVIEW[tag]
+
+
+def save_upload(data_url, use, preview=None):
     if use == "bulk":
         import batch_media
 
@@ -3383,6 +3441,7 @@ def save_upload(data_url, use):
         write_atomic(DATA / (pre + "poster.jpg"), raw)
         write_atomic(DATA / (pre + "poster-kind.txt"), b"image")
         clear_dm_poster()
+        save_poster_preview(raw, preview)
         return "poster"
     aid = uuid.uuid4().hex[:12]
     (ATT / (aid + ".jpg")).write_bytes(raw)
@@ -6452,6 +6511,13 @@ class Handler(BaseHTTPRequestHandler):
             hit = Handler._STATIC[name] = (key, raw, etag, gz)
         return self.send_cached(hit, kind)
 
+    def send_media(self, path, kind, tag=None, raw=None):
+        """A picture or video that changes rarely: revalidated by its fingerprint, so a repeat load is a 304."""
+        etag = '"' + (tag or media_tag(path)) + '"'
+        if self.headers.get("If-None-Match") == etag:
+            return self.send_cached((None, b"", etag, None), kind)
+        return self.send_cached((None, path.read_bytes() if raw is None else raw, etag, None), kind)
+
     def send_cached(self, hit, kind):
         _, raw, etag, gz = hit
         head = {"Cache-Control": "no-cache", "ETag": etag, "Vary": "Accept-Encoding"}
@@ -6915,14 +6981,27 @@ class Handler(BaseHTTPRequestHandler):
                     b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="9" fill="#5c40c9"/><path d="M19 12v24l19-12z" fill="#fff"/></svg>',
                     "image/svg+xml",
                 )
-            self.reply(img.read_bytes(), "image/jpeg")
+            self.send_media(img, "image/jpeg")
+        elif self.path == "/poster-preview":
+            # What the screens show (the poster dialog, the small icon, Prepare case): the small copy, about 40 KB,
+            # instead of the whole poster; a repeat open is a tiny "not changed" answer.
+            img = poster_media("dm")
+            if not img.is_file() or img.suffix == ".mp4":
+                return self.reply(
+                    {"error": "There is no poster picture yet. Add a photo."}, status=404
+                )
+            tag = media_tag(img)
+            small = poster_preview(tag)
+            if small:
+                return self.send_media(img, "image/jpeg", "pv-" + tag, small)
+            self.send_media(img, "image/jpeg", tag)
         elif self.path == "/dm-poster":
             img = poster_media("dm")
             if not img.is_file():
                 return self.reply(
                     {"error": "Selected poster is missing. Upload it again."}, status=404
                 )
-            self.reply(img.read_bytes(), "video/mp4" if img.suffix == ".mp4" else "image/jpeg")
+            self.send_media(img, "video/mp4" if img.suffix == ".mp4" else "image/jpeg")
         elif self.path == "/format.js":
             self.reply((ROOT / "format.js").read_bytes(), "application/javascript")
         elif self.path == "/app.js":
@@ -7440,6 +7519,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(controls.edit(body.get("control"), body.get("settings")))
             except ValueError as e:
                 return self.reply({"error": str(e)}, status=400)
+        if self.path == "/poster-preview":
+            # A screen that had to load the whole poster sends back its small copy once, for every other screen.
+            img = poster_media("dm")
+            if not img.is_file() or img.suffix == ".mp4" or body.get("tag") != media_tag(img):
+                return self.reply({"saved": False})
+            if poster_preview(media_tag(img)):
+                return self.reply({"saved": True})
+            return self.reply({"saved": save_poster_preview(img.read_bytes(), body.get("data"))})
         if self.path == "/case-message":
             try:
                 writer = case_writer()
@@ -7691,7 +7778,13 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/upload-image":
             try:
                 self.reply(
-                    {"id": save_upload(str(body.get("data", "")), body.get("use", "attachment"))}
+                    {
+                        "id": save_upload(
+                            str(body.get("data", "")),
+                            body.get("use", "attachment"),
+                            body.get("preview"),
+                        )
+                    }
                 )
             except Exception as e:
                 self.reply({"error": str(e)[:120]}, status=400)

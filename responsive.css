@@ -626,6 +626,20 @@ html body #donorsPage#donorsPage .vol-progress {
     padding: 3px 8px !important;
     font-size: 12px !important;
   }
+  /* Poster and files: "Text goes with" sits above a full-width Photo | Video switch */
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.poster-dialog
+    .poster-text-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.poster-dialog
+    .poster-text-on {
+    width: 100%;
+  }
 }
 
 /* ---- Wide screens (>= 900px): the list starts right under the tabs ----
@@ -7999,24 +8013,37 @@ html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
   #messageFocus
   #ui2ReaderExtras
-  .ui2-rx-up {
+  .ui2-rx-grip {
+  /* ≡ Apple's reorder control: no frame, quiet grey; hold and drag */
+  display: grid !important;
+  place-items: center;
   width: 34px !important;
-  height: 34px !important;
+  height: 44px !important;
   min-height: 0 !important;
   padding: 0 !important;
-  border: 1px solid var(--line2, #3a4057) !important;
-  border-radius: 50% !important;
-  background: #252838 !important;
-  color: #dfe5ff !important;
-  font-size: 16px !important;
-  line-height: 1 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #8e8e93 !important;
+  cursor: grab;
+  touch-action: none;
 }
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
   #messageFocus
   #ui2ReaderExtras
-  .ui2-rx-up[disabled] {
+  .ui2-rx-grip[disabled] {
   opacity: 0.4;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #messageFocus
+  #ui2ReaderExtras
+  .ui2-rx-item.gl-dragging {
+  position: relative;
+  z-index: 3;
+  background: #2c2c2e !important;
+  outline: 1px solid #0a84ff;
 }
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
@@ -8081,9 +8108,8 @@ html
     body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
     #messageFocus
     #ui2ReaderExtras
-    .ui2-rx-up {
+    .ui2-rx-grip {
     width: 32px !important;
-    height: 32px !important;
   }
 }
 

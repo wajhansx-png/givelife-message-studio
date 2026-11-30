@@ -3056,7 +3056,9 @@ async function renderNav() {
     if (top === 'preview' && document.body.classList.contains('nomsg')) setNoMsg(false);
     if (top === '' && !document.body.classList.contains('nomsg')) setNoMsg(true);
     if (top === 'chat' && !$('hist').open) openChat();
-    if (top === 'settings' && !$('set').open) {
+    // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut
+    const posterFrom = path === 'settings/poster' && $('posterDialog')?.dataset.returnRoute;
+    if (top === 'settings' && !$('set').open && !posterFrom) {
       $('set').showModal();
       loadSet();
       checkWa();

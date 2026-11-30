@@ -4558,89 +4558,6 @@
   font-size: 13.5px;
 }
 
-/* Prepare case: one folding block per item; the first one that is not ready opens by itself. */
-.UI2 dialog.case-sheet .cr-prep {
-  display: grid;
-  gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--cr-line);
-  border-radius: 12px;
-}
-.UI2 dialog.case-sheet .cr-prep[open] {
-  padding-bottom: 10px;
-}
-.UI2 dialog.case-sheet .cr-prep > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  cursor: pointer;
-  list-style: none;
-}
-.UI2 dialog.case-sheet .cr-prep > summary::-webkit-details-marker {
-  display: none;
-}
-.UI2 dialog.case-sheet .cr-prep p {
-  margin: 0;
-}
-.UI2 dialog.case-sheet .cr-prep[data-s='ok'] > summary .cr-pill {
-  background: #12332a;
-  color: #6ee7b7;
-}
-/* Prepare case is a numbered list: each line says what is there now, its state, and (›) that it opens */
-.UI2 dialog.case-sheet .cr-prep-top {
-  margin: 0 2px 2px;
-  color: var(--cr-muted);
-  font-size: 14px;
-}
-.UI2 dialog.case-sheet .cr-prep-top b {
-  color: var(--cr-ink);
-}
-.UI2 dialog.case-sheet .cr-stepno {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #2a2f40;
-  color: #d3d7e6;
-  font-size: 13px;
-  font-weight: 700;
-}
-.UI2 dialog.case-sheet .cr-prep[data-s='ok'] > summary .cr-stepno {
-  background: #12332a;
-  color: #6ee7b7;
-}
-.UI2 dialog.case-sheet .cr-prep:is([data-s='check'], [data-s='again']) > summary .cr-pill {
-  background: #3a2f12;
-  color: #fbbf24;
-}
-.UI2 dialog.case-sheet .cr-prep-head {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-  padding-block: 8px;
-}
-.UI2 dialog.case-sheet .cr-prep-detail {
-  color: var(--cr-muted);
-  font-size: 13px;
-  font-weight: 400;
-}
-.UI2 dialog.case-sheet .cr-prep > summary::after {
-  content: '›';
-  flex: none;
-  color: var(--cr-muted);
-  font-size: 22px;
-  line-height: 1;
-  transition: transform 0.2s;
-}
-.UI2 dialog.case-sheet .cr-prep[open] > summary::after {
-  transform: rotate(90deg);
-}
-
 .UI2 dialog.case-sheet .cr-text {
   width: 100%;
   box-sizing: border-box;
@@ -4654,32 +4571,8 @@
   line-height: 1.45;
   resize: vertical;
 }
-.UI2 dialog.case-sheet .cr-prep .cr-row-actions {
-  flex-wrap: wrap;
-  margin-top: 0;
-}
-.UI2 dialog.case-sheet .cr-prep .cr-row-actions button {
-  flex: 1 0 auto;
-  min-height: 42px;
-  padding: 0 12px !important;
-  border-radius: 12px !important;
-  font-size: 14px !important;
-  white-space: nowrap;
-}
 .UI2 dialog.case-sheet .cr-label {
   font-size: 14px;
-}
-.UI2 dialog.case-sheet .cr-poster {
-  max-width: 160px;
-  max-height: 200px;
-  border-radius: 10px;
-  object-fit: contain;
-}
-.UI2 dialog.case-sheet .cr-prep .cr-quote {
-  white-space: pre-wrap;
-  max-height: 220px;
-  overflow-y: auto;
-  font-size: 15px;
 }
 .UI2 dialog.case-sheet .cr-quote {
   margin: 2px 0;
@@ -4690,13 +4583,177 @@
   white-space: pre-wrap;
 }
 
-/* Prepare case steps, opened: one plain line says what the step is, a label sits above each text (Save shows on its
-   right only while the text is changed; ‹ › reads the app's wordings), and the next tap is the blue one. */
-.UI2 dialog.case-sheet .cr-prep-what {
-  margin: -4px 0 2px !important;
-  color: var(--cr-muted);
+/* Prepare case, Apple style: one grouped list of the steps (a badge, the name, one grey line, the state, ›); a step
+   opens on its own page inside the sheet: grouped sections (a small header, the card, a footer line), tinted action
+   rows, and ‹ Back + the main action at the bottom. */
+.UI2 dialog.case-sheet .cr-prepare {
+  --ios-row: #2c2c2e;
+  --ios-line: #38383a;
+  --ios-mut: #98989f;
+  --ios-tint: #0a84ff;
+  display: grid;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .cr-prep-top {
+  margin: 0 4px 2px;
+  color: var(--ios-mut);
+  font-size: 13.5px;
+}
+.UI2 dialog.case-sheet .cr-prep-top b {
+  color: var(--cr-ink);
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-steps {
+  display: grid;
+  border-radius: 12px;
+  background: var(--ios-row);
+  overflow: hidden;
+}
+.UI2 dialog.case-sheet .cr-srow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 12px 8px 14px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--cr-ink) !important;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.UI2 dialog.case-sheet .cr-srow:active {
+  background: #3a3a3c !important;
+}
+.UI2 dialog.case-sheet .cr-srow + .cr-srow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 52px;
+  border-top: 1px solid var(--ios-line);
+}
+.UI2 dialog.case-sheet .cr-srow::after {
+  content: '›';
+  flex: none;
+  color: #6b6b70;
+  font-size: 22px;
+  line-height: 1;
+}
+.UI2 dialog.case-sheet .cr-stepno {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #3a3a3c;
+  color: #fff;
   font-size: 13px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-srow[data-s='ok'] .cr-stepno {
+  background: #30d158;
+  color: #0b0d12;
+}
+.UI2 dialog.case-sheet .cr-step-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.UI2 dialog.case-sheet .cr-step-text b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-prep-detail {
+  overflow: hidden;
+  color: var(--ios-mut);
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-step-state {
+  flex: none;
+  color: var(--ios-mut);
+  font-size: 14px;
+}
+.UI2 dialog.case-sheet .cr-srow:is([data-s='check'], [data-s='again']) .cr-step-state {
+  color: #ff9f0a;
+  font-weight: 600;
+}
+/* a step's page */
+.UI2 dialog.case-sheet .cr-page {
+  gap: 16px;
+}
+.UI2 dialog.case-sheet .cr-sec {
+  display: grid;
+  gap: 6px;
+}
+.UI2 dialog.case-sheet .cr-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 2px 0 14px;
+}
+.UI2 dialog.case-sheet .cr-text-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ios-mut);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-card {
+  display: grid;
+  border-radius: 12px;
+  background: var(--ios-row);
+  overflow: hidden;
+}
+/* hairlines between the rows of a card (a pseudo line: buttons here have no borders) */
+.UI2 dialog.case-sheet .cr-card > * + * {
+  position: relative;
+}
+.UI2 dialog.case-sheet .cr-card > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 14px;
+  border-top: 1px solid var(--ios-line);
+}
+.UI2 dialog.case-sheet .cr-sec-foot {
+  margin: 0 14px;
+  color: var(--ios-mut);
+  font-size: 12.5px;
   line-height: 1.35;
+}
+.UI2 dialog.case-sheet .cr-card .cr-text {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.UI2 dialog.case-sheet .cr-card .cr-text:focus {
+  outline: 1px solid var(--ios-tint);
+  outline-offset: -1px;
+}
+.UI2 dialog.case-sheet .cr-card .cr-quote {
+  max-height: 260px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  overflow-y: auto;
+  font-size: 15px;
 }
 .UI2 dialog.case-sheet .cr-ico {
   display: inline-grid;
@@ -4712,57 +4769,40 @@
 .UI2 dialog.case-sheet .cr-ib:disabled {
   opacity: 0.6;
 }
-.UI2 dialog.case-sheet .cr-text-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
+.UI2 dialog.case-sheet :is(.cr-nav, .cr-save, .cr-ib)[hidden] {
+  display: none !important;
 }
-.UI2 dialog.case-sheet .cr-text-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--cr-ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* ‹ › reads the wordings the app wrote; Save (white) shows only while the text is changed */
 .UI2 dialog.case-sheet .cr-nav {
   display: inline-flex;
   flex: none;
-  border: 1px solid #3a4057;
+  border: 1px solid var(--ios-line);
   border-radius: 999px;
   overflow: hidden;
-}
-.UI2 dialog.case-sheet .cr-nav[hidden],
-.UI2 dialog.case-sheet .cr-save[hidden],
-.UI2 dialog.case-sheet .cr-ib[hidden] {
-  display: none;
 }
 .UI2 dialog.case-sheet .cr-nav-b {
   width: 44px;
   height: 40px;
+  min-height: 0 !important;
   border: 0;
   background: transparent !important;
   color: var(--cr-ink) !important;
   font-size: 22px;
   line-height: 1;
-  transition: background 0.2s;
 }
 .UI2 dialog.case-sheet .cr-nav-b + .cr-nav-b {
-  border-left: 1px solid #3a4057;
+  border-left: 1px solid var(--ios-line);
 }
 .UI2 dialog.case-sheet .cr-nav-b:active {
-  background: #2a2f40 !important;
+  background: #3a3a3c !important;
 }
 .UI2 dialog.case-sheet .cr-nav-b:disabled {
   opacity: 0.3;
 }
 .UI2 dialog.case-sheet .cr-save {
   flex: none;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: #f3f5f9 !important;
@@ -4770,50 +4810,58 @@
   font-size: 14px;
   font-weight: 700;
 }
-.UI2 dialog.case-sheet .cr-then {
-  display: grid;
-  gap: 2px;
+/* Apple's list buttons: tinted, one row each */
+.UI2 dialog.case-sheet .cr-ios-action {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ios-tint) !important;
+  font-size: 15.5px;
+  font-weight: 400;
+  text-align: left;
+}
+.UI2 dialog.case-sheet .cr-ios-action:active {
+  background: #3a3a3c !important;
 }
 /* step 1: one row per thing, tap a row to change it */
-.UI2 dialog.case-sheet .cr-list {
-  display: grid;
-  border: 1px solid var(--cr-line);
-  border-radius: 12px;
-  overflow: hidden;
-}
 .UI2 dialog.case-sheet .cr-li2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 12px;
+  min-height: 50px;
+  padding: 0 14px;
   border: 0;
   background: transparent;
   color: var(--cr-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 15.5px;
   text-align: left;
 }
-.UI2 dialog.case-sheet .cr-li2 + .cr-li2 {
-  border-top: 1px solid var(--cr-line);
-}
 .UI2 dialog.case-sheet button.cr-li2 {
+  border-radius: 0 !important;
   background: transparent !important;
+  box-shadow: none !important;
   color: var(--cr-ink) !important;
   cursor: pointer;
   transition: background 0.2s;
 }
 .UI2 dialog.case-sheet button.cr-li2:active {
-  background: #1d212b !important;
+  background: #3a3a3c !important;
 }
 .UI2 dialog.case-sheet button.cr-li2::after {
   content: '›';
-  color: var(--cr-muted);
+  color: #6b6b70;
   font-size: 22px;
   line-height: 1;
 }
 .UI2 dialog.case-sheet .cr-li2 .cr-ico {
-  color: var(--cr-muted);
+  color: var(--ios-mut);
 }
 .UI2 dialog.case-sheet .cr-li2-name {
   flex: none;
@@ -4822,74 +4870,28 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--cr-muted);
+  color: var(--ios-mut);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* step 2: what goes with the message, numbered in the order it goes */
-.UI2 dialog.case-sheet .cr-files {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--cr-line);
-  border-radius: 12px;
-  list-style: none;
-}
-.UI2 dialog.case-sheet .cr-files li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 0 12px;
-  font-size: 14.5px;
-}
-.UI2 dialog.case-sheet .cr-files li + li {
-  border-top: 1px solid var(--cr-line);
-}
-.UI2 dialog.case-sheet .cr-fno {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #2a2f40;
-  color: #d3d7e6;
-  font-size: 12px;
-  font-weight: 700;
-}
-.UI2 dialog.case-sheet .cr-files img {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-.UI2 dialog.case-sheet .cr-files .cr-fname {
-  flex: 1;
-  min-width: 0;
-}
-.UI2 dialog.case-sheet .cr-files small {
-  color: var(--cr-muted);
-  font-size: 13px;
-}
-/* step 4: write the donor message from the case facts (folded until needed) */
+/* donor message: write it from the case facts (a tinted row that opens in place) */
 .UI2 dialog.case-sheet .cr-fold {
-  gap: 8px;
-  border-top: 1px solid var(--cr-line);
+  display: block;
+  padding: 0 14px;
 }
 .UI2 dialog.case-sheet .cr-fold[open] {
   display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
 }
 .UI2 dialog.case-sheet .cr-fold > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--cr-ink);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 10px;
+  min-height: 50px;
+  color: var(--ios-tint);
+  font-size: 15.5px;
   cursor: pointer;
   list-style: none;
 }
@@ -4899,13 +4901,36 @@
 .UI2 dialog.case-sheet .cr-fold > summary::after {
   content: '›';
   margin-left: auto;
-  color: var(--cr-muted);
+  color: #6b6b70;
   font-size: 22px;
   line-height: 1;
   transition: transform 0.2s;
 }
 .UI2 dialog.case-sheet .cr-fold[open] > summary::after {
   transform: rotate(90deg);
+}
+.UI2 dialog.case-sheet .cr-fold .cr-text {
+  border: 0;
+  border-radius: 10px;
+  background: #1c1c1e;
+}
+.UI2 dialog.case-sheet .cr-fold .cr-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .cr-fold .cr-row-actions button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  white-space: nowrap;
+}
+/* the footer on a step's page: ‹ Back (small) and the main action (wide) */
+.UI2 dialog.case-sheet footer .cr-back {
+  flex: 0 0 auto;
+  padding: 0 18px !important;
 }
 
 .UI2 dialog.case-sheet .cr-block {

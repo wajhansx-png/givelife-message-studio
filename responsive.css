@@ -617,14 +617,11 @@ html body #donorsPage#donorsPage .vol-progress {
   }
 }
 
-/* ---- Prepare case on small phones (<= 359px): the step names get the room, the state stays readable ---- */
+/* ---- Small phones (<= 359px): Prepare case steps give the names the room; the poster switch goes full width ---- */
 @media (max-width: 359px) {
-  html body:not(#a):not(#b):not(#c) dialog.case-sheet .cr-prep > summary {
-    gap: 6px !important;
-  }
-  html body:not(#a):not(#b):not(#c) dialog.case-sheet .cr-prep > summary .cr-pill {
-    padding: 3px 8px !important;
-    font-size: 12px !important;
+  html body:not(#a):not(#b):not(#c) dialog.case-sheet .cr-srow {
+    gap: 10px !important;
+    padding-left: 12px !important;
   }
   /* Poster and files: "Text goes with" sits above a full-width Photo | Video switch */
   html

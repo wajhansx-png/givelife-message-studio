@@ -3229,7 +3229,14 @@ document.addEventListener(
   const $ = (id) => document.getElementById(id);
   const ORD = ['1st', '2nd', '3rd'],
     NAME = { poster: 'Poster', video: 'Video', pdf: 'PDF' },
-    ICON = { poster: '🖼', video: '▶', pdf: '📄' };
+    ICON = {
+      // line icons (the same stroke as the poster screen), not emoji
+      poster:
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 16-5-5-8 9"/></svg>',
+      video:
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>',
+      pdf: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+    };
   let files = null,
     today = null;
   async function loadFiles() {
@@ -3244,7 +3251,7 @@ document.addEventListener(
       const tiles = ['<span class="ui2-sf-lbl">Sends in this order</span>'];
       tiles.push(
         '<span class="ui2-sf-tile is-case"><span class="ui2-sf-ic">' +
-          (led ? '▶' : '🖼') +
+          (led ? ICON.video : ICON.poster) +
           '</span><span><b>Case</b><small>' +
           (led ? 'Video + text' : 'Poster + text') +
           '</small></span></span>',

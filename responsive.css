@@ -12159,3 +12159,56 @@ html
   :is(.action-rail > .group-send, #ui2SendFiles, #ui2Today, #ui2VerRow) {
   display: none !important;
 }
+
+/* ---- Computers (>= 900px): the poster screen opened from Prepare case sits in the same right-hand panel; rows
+   answer the mouse (Apple: a quiet hover, the pressed state stays) ---- */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.poster-dialog[data-return-route='case'] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(440px, 40vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 16px 0 0 16px;
+    overflow-y: auto;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.poster-dialog[data-return-route='case'][open] {
+    display: flex;
+    flex-direction: column;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.poster-dialog[data-return-route='case']
+    .donor-form-actions {
+    margin-top: auto; /* Done at the bottom of the panel, like Prepare case */
+    padding-top: 16px;
+  }
+}
+@media (min-width: 900px) and (hover: hover) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    :is(
+      dialog.case-sheet .cr-srow,
+      dialog.case-sheet button.cr-li2,
+      dialog.case-sheet .cr-ios-action,
+      dialog.poster-dialog .poster-extra-main
+    ):hover {
+    background: #333336 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    :is(
+      dialog.case-sheet .cr-fold > summary,
+      dialog.poster-dialog .poster-choose,
+      dialog.poster-dialog .poster-extra-add
+    ):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

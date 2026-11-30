@@ -632,7 +632,7 @@ test('the poster row opens the poster screen, and closing it comes back to Prepa
   await sheet.getByRole('button', { name: 'Done' }).click();
 });
 
-test('Case step is one row each; the share question and the case facts writer are inside the donor step', async ({
+test('Case step is one row each; the share question and Build message are inside the donor step', async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -659,24 +659,13 @@ test('Case step is one row each; the share question and the case facts writer ar
   expect((await api(port, '/donor-messages')).follow_up).toBe(
     '{name}, are you from GIKI? Please share this.',
   );
-  // write it from the case facts: Write, read it, Use this message: it becomes the donor message above
-  const before = await main.inputValue();
-  await donor.locator('.cr-fold > summary').click();
-  const use = donor.getByRole('button', { name: 'Use this message' });
-  await expect(use).toBeHidden(); // nothing written from these facts yet
-  await donor
-    .getByLabel('Case facts')
-    .fill('A father of three needs help paying for his son’s kidney treatment in Lahore.');
-  await donor.getByRole('button', { name: 'Write', exact: true }).click();
-  await expect(use).toBeVisible({ timeout: 20000 });
-  await expect(donor.locator('.cr-fold .cr-quote')).not.toBeEmpty();
-  await use.click();
-  await expect(donor.locator('.cr-fold [role=status]')).toHaveText(
-    'It is now your donor message above.',
-  );
-  const base = (await api(port, '/donor-messages')).base;
-  expect(base).not.toBe(before);
-  await expect(main).toHaveValue(base);
+  // the empty facts box became Build message (short questions, it builds itself): one tinted row in More
+  await expect(donor.locator('.cr-fold')).toHaveCount(0);
+  await donor.getByRole('button', { name: 'Build message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+  await expect(sheet.getByRole('radio', { name: 'Donor message' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
 });
 
 test('opened before the first answer: rows by name, no buttons, never blank; a slow answer gets a note', async ({

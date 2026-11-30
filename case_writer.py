@@ -5,6 +5,7 @@ import threading
 import time
 
 import message_styles
+import team_rules
 from draft_workflow import remaining_amount
 from message_library import library_for
 from persist import atomic_write
@@ -46,6 +47,17 @@ class CaseWriter:
                 **value,
                 "left": self.app.read_left(),
                 "saved_messages": library_for(self.app).count(),
+                # Build message: the approved verses (text and reference copied from the fixed list) and the
+                # default payment lines, so the screen builds a message without inventing any of them
+                "verses": [
+                    {
+                        "id": k,
+                        "en": message_styles.verse_block(k, True),
+                        "ur": message_styles.verse_block(k, False),
+                    }
+                    for k in message_styles.VERSES
+                ],
+                "footer": "\n".join(team_rules.FOOTER),
             }
 
     def save(self, body):
@@ -61,6 +73,12 @@ class CaseWriter:
                     "This case draft changed on another screen. Your typed text is still in this editor."
                 )
             details, text, style = body.get("details"), body.get("text"), body.get("style")
+            builder = body.get("builder", value.get("builder"))
+            if builder is not None and (
+                not isinstance(builder, dict)
+                or len(json.dumps(builder, ensure_ascii=False)) > 4000
+            ):
+                raise ValueError("The Build message answers are too long.")
             if not isinstance(details, str) or len(details) > 12000:
                 raise ValueError("Enter case details in at most 12,000 characters.")
             if not isinstance(text, str) or len(text) > 10000:
@@ -68,7 +86,12 @@ class CaseWriter:
             if style not in message_styles.STYLES:
                 raise ValueError("Choose one of the four message styles.")
             changed_text = text != value.get("text")
-            changed = changed_text or details != value["details"] or style != value["style"]
+            changed = (
+                changed_text
+                or details != value["details"]
+                or style != value["style"]
+                or builder != value.get("builder")
+            )
             if changed:
                 if changed_text and text.strip():
                     library_for(self.app).record(
@@ -81,6 +104,8 @@ class CaseWriter:
                 value.update(
                     details=details, text=text, style=style, revision=value["revision"] + 1
                 )
+                if builder is not None:
+                    value["builder"] = builder
                 self._write(value)
             return {**value, "left": self.app.read_left()}
 

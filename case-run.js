@@ -104,7 +104,8 @@
   page.innerHTML =
     '<div class="cr-shell"><header class="cr-top"><button type="button" id="crWa" class="cr-wa" aria-label="WhatsApp connection"></button></header>' +
     '<main class="cr-main"><p class="cr-say" id="crSay" role="status"></p>' +
-    '<div class="cr-list cr-prep-row"><div class="cr-li"><b>Prepare case</b><button type="button" id="crPrepare" class="cr-tx">Open</button></div></div>' +
+    '<div class="cr-list cr-prep-row"><div class="cr-li"><b>Prepare case</b><button type="button" id="crPrepare" class="cr-tx">Open</button></div>' +
+    '<div class="cr-li cr-build-row"><b>Build message</b><button type="button" id="crBuild" class="cr-tx" aria-label="Build message"><span class="cr-open">Open</span></button></div></div>' +
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
     '<section aria-labelledby="crPlanH"><h2 id="crPlanH">Sending plan</h2><div id="crRows" class="cr-list"></div></section>' +
     '<section id="crDone" class="cr-done" hidden></section></main>' +
@@ -975,6 +976,9 @@
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
+    next: '<path d="m9 18 6-6-6-6"/>',
+    redo: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
     card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -1256,11 +1260,6 @@
       askSave.hidden = !changed();
       o.repaint?.();
     };
-    o.after = (reload) =>
-      factsWriter(async () => {
-        await load();
-        await reload();
-      });
     return o;
   }
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
@@ -1342,26 +1341,29 @@
           paintText();
         }, 1800);
         note.textContent = '';
-        if (o.versions) {
-          items = [];
-          at = -1;
-          paintText();
-          note.textContent = 'Writing new wordings from it…';
-          o.versions()
-            .then(() => fetchIt())
-            .then(
-              () =>
-                (note.textContent = items.length
-                  ? `${items.length} wordings ready. Read them with ‹ ›.`
-                  : ''),
-            )
-            .catch((e) => (note.textContent = e.message));
-        }
+        writeVersions();
       } catch (e) {
         note.textContent = e.message;
       }
       paintText();
     };
+    /* after a save: the app writes new wordings from the message (read them with ‹ ›) */
+    function writeVersions() {
+      if (!o.versions) return;
+      items = [];
+      at = -1;
+      paintText();
+      note.textContent = 'Writing new wordings from it…';
+      o.versions()
+        .then(() => fetchIt())
+        .then(
+          () =>
+            (note.textContent = items.length
+              ? `${items.length} wordings ready. Read them with ‹ ›.`
+              : ''),
+        )
+        .catch((e) => (note.textContent = e.message));
+    }
     const show = (i) => {
       if (at < 0) view.style.minHeight = text.offsetHeight + 'px'; // the same height: nothing jumps
       at = i;
@@ -1378,6 +1380,19 @@
     if (o.extra) body.append(o.extra.el);
     /* the step's other actions: tinted rows in one card (Apple's list buttons) */
     const actions = [];
+    if (o.key === 'group' || o.key === 'donor') {
+      /* Build message: short questions, the message builds itself; Use brings it back here */
+      const b = ibtn('pen', 'Build message', 'cr-ios-action');
+      b.onclick = async () => {
+        try {
+          await saveAll();
+          builderPage(o.key, () => messagePage(MESSAGES[o.key]()));
+        } catch (e) {
+          note.textContent = e.message;
+        }
+      };
+      actions.push(b);
+    }
     if (o.test) {
       const t = ibtn('send', o.testLabel, 'cr-ios-action');
       t.onclick = async () => {
@@ -1393,7 +1408,6 @@
       };
       actions.push(t);
     }
-    if (o.after) actions.push(o.after(() => fetchIt(true)));
     if (actions.length) body.append(section('More', actions).box);
     body.append(note);
     if (o.check) {
@@ -1420,78 +1434,744 @@
       save: saveAll,
     });
     paintText();
-    fetchIt().catch((e) => (note.textContent = e.message));
+    fetchIt()
+      .then(() => {
+        if (!o.fresh) return;
+        flash = '✓ Saved';
+        setTimeout(() => {
+          flash = '';
+          paintText();
+        }, 1800);
+        writeVersions();
+      })
+      .catch((e) => (note.textContent = e.message));
   }
-  /* Write the donor message from the case facts (the same writer as Case Writer): Write, read it, Use this message. */
-  function factsWriter(onUse) {
-    const fold = make('details', 'cr-fold');
-    const sum = make('summary');
-    sum.append(ico('pen'), make('span', '', 'Write it from the case facts'));
-    const facts = make('textarea', 'cr-text');
-    facts.rows = 4;
-    facts.placeholder = 'Name, age, illness, hospital, cost, what is needed…';
-    facts.setAttribute('aria-label', 'Case facts');
-    const written = make('p', 'cr-quote');
-    written.hidden = true;
-    const note = make('p', 'cr-sub');
-    note.setAttribute('role', 'status');
-    const write = ibtn('pen', 'Write', 'cr-act');
-    const use = ibtn('check', 'Use this message', 'cr-go');
-    const acts = make('div', 'cr-row-actions');
-    acts.append(write, use);
-    let cw = null,
-      queue = Promise.resolve();
-    const paintUse = () => {
-      written.textContent = cw?.text || '';
-      written.hidden = !cw?.text;
-      use.hidden = !(cw?.text && cw.generated_details === facts.value); // only what was written from these facts
+  /* ---- Build message (owner, 2026-11-30): short questions answered with a tap or a few words, and the message
+     builds itself in the preview as you go. Every line has other wordings (tap the line), › makes a whole new
+     version (‹ goes back), and Use saves it as the Group or Donor message; the app then writes its wordings from it.
+     The amount, donor counts, verse and payment come from the case and the fixed lists: never typed, never made up.
+     Owner's rules: no icon in the first line, 💔 ends the story, 🤲 after the Rs. 1,000 line, easy words, no
+     "danger", no begging, the payment lines exactly as the owner wrote them, Reply Done at the end. ---- */
+  const GLBuild = (() => {
+    const WHO = {
+      boy: { label: 'Boy', he: 'he', his: 'his', kid: 1 },
+      girl: { label: 'Girl', he: 'she', his: 'her', kid: 1 },
+      mother: { label: 'Mother', he: 'she', his: 'her', role: 'a mother' },
+      father: { label: 'Father', he: 'he', his: 'his', role: 'a father' },
+      man: { label: 'Man', he: 'he', his: 'his' },
+      woman: { label: 'Woman', he: 'she', his: 'her' },
     };
-    /* one call at a time, each with the newest revision, so typing and then Write never clash */
-    const send = (action) => {
-      const p = queue.then(async () => {
-        if (!cw) cw = await call('/case-message');
-        cw = await call('/case-message', {
-          action,
-          case_id: cw.case_id,
-          revision: cw.revision,
-          details: facts.value,
-          text: cw.text || '',
-          style: cw.style || 'ur_en',
-        });
-        paintUse();
+    const ILL = {
+      brain: ['Brain', 'brain treatment'],
+      heart: ['Heart', 'heart treatment'],
+      kidney: ['Kidney', 'kidney treatment'],
+      liver: ['Liver', 'liver treatment'],
+      cancer: ['Cancer', 'cancer treatment'],
+      surgery: ['Surgery', 'surgery'],
+      accident: ['Accident', 'treatment after an accident'],
+      burns: ['Burns', 'burn treatment'],
+      fees: ['Fees', 'school fees'],
+      rent: ['Rent', 'house rent'],
+      food: ['Food', 'food for the family'],
+    };
+    const NOT_MEDICAL = ['fees', 'rent', 'food'];
+    const FOR = {
+      treatment: ['Treatment', 'treatment'],
+      surgery: ['Surgery', 'the surgery'],
+      medicine: ['Medicine', 'medicine'],
+      tests: ['Tests', 'tests'],
+      fees: ['Fees', 'school fees'],
+      rent: ['Rent', 'house rent'],
+      food: ['Food', 'food'],
+    };
+    const SOON = { today: 'Today', week: 'This week', none: 'No rush' };
+    const NEVER = /\b(danger\w*|beg|begs|begging|begged|beggar\w*|gift\w*|dying|die|dies|last chance)\b/i;
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const money = (n) => Number(n || 0).toLocaleString('en-US');
+    const ppl = (n, kind) => (n === 1 ? `1 ${kind ? 'kind ' : ''}person` : `${money(n)} ${kind ? 'kind ' : ''}people`);
+    const clean = (s) =>
+      String(s || '')
+        .replace(/[*_~`]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const sentence = (s) => {
+      s = clean(s);
+      return s ? cap(s).replace(/[\s.!?]*$/, '.') : '';
+    };
+    const join = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
+    const ageOf = (a) => (String(a.age || '').match(/\d{1,3}/) || [''])[0];
+
+    /* who the message is about: name (or "this child"), pronouns, counts */
+    function person(a, c) {
+      const w = WHO[a.who] || {};
+      const name = clean(a.name).slice(0, 40);
+      const fallback = w.kid ? 'this child' : w.role ? 'this ' + a.who : a.who ? 'this ' + a.who : 'this family';
+      const they = !a.who && !name;
+      const left = Math.max(0, Math.round(Number(c.left) || 0));
+      return {
+        w,
+        name,
+        N: name || fallback,
+        he: they ? 'they' : w.he || 'he',
+        his: they ? 'their' : w.his || 'his',
+        fem: w.he === 'she',
+        left,
+        n2: Math.ceil(left / 2000),
+        n1: Math.ceil(left / 1000),
+        L: money(left),
+        medical: !(a.ill || []).length || (a.ill || []).some((k) => !NOT_MEDICAL.includes(k)),
+      };
+    }
+
+    /* the first line: the same idea in English and in Urdu, so switching language keeps the idea */
+    function hooks(a, c) {
+      const p = person(a, c);
+      const { N, w } = p;
+      const Ns = cap(N) + "'s";
+      const today = a.soon === 'today';
+      const en = [
+        p.medical ? `Doctors can treat ${cap(N)}. ${cap(p.his)} family cannot pay.` : `${cap(N)} needs help. ${cap(p.his)} family cannot pay.`,
+        `Just ${ppl(p.n2)} can finish this today.`,
+        `If you are reading this, ${N} needs you.`,
+        w.kid
+          ? `${Ns} mother has done all she can. Now it is our turn.`
+          : a.who === 'mother'
+            ? `${Ns} children are waiting for her to come home.`
+            : a.who === 'father'
+              ? `${Ns} children are waiting for their father.`
+              : `${Ns} family has done all they can. Now it is our turn.`,
+        w.kid ? `${cap(N)} cannot ask you for help. So we are asking.` : `${cap(N)} did not want to ask. The family had no choice.`,
+        p.n1 === 1 ? `One person. Rs. ${p.L}. That is all ${N} needs.` : `${ppl(p.n1)}. Rs. 1,000 each. That is all ${N} needs.`,
+        today ? `${cap(N)} needs this today, not tomorrow.` : `Your Rs. 1,000 can be the reason ${N} gets help.`,
+        `Please don't scroll past ${N}.`,
+        `${cap(N)} is waiting for people like you.`,
+      ];
+      const ur = [
+        p.medical
+          ? `ڈاکٹر ${N} کا علاج کر سکتے ہیں، مگر گھر والوں کے پاس پیسے نہیں۔`
+          : `${N} کو مدد چاہیے، گھر والوں کے پاس پیسے نہیں۔`,
+        p.n2 === 1 ? 'صرف ایک شخص آج یہ کام پورا کر سکتا ہے۔' : `صرف ${p.n2} لوگ آج یہ کام پورا کر سکتے ہیں۔`,
+        `اگر آپ یہ پڑھ رہے ہیں تو ${N} کو آپ کی ضرورت ہے۔`,
+        w.kid
+          ? `${N} کی ماں سب کچھ کر چکی ہے، اب ہماری باری ہے۔`
+          : a.who === 'mother'
+            ? `${N} کے بچے ماں کے گھر آنے کا انتظار کر رہے ہیں۔`
+            : a.who === 'father'
+              ? `${N} کے بچے اپنے والد کا انتظار کر رہے ہیں۔`
+              : `${N} کے گھر والے سب کچھ کر چکے ہیں، اب ہماری باری ہے۔`,
+        `${N} خود مدد نہیں مانگ ${p.fem ? 'سکتی' : 'سکتا'}، اس لیے ہم آپ سے کہہ رہے ہیں۔`,
+        p.n1 === 1 ? `ایک شخص، ${p.L} روپے، بس اتنا ہی چاہیے۔` : `${p.n1} لوگ، ایک ایک ہزار روپے، بس اتنا ہی چاہیے۔`,
+        today ? `${N} کو یہ مدد آج چاہیے، کل نہیں۔` : `آپ کے ایک ہزار روپے ${N} کی مدد کی وجہ بن سکتے ہیں۔`,
+        `${N} کو نظر انداز نہ کریں۔`,
+        `${N} آپ جیسے لوگوں کا انتظار کر ${p.fem ? 'رہی' : 'رہا'} ہے۔`,
+      ];
+      return a.lang === 'en' ? en : ur;
+    }
+
+    /* the case in the owner's words (typed or said), or from the chips when nothing was typed */
+    function facts(a, c) {
+      const typed = sentence(a.words).slice(0, 400);
+      if (typed) return typed;
+      const ill = (a.ill || []).filter((k) => ILL[k]).map((k) => ILL[k][1]);
+      if (!ill.length) return '';
+      const p = person(a, c);
+      return `${cap(p.he)} ${p.he === 'they' ? 'need' : 'needs'} ${join(ill)}.`;
+    }
+    function intros(a, c) {
+      const p = person(a, c);
+      if (!p.name) return [''];
+      const age = ageOf(a);
+      const years = age ? `${age} year${age === '1' ? '' : 's'} old` : '';
+      if (p.w.role)
+        return age
+          ? [`${p.name} is ${p.w.role}, ${years}.`, `This is ${p.name}, ${p.w.role}.`]
+          : [`This is ${p.name}, ${p.w.role}.`, `${p.name} is ${p.w.role}.`];
+      return age
+        ? [`${p.name} is ${age}.`, `${p.name} is only ${years}.`, `This is ${p.name}, ${years}.`]
+        : [`This is ${p.name}.`, `${p.name} needs our help.`];
+    }
+
+    /* the owner's payment lines, from the saved message, exactly as written (ends at the GiveLife line) */
+    function payment(text) {
+      const lines = String(text || '').trim().split('\n');
+      for (let i = lines.length - 1; i >= 0; i--) {
+        if (/\b0?\d{10,12}\b/.test(lines[i].replace(/[* ]/g, ''))) {
+          const start = i && /easypaisa|jazz\s?cash|account/i.test(lines[i - 1]) ? i - 1 : i;
+          const tail = lines.slice(start);
+          const end = tail.findIndex((l) => l.includes('GiveLife'));
+          let stop = end < 0 ? tail.length : end + 1;
+          if (/^\s*[—-]\s*GiveLife/i.test(tail[stop] || '')) stop++; // the signature line under it
+          return tail.slice(0, stop).join('\n').trim();
+        }
+      }
+      return '';
+    }
+
+    /* every line of the message, in order: {key, label, text, n (how many wordings), glue (no blank line before)} */
+    function lines(a, c) {
+      const p = person(a, c);
+      const pick = a.pick || {};
+      const at = (key, list) => list[(((pick[key] || 0) % list.length) + list.length) % list.length];
+      const group = a.target === 'group';
+      const ur = a.lang !== 'en';
+      const out = [];
+      const add = (key, label, list, glue) => {
+        const text = list.length ? at(key, list) : '';
+        out.push({ key, label, text, n: list.length, glue: !!glue });
+      };
+      const H = hooks(a, c);
+      add('hook', 'First line', p.name || a.who ? H.map((h) => `*${h}*`) : []);
+      const f = facts(a, c);
+      const I = intros(a, c);
+      add('story', 'The story', f || p.name ? I.map((i) => `_${clean(i + ' ' + f)}_` + (f ? ' 💔' : '')) : []);
+      if (group) {
+        const V = (c.verses || []).map((v) => (ur ? v.ur : v.en)).filter(Boolean);
+        if (V.length) add('verse', 'Verse', V);
+      }
+      const why = FOR[a.for] ? FOR[a.for][1] : 'treatment';
+      const L = money(p.left);
+      add(
+        'amount',
+        'Amount left',
+        group
+          ? [`🔴 Rs. ${L} LEFT`, `🔴 *Rs. ${L} LEFT* for ${why}`, `🔴 Only Rs. ${L} left`]
+          : [
+              `💰 *_Rs. ${L} still needed for ${why}._*`,
+              `💰 *_Only Rs. ${L} left for ${why}._*`,
+              `💰 *_Rs. ${L} more is needed for ${why}._*`,
+            ],
+      );
+      if (a.soon === 'today') add('soon', 'How soon', ['_Needed today._', '_It cannot wait. Needed today._'], true);
+      if (a.soon === 'week') add('soon', 'How soon', ['_Needed this week._', '_Needed in the next few days._'], true);
+      /* Rs. 2,000 first, then Rs. 1,000; one person when Rs. 1,000 or less is left */
+      const two = ppl(p.n2),
+        one = ppl(p.n1),
+        kind = ppl(p.n2, true);
+      add(
+        'people',
+        'How many people',
+        p.n1 <= 1
+          ? group
+            ? [
+                `• *_Just 1 kind person donating Rs. ${L} can complete this amount._* 🤲`,
+                `• *_Just 1 person giving Rs. ${L} can finish this._* 🤲`,
+                `• *_1 person donating Rs. ${L} can help ${p.N}._* 🤲`,
+              ]
+            : [`*_Just 1 person donating Rs. ${L}_* 🤲`, `*_Just 1 person giving Rs. ${L}_* 🤲`, `*_1 person × Rs. ${L}_* 🤲`]
+          : group
+            ? [
+                `• *_Just ${kind} donating Rs. 2,000 or ${one} donating Rs. 1,000 can complete this amount._* 🤲`,
+                `• *_Just ${two} giving Rs. 2,000 or ${one} giving Rs. 1,000 can finish this._* 🤲`,
+                `• *_${cap(two)} donating Rs. 2,000 or ${one} donating Rs. 1,000 can help ${p.N}._* 🤲`,
+              ]
+            : [
+                `*_Just ${two} donating Rs. 2,000_*\n*_OR ${one} donating Rs. 1,000_* 🤲`,
+                `*_Just ${two} giving Rs. 2,000_*\n*_OR ${one} giving Rs. 1,000_* 🤲`,
+                `*_${cap(two)} × Rs. 2,000_*\n*_OR ${one} × Rs. 1,000_* 🤲`,
+              ],
+      );
+      add(
+        'ask',
+        'Last line',
+        ur
+          ? [
+              '_اگر آپ یہ پڑھ رہے ہیں تو یہ آپ ہی ہیں۔_',
+              'یہ نہ سوچیں کہ کوئی اور مدد کر دے گا۔',
+              '_یہ پیغام آپ تک کسی وجہ سے پہنچا ہے۔_',
+            ]
+          : [
+              "_If you are reading this, it's you._ Don't wait for someone else.",
+              "Please don't think someone else will help.",
+              "_This reached you for a reason._ Don't wait for someone else.",
+            ],
+      );
+      /* payment lines as saved; Reply Done goes before the signature line when there is one */
+      const pay = (payment(group ? c.pay?.group : c.pay?.donor) || payment(c.pay?.donor) || payment(c.pay?.group) || c.footer || '').split('\n');
+      const sign = pay.length > 1 && /^\s*[—-]/.test(pay.at(-1)) ? pay.pop() : '';
+      add('pay', 'Payment', [pay.join('\n').trim()].filter(Boolean));
+      add(
+        'done',
+        'Reply Done',
+        ['Reply *Done* after you donate.', 'Reply *Done* after donating.'].map((d) => (sign ? d + '\n' + sign : d)),
+      );
+      return out;
+    }
+    const text = (L) =>
+      L.filter((l) => l.text)
+        .map((l, i) => (i && l.glue ? '\n' : i ? '\n\n' : '') + l.text)
+        .join('');
+
+    /* the live check under the preview: read time, and why it cannot be used yet */
+    function check(a, c, txt) {
+      const p = person(a, c);
+      const words = txt.split(/\s+/).filter(Boolean).length;
+      const secs = Math.max(3, Math.round(words / 4)); // about 240 words a minute
+      let why = '';
+      const typed = clean(a.words);
+      const bad = (typed + ' ' + clean(a.name)).match(NEVER);
+      const said = [...typed.matchAll(/rs\.?\s*([\d,]{3,})/gi)].map((m) => Number(m[1].replace(/,/g, '')));
+      if (p.left <= 0) why = 'The amount left is Rs. 0';
+      else if (!p.name) why = 'Add a name';
+      else if (!facts(a, c)) why = 'Say what is wrong';
+      else if (bad) why = `Take out "${bad[0]}"`;
+      else if (said.some((n) => n !== p.left)) why = `Your words say Rs. ${money(said.find((n) => n !== p.left))}, the case says Rs. ${money(p.left)}`;
+      return { ok: !why, why, secs };
+    }
+
+    /* WhatsApp's *bold* and _italic_ for the preview (the text is escaped first) */
+    const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const wa = (s) =>
+      esc(s)
+        .replace(/\*_([^*\n]+?)_\*/g, '<strong><em>$1</em></strong>')
+        .replace(/\*([^*\n]+?)\*/g, '<strong>$1</strong>')
+        .replace(/(^|[\s(])_([^_\n]+?)_(?=$|[\s.,!?)])/gm, '$1<em>$2</em>')
+        .replace(/\n/g, '<br>');
+    return { WHO, ILL, FOR, SOON, NEVER, hooks, lines, text, check, payment, wa };
+  })();
+  window.GLBuild = GLBuild; // the tests read every combination through this
+
+  /* a small segmented control (2 or 3 choices) */
+  function segmented(name, options, value, onPick) {
+    const el = make('div', 'mb-seg');
+    el.setAttribute('role', 'radiogroup');
+    el.setAttribute('aria-label', name);
+    const paint = (v) => {
+      for (const b of el.children) b.setAttribute('aria-checked', String(b.dataset.v === v));
+    };
+    for (const [v, label] of options) {
+      const b = btn(label, 'mb-seg-b', () => {
+        paint(v);
+        onPick(v);
       });
-      queue = p.catch(() => {});
-      return p;
+      b.dataset.v = v;
+      b.setAttribute('role', 'radio');
+      el.append(b);
+    }
+    paint(value);
+    return el;
+  }
+  /* tap chips: one choice (tap again to clear, unless one is required) or many */
+  function chips(name, options, chosen, multi, onPick, required) {
+    const el = make('div', 'mb-chips');
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', name);
+    const set = new Set(multi ? chosen : chosen ? [chosen] : []);
+    for (const [v, label] of options) {
+      const b = btn(label, 'mb-chip');
+      b.dataset.v = v;
+      b.setAttribute('aria-label', label); // its name stays the word (the ✓ is only a look)
+      b.setAttribute('aria-pressed', String(set.has(v)));
+      b.onclick = () => {
+        if (multi) set.has(v) ? set.delete(v) : set.add(v);
+        else if (set.has(v) && !required) set.clear();
+        else {
+          set.clear();
+          set.add(v);
+        }
+        for (const x of el.children) x.setAttribute('aria-pressed', String(set.has(x.dataset.v)));
+        onPick(multi ? [...set] : [...set][0] || '');
+      };
+      el.append(b);
+    }
+    return el;
+  }
+
+  const BSTEPS = ['Who needs help?', 'What is wrong?', 'Money and time', 'First line'];
+  /* the Build message page, in the case sheet. target: 'group' | 'donor'; back: where ‹ Back on step 1 goes */
+  function builderPage(target, back) {
+    const pick0 = { hook: 0, story: 0, verse: 0, amount: 0, soon: 0, people: 0, ask: 0, done: 0 };
+    const a = {
+      who: '',
+      name: data?.case?.name || '',
+      age: '',
+      ill: [],
+      words: '',
+      for: 'treatment',
+      soon: 'none',
+      lang: 'ur_en',
+      target: target || 'group',
+      pick: { ...pick0 },
     };
-    facts.addEventListener('input', paintUse);
-    facts.addEventListener('change', () => {
-      if (cw && facts.value !== cw.details)
-        send('save').catch((e) => (note.textContent = e.message));
+    const c = { left: data?.case?.left || 0, verses: [], footer: '', pay: {} };
+    let versions = [a.pick],
+      v = 0,
+      step = 0,
+      hookAt = 0,
+      touched = false,
+      cw = null,
+      timer = 0,
+      queue = Promise.resolve();
+
+    const body = make('div', 'cr-prepare cr-page cr-build');
+    body.dataset.k = 'build';
+    /* the live preview: a WhatsApp bubble; every line is a button that shows its next wording */
+    const pv = make('div', 'mb-pv');
+    const ptop = make('div', 'mb-ptop');
+    const live = make('span', 'mb-live', 'Builds as you type');
+    const vnav = make('span', 'mb-vnav');
+    const vlab = make('span', 'mb-vlab');
+    const vprev = btn('‹', 'cr-nav-b');
+    const vnext = btn('›', 'cr-nav-b');
+    vprev.setAttribute('aria-label', 'Previous version');
+    vnext.setAttribute('aria-label', 'New version');
+    vnav.append(vlab, vprev, vnext);
+    ptop.append(live, vnav);
+    const bubble = make('div', 'mb-bubble');
+    bubble.setAttribute('role', 'group');
+    bubble.setAttribute('aria-label', 'The message. Tap a line for another wording.');
+    const pfoot = make('div', 'mb-pfoot');
+    const pill = make('span', 'mb-pill');
+    pill.setAttribute('role', 'status');
+    const hint = make('span', 'mb-hint', 'Tap a line to change it');
+    pfoot.append(pill, hint);
+    pv.append(ptop, bubble, pfoot);
+    const dots = make('div', 'mb-dots');
+    dots.setAttribute('aria-label', 'Steps');
+    BSTEPS.forEach((t, i) => {
+      const d = btn('', 'mb-dot', () => go(i));
+      d.setAttribute('aria-label', `Step ${i + 1} of 4: ${t}`);
+      dots.append(d);
     });
-    write.onclick = () =>
-      react(write, 'Writing…', 'Written', () => send('generate'))
-        .then(() => (note.textContent = 'Read it. If it is right, tap Use this message.'))
-        .catch((e) => (note.textContent = e.message));
-    use.onclick = () =>
-      react(use, 'Saving…', 'Done', () => send('use'))
+    const q = make('div', 'mb-q');
+    body.append(pv, dots, q);
+
+    const els = {};
+    let order = '';
+    function paint() {
+      const L = GLBuild.lines(a, c);
+      for (const line of L) {
+        let el = els[line.key];
+        const tappable = line.n > 1 && !!line.text;
+        if (!el || el.tagName !== (tappable ? 'BUTTON' : 'DIV')) {
+          el = els[line.key] = tappable ? btn('', 'mb-line') : make('div', 'mb-line');
+          el.dataset.key = line.key;
+          el.dir = 'auto';
+          el.addEventListener('animationend', () => el.classList.remove('mb-new')); // moving it never glows again
+          el.dataset.text = '\u0000';
+          if (tappable)
+            el.onclick = () => {
+              a.pick[line.key] = (a.pick[line.key] || 0) + 1;
+              changed();
+            };
+        }
+        el.classList.toggle('mb-glue', line.glue);
+        el.classList.toggle('mb-sk', !line.text);
+        if (el.dataset.text !== line.text) {
+          const first = el.dataset.text === '\u0000';
+          el.dataset.text = line.text;
+          el.innerHTML = line.text ? GLBuild.wa(line.text) : '';
+          if (!first && line.text) {
+            el.classList.remove('mb-new');
+            void el.offsetWidth; // restart the glow
+            el.classList.add('mb-new');
+          }
+        }
+        if (tappable) {
+          const i = ((a.pick[line.key] || 0) % line.n) + 1;
+          el.setAttribute('aria-label', `${line.label}, wording ${i} of ${line.n}. Tap for another.`);
+        }
+      }
+      const keys = L.map((l) => l.key).join();
+      if (keys !== order) {
+        order = keys;
+        bubble.replaceChildren(...L.map((l) => els[l.key]));
+      }
+      const txt = GLBuild.text(L);
+      const ck = GLBuild.check(a, c, txt);
+      pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Safe' : ck.why);
+      pill.dataset.ok = ck.ok ? '1' : '0';
+      vlab.textContent = `Version ${v + 1}`;
+      vprev.disabled = v === 0;
+      if (step === 3) {
+        nextB.disabled = !ck.ok;
+        nextB.title = ck.ok ? '' : ck.why;
+      }
+      return txt;
+    }
+    /* answers are kept with the case (phone and computer), a moment after the last change */
+    const keep = () =>
+      (queue = queue
         .then(async () => {
-          note.textContent = 'It is now your donor message above.';
-          await onUse();
+          if (!cw) return;
+          const answers = { who: a.who, name: a.name, age: a.age, ill: a.ill, words: a.words, for: a.for, soon: a.soon, lang: a.lang, target: a.target, pick: a.pick };
+          const r = await call('/case-message', {
+            action: 'save',
+            case_id: cw.case_id,
+            revision: cw.revision,
+            details: cw.details || '',
+            text: cw.text || '',
+            style: cw.style || 'ur_en',
+            builder: answers,
+          });
+          cw = { ...cw, ...r };
         })
-        .catch((e) => (note.textContent = e.message));
-    fold.addEventListener('toggle', () => {
-      if (fold.open && !cw)
-        call('/case-message')
-          .then((d) => {
-            cw = cw || d;
-            if (!facts.value) facts.value = d.details || ''; // never over what was typed while it loaded
-            paintUse();
-          })
-          .catch((e) => (note.textContent = e.message));
-    });
-    fold.append(sum, facts, written, acts, note);
-    paintUse();
-    return fold;
+        .catch(() =>
+          call('/case-message')
+            .then((d) => (cw = d))
+            .catch(() => {}),
+        ));
+    function changed() {
+      touched = true;
+      paint();
+      clearTimeout(timer);
+      timer = setTimeout(keep, 700);
+    }
+    const flush = () => {
+      if (!timer) return queue;
+      clearTimeout(timer);
+      timer = 0;
+      return keep();
+    };
+
+    vprev.onclick = () => {
+      if (v > 0) a.pick = versions[--v];
+      changed();
+    };
+    vnext.onclick = () => {
+      if (v < versions.length - 1) a.pick = versions[++v];
+      else {
+        /* a new version: every line moves to its next wording and the first line to a new idea */
+        const n = {};
+        for (const k of Object.keys(pick0)) n[k] = (a.pick[k] || 0) + 1;
+        n.hook = (a.pick.hook || 0) + 1;
+        versions = versions.slice(0, v + 1).concat([n]);
+        a.pick = versions[++v];
+      }
+      changed();
+    };
+
+    const heading = (t, sub) => {
+      const h = make('h3', 'mb-h', t);
+      h.tabIndex = -1;
+      return sub ? [h, make('p', 'mb-sub', sub)] : [h];
+    };
+    const label = (t) => make('p', 'mb-label', t);
+    function field(name, value, attrs, onInput) {
+      const row = make('label', 'mb-field');
+      const input = make('input');
+      Object.assign(input, attrs);
+      input.value = value;
+      input.setAttribute('aria-label', name);
+      input.addEventListener('input', () => onInput(input.value));
+      row.append(make('span', 'mb-field-k', name), input);
+      return row;
+    }
+    const STEPS = [
+      () => {
+        const card = make('div', 'cr-card');
+        card.append(
+          field('Name', a.name, { autocomplete: 'off', maxLength: 40, enterKeyHint: 'next' }, (x) => {
+            a.name = x;
+            changed();
+          }),
+          field('Age', a.age, { inputMode: 'numeric', autocomplete: 'off', maxLength: 3, placeholder: 'Optional' }, (x) => {
+            a.age = x;
+            changed();
+          }),
+        );
+        return [
+          ...heading(BSTEPS[0]),
+          chips('Who', Object.entries(GLBuild.WHO).map(([k, w]) => [k, w.label]), a.who, false, (x) => {
+            a.who = x;
+            changed();
+          }),
+          card,
+        ];
+      },
+      () => {
+        const card = make('div', 'cr-card mb-words');
+        const t = make('textarea', 'cr-text');
+        t.rows = 3;
+        t.maxLength = 400;
+        t.value = a.words;
+        t.placeholder = 'In your words: what happened, what doctors said…';
+        t.setAttribute('aria-label', 'In your words');
+        t.addEventListener('input', () => {
+          a.words = t.value;
+          changed();
+        });
+        card.append(t);
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          /* say it instead of typing: the words appear in the box and in the message as you speak */
+          const mic = btn('', 'mb-mic');
+          mic.innerHTML = svg('mic');
+          mic.setAttribute('aria-label', 'Speak');
+          mic.setAttribute('aria-pressed', 'false');
+          let rec = null;
+          mic.onclick = () => {
+            if (rec) return rec.stop();
+            const base = t.value ? t.value.replace(/\s*$/, ' ') : '';
+            rec = new SR();
+            rec.lang = 'en-US';
+            rec.interimResults = true;
+            rec.onresult = (e) => {
+              t.value = base + [...e.results].map((r) => r[0].transcript).join(' ');
+              a.words = t.value;
+              changed();
+            };
+            rec.onend = rec.onerror = () => {
+              rec = null;
+              mic.setAttribute('aria-pressed', 'false');
+            };
+            mic.setAttribute('aria-pressed', 'true');
+            rec.start();
+          };
+          card.append(mic);
+        }
+        return [
+          ...heading(BSTEPS[1], 'Tap all that fit, or type.'),
+          chips('What is wrong', Object.entries(GLBuild.ILL).map(([k, x]) => [k, x[0]]), a.ill, true, (x) => {
+            a.ill = x;
+            changed();
+          }),
+          card,
+        ];
+      },
+      () => [
+        ...heading(BSTEPS[2]),
+        label('The money is for'),
+        chips('The money is for', Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]), a.for, false, (x) => {
+          a.for = x;
+          changed();
+        }, true),
+        label('How soon?'),
+        chips('How soon', Object.entries(GLBuild.SOON), a.soon, false, (x) => {
+          a.soon = x;
+          changed();
+        }, true),
+      ],
+      () => {
+        const list = make('div', 'cr-card mb-hooks');
+        list.setAttribute('role', 'radiogroup');
+        list.setAttribute('aria-label', 'First line');
+        const paintHooks = () => {
+          const H = GLBuild.hooks(a, c);
+          const chosen = (((a.pick.hook || 0) % H.length) + H.length) % H.length;
+          const rows = [0, 1, 2].map((i) => (hookAt + i) % H.length);
+          if (!rows.includes(chosen)) rows[0] = chosen; // the chosen line always shows
+          list.replaceChildren(
+            ...rows.map((i) => {
+              const b = btn('', 'mb-hook');
+              b.setAttribute('role', 'radio');
+              b.setAttribute('aria-checked', String(i === chosen));
+              b.dir = 'auto';
+              b.append(make('span', 'mb-tick', i === chosen ? '✓' : ''), make('span', '', H[i]));
+              b.onclick = () => {
+                a.pick.hook = i;
+                changed();
+                paintHooks();
+              };
+              return b;
+            }),
+            more,
+          );
+        };
+        const more = ibtn('redo', '3 new first lines', 'cr-ios-action mb-more');
+        more.onclick = () => {
+          const H = GLBuild.hooks(a, c);
+          hookAt = (hookAt + 3) % H.length;
+          a.pick.hook = hookAt;
+          changed();
+          paintHooks();
+        };
+        paintHooks();
+        return [
+          ...heading(BSTEPS[3]),
+          segmented('Language', [['en', 'English'], ['ur_en', 'Urdu + English']], a.lang, (x) => {
+            a.lang = x;
+            changed();
+            paintHooks();
+          }),
+          list,
+          label('Use it for'),
+          segmented('Use it for', [['group', 'Group message'], ['donor', 'Donor message']], a.target, (x) => {
+            a.target = x;
+            changed();
+          }),
+        ];
+      },
+    ];
+
+    const backB = ibtn('back', 'Back', 'cr-soft cr-back');
+    const nextB = ibtn('next', 'Next', 'cr-go');
+    function go(i) {
+      step = i;
+      q.replaceChildren(...STEPS[i]());
+      [...dots.children].forEach((d, n) => {
+        if (n === i) d.setAttribute('aria-current', 'step');
+        else d.removeAttribute('aria-current');
+        d.dataset.done = n < i ? '1' : '0';
+      });
+      nextB.querySelector('.cr-ico').innerHTML = svg(i === 3 ? 'check' : 'next');
+      relabel(nextB, i === 3 ? 'Use this message' : 'Next');
+      nextB.disabled = false;
+      nextB.title = '';
+      paint();
+      $('csBody').scrollTop = 0; // the question sits right under the message
+      if (sheet.open) q.querySelector('.mb-h')?.focus({ preventScroll: true });
+    }
+    backB.onclick = async () => {
+      if (step > 0) return go(step - 1);
+      await flush();
+      back();
+    };
+    nextB.onclick = async () => {
+      if (step < 3) return go(step + 1);
+      const txt = paint();
+      const ck = GLBuild.check(a, c, txt);
+      if (!ck.ok) return void ($('csError').textContent = ck.why);
+      try {
+        await react(nextB, 'Saving…', 'Saved', async () => {
+          if (a.target === 'group') await call('/focus-bank', { kind: 'group', text: txt });
+          else await call('/donor-messages', { action: 'base', text: txt });
+          await flush();
+        });
+        await load().catch(() => {});
+        const o = MESSAGES[a.target]();
+        o.fresh = true; // it opens on the message and writes its wordings from it (read them with ‹ ›)
+        messagePage(o);
+      } catch (e) {
+        $('csError').textContent = e.message;
+      }
+    };
+
+    openSheet('Build message', body, []);
+    $('csFoot').replaceChildren(backB, nextB);
+    go(0);
+    /* fill in what the case already knows (verses, payment, last answers) without ever waiting on it */
+    call('/case-message')
+      .then((d) => {
+        cw = d;
+        c.verses = d.verses || [];
+        c.footer = d.footer || '';
+        if (typeof d.left === 'number') c.left = d.left;
+        const b = d.builder;
+        if (b && !touched) {
+          for (const k of ['who', 'name', 'age', 'words', 'for', 'soon', 'lang']) if (typeof b[k] === 'string') a[k] = b[k];
+          if (Array.isArray(b.ill)) a.ill = b.ill.filter((k) => GLBuild.ILL[k]);
+          if (!target && (b.target === 'group' || b.target === 'donor')) a.target = b.target;
+          if (b.pick && typeof b.pick === 'object') a.pick = versions[0] = { ...pick0, ...b.pick };
+          go(step);
+        } else paint();
+        if (touched) {
+          clearTimeout(timer); // what was typed before the case answered is kept now
+          timer = setTimeout(keep, 700);
+        }
+      })
+      .catch(() => {});
+    call('/focus-bank?kind=group')
+      .then((d) => {
+        c.pay.group = d.source || '';
+        paint();
+      })
+      .catch(() => {});
+    call('/donor-messages')
+      .then((d) => {
+        c.pay.donor = d.base || d.origin || '';
+        paint();
+      })
+      .catch(() => {});
   }
   async function testGroup() {
     for (let i = 0; i < 3; i++) {
@@ -1815,6 +2495,7 @@
   page.addEventListener('cancel', () => (page.returnValue = ''));
   $('crBack').onclick = () => page.close();
   $('crPrepare').onclick = () => data && prepareSheet();
+  $('crBuild').onclick = () => data && builderPage('', () => sheet.close());
   $('crTools').onclick = toolsSheet;
   $('crSettings').onclick = () => data && settingsSheet();
   $('crWa').onclick = press('whatsappConnection');

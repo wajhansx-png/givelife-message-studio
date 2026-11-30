@@ -1518,6 +1518,8 @@
   /* The poster screen is step 2's page: closing it comes back to Prepare case (never to Settings). */
   function editPoster() {
     sheet.close();
+    // computer: the page stays beside the panel, the poster takes the panel's place (after the sheet's own close)
+    setTimeout(() => page.classList.add('cr-side'), 0);
     const dlg = document.getElementById('posterDialog');
     if (dlg) dlg.dataset.returnRoute = 'case';
     window.DonorHub?.openPoster?.();

@@ -539,7 +539,11 @@ function ui2Observe(run, options) {
     paintSide();
   }
   function paintTabs() {
-    const path = typeof Nav !== 'undefined' ? Nav.path() : '';
+    const at = typeof Nav !== 'undefined' ? Nav.path() : '';
+    // the poster screen opened from the Case page keeps Case lit (its address is settings/poster)
+    const path =
+      (at === 'settings/poster' && document.getElementById('posterDialog')?.dataset.returnRoute) ||
+      at;
     const report = document.querySelector('dialog.report-dialog')?.open;
     const on = report
       ? 'report'

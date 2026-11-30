@@ -615,6 +615,20 @@ test('the poster row opens the poster screen, and closing it comes back to Prepa
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
   await expect(page.locator('#set')).toBeHidden();
   await expect(page.locator('#casePage')).toBeVisible();
+  // a very slow connection: Done still brings the list back at once (it never waits for the answer)
+  let hold = true;
+  await page.route(/\/case-run(\?|$)/, async (route) => {
+    if (route.request().method() === 'GET')
+      while (hold) await new Promise((r) => setTimeout(r, 100));
+    await route.continue().catch(() => {}); // a request released after the test let go of it
+  });
+  await sheet.locator('.cr-srow[data-k="poster"]').click();
+  await expect(page.locator('#posterDialog')).toBeVisible();
+  await page.locator('#posterClose').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case', { timeout: 3000 });
+  await expect(sheet.locator('.cr-srow')).toHaveCount(5);
+  hold = false;
+  await page.unroute(/\/case-run(\?|$)/);
   await sheet.getByRole('button', { name: 'Done' }).click();
 });
 
@@ -699,6 +713,30 @@ test('opened before the first answer: rows by name, no buttons, never blank; a s
   await expect(page.locator('.cr-row')).toHaveCount(6, { timeout: 15000 });
   await expect(page.locator('#crSay')).toBeEmpty();
   await expect(page.locator('#crWa')).toContainText('WhatsApp');
+});
+
+test('the next visit shows the last saved page at once on a slow connection, and updates by itself', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await open(page, 390, 844); // a first visit: the answer is kept on this phone
+  await expect(page.locator('.cr-row')).toHaveCount(6);
+  let hold = true;
+  await page.route(/\/case-run(\?|$)/, async (route) => {
+    if (route.request().method() === 'GET')
+      while (hold) await new Promise((r) => setTimeout(r, 100));
+    await route.continue().catch(() => {}); // a request released after the test let go of it
+  });
+  await page.reload();
+  // at once: the real rows and the Prepare line, no "Loading…"; what sends rests meanwhile
+  await expect(page.locator('#casePage')).toBeVisible({ timeout: 4000 });
+  await expect(page.locator('.cr-row')).toHaveCount(6);
+  await expect(page.locator('#crWa')).toContainText('Updating…');
+  await expect(page.locator('#casePage')).toHaveAttribute('data-stale', '1');
+  hold = false;
+  await expect(page.locator('#casePage')).toHaveAttribute('data-stale', '0', { timeout: 15000 });
+  await expect(page.locator('#crWa')).not.toContainText('Updating…');
+  await page.unroute(/\/case-run(\?|$)/);
 });
 
 test('a saved case can be deleted with two taps, is kept as a backup, and restores', async ({

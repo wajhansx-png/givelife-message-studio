@@ -37,6 +37,7 @@
     ],
   };
 
+  const KEPT = 'givelife-case-run'; // the last answer, kept on this phone
   let data = null,
     sig = '',
     timer = 0,
@@ -64,6 +65,13 @@
         const r = await fetch('/case-run', { signal: ask.signal });
         if (!r.ok) throw Error('down'); // the server answered with a problem (not slow)
         data = await r.json();
+        if (page.dataset.stale === '1') {
+          page.dataset.stale = '0'; // the fresh answer: buttons work again, "Updating…" goes
+          sig = '';
+        }
+        try {
+          localStorage.setItem(KEPT, JSON.stringify(data));
+        } catch (e) {}
         say('');
       } catch (e) {
         say(
@@ -206,7 +214,7 @@
       make('span', 'cr-dot'),
       make('span', '', data.whatsapp ? 'WhatsApp' : 'WhatsApp off'),
     );
-    const words = stateText();
+    const words = page.dataset.stale === '1' ? 'Updating…' : stateText();
     if (words) wa.append(make('span', 'cr-state', '· ' + words));
     wa.dataset.ok = data.whatsapp ? '1' : '0';
     const checks = data.checks || {};
@@ -1513,9 +1521,19 @@
     const dlg = document.getElementById('posterDialog');
     if (dlg) dlg.dataset.returnRoute = 'case';
     window.DonorHub?.openPoster?.();
-    dlg?.addEventListener('close', () => load().then(() => page.open && prepareSheet()), {
-      once: true,
-    });
+    /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
+    dlg?.addEventListener(
+      'close',
+      () =>
+        setTimeout(() => {
+          if (!page.open) show();
+          prepareSheet();
+          load()
+            .then(() => sheet.open && $('csTitle').textContent === 'Prepare case' && prepareSheet())
+            .catch(() => {});
+        }, 60),
+      { once: true },
+    );
   }
 
   function amountSheet(back) {
@@ -1806,6 +1824,17 @@
   addEventListener('hashchange', sync);
   window.CaseRun = { open: () => Nav.go('case'), load };
 
+  /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
+     replaces it. Until then the switches and Pause / Finish rest. */
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEPT) || 'null');
+    if (kept && kept.rows) {
+      data = kept;
+      page.dataset.stale = '1';
+      paint();
+      sync();
+    }
+  } catch (e) {}
   /* When a case is running or paused, the app opens on this page. */
   /* The first answer is asked once and shared: opening the page meanwhile waits for the same answer. */
   load().then((d) => {

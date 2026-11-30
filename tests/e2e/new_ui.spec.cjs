@@ -108,7 +108,15 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
     // the Giki tile: its own colour, and it opens /giki
     const giki = sheet.locator('#ui2GikiTile');
     await expect(giki).toBeVisible();
-    expect(await giki.evaluate((b) => getComputedStyle(b).backgroundImage)).toContain('gradient');
+    const look = (el) =>
+      el.evaluate((b) => [
+        getComputedStyle(b).backgroundColor,
+        getComputedStyle(b).backgroundImage,
+      ]);
+    const [gikiColor, gikiImage] = await look(giki);
+    const [plainColor] = await look(sheet.locator('.ui2-tile').first());
+    expect(gikiColor).not.toBe(plainColor); // its own colour, so it is easy to find
+    expect(gikiImage).toBe('none'); // one flat colour, no gradient (unslop review)
     await expect(sheet.locator('.ui2-sheet-x')).toBeVisible(); // a cross closes it
     await sheet.locator('.ui2-sheet-x').click();
     await expect(sheet).toBeHidden();

@@ -10034,12 +10034,8 @@ html
   .ui2-sheet
   .ui2-sheet-grid
   > .ui2-tile.ui2-tile-giki {
-  background: rgba(125, 79, 224, 0.2) !important;
-  background-image: linear-gradient(
-    90deg,
-    rgba(125, 79, 224, 0.34),
-    rgba(162, 63, 216, 0.2)
-  ) !important;
+  background: rgba(125, 79, 224, 0.26) !important; /* one flat colour, no gradient */
+  background-image: none !important;
 }
 
 /* Timer & groups opens as a menu above the send buttons (it lies over the message for a moment), so nothing on the
@@ -11459,7 +11455,8 @@ html body.ui2 #messageFocus #focusFormatted .wa-rule {
     #ui2SendFiles
     .ui2-sf-tile.is-case
     .ui2-sf-ic {
-    background: linear-gradient(135deg, #d64545, #7a1f3d);
+    background: rgba(10, 132, 255, 0.18);
+    color: #4da3ff;
   }
   html
     body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(

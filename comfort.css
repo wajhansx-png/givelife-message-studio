@@ -3595,7 +3595,7 @@ html body:not(#_):not(#__) .group-send .group-drop {
   overscroll-behavior: contain;
 }
 
-/* One button colour across the message and donor screens (the Donors DM gradient); only Back keeps its own colour. */
+/* One button colour across the message and donor screens (the app tint, flat: no gradient); only Back keeps its own colour. */
 html
   body:not(#_):not(#__):not(#___)
   :is(
@@ -3606,7 +3606,7 @@ html
       .donor-bottom
       :is(#donorPace, #donorTest, #donorToggle, #donorSendImportant, #donorSendAll)
   ) {
-  background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
+  background: #0a84ff !important;
   border: 0 !important;
   color: #fff !important;
   box-shadow: none !important;
@@ -3620,7 +3620,7 @@ html
       .donor-bottom
       :is(#donorPace, #donorTest, #donorToggle, #donorSendImportant, #donorSendAll)
   ):hover {
-  background: linear-gradient(135deg, #2f6cf0, #8648ef) !important;
+  background: #0071e3 !important;
 }
 html
   body:not(#_):not(#__):not(#___)
@@ -3640,7 +3640,7 @@ html body:not(#_) #set .row a.tool {
   justify-content: center;
 }
 html body:not(#_):not(#__):not(#___) #donorsPage #donorNavMore > summary {
-  background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
+  background: #0a84ff !important;
   border: 0 !important;
   color: #fff !important;
 }

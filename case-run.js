@@ -960,17 +960,13 @@
     if (!r.ok || d.error) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
-  const PILL = { ok: '✓ Ready', again: 'Check again', check: 'To do' };
-  const CHECK_NEXT = {
-    again: 'Changed since you checked. Read it again.',
-    check: 'Read it, then tap Looks right.',
-  };
   /* line icons for Prepare case (the same stroke as the poster dialog) */
   const PI = {
     send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
     case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
     card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -1020,53 +1016,264 @@
       b.disabled = false;
     }
   }
-  let prepTop = null; // repaints "2 of 4 ready · Next: …" at the top of Prepare case
-  /* The line that is always shown: step number, name, what is there now, and its state. Tapping it opens it.
-     Opened, the first line says in plain words what the step is. */
-  function prepHead(box, n, title, what) {
-    const sum = make('summary');
-    const head = make('span', 'cr-prep-head');
-    const small = make('small', 'cr-prep-detail');
-    const pill = make('span', 'cr-pill');
-    head.append(make('b', '', title), small);
-    sum.append(make('span', 'cr-stepno', String(n)), head, pill);
-    box.append(sum);
-    if (what) box.append(make('p', 'cr-prep-what', what));
-    return { small, pill };
+  /* ---- Prepare case, Apple style: one list of the steps; a step opens on its own page inside the sheet, with
+     ‹ Back and its main action at the bottom (thumb reach). Looks right goes back to the list by itself. ---- */
+  const STEP = {
+    case: { n: 1, title: 'Case' },
+    poster: { n: 2, title: 'Poster and files' },
+    group: { n: 3, title: 'Group message' },
+    donor: { n: 4, title: 'Donor message' },
+    volunteers: { n: 5, title: 'Volunteer request' },
+  };
+  const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts
+  const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
+  let volText = null; // the volunteers' message, once read (the list says Optional or Saved)
+  let posterWords = ''; // "Photo · PDF", once read
+  const stepState = (k) =>
+    k === 'volunteers' ? (volText && volText.trim() ? 'ok' : 'optional') : data.checks[k];
+  function stepDetail(k) {
+    const c = data.case;
+    const s = stepState(k);
+    if (k === 'case')
+      return s === 'ok' ? `${c.name || 'This case'} · ${rs(c.left)} left` : 'Set the amount left';
+    if (k === 'poster') return posterWords || (s === 'ok' ? 'Saved' : 'Add a photo');
+    if (k === 'volunteers') return 'Asks volunteers to share the case';
+    return s === 'ok'
+      ? 'Checked'
+      : s === 'again'
+        ? 'Changed since you checked'
+        : 'Read it, then tap Looks right';
   }
-  /* The label above a text box. Save shows on its right only while the text is changed. */
-  function textBar(name) {
-    const bar = make('div', 'cr-text-bar');
-    const label = make('span', 'cr-text-label', name);
-    const save = ibtn('check', 'Save', 'cr-save');
-    save.hidden = true;
-    bar.append(label, save);
-    return { bar, label, save };
+  /* what goes with the message, in order: the list's poster line, and the poster step's rows */
+  async function posterSummary() {
+    const x = await call('/group-extras');
+    const video = x.text_on === 'video' && x.video?.has && x.video?.on; // the video carries the text
+    const order = x.order || ['poster', 'video', 'pdf'];
+    const after = order.filter((k) => x[k]?.has && !(k === 'video' && video));
+    const lead = video ? 'Video' : { image: 'Photo', video: 'Video' }[x.poster_kind];
+    posterWords = lead
+      ? [lead, ...after.map((k) => FILE[k] + (x[k].on ? '' : ' (off)'))].join(' · ')
+      : '';
+    return posterWords;
   }
-  /* One message step: what it is, the text (Save shows once you change it), ‹ › to read the wordings the app wrote
-     from it, then Test and Looks right. o.extra = a second text checked with it (the share question). */
-  function block(o) {
-    const box = make('details', 'cr-prep');
-    box.dataset.k = o.key;
-    const { small, pill } = prepHead(box, o.n, o.title, o.what);
-    const { bar, label, save: saveB } = textBar('Your message');
+  function prepareSheet() {
+    const body = make('div', 'cr-prepare');
+    const todo = MUST.filter((k) => data.checks[k] !== 'ok');
+    const top = make('p', 'cr-prep-top');
+    top.setAttribute('role', 'status');
+    top.append(
+      make('b', '', `${MUST.length - todo.length} of ${MUST.length} ready`),
+      todo.length ? ` · Next: ${STEP[todo[0]].title}` : ' · You can switch rows on.',
+    );
+    const list = make('div', 'cr-steps');
+    const rows = {};
+    const paintRow = (k) => {
+      const s = stepState(k);
+      const r = rows[k];
+      r.el.dataset.s = s;
+      r.badge.replaceChildren(s === 'ok' ? ico('check') : String(STEP[k].n));
+      r.detail.textContent = stepDetail(k);
+      r.state.textContent = s === 'ok' ? '' : s === 'optional' ? 'Optional' : 'To do';
+      r.el.setAttribute(
+        'aria-label',
+        `${STEP[k].n}. ${STEP[k].title}: ${r.detail.textContent}. ${s === 'ok' ? 'Ready' : r.state.textContent}`,
+      );
+    };
+    for (const k of Object.keys(STEP)) {
+      const el = btn('', 'cr-srow', () => openStep(k));
+      el.dataset.k = k;
+      const badge = make('span', 'cr-stepno');
+      const text = make('span', 'cr-step-text');
+      const detail = make('small', 'cr-prep-detail');
+      text.append(make('b', '', STEP[k].title), detail);
+      const state = make('span', 'cr-step-state');
+      el.append(badge, text, state);
+      list.append(el);
+      rows[k] = { el, badge, detail, state };
+      paintRow(k);
+    }
+    body.append(top, list);
+    openSheet('Prepare case', body, [['Done', 'cr-go', null]]);
+    posterSummary()
+      .then(() => paintRow('poster'))
+      .catch(() => {});
+    if (volText === null)
+      call('/volunteers')
+        .then((d) => {
+          volText = d.message || '';
+          paintRow('volunteers');
+        })
+        .catch(() => {});
+  }
+  function openStep(k) {
+    if (k === 'poster') return editPoster(); // the poster screen is the step's page
+    if (k === 'case') return casePage();
+    return messagePage(MESSAGES[k]());
+  }
+  /* A step's own page: the title, the content, and at the bottom ‹ Back (to the list) and the main action.
+     Back saves a changed text first, so nothing typed is lost. */
+  function stepSheet(k, body, primary, unsaved) {
+    body.classList.add('cr-prepare', 'cr-page');
+    body.dataset.k = k;
+    openSheet(STEP[k].title, body, []);
+    const back = ibtn('back', 'Back', 'cr-soft cr-back');
+    back.onclick = async () => {
+      try {
+        if (unsaved?.changed()) await react(back, 'Saving…', 'Saved', unsaved.save);
+        prepareSheet();
+      } catch (e) {
+        $('csError').textContent = e.message;
+      }
+    };
+    $('csFoot').replaceChildren(back, ...(primary ? [primary] : []));
+  }
+  /* an Apple grouped section: a small header (with an optional control on its right), the card, a footer line */
+  function section(head, card, foot, right) {
+    const box = make('section', 'cr-sec');
+    const h = make('div', 'cr-sec-head');
+    const label = make('span', 'cr-text-label', head);
+    h.append(label, ...(right || []));
+    const c = make('div', 'cr-card');
+    c.append(...card);
+    box.append(h, c);
+    if (foot) box.append(make('p', 'cr-sec-foot', foot));
+    return { box, label, card: c };
+  }
+  /* 1. Which case, and the amount still needed: one row each, tap to change */
+  function casePage() {
+    const c = data.case;
+    const row = (icon, name, value, action, fn) => {
+      const r = fn ? btn('', 'cr-li2', fn) : make('div', 'cr-li2');
+      r.append(ico(icon), make('span', 'cr-li2-name', name), make('span', 'cr-li2-val', value));
+      if (fn) r.setAttribute('aria-label', `${name}: ${value}. ${action}`);
+      return r;
+    };
+    const body = make('div');
+    body.append(
+      section(
+        'This case',
+        [
+          row('case', 'Case', c.name || 'This case', 'Switch or new case', () => caseSheet()),
+          row('money', 'Amount left', rs(c.left), 'Change amount', () => amountSheet(casePage)),
+          row('card', 'Payment', `${data.payment?.number || ''} · Easypaisa`),
+        ],
+        'Tap Case to switch, start a new case or delete one.',
+      ).box,
+    );
+    stepSheet('case', body, null);
+  }
+  /* 3, 4 and 5: the messages */
+  const MESSAGES = {
+    group: () => ({
+      key: 'group',
+      head: 'Message',
+      foot: 'Posted in the GiveLife group with the poster.',
+      done: 'Checked. It goes to the group as it is.',
+      check: 'group',
+      testLabel: 'Send 3 tests to the Test group',
+      example: 'Write the group message here.',
+      load: async () => {
+        const d = await call('/focus-bank?kind=group');
+        return { text: d.source, items: d.items };
+      },
+      save: (text) => call('/focus-bank', { kind: 'group', text }),
+      versions: () => call('/focus-bank', { kind: 'group', action: 'generate' }),
+      test: testGroup,
+    }),
+    donor: () => donorMessage(),
+    volunteers: () => ({
+      key: 'volunteers',
+      head: 'Message',
+      foot: 'Volunteers get the case first, then this.',
+      example: 'Please share this case in your groups. JazakAllah.',
+      load: async () => ({ text: (volText = (await call('/volunteers')).message || '') }),
+      save: async (text) => {
+        await call('/volunteers', { action: 'message', text });
+        volText = text;
+      },
+    }),
+  };
+  function donorMessage() {
+    /* the GIKI share question goes right after the donor message: both are checked together */
+    const ask = make('textarea', 'cr-text');
+    ask.rows = 2;
+    ask.setAttribute('aria-label', 'Share question (GIKI)');
+    ask.placeholder = '{name}, please do consider helping.';
+    const askSave = ibtn('check', 'Save', 'cr-save');
+    askSave.hidden = true;
+    let askSaved = null;
+    const changed = () => askSaved !== null && ask.value !== askSaved;
+    const save = async () => {
+      if (!changed()) return false;
+      await call('/donor-messages', { action: 'follow_up', text: ask.value });
+      askSaved = ask.value;
+      return true;
+    };
+    const o = {
+      key: 'donor',
+      head: 'Message',
+      foot: 'Each donor gets this first.',
+      done: 'Checked, with the share question.',
+      check: 'donor',
+      testLabel: 'Send me 3 tests on WhatsApp',
+      example: 'Write the donor message here.',
+      load: async () => {
+        const d = await call('/donor-messages');
+        const items = (d.items || []).map((x) => x.text).filter(Boolean);
+        if (askSaved === null) ask.value = askSaved = d.follow_up || '';
+        return { text: d.base || d.origin || items[0] || '', items };
+      },
+      save: (text) => call('/donor-messages', { action: 'base', text }),
+      versions: () => call('/donor-messages', { action: 'regenerate' }),
+      test: testDonor,
+    };
+    const sec = section(
+      'Then the share question (GIKI)',
+      [ask],
+      'Sent right after the donor message.',
+      [askSave],
+    );
+    o.extra = { el: sec.box, changed, save };
+    ask.addEventListener('input', () => {
+      askSave.hidden = !changed();
+      o.repaint?.();
+    });
+    askSave.onclick = async () => {
+      try {
+        await react(askSave, 'Saving…', 'Saved', save);
+        await load();
+      } catch (e) {
+        $('csError').textContent = e.message;
+      }
+      askSave.hidden = !changed();
+      o.repaint?.();
+    };
+    o.after = (reload) =>
+      factsWriter(async () => {
+        await load();
+        await reload();
+      });
+    return o;
+  }
+  /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
+     wrote from it, in the same place), a Test row, and Looks right at the bottom. */
+  function messagePage(o) {
+    const saveB = ibtn('check', 'Save', 'cr-save');
     const nav = make('span', 'cr-nav');
     const prev = btn('‹', 'cr-nav-b');
     const next = btn('›', 'cr-nav-b');
     prev.setAttribute('aria-label', 'Previous wording');
     next.setAttribute('aria-label', 'Next wording');
     nav.append(prev, next);
-    nav.hidden = true;
-    bar.insertBefore(nav, saveB);
     const text = make('textarea', 'cr-text');
-    text.rows = 5;
-    text.setAttribute('aria-label', o.title);
+    text.rows = 7;
+    text.setAttribute('aria-label', STEP[o.key].title);
     text.placeholder = 'Loading…';
     const view = make('p', 'cr-quote');
     view.hidden = true;
+    const main = section(o.head, [text, view], o.foot, [nav, saveB]);
     const note = make('p', 'cr-sub');
     note.setAttribute('role', 'status');
-    const acts = make('div', 'cr-row-actions');
     let saved = null,
       items = [],
       at = -1, // -1 = your message; 0, 1, … = the wordings the app wrote from it (read only)
@@ -1081,30 +1288,19 @@
       next.disabled = at >= items.length - 1;
       text.hidden = at >= 0;
       view.hidden = at < 0;
-      label.textContent = ch
-        ? 'Your message · not saved'
-        : flash || (at < 0 ? 'Your message' : `Wording ${at + 1} of ${items.length}`);
-    };
-    const setPill = () => {
-      if (o.check) {
-        const s = data.checks[o.check];
-        pill.textContent = PILL[s];
-        small.textContent = s === 'ok' ? o.done : CHECK_NEXT[s];
-        box.dataset.s = s;
-        /* checked and unchanged: the button says so and rests; any change makes it the next tap again */
-        const done = s === 'ok' && !changed() && !o.extra?.changed();
+      main.label.textContent = ch
+        ? o.head + ' · not saved'
+        : flash || (at < 0 ? o.head : `Wording ${at + 1} of ${items.length}`);
+      if (okB) {
+        /* checked and unchanged: the button says so and rests; a change makes it the next tap again */
+        const done = data.checks[o.check] === 'ok' && !ch && !o.extra?.changed();
         relabel(okB, done ? 'Checked' : 'Looks right');
         okB.classList.toggle('cr-go', !done);
-        okB.classList.toggle('cr-more', done);
+        okB.classList.toggle('cr-soft', done);
         okB.disabled = done;
-      } else {
-        const s = saved && saved.trim() ? 'ok' : 'optional';
-        pill.textContent = s === 'ok' ? '✓ Saved' : 'Optional';
-        small.textContent = o.done;
-        box.dataset.s = s;
       }
-      prepTop?.();
     };
+    o.repaint = paintText;
     const fetchIt = async (force = false) => {
       const d = await o.load();
       // the wordings the app wrote: never the message itself again
@@ -1115,7 +1311,6 @@
       text.placeholder = o.example || '';
       if (at >= items.length) at = -1;
       paintText();
-      return d;
     };
     const saveText = async () => {
       if (!changed()) return false;
@@ -1123,26 +1318,11 @@
       saved = text.value;
       return true;
     };
-    /* Test and Looks right save first, so what is tested and checked is what is on the screen */
+    /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */
     const saveAll = async () => {
       const a = await saveText();
       const b = o.extra ? await o.extra.save() : false;
       if (a || b) await load();
-    };
-    const wordings = async () => {
-      items = [];
-      at = -1;
-      paintText();
-      note.textContent = 'Writing new wordings from it…';
-      try {
-        await o.versions();
-        await fetchIt();
-        note.textContent = items.length
-          ? `${items.length} wordings ready. Read them with ‹ ›.`
-          : '';
-      } catch (e) {
-        note.textContent = e.message;
-      }
     };
     saveB.onclick = async () => {
       try {
@@ -1154,12 +1334,25 @@
           paintText();
         }, 1800);
         note.textContent = '';
-        if (o.versions) wordings();
+        if (o.versions) {
+          items = [];
+          at = -1;
+          paintText();
+          note.textContent = 'Writing new wordings from it…';
+          o.versions()
+            .then(() => fetchIt())
+            .then(
+              () =>
+                (note.textContent = items.length
+                  ? `${items.length} wordings ready. Read them with ‹ ›.`
+                  : ''),
+            )
+            .catch((e) => (note.textContent = e.message));
+        }
       } catch (e) {
         note.textContent = e.message;
       }
       paintText();
-      setPill();
     };
     const show = (i) => {
       if (at < 0) view.style.minHeight = text.offsetHeight + 'px'; // the same height: nothing jumps
@@ -1172,8 +1365,13 @@
       if (at < 0) await fetchIt().catch((e) => (note.textContent = e.message)); // the newest wordings
       if (at < items.length - 1) show(at + 1);
     };
+    const body = make('div');
+    body.append(main.box);
+    if (o.extra) body.append(o.extra.el);
+    /* the step's other actions: tinted rows in one card (Apple's list buttons) */
+    const actions = [];
     if (o.test) {
-      const t = ibtn('send', o.testLabel, 'cr-more');
+      const t = ibtn('send', o.testLabel, 'cr-ios-action');
       t.onclick = async () => {
         try {
           note.textContent = await react(t, 'Sending…', 'Sent', async () => {
@@ -1184,10 +1382,12 @@
           note.textContent = e.message;
         }
         paintText();
-        setPill();
       };
-      acts.append(t);
+      actions.push(t);
     }
+    if (o.after) actions.push(o.after(() => fetchIt(true)));
+    if (actions.length) body.append(section('More', actions).box);
+    body.append(note);
     if (o.check) {
       okB = ibtn('check', 'Looks right', 'cr-go');
       okB.onclick = async () => {
@@ -1197,38 +1397,22 @@
         try {
           await saveAll();
           take(await post({ action: 'check', name: o.check }));
-          note.textContent = 'Checked. If you change it later, it asks again.';
+          relabel(okB, 'Checked');
+          setTimeout(() => sheet.open && $('csBody').contains(body) && prepareSheet(), 700); // back to the list
         } catch (e) {
           note.textContent = e.message;
-        } finally {
           okB.disabled = false;
           paintText();
-          setPill();
         }
       };
-      acts.append(okB);
     }
-    text.addEventListener('input', () => {
-      paintText();
-      setPill();
+    text.addEventListener('input', paintText);
+    stepSheet(o.key, body, okB, {
+      changed: () => changed() || !!o.extra?.changed(),
+      save: saveAll,
     });
-    box.append(bar, text, view);
-    if (o.extra) box.append(o.extra.el);
-    if (acts.childElementCount) box.append(acts);
-    box.append(note, ...(o.after || []));
-    box.addEventListener(
-      'toggle',
-      () => box.open && saved === null && fetchIt().catch((e) => (note.textContent = e.message)),
-    );
     paintText();
-    setPill();
-    box.refresh = setPill;
-    box.reload = async () => {
-      at = -1; // the text was changed elsewhere (Use this message): show the new one
-      await fetchIt(true);
-      setPill();
-    };
-    return box;
+    fetchIt().catch((e) => (note.textContent = e.message));
   }
   /* Write the donor message from the case facts (the same writer as Case Writer): Write, read it, Use this message. */
   function factsWriter(onUse) {
@@ -1323,239 +1507,45 @@
     }
     return 'Sent 3 tests to your WhatsApp. Check Bhai or Sister is right, then tap Looks right.';
   }
-  /* The poster dialog (photo or video, PDF, video): when it closes, Prepare case comes back with the new state. */
+  /* The poster screen is step 2's page: closing it comes back to Prepare case (never to Settings). */
   function editPoster() {
     sheet.close();
+    const dlg = document.getElementById('posterDialog');
+    if (dlg) dlg.dataset.returnRoute = 'case';
     window.DonorHub?.openPoster?.();
-    document
-      .getElementById('posterDialog')
-      ?.addEventListener('close', () => load().then(() => page.open && prepareSheet()), {
-        once: true,
-      });
-  }
-  const STEPS = [
-    ['case', 'Case'],
-    ['poster', 'Poster and files'],
-    ['group', 'GiveLife Group message'],
-    ['donor', 'Donor message'],
-  ];
-  const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
-  function prepareSheet() {
-    const body = make('div', 'cr-sum cr-prepare');
-    const c = data.case;
-    /* at the top: how far along, and the next step by name */
-    const top = make('p', 'cr-prep-top');
-    top.setAttribute('role', 'status');
-    prepTop = () => {
-      const todo = STEPS.filter(([k]) => data.checks[k] !== 'ok');
-      top.replaceChildren(
-        make('b', '', `${STEPS.length - todo.length} of ${STEPS.length} ready`),
-        todo.length ? ` · Next: ${todo[0][1]}` : ' · You can switch rows on.',
-      );
-    };
-    const head = (box, n, title, key, detail, what) => {
-      const { small, pill } = prepHead(box, n, title, what);
-      box.dataset.s = data.checks[key];
-      pill.textContent = PILL[data.checks[key]];
-      small.textContent = detail;
-      return small;
-    };
-    /* 1. Which case, and the amount still needed: one row each, tap to change */
-    const caseBox = make('details', 'cr-prep');
-    head(
-      caseBox,
-      1,
-      'Case',
-      'case',
-      data.checks.case === 'ok'
-        ? `${c.name || 'This case'} · ${rs(c.left)} left`
-        : 'Set the amount left',
-      'Which case runs, and how much is still needed.',
-    );
-    const list = make('div', 'cr-list');
-    const row = (icon, name, value, action, fn) => {
-      const r = fn ? btn('', 'cr-li2', fn) : make('div', 'cr-li2');
-      r.append(ico(icon), make('span', 'cr-li2-name', name), make('span', 'cr-li2-val', value));
-      if (fn) r.setAttribute('aria-label', `${name}: ${value}. ${action}`);
-      return r;
-    };
-    list.append(
-      row('case', 'Case', c.name || 'This case', 'Switch or new case', () => caseSheet()),
-      row('money', 'Amount left', rs(c.left), 'Change amount', () => amountSheet()),
-      row('card', 'Payment', `${data.payment?.number || ''} · Easypaisa`),
-    );
-    caseBox.append(list);
-    /* 2. Poster and files: what goes with the message, numbered in the order it goes */
-    const posterBox = make('details', 'cr-prep');
-    const posterLine = head(
-      posterBox,
-      2,
-      'Poster and files',
-      'poster',
-      data.checks.poster === 'ok' ? 'Saved' : 'Add a photo or video',
-      'Sent with the message, in this order.',
-    );
-    const files = make('ol', 'cr-files');
-    const missing = make('p', 'cr-sub');
-    const pa = make('div', 'cr-row-actions');
-    pa.append(
-      data.checks.poster === 'ok'
-        ? ibtn('pen', 'Change poster and files', 'cr-more', editPoster)
-        : ibtn('plus', 'Add poster', 'cr-go', editPoster),
-    );
-    posterBox.append(files, missing, pa);
-    call('/group-extras')
-      .then((x) => {
-        const video = x.text_on === 'video' && x.video?.has && x.video?.on; // the video carries the text
-        const order = x.order || ['poster', 'video', 'pdf'];
-        const after = order.filter((k) => x[k]?.has && !(k === 'video' && video));
-        const rows = [];
-        const li = (icon, label, sub, thumb) => {
-          const r = make('li');
-          r.append(make('span', 'cr-fno', String(rows.length + 1)));
-          if (thumb) {
-            const im = make('img');
-            im.alt = '';
-            im.onerror = () => im.replaceWith(ico(icon));
-            r.append(im);
-            /* the small copy this phone keeps (the poster screen saves it), else the server's small copy */
-            let kept = null;
-            try {
-              kept = JSON.parse(localStorage.getItem('givelife-poster-preview') || 'null');
-            } catch (e) {}
-            if (kept?.url) im.src = kept.url;
-            else
-              fetch('/poster-preview', { cache: 'no-cache' })
-                .then((p) => (p.ok ? p.blob() : Promise.reject(Error('none'))))
-                .then((b) => (im.src = URL.createObjectURL(b)))
-                .catch(() => im.onerror());
-          } else r.append(ico(icon));
-          r.append(make('span', 'cr-fname', label));
-          if (sub) r.append(make('small', '', sub));
-          rows.push(r);
-        };
-        const lead = video ? 'Video' : { image: 'Photo', video: 'Video' }[x.poster_kind];
-        if (lead)
-          li(
-            lead === 'Video' ? 'video' : 'photo',
-            `${lead} + message text`,
-            '',
-            !video && x.poster_kind === 'image',
-          );
-        else li('photo', 'Message text', 'no photo yet');
-        for (const k of after) li(k === 'poster' ? 'photo' : k, FILE[k], x[k].on ? '' : 'off');
-        files.replaceChildren(...rows);
-        const none = order.filter((k) => !x[k]?.has).map((k) => FILE[k]);
-        missing.textContent = none.length ? `Not added: ${none.join(', ')}` : '';
-        const parts = [lead, ...after.map((k) => FILE[k] + (x[k].on ? '' : ' (off)'))];
-        if (lead) posterLine.textContent = parts.join(' · ');
-      })
-      .catch(() => {});
-    /* 3. and 4. the messages */
-    const group = block({
-      key: 'group',
-      n: 3,
-      title: 'GiveLife Group message',
-      what: 'Posted in the GiveLife group with the poster.',
-      done: 'Checked. It goes to the group as it is.',
-      check: 'group',
-      testLabel: 'Test group',
-      example: 'Write the group message here.',
-      load: async () => {
-        const d = await call('/focus-bank?kind=group');
-        return { text: d.source, items: d.items, revision: d.revision };
-      },
-      save: async (text) => call('/focus-bank', { kind: 'group', text }),
-      versions: () => call('/focus-bank', { kind: 'group', action: 'generate' }),
-      test: testGroup,
+    dlg?.addEventListener('close', () => load().then(() => page.open && prepareSheet()), {
+      once: true,
     });
-    /* the GIKI share question goes right after the donor message: both are checked together */
-    const ask = make('textarea', 'cr-text');
-    ask.rows = 2;
-    ask.setAttribute('aria-label', 'Share question (GIKI)');
-    ask.placeholder = '{name}, please do consider helping.';
-    const askBar = textBar('Then the share question (GIKI)');
-    const askBox = make('div', 'cr-then');
-    askBox.append(askBar.bar, ask);
-    let askSaved = null;
-    const askChanged = () => askSaved !== null && ask.value !== askSaved;
-    const askSave = async () => {
-      if (!askChanged()) return false;
-      await call('/donor-messages', { action: 'follow_up', text: ask.value });
-      askSaved = ask.value;
-      return true;
-    };
-    ask.addEventListener('input', () => {
-      askBar.save.hidden = !askChanged();
-      donor.refresh();
-    });
-    askBar.save.onclick = async () => {
-      try {
-        await react(askBar.save, 'Saving…', 'Saved', askSave);
-        await load();
-        $('csError').textContent = '';
-      } catch (e) {
-        $('csError').textContent = e.message;
-      }
-      askBar.save.hidden = !askChanged();
-      donor.refresh();
-    };
-    const donor = block({
-      key: 'donor',
-      n: 4,
-      title: 'Donor message',
-      what: 'Each donor gets this, then the share question.',
-      done: 'Checked, with the share question.',
-      check: 'donor',
-      testLabel: 'Send me a test',
-      example: 'Write the donor message here.',
-      extra: { el: askBox, changed: askChanged, save: askSave },
-      after: [
-        factsWriter(async () => {
-          await load();
-          await donor.reload();
-        }),
-      ],
-      load: async () => {
-        const d = await call('/donor-messages');
-        const items = (d.items || []).map((x) => x.text).filter(Boolean);
-        if (askSaved === null) ask.value = askSaved = d.follow_up || '';
-        return { text: d.base || d.origin || items[0] || '', items };
-      },
-      save: async (text) => {
-        await call('/donor-messages', { action: 'base', text });
-      },
-      versions: () => call('/donor-messages', { action: 'regenerate' }),
-      test: testDonor,
-    });
-    const vol = block({
-      key: 'volunteers',
-      n: 5,
-      title: 'Volunteers sharing request',
-      what: 'Volunteers get the case first, then this.',
-      done: 'Asks volunteers to share the case.',
-      example: 'Please share this case in your groups. JazakAllah.',
-      load: async () => ({ text: (await call('/volunteers')).message || '' }),
-      save: (text) => call('/volunteers', { action: 'message', text }),
-    });
-    const boxes = [caseBox, posterBox, group, donor, vol];
-    /* open the first thing that is not ready, so the next step is always in front of you */
-    (boxes.find((x) => ['check', 'again'].includes(x.dataset.s)) || group).open = true;
-    prepTop();
-    body.append(top, ...boxes);
-    openSheet('Prepare case', body, [['Done', 'cr-go', null]]);
   }
 
-  function amountSheet() {
+  function amountSheet(back) {
     const input = make('input');
     input.type = 'number';
     input.min = '0';
     input.inputMode = 'numeric';
     input.value = data.case.left;
-    openSheet('Amount still needed', field('Rs. left for this case', input), [
-      ['Save', 'cr-go', () => post({ action: 'left', left: Number(input.value) })],
-      ['Cancel', 'cr-soft', null],
-    ]);
+    /* opened from the Case step: Save and Cancel go back to it */
+    openSheet(
+      'Amount still needed',
+      field('Rs. left for this case', input),
+      back
+        ? [
+            [
+              'Save',
+              'cr-go',
+              async () => {
+                take(await post({ action: 'left', left: Number(input.value) }));
+                back();
+              },
+              true,
+            ],
+            ['Cancel', 'cr-soft', () => back(), true],
+          ]
+        : [
+            ['Save', 'cr-go', () => post({ action: 'left', left: Number(input.value) })],
+            ['Cancel', 'cr-soft', null],
+          ],
+    );
     setTimeout(() => input.select(), 50);
   }
   async function cases(body) {

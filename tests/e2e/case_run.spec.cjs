@@ -309,19 +309,18 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const settings = () => page.locator('#crSettings').click();
-  /* the amount and the case live in Prepare case, step 1 (one place each) */
-  const caseStep = async () => {
-    await page.locator('#crPrepare').click();
-    const step = sheet.locator('.cr-prep').first();
-    if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
-    return step;
-  };
-  await (await caseStep()).getByRole('button', { name: 'Change amount' }).click();
+  /* the amount and the case live in Prepare case, step 1 (one place each): its own page */
+  await page.locator('#crPrepare').click();
+  await sheet.locator('.cr-srow[data-k="case"]').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Case');
+  await sheet.locator('.cr-page').getByRole('button', { name: 'Change amount' }).click();
   await sheet.locator('input[type=number]').fill('19000');
   await sheet.getByRole('button', { name: 'Save' }).click();
   expect((await api(port, '/case-run')).case.left).toBe(19000);
-  const step = await caseStep();
-  await expect(step.locator('.cr-prep-detail')).toContainText('Rs. 19,000');
+  // Save goes back to the Case step, with the new amount
+  await expect(sheet.locator('#csTitle')).toHaveText('Case');
+  const step = sheet.locator('.cr-page');
+  await expect(step.locator('.cr-li2-val').nth(1)).toHaveText('Rs. 19,000');
   await step.getByRole('button', { name: 'Switch or new case' }).click();
   await expect(sheet.locator('select option')).not.toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Start new case' })).toBeVisible();
@@ -356,60 +355,64 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   ]);
 });
 
-test('Prepare case: each step says what it is, Save shows only after a change, and every tap answers on its button', async ({
+test('Prepare case is one list; a step opens on its own page with Back and its main action at the bottom', async ({
   page,
 }) => {
   await open(page, 390, 844);
   await page.locator('#crPrepare').click();
   const sheet = page.locator('#caseSheet');
-  await expect(sheet.locator('.cr-prep')).toHaveCount(5);
-  await expect(sheet.locator('.cr-prep summary b')).toHaveText([
+  const foot = sheet.locator('#csFoot');
+  await expect(sheet.locator('.cr-srow b')).toHaveText([
     'Case',
     'Poster and files',
-    'GiveLife Group message',
+    'Group message',
     'Donor message',
-    'Volunteers sharing request',
+    'Volunteer request',
   ]);
-  await expect(sheet.locator('.cr-prep-what')).toHaveCount(5); // one plain line per step: what it is
-  const group = sheet.locator('.cr-prep[data-k="group"]');
-  if (!(await group.evaluate((e) => e.open))) await group.locator('summary').click();
-  const text = group.locator('textarea');
+  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 4 ready · /);
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  const step = sheet.locator('.cr-page');
+  const text = step.locator('textarea');
   await expect(text).not.toHaveValue('');
-  const save = group.locator('.cr-text-bar').getByRole('button', { name: 'Save' });
+  const save = step.getByRole('button', { name: 'Save' });
   await expect(save).toBeHidden(); // nothing changed, nothing to save
   // ‹ › reads the wordings the app wrote from the message, in the same place
-  const next = group.getByRole('button', { name: 'Next wording' });
+  const next = step.getByRole('button', { name: 'Next wording' });
   if (await next.isVisible()) {
     await next.click();
-    await expect(group.locator('.cr-text-label')).toHaveText(/^Wording 1 of \d+$/);
+    await expect(step.locator('.cr-text-label').first()).toHaveText(/^Wording 1 of \d+$/);
     await expect(text).toBeHidden();
-    await group.getByRole('button', { name: 'Previous wording' }).click();
-    await expect(group.locator('.cr-text-label')).toHaveText('Your message');
+    await step.getByRole('button', { name: 'Previous wording' }).click();
+    await expect(step.locator('.cr-text-label').first()).toHaveText('Message');
   }
-  await group.getByRole('button', { name: 'Test group' }).click();
-  await expect(group.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
+  await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
     timeout: 20000,
   });
-  await group.getByRole('button', { name: 'Looks right' }).click();
-  await expect(group.locator('summary .cr-pill')).toHaveText('✓ Ready');
-  await expect(group.getByRole('button', { name: 'Checked' })).toBeDisabled(); // done, and says so
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
-  // a change shows Save and makes Looks right the next tap again; undoing it hides Save
+  // a change shows Save and the header says so; undoing it hides Save
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
   await expect(save).toBeVisible();
-  await expect(group.locator('.cr-text-label')).toHaveText('Your message · not saved');
-  await expect(group.getByRole('button', { name: 'Looks right' })).toBeEnabled();
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Message · not saved');
   await text.fill(saved);
   await expect(save).toBeHidden();
-
-  const vol = sheet.locator('.cr-prep[data-k="volunteers"]');
-  await vol.locator('summary').click();
-  await expect(vol.locator('textarea')).toHaveAttribute('placeholder', /share this case/);
-  await vol.locator('textarea').fill('Please share this case in your groups.');
-  await vol.getByRole('button', { name: 'Save' }).click();
-  await expect(vol.getByRole('button', { name: 'Save' })).toBeHidden();
-  await expect(vol.locator('summary .cr-pill')).toHaveText('✓ Saved');
+  // Looks right, at the bottom: then the list shows the step ready
+  await foot.getByRole('button', { name: 'Looks right' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+  await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
+  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await expect(foot.getByRole('button', { name: 'Checked' })).toBeDisabled(); // done, and says so
+  await foot.getByRole('button', { name: 'Back' }).click();
+  // Back saves a changed text first: the volunteers' message
+  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
+  const vol = sheet.locator('.cr-page textarea');
+  await expect(vol).toHaveAttribute('placeholder', /share this case/);
+  await vol.fill('Please share this case in your groups.');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+  await expect(sheet.locator('.cr-srow[data-k="volunteers"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');
   const before = (await api(port, '/case-run')).status;
   expect(['idle', 'finished']).toContain(before); // preparing never starts sending
@@ -598,24 +601,20 @@ test('the top line says what is happening and Prepare says what is missing', asy
   await page.unroute('**/case-run');
 });
 
-test('Prepare case is a numbered list that says what is there, and the poster opens from it', async ({
+test('the poster row opens the poster screen, and closing it comes back to Prepare case (never Settings)', async ({
   page,
 }) => {
   await open(page, 390, 844);
   await page.locator('#crPrepare').click();
   const sheet = page.locator('#caseSheet');
-  await expect(sheet.locator('.cr-stepno')).toHaveText(['1', '2', '3', '4', '5']);
-  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 4 ready · /);
+  await expect(sheet.locator('.cr-srow .cr-stepno')).toHaveCount(5);
   await expect(sheet.locator('.cr-prep-detail').first()).not.toBeEmpty(); // the case line says what is there
-  const poster = sheet.locator('.cr-prep').nth(1);
-  if (!(await poster.evaluate((e) => e.open))) await poster.locator('summary').click();
-  // numbered in the order it goes: the photo (or video) with the message text first
-  await expect(poster.locator('.cr-files li').first()).toContainText(/message text/i);
-  await expect(poster.locator('.cr-files .cr-fno').first()).toHaveText('1');
-  await poster.getByRole('button', { name: /poster/i }).click();
+  await sheet.locator('.cr-srow[data-k="poster"]').click();
   await expect(page.locator('#posterDialog')).toBeVisible();
   await page.locator('#posterClose').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
+  await expect(page.locator('#set')).toBeHidden();
+  await expect(page.locator('#casePage')).toBeVisible();
   await sheet.getByRole('button', { name: 'Done' }).click();
 });
 
@@ -626,18 +625,19 @@ test('Case step is one row each; the share question and the case facts writer ar
   await open(page, 390, 844);
   await page.locator('#crPrepare').click();
   const sheet = page.locator('#caseSheet');
-  const step = sheet.locator('.cr-prep').first();
-  if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
+  await sheet.locator('.cr-srow[data-k="case"]').click();
+  const step = sheet.locator('.cr-page');
   await expect(step.locator('.cr-li2-name')).toHaveText(['Case', 'Amount left', 'Payment']);
   await expect(step.locator('.cr-li2-val').nth(1)).toHaveText(/^Rs\. [\d,]+$/);
   await expect(step.locator('textarea')).toHaveCount(0); // the case facts moved to the donor message
-  const donor = sheet.locator('.cr-prep[data-k="donor"]');
-  await donor.locator(':scope > summary').click();
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
+  await sheet.locator('.cr-srow[data-k="donor"]').click();
+  const donor = sheet.locator('.cr-page');
   const main = donor.getByLabel('Donor message', { exact: true });
   await expect(main).not.toHaveAttribute('placeholder', 'Loading…');
   // the share question saves from its own label, and only once it is changed
   const ask = donor.getByLabel('Share question (GIKI)');
-  const askSave = donor.locator('.cr-then').getByRole('button', { name: 'Save' });
+  const askSave = donor.locator('.cr-sec').nth(1).getByRole('button', { name: 'Save' });
   await expect(askSave).toBeHidden();
   await ask.fill('{name}, are you from GIKI? Please share this.');
   await askSave.click();
@@ -709,9 +709,8 @@ test('a saved case can be deleted with two taps, is kept as a backup, and restor
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   await page.locator('#crPrepare').click();
-  const step = sheet.locator('.cr-prep').first();
-  if (!(await step.evaluate((e) => e.open))) await step.locator('summary').click();
-  await step.getByRole('button', { name: 'Switch or new case' }).click();
+  await sheet.locator('.cr-srow[data-k="case"]').click();
+  await sheet.locator('.cr-page').getByRole('button', { name: 'Switch or new case' }).click();
   const del = sheet.getByRole('button', { name: 'Delete this case' });
   await expect(del).toBeDisabled(); // the open case cannot be deleted
   await sheet.locator('select').selectOption({ label: 'To delete' });

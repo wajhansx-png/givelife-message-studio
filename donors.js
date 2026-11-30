@@ -535,7 +535,10 @@
         if (x === d.item) return;
         const up = d.from < at && i > d.from && i <= at;
         const down = d.from > at && i < d.from && i >= at;
-        x.style.transition = 'transform 0.2s ease';
+        // Reduce Motion: the rows change place at once, without travel (Astryx reordering DR8)
+        x.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'none'
+          : 'transform 0.2s ease';
         x.style.transform = up ? `translateY(${-d.room}px)` : down ? `translateY(${d.room}px)` : '';
       });
     });

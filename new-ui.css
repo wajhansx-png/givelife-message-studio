@@ -4567,7 +4567,7 @@
   background: var(--cr-bg);
   color: var(--cr-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px; /* reading text on a phone is 16px or more (and iPhones do not zoom in on a tap) */
   line-height: 1.45;
   resize: vertical;
 }

@@ -184,3 +184,90 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Volunteers tab');
 });
+
+test('Back sits on the right (right-thumb side) and the main action is the wide button beside it', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  for (const [k, main] of [
+    ['case', 'Next'],
+    ['group', 'Looks right'],
+    ['donor', 'Looks right'],
+    ['volunteers', 'Done'],
+  ]) {
+    await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
+    const back = await foot.getByRole('button', { name: 'Back' }).boundingBox();
+    const go = await foot.getByRole('button', { name: main }).boundingBox();
+    expect(
+      back.x + back.width / 2,
+      k + ': Back is in the right part of the screen',
+    ).toBeGreaterThan(390 * 0.7);
+    expect(go.x + go.width, k + ': the main action is left of Back').toBeLessThanOrEqual(
+      back.x + 1,
+    );
+    expect(go.width, k + ': the main action is the wide one').toBeGreaterThan(back.width);
+    expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
+    await foot.getByRole('button', { name: 'Back' }).click();
+  }
+  // the poster step: Done on the right, Next beside it
+  await sheet.locator('.cr-srow[data-k="poster"]').click();
+  const poster = page.locator('#posterDialog');
+  const done = await poster.getByRole('button', { name: 'Done' }).boundingBox();
+  const next = await poster.getByRole('button', { name: 'Next' }).boundingBox();
+  expect(done.x).toBeGreaterThan(next.x);
+  expect(done.x + done.width / 2).toBeGreaterThan(390 * 0.7);
+  await poster.getByRole('button', { name: 'Done' }).click();
+});
+
+test('verify logic: Looks right needs a message, goes stale when it changes, and Back, Test and ↻ save first', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const step = sheet.locator('.cr-page');
+  const edit = async (change) => {
+    const pen = step.getByRole('button', { name: 'Edit message' });
+    await expect(pen).toBeEnabled({ timeout: 20000 }); // it opens for typing only once the message has loaded
+    await pen.click();
+    const text = step.locator('textarea').first();
+    await text.fill(change(await text.inputValue()));
+    return text;
+  };
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  // a change that is not saved yet: Looks right saves it first, so what is checked is what is on the screen
+  await edit((t) => t + ' Please help.');
+  // Looks right: checked, and on to the Donor message
+  await foot.getByRole('button', { name: 'Looks right' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  expect((await api(port, '/focus-bank?kind=group')).source).toContain('Please help.');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  // back on the group message it says Checked and rests; a new change makes it the next tap again
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await expect(foot.getByRole('button', { name: 'Checked' })).toBeDisabled();
+  const text = await edit((t) => t + ' Thank you.');
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeEnabled();
+  // Test saves first: what is tested is what is on the screen
+  await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  await expect(step.locator('.cr-sub')).toContainText(
+    /Sent 3 to your Test group|AI is not connected/,
+    {
+      timeout: 20000,
+    },
+  );
+  expect((await api(port, '/focus-bank?kind=group')).source).toContain('Thank you.');
+  expect((await api(port, '/case-run')).checks.group).toBe('again');
+  // nothing written: nothing to check
+  await text.fill('');
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeDisabled();
+  // Back saves a change first, so nothing typed is lost
+  await text.fill('Help Baby Sara. Rs. 20,000 left. Thank you.');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(
+    'Help Baby Sara. Rs. 20,000 left. Thank you.',
+  );
+});

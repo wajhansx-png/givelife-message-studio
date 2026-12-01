@@ -1367,6 +1367,7 @@
         read.setAttribute('aria-label', at < 0 ? 'Edit the message' : `Version ${at + 1}`);
       }
       editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
+      editB.disabled = !loaded;
       editB.innerHTML = svg(typing ? 'check' : 'pen');
       editB.setAttribute('aria-label', typing ? 'Done editing' : 'Edit message');
       editB.title = typing ? 'Done editing' : 'Edit message';
@@ -1385,7 +1386,7 @@
         relabel(okB, done ? 'Checked' : 'Looks right');
         okB.classList.toggle('cr-go', !done);
         okB.classList.toggle('cr-soft', done);
-        okB.disabled = done;
+        okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
       }
     };
     o.repaint = paintText;
@@ -1457,7 +1458,7 @@
       paintText();
     };
     const startEdit = () => {
-      if (at >= 0) return;
+      if (at >= 0 || !loaded) return; // not while it loads: a slow answer must never meet a half-typed box
       editing = true;
       paintText();
       text.focus();
@@ -2009,7 +2010,7 @@
     vprev.setAttribute('aria-label', 'Previous version');
     const vnext = ibtn('redo', 'Try another', 'mb-try'); // a whole new version of the message
     vnav.append(vprev, vnext);
-    ptop.append(live, vnav);
+    ptop.append(live);
     const bubble = make('div', 'mb-bubble');
     bubble.setAttribute('role', 'group');
     bubble.setAttribute('aria-label', 'The message. Tap a line for another wording.');
@@ -2027,7 +2028,19 @@
       dots.append(d);
     });
     const q = make('div', 'mb-q');
-    body.append(pv, dots, q);
+    /* the controls sit low, in thumb reach: the four steps (tap one to jump) and ‹ Try another */
+    const ctl = make('div', 'mb-ctl');
+    ctl.append(dots, vnav);
+    body.append(pv, ctl, q);
+    /* the whole message shows at a small size so nothing scrolls: it shrinks (12px down to 11px) to fit its box */
+    const fitBubble = () => {
+      if (!bubble.clientHeight) return;
+      const set = (px) => bubble.style.setProperty('font-size', px + 'px', 'important');
+      let px = matchMedia('(min-width: 900px)').matches ? 13 : 12;
+      set(px);
+      while (px > 11 && bubble.scrollHeight > bubble.clientHeight + 1) set((px -= 0.5));
+    };
+    if (window.ResizeObserver) new ResizeObserver(fitBubble).observe(bubble);
 
     const els = {};
     let order = '';
@@ -2077,6 +2090,7 @@
       const ck = GLBuild.check(a, c, txt);
       pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Ready' : ck.why);
       pill.dataset.ok = ck.ok ? '1' : '0';
+      requestAnimationFrame(fitBubble);
       vprev.hidden = v === 0;
       if (step === 3) {
         nextB.disabled = !ck.ok;

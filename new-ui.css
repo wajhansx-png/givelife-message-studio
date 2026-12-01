@@ -7966,3 +7966,87 @@
 .UI2 dialog.poster-dialog[data-return-route='case'][open] > .donor-form-actions {
   margin-top: auto;
 }
+
+/* Back sits on the right, where the right thumb rests; the main action is the wide button beside it (owner, 2026-12-01) */
+.UI2 dialog.case-sheet.cr-full footer {
+  flex-wrap: nowrap;
+}
+.UI2 dialog.case-sheet.cr-full footer > :not(.cr-back) {
+  order: 1;
+  flex: 1 1 0;
+}
+.UI2 dialog.case-sheet.cr-full footer > .cr-back {
+  order: 2;
+  flex: 0 0 auto;
+  min-width: 108px;
+  margin-left: 0;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions .cr-poster-next {
+  order: 1;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions #posterClose {
+  order: 2;
+  flex: 0 0 auto;
+  min-width: 108px;
+}
+
+/* Build message on the whole screen: the preview on top (small, whole, no scrolling), the steps, the question and the
+   options at the bottom where the thumb is (owner, 2026-12-01) */
+.UI2 dialog.case-sheet.cr-full .cr-build {
+  gap: 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+  position: static;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 130px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-ctl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-dots {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  margin: 0;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-vnav {
+  flex: none;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+  flex: none;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-h {
+  font-size: 19px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-step {
+  margin: 0;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-sub {
+  margin: -4px 0 0;
+  font-size: 14px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-label {
+  margin: 0;
+  font-size: 15px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-hook {
+  min-height: 44px !important;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-hint {
+  display: none;
+}

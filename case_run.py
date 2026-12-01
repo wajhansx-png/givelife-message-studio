@@ -439,21 +439,27 @@ class CaseRun:
         m = messages or self._messages()
         saved = st["checks"]
 
-        def kind(name, digest):
+        def kind(name, digest, text):
             c = saved.get(name)
+            if not str(text or "").strip():  # nothing written: nothing to check
+                return "check"
             return "check" if not c else ("again" if c.get("digest") != digest else "ok")
 
         return {
             "case": "ok" if self.app.read_left() > 0 else "check",
             "poster": "ok" if m["poster"] else "check",
-            "group": kind("group", m["group"]["digest"]),
-            "donor": kind("donor", _digest(m["dm"]["digest"] + m["question"]["digest"])),
+            "group": kind("group", m["group"]["digest"], m["group"]["text"]),
+            "donor": kind(
+                "donor", _digest(m["dm"]["digest"] + m["question"]["digest"]), m["dm"]["text"]
+            ),
         }
 
     def mark_checked(self, name):
         if name not in ("group", "donor"):
             raise ValueError("Choose group or donor messages.")
         m = self._messages()
+        if not str((m["group"] if name == "group" else m["dm"])["text"] or "").strip():
+            raise ValueError("Write the message first, then tap Looks right.")
         digest = (
             m["group"]["digest"]
             if name == "group"

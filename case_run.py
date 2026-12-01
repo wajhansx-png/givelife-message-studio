@@ -13,7 +13,7 @@ their guards (opt-outs, gaps, receipts, restart recovery, "never repeat a person
 
 import copy, datetime, hashlib, json, re, threading, time
 
-import autopilot, dm_composer, reply_intent, team_rules
+import autopilot, dm_composer, message_rules, reply_intent, team_rules
 from donor_book import normalize_phone
 
 KEY = "case_run"
@@ -453,6 +453,26 @@ class CaseRun:
                 "donor", _digest(m["dm"]["digest"] + m["question"]["digest"]), m["dm"]["text"]
             ),
         }
+
+    def problems(self, name):
+        """Plain reasons a message does not follow the owner's rules ([] = fine). The group message goes through the same
+        PDF self-check the app always uses; the donor message must carry the payment number and the Reply Done line.
+        Looks right shows them, then still lets the owner keep the message (a second tap): the owner decides."""
+        if name not in ("group", "donor"):
+            raise ValueError("Choose group or donor messages.")
+        m = self._messages()
+        if name == "group":
+            text = m["group"]["text"]
+            return message_rules.problems(text, left=self.app.read_left(), exact=False)
+        text = m["dm"]["text"]
+        if not text.strip():
+            return ["The message is empty."]
+        out = []
+        if not re.search(r"\b03\d{9}\b", text):
+            out.append("The payment number is missing.")
+        if not re.search(r"(?i)reply\s*\*?_?done", text):
+            out.append("The line asking donors to reply Done is missing.")
+        return out
 
     def mark_checked(self, name):
         if name not in ("group", "donor"):
@@ -2038,6 +2058,8 @@ class CaseRun:
             return self.row_op(body.get("key"), body.get("op"))
         if op == "finish":
             return self.finish(body.get("confirm"))
+        if op == "problems":
+            return {"problems": self.problems(body.get("name"))}
         if op == "check":
             return self.mark_checked(body.get("name"))
         if op == "left":

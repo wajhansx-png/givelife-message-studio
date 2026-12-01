@@ -7955,7 +7955,7 @@
   .cr-read {
   overflow-y: auto; /* a very long message on a very small screen scrolls inside its card; nothing is cut */
 }
-.UI2 dialog.poster-dialog .poster-text-on button {
+.UI2 dialog.poster-dialog[data-return-route='case'] .poster-text-on button {
   min-height: 44px !important;
 }
 
@@ -8049,4 +8049,20 @@
 }
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-hint {
   display: none;
+}
+
+/* Tools, Settings and Sending hours: the whole screen too, and the list sits low, in thumb reach (Case page only) */
+.UI2 dialog.case-sheet.cr-full #csBody:has(> :is(.cr-menu, .cr-list, .cr-sum)) {
+  display: flex;
+  flex-direction: column;
+}
+.UI2 dialog.case-sheet.cr-full #csBody > :is(.cr-menu, .cr-list, .cr-sum) {
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet.cr-full .cr-tool {
+  min-height: 52px;
+  font-size: 16px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-li {
+  min-height: 56px;
 }

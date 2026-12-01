@@ -408,8 +408,13 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await text.fill(saved);
   await expect(save).toBeHidden();
   // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
-  await foot.getByRole('button', { name: 'Looks right' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  await foot.getByRole('button', { name: /^Looks right/ }).click();
+  // the owner's message rules may speak first; a second tap keeps the message
+  await expect(async () => {
+    const anyway = foot.getByRole('button', { name: 'Looks right anyway' });
+    if (await anyway.isVisible()) await anyway.click();
+    await expect(sheet.locator('#csTitle')).toHaveText('Donor message', { timeout: 1500 });
+  }).toPass({ timeout: 20000 });
   await foot.getByRole('button', { name: 'Back' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');

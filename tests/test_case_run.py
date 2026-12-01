@@ -1109,6 +1109,26 @@ class VerifyNeedsAMessage(Base):
         with patch.object(self.cr, "_messages", return_value=self.blank("", "Hi {name}")):
             self.assertEqual(self.cr.checks()["group"], "check")  # emptied: nothing to be ok
 
+    def test_problems_say_what_is_wrong_in_plain_words(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("Help Sara", "Hello")):
+            self.assertTrue(self.cr.problems("group"))  # not the shape of the PDF
+            donor = self.cr.problems("donor")
+            self.assertIn("The payment number is missing.", donor)
+            self.assertIn("The line asking donors to reply Done is missing.", donor)
+        good = "Brother, please help Sara.\n\n📲 *03097458815*\nEASYPAISA ONLY\n\nReply *Done* after donating."
+        with patch.object(self.cr, "_messages", return_value=self.blank("", good)):
+            self.assertEqual(self.cr.problems("donor"), [])
+        with patch.object(self.cr, "_messages", return_value=self.blank("", "  ")):
+            self.assertEqual(self.cr.problems("donor"), ["The message is empty."])
+        with self.assertRaises(ValueError):
+            self.cr.problems("volunteers")
+
+    def test_the_problems_answer_comes_through_the_page_route(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("Help Sara", "Hello")):
+            out = self.cr.act({"action": "problems", "name": "donor"})
+        self.assertEqual(set(out), {"problems"})
+        self.assertTrue(out["problems"])
+
 
 class Words(unittest.TestCase):
     def test_times_read_the_way_people_say_them(self):

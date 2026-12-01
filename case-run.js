@@ -1341,6 +1341,7 @@
       at = -1, // -1 = your message; 0, 1, … = the wordings the app wrote from it (read only)
       flash = '',
       okB = null,
+      warned = null, // the text the rules warned about: the next Looks right keeps it
       editing = false, // reading (false) or typing in the box (true)
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
@@ -1383,7 +1384,12 @@
       if (okB) {
         /* checked and unchanged: the button says so and rests; a change makes it the next tap again */
         const done = data.checks[o.check] === 'ok' && !ch && !o.extra?.changed();
-        relabel(okB, done ? 'Checked' : 'Looks right');
+        if (warned !== null && warned !== text.value) {
+          warned = null; // changed since the warning: the rules run again
+          note.className = 'cr-sub';
+          note.textContent = '';
+        }
+        relabel(okB, done ? 'Checked' : warned !== null ? 'Looks right anyway' : 'Looks right');
         okB.classList.toggle('cr-go', !done);
         okB.classList.toggle('cr-soft', done);
         okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
@@ -1535,6 +1541,19 @@
         relabel(okB, 'Saving…');
         try {
           await saveAll();
+          /* the owner's message rules: say what is wrong first; a second tap keeps the message as it is */
+          if (warned !== text.value) {
+            const r = await post({ action: 'problems', name: o.check });
+            if (r.problems?.length) {
+              warned = text.value;
+              note.className = 'cr-sub cr-block';
+              note.textContent = `Check this: ${r.problems.join(' ')} Fix it, or tap again to keep it.`;
+              relabel(okB, 'Looks right anyway');
+              okB.disabled = false;
+              return;
+            }
+          }
+          note.className = 'cr-sub';
           take(await post({ action: 'check', name: o.check }));
           relabel(okB, 'Checked');
           setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
@@ -2721,7 +2740,7 @@
       ),
       mk('App settings', '', 'Open', close(press('gear'))),
     );
-    openSheet('Settings', body, [['Close', 'cr-soft', null]]);
+    openSheet('Settings', body, [['Close', 'cr-soft', null]], true);
   }
   /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
   async function saveSetting(change, b) {
@@ -2764,7 +2783,7 @@
       list.append(b);
     }
     body.append(list);
-    openSheet('Sending hours', body, [['Close', 'cr-soft', null]]);
+    openSheet('Sending hours', body, [['Close', 'cr-soft', null]], true);
   }
   /* Tools opens as a bottom sheet (never a menu dropping from the top) */
   function toolsSheet() {
@@ -2774,7 +2793,7 @@
       list.append(
         fn ? btn(label, 'cr-tool', () => (sheet.close(), fn())) : make('h3', 'cr-tool-h', label),
       );
-    openSheet('Tools', list, [['Close', 'cr-soft', null]]);
+    openSheet('Tools', list, [['Close', 'cr-soft', null]], true);
   }
 
   /* ---------------------------------------------------------------- open / close with the address */

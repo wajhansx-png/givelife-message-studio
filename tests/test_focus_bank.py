@@ -14,7 +14,7 @@ _H = [
     "Imagine this were your own child",
     "Somebody is waiting on you right now",
     "Look at this family before you move on",
-    "A mother is praying tonight",
+    "A mother is praying right now",  # no deadline the source does not say (refused as an invented fact)
     "Think of a small child in pain",
     "One quick tap can change this home",
     "You are the answer to their dua",

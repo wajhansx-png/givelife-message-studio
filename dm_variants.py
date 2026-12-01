@@ -374,10 +374,29 @@ _CASE_FACTS = re.compile(
 )
 
 
+# words that say the same fact (owner's Janazah = a version's burial / passed away): one fact, not a new one
+_SAME_FACT = {
+    "died": "death",
+    "dead": "death",
+    "death": "death",
+    "passed away": "death",
+    "janazah": "death",
+    "janazeh": "death",
+    "burial": "death",
+    "operation": "surgery",
+    "surgery": "surgery",
+    "surgeries": "surgery",
+}
+
+
 def _case_facts(text):
     # The built-in appeal uses "not by accident" to mean "not by chance".
     text = re.sub(r"(?i)\bnot by accident\b", "", str(text or ""))
-    return {m.group().lower().replace("paralyse", "paralyze") for m in _CASE_FACTS.finditer(text)}
+    out = set()
+    for m in _CASE_FACTS.finditer(text):
+        word = m.group().lower().replace("paralyse", "paralyze")
+        out.add(_SAME_FACT.get(word, word))
+    return out
 
 
 def invented_facts(source, text):

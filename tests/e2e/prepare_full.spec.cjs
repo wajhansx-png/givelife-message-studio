@@ -217,6 +217,7 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
 test('verify logic: Looks right needs a message, goes stale when it changes, and Back, Test and ↻ save first', async ({
   page,
 }) => {
+  await quietWriter(page); // Save base starts the slow version writer; with none connected it would keep the page loading
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');
@@ -242,9 +243,15 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   // done: the path shows all three steps' state, and the big button is Next
   await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible();
   await expect(sheet.locator('.cr-pstep[data-k="ok"]')).toHaveAttribute('data-s', 'ok');
-  const text = await edit((t) => t + ' Thank you.');
-  await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0); // after a change: Test first
-  // a change: Test is the next tap (the big button), and Test saves first: what is tested is what is on the screen
+  await edit((t) => t + ' Thank you.');
+  await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0); // after a change: Save base first
+  // a change: only Save base saves it (it is the big button once the typing is done), then Test is the next tap, so
+  // what is tested is what is saved
+  await sheet.getByRole('button', { name: 'Done editing' }).click(); // while typing the bottom row is hidden
+  await foot.getByRole('button', { name: 'Save the message as the base' }).click();
+  await expect
+    .poll(async () => (await api(port, '/focus-bank?kind=group')).source)
+    .toContain('Thank you.');
   await expect(foot.getByRole('button', { name: 'Send 3 tests to the Test group' })).toBeVisible();
   await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('.cr-sub')).toContainText(
@@ -255,14 +262,16 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   );
   expect((await api(port, '/focus-bank?kind=group')).source).toContain('Thank you.');
   expect((await api(port, '/case-run')).checks.group).toBe('again');
-  // nothing written: nothing to check
-  await text.fill('');
+  // nothing written: nothing to check (the message is saved, so Edit opens it for typing again)
+  await edit(() => '');
+  await sheet.getByRole('button', { name: 'Done editing' }).click();
   await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0);
   await expect(foot.getByRole('button', { name: 'Build message' })).toBeVisible(); // write it first
   await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
   // only Save base saves: Back with unsaved text asks first (Leave), and nothing is saved by it
   const was = (await api(port, '/focus-bank?kind=group')).source;
-  await text.fill('Help Baby Sara. Rs. 20,000 left. Thank you.');
+  await edit(() => 'Help Baby Sara. Rs. 20,000 left. Thank you.');
+  await sheet.getByRole('button', { name: 'Done editing' }).click();
   await foot.getByRole('button', { name: 'Back' }).click();
   await expect(foot.getByRole('button', { name: 'Leave' })).toBeVisible();
   await expect(sheet.locator('#csError')).toContainText('Not saved');

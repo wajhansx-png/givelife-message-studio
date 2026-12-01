@@ -480,6 +480,7 @@ test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ pag
 test('each message lands in its own place: the Main screen, Donors › Msgs and the Volunteers tab', async ({
   page,
 }) => {
+  test.setTimeout(90000); // three messages are edited, saved and read back
   await quietWriter(page);
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');

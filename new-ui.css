@@ -8161,3 +8161,34 @@
     display: none;
   }
 }
+/* Build message, step 4 and the other tall steps, on a normal phone: everything on one screen, nothing scrolls */
+@media (max-height: 850px) {
+  .UI2 dialog.case-sheet.cr-full > header {
+    min-height: 46px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-label {
+    display: none;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-hook {
+    min-height: 44px !important;
+    padding: 4px 12px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+    margin-top: 2px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+    padding: 4px 8px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build {
+    gap: 6px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+    gap: 4px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+    gap: 6px;
+  }
+}

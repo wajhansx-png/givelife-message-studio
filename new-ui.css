@@ -8711,3 +8711,71 @@
 .UI2 dialog.case-sheet .cr-msg .cr-capb[hidden] {
   display: none !important; /* a hidden tool stays hidden (no versions on the volunteers' message) */
 }
+/* Editing a Case message (owner, 2026-12-01: "edit screen sucks"): the whole screen is the message box, the text
+   fills it, and one big green Done sits right under it; everything else waits until Done */
+.UI2
+  dialog.case-sheet.cr-typing
+  :is(
+    .cr-progress,
+    .cr-path,
+    .cr-hint,
+    .cr-caprow,
+    .cr-tools,
+    .cr-ask,
+    .cr-msg > .cr-sec-head,
+    .cr-msg > .cr-sec-foot
+  ) {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-typing #csFoot {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg > .cr-card {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg textarea.cr-text {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #e9edef !important;
+  font-size: 16px !important; /* 16px: a phone does not zoom */
+  line-height: 1.35 !important;
+  resize: none;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-done-edit {
+  flex: none;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 6px 10px 10px !important;
+  border: 0 !important;
+  border-radius: 25px !important;
+  background: #30d158 !important;
+  color: #000 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-done-edit[hidden] {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-full.cr-typing #csFoot,
+.UI2 dialog.case-sheet.cr-full.cr-typing #csFoot.cr-foot3 {
+  display: none !important;
+}

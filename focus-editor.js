@@ -1029,6 +1029,21 @@
       }
     };
   });
+  /* a base saved on another screen (Case page) or tab: read it again, never keep an old draft over it */
+  const baseSaved = (k) => {
+    if (k !== kind || editing || dirty) return;
+    sessionStorage.removeItem('focus-draft-' + kind);
+    if (!screen.hidden) open();
+  };
+  addEventListener('message-base-saved', (e) => baseSaved(e.detail?.kind));
+  addEventListener('storage', (e) => {
+    if (e.key !== 'givelife-base-saved' || !e.newValue) return;
+    try {
+      baseSaved(JSON.parse(e.newValue).kind);
+    } catch {
+      /* not ours */
+    }
+  });
   addEventListener('studio-navigate', sync);
   addEventListener('popstate', sync);
   addEventListener('hashchange', sync);

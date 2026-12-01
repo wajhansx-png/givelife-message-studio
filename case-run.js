@@ -153,6 +153,7 @@
     const foot = $('csFoot');
     foot.replaceChildren();
     foot.classList.remove('cr-foot3'); // a message step's three-button row is set again by that step
+    sheet.classList.remove('cr-typing');
     /* every sheet closes from the bottom, in thumb reach: add Close when nothing else dismisses it */
     if (!buttons.some((b) => !b[2])) buttons = [...buttons, ['Close', 'cr-soft', null]];
     for (const [label, cls, run, keep] of buttons) {
@@ -176,6 +177,7 @@
     page.classList.toggle('cr-side', !full); // computer: the page moves left beside the side panel
   }
   sheet.addEventListener('close', () => {
+    sheet.classList.remove('cr-typing');
     page.classList.remove('cr-side');
     sheet.classList.remove('cr-full');
   });
@@ -1355,6 +1357,24 @@
   /* The message as it reads in WhatsApp: every line is its own block, so an Urdu line sits right and an English line sits
      left (as in WhatsApp), with bold, italic, bullets and quotes as written. Mini read (the main screen's rule): a blank
      line is a small gap and a ——— line a short thin rule. Only for reading: the text itself is never changed. */
+  /* One base everywhere (owner: "every change appears in all screens"): a saved message replaces the main screen's
+     copy at once, clears any old unsaved draft there, and tells the other screens and tabs to read it again. */
+  function spread(key, t) {
+    const id = key === 'group' ? 'group' : key === 'donor' ? 'dm' : null;
+    if (!id) return;
+    const el = id === 'group' ? document.getElementById('group') : null;
+    if (el && el.value !== t) {
+      el.value = t;
+      window.paint?.('group');
+    }
+    try {
+      sessionStorage.removeItem('focus-draft-' + id);
+      localStorage.setItem('givelife-base-saved', JSON.stringify({ kind: id, at: Date.now() }));
+    } catch {
+      /* private window: this screen is still right, the others read it when they open */
+    }
+    dispatchEvent(new CustomEvent('message-base-saved', { detail: { kind: id } }));
+  }
   const miniRead = (t) => {
     const fmt = (line) =>
       window.waFormat
@@ -1443,6 +1463,9 @@
       const typing = editing && at < 0;
       text.hidden = !typing;
       read.hidden = typing;
+      doneEdit.hidden = !typing;
+      /* typing: the whole screen is the message box and one big green Done under it (the rest waits) */
+      if ($('csBody').contains(main.box)) sheet.classList.toggle('cr-typing', typing);
       if (!typing) {
         const shownText = at < 0 ? text.value : items[at] || '';
         read.innerHTML = `<div class="cr-read-in">${
@@ -1598,6 +1621,7 @@
       if (!changed()) return false;
       await o.save(text.value);
       saved = text.value;
+      spread(o.key, saved);
       return true;
     };
     /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */
@@ -1701,7 +1725,29 @@
       if (at < items.length - 1) show(at + 1);
     };
     const body = make('div');
-    main.card.append(vrow);
+    /* editing: one big green Done under the text (owner's rule); it keeps the text exactly and saves it as the base */
+    const doneEdit = ibtn('check', 'Done', 'cr-done-edit');
+    doneEdit.setAttribute('aria-label', 'Done editing');
+    doneEdit.hidden = true;
+    doneEdit.onmousedown = (e) => e.preventDefault();
+    doneEdit.onclick = async () => {
+      try {
+        if (changed()) {
+          await react(doneEdit, 'Saving…', 'Saved', saveText);
+          flash = '✓ Saved';
+          setTimeout(() => {
+            flash = '';
+            paintText();
+          }, 1800);
+        }
+        editing = false;
+        paintText();
+        load();
+      } catch (e) {
+        note.textContent = e.message; // it stays open with the text, so nothing typed is lost
+      }
+    };
+    main.card.append(doneEdit, vrow);
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own

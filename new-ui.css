@@ -8193,6 +8193,22 @@
   }
 }
 
+/* A short phone (about 790px tall): the preview's spacing is a little tighter, so its whole message fits without
+   shrinking the text below 11px (the smallest the owner allows). */
+@media (max-height: 800px) {
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+    padding: 4px 8px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+    margin-top: 2px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+    gap: 4px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+    gap: 3px;
+  }
+}
 /* Build message: Style fix sits in the steps row, next to Try another (Case page only) */
 .UI2 dialog.case-sheet .mb-style {
   flex: none;

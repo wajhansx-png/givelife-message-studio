@@ -576,7 +576,13 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   await sheet.getByRole('button', { name: 'Undo the last change' }).click();
   await expect(sheet.locator('.cr-sub')).toContainText('Undone');
   await expect(sheet.locator('.cr-read')).not.toContainText('Help Sara now.');
-  // Test saves first and marks step 2 done; Looks right becomes the big button
+  // a text that is not saved yet: Save base is the big button (only it saves); then Test marks step 2 done and Looks
+  // right becomes the big button
+  const saveBase = foot.getByRole('button', { name: 'Save the message as the base' });
+  if (await saveBase.isVisible()) {
+    await saveBase.click();
+    await expect(saveBase).toBeHidden({ timeout: 20000 });
+  }
   await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok', {
     timeout: 20000,
@@ -643,14 +649,17 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
       await sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' }).click();
     const was = await text.inputValue();
     await text.fill(was + add);
-    // Done closes the editor; Save base saves (it stays in its place, grey once saved)
-    await sheet.locator('.cr-page').getByRole('button', { name: 'Save base', exact: true }).click();
-    await expect(
-      sheet.locator('.cr-page').getByRole('button', { name: 'Save base', exact: true }),
-    ).toBeDisabled({
-      timeout: 15000,
-    });
-    await foot.getByRole('button', { name: 'Back' }).click();
+    // Done closes the editor (the bottom row is hidden while typing); then Save base saves it (the Volunteer request has
+    // nothing to check, so its Done saves and goes on)
+    await sheet.getByRole('button', { name: 'Done editing' }).first().click();
+    const saveBase = foot.getByRole('button', { name: 'Save the message as the base' });
+    if (await saveBase.isVisible()) {
+      await saveBase.click();
+      await expect(saveBase).toBeHidden({ timeout: 15000 });
+      await foot.getByRole('button', { name: 'Back' }).click();
+    } else {
+      await foot.getByRole('button', { name: 'Done', exact: true }).click();
+    }
     return was + add;
   };
   const group = await edit('group', ' (group line)');

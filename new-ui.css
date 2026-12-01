@@ -8821,3 +8821,84 @@
   width: 58px !important;
   min-width: 58px !important;
 }
+/* the step navigator on top of every step: ‹ the step before · the bars and "Step N of 4" · the next step › */
+.UI2 dialog.case-sheet .cr-progress {
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 !important;
+}
+.UI2 dialog.case-sheet .cr-pmid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.UI2 dialog.case-sheet .cr-bars {
+  display: flex;
+  gap: 6px;
+}
+.UI2 dialog.case-sheet .cr-pmid small {
+  margin: 0 !important;
+  font-size: 12.5px;
+}
+.UI2 dialog.case-sheet .cr-stepnav {
+  flex: none;
+  min-width: 44px;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: #1c1c1e !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-stepnav:disabled {
+  visibility: hidden;
+}
+@media (max-width: 359px) {
+  .UI2 dialog.case-sheet .cr-dot {
+    width: 18px;
+  }
+  .UI2 dialog.case-sheet .cr-stepnav {
+    padding: 0 8px !important;
+    font-size: 13px !important;
+  }
+}
+/* Undo, on the right of the line above the message ("Goes to Main screen" / "Not saved") */
+.UI2 dialog.case-sheet .cr-msg .cr-undo {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-undo:disabled {
+  background: transparent !important;
+  color: #636366 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-undo::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0; /* a 44px target around the 36px button */
+}
+.UI2 dialog.case-sheet .cr-msg > .cr-sec-head {
+  display: flex;
+  align-items: center;
+  position: relative;
+}

@@ -405,9 +405,12 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(step.locator('.cr-text-label').first()).toHaveText('Editing');
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
-  await expect(save).toBeVisible();
+  // Done closes the editor (it does not save): Save base is ready, the line says Not saved
+  await step.getByRole('button', { name: 'Done editing' }).click();
+  await expect(save).toBeEnabled();
   await expect(step.locator('.cr-text-label').first()).toHaveText('Not saved');
-  await text.fill(saved);
+  // Undo takes the typing back: nothing to save
+  await step.getByRole('button', { name: 'Undo the last change' }).click();
   await expect(save).toBeDisabled();
   // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
   // tested: 2 Test is done, and Looks right is the big button

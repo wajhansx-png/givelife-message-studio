@@ -535,15 +535,13 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
     '*Help Sara now.*\n\n_Sara is 3 and needs heart surgery._\n\n🔴 Rs. 25,000 LEFT\n\n03097458815\nEASYPAISA ONLY – Wajdan Khan (GiveLife Foundation account)\n— GiveLife Foundation';
   await page.evaluate((t) => navigator.clipboard.writeText(t), pasted);
   await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
-  await expect(sheet.locator('.cr-sub')).toContainText('Pasted and saved');
+  await expect(sheet.locator('.cr-sub')).toContainText('Pasted.');
   await expect(sheet.locator('.cr-read')).toContainText('Help Sara now.');
-  expect((await api(port, '/focus-bank?kind=group')).source).toBe(pasted);
-  await expect(tools.getByRole('button', { name: 'Paste the message you copied' })).toContainText(
-    'Undo',
-  );
-  await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
-  await expect(sheet.locator('.cr-sub')).toContainText('back as it was');
-  await expect.poll(async () => (await api(port, '/focus-bank?kind=group')).source).toBe(before2);
+  // not saved until Save base; Undo (above the message) takes it back
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(before2);
+  await sheet.getByRole('button', { name: 'Undo the last change' }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText('Undone');
+  await expect(sheet.locator('.cr-read')).not.toContainText('Help Sara now.');
   // Test saves first and marks step 2 done; Looks right becomes the big button
   await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok', {

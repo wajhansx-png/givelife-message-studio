@@ -1173,13 +1173,38 @@
       el.hidden = true; // the case page is not a numbered step
       return el;
     }
-    el.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    el.removeAttribute('role');
+    const mid = make('span', 'cr-pmid');
+    mid.setAttribute('role', 'img');
+    mid.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    const bars = make('span', 'cr-bars');
     for (const j of NUMBERED) {
       const d = make('span', 'cr-dot');
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
-      el.append(d);
+      bars.append(d);
     }
-    el.append(make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
+    mid.append(bars, make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
+    /* ‹ the step before · the step after ›, named, so moving between steps is one tap (owner: "next and back steps") */
+    const i = NUMBERED.indexOf(k);
+    const nav = (j, dir) => {
+      const b = btn('', 'cr-stepnav cr-stepnav-' + dir);
+      if (!j) {
+        b.disabled = true;
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+      }
+      const name = { poster: 'Poster', group: 'Group', donor: 'Donor', volunteers: 'Volunteers' }[
+        j
+      ];
+      b.textContent = dir === 'prev' ? '‹ ' + name : name + ' ›';
+      b.setAttribute(
+        'aria-label',
+        (dir === 'prev' ? 'Step before: ' : 'Next step: ') + STEP[j].title,
+      );
+      b.dataset.go = j;
+      return b;
+    };
+    el.append(nav(NUMBERED[i - 1], 'prev'), mid, nav(NUMBERED[i + 1], 'next'));
     return el;
   }
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
@@ -1208,6 +1233,17 @@
       }
       prepareSheet();
     };
+    for (const b of body.querySelectorAll('.cr-stepnav[data-go]'))
+      b.onclick = () => {
+        if (unsaved?.changed() && b.dataset.sure !== '1') {
+          b.dataset.sure = '1';
+          $('csError').textContent =
+            'Not saved. Tap Save base to keep it, or tap again to go without it.';
+          setTimeout(() => delete b.dataset.sure, 5000);
+          return;
+        }
+        openStep(b.dataset.go);
+      };
     $('csFoot').replaceChildren(back, ...(primary ? [primary] : []));
   }
   /* an Apple grouped section: a small header (with an optional control on its right), the card, a footer line */
@@ -1437,7 +1473,18 @@
     const read = make('div', 'cr-read');
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
-    const main = section(o.head, [text, read], o.foot, []);
+    /* Undo (owner: "if I do something by mistake, Undo should work"): every change to the message (a rewrite, Style fix,
+       Paste, Clear, typing, a version taken in) can be taken back, one step at a time */
+    const undoB = ibtn('redo', 'Undo', 'cr-undo');
+    undoB.querySelector('.cr-ico').style.transform = 'scaleX(-1)';
+    undoB.setAttribute('aria-label', 'Undo the last change');
+    const history = [];
+    const remember = (before) => {
+      if (before === undefined || before === null) return; // called just before a change, with the text as it was
+      if (history[history.length - 1] !== before) history.push(before);
+      if (history.length > 30) history.shift();
+    };
+    const main = section(o.head, [text, read], o.foot, [undoB]);
     /* the main message page's layout (owner, 2026-12-01: "no much differences"): inside the message at the bottom one
        dark capsule [Copy · Edit · Save · New] and the ‹ n of N › capsule */
     const copyB = ibtn('copy', 'Copy', 'cr-capb');
@@ -1490,7 +1537,8 @@
         read.setAttribute('role', at < 0 ? 'button' : 'text');
         read.setAttribute('aria-label', at < 0 ? 'Edit the message' : `Version ${at + 1}`);
       }
-      editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
+      editB.hidden = !typing && matchMedia('(max-width: 339px)').matches; // a very narrow phone: tap the message to edit
+      undoB.disabled = !history.length;
       editB.disabled = !loaded;
       editB.innerHTML =
         svg(typing ? 'check' : 'pen') + `<span>${typing ? 'Preview' : 'Edit'}</span>`;
@@ -1652,6 +1700,21 @@
       const b = o.extra ? await o.extra.save() : false;
       if (a || b) await load();
     };
+    undoB.onclick = () => {
+      if (!history.length) return void (note.textContent = 'Nothing to undo.');
+      text.value = history.pop();
+      at = -1;
+      editing = false;
+      warned = null;
+      paintText();
+      read.classList.remove('cr-new');
+      void read.offsetWidth;
+      read.classList.add('cr-new');
+      note.className = 'cr-sub';
+      note.textContent = changed()
+        ? 'Undone. Tap Save base to keep it.'
+        : 'Undone. This is your saved message.';
+    };
     copyB.onclick = async () => {
       const t = at < 0 ? text.value : items[at] || '';
       if (!t.trim()) return void (note.textContent = 'Write the message first.');
@@ -1713,8 +1776,16 @@
       if (i >= 0) editing = false;
       paintText();
     };
+    let editStart = null; // the text when the editor opened: Undo after Done goes back to it
     const startEdit = () => {
-      if (at >= 0 || !loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (!loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (at >= 0) {
+        // a version on screen: Edit takes it into the editor as the new message (Save base keeps it)
+        remember(text.value);
+        text.value = items[at] || '';
+        at = -1;
+      }
+      editStart = text.value;
       editing = true;
       paintText();
       // a phone: the whole message shows first and the keyboard opens only where you tap; a computer: type at once
@@ -1759,6 +1830,8 @@
        not saved, until Save base */
     doneEdit.onclick = () => {
       text.blur();
+      if (editStart !== text.value) remember(editStart); // all the typing is one step back
+      editStart = null;
       editing = false;
       paintText(); // the line on top says "Not saved yet. Tap Save base to keep it." when it changed
     };
@@ -1767,6 +1840,7 @@
     clearE.setAttribute('aria-label', 'Clear the message');
     clearE.onmousedown = (e) => e.preventDefault();
     clearE.onclick = () => {
+      remember(text.value);
       text.value = '';
       paintText();
       text.focus();
@@ -1782,6 +1856,7 @@
         t = '';
       }
       if (!String(t).trim()) return void text.focus(); // the phone did not give it: long-press in the box
+      remember(text.value);
       text.value = String(t).replace(/\r\n/g, '\n').trim();
       paintText();
     };
@@ -1801,6 +1876,7 @@
       const shownNow = () => (at < 0 ? text.value : items[at] || '');
       let busy = false;
       const put = (t, word) => {
+        remember(text.value);
         at = -1;
         editing = false;
         text.value = t;
@@ -1912,6 +1988,7 @@
         delete pasteB.dataset.done;
       };
       const putSave = async (t) => {
+        remember(text.value);
         at = -1;
         editing = false;
         text.value = t;
@@ -1925,17 +2002,6 @@
       pasteB.onclick = async () => {
         if (busy || !loaded || pasteB.disabled) return;
         clearTimeout(undoT);
-        if (undo !== null) {
-          const back = undo;
-          rest();
-          try {
-            await putSave(back);
-            note.textContent = 'Your message is back as it was.';
-          } catch (e) {
-            note.textContent = e.message;
-          }
-          return;
-        }
         let t = '';
         try {
           t = await navigator.clipboard.readText();
@@ -1962,13 +2028,12 @@
         relabel(pasteB, 'Pasting…');
         try {
           await putSave(t);
-          undo = before;
-          relabel(pasteB, 'Undo');
-          pasteB.querySelector('.cr-ico').innerHTML = svg('back');
+          void before; // Undo (above the message) takes it back
+          relabel(pasteB, 'Pasted ✓');
           pasteB.dataset.done = '1';
           note.className = 'cr-sub';
           note.textContent = 'Pasted. Tap Save base to keep it, or Undo.';
-          undoT = setTimeout(rest, 6000);
+          undoT = setTimeout(rest, 1800);
         } catch (e) {
           rest();
           note.className = 'cr-sub';

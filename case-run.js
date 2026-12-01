@@ -2064,7 +2064,7 @@
     /* the controls sit low, in thumb reach: the four steps (tap one to jump) and ‹ Try another */
     const ctl = make('div', 'mb-ctl');
     ctl.append(dots, vnav);
-    body.append(pv, ctl, q);
+    body.append(pv, q, ctl); // the options, then the steps and Try another: both low, above Next
     /* the whole message shows at a small size so nothing scrolls: it shrinks (12px down to 11px) to fit its box */
     const fitBubble = () => {
       if (!bubble.clientHeight) return;

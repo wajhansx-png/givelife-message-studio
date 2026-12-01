@@ -8014,7 +8014,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: auto;
 }
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-dots {
   flex: 1 1 auto;
@@ -8027,6 +8026,7 @@
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
   flex: none;
   gap: 8px;
+  margin-top: auto;
 }
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-h {
   font-size: 19px;

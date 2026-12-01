@@ -482,6 +482,21 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
 }) => {
   test.setTimeout(90000); // three messages are edited, saved and read back
   await quietWriter(page);
+  // a clean start: earlier tests leave a short group message, and the donor message follows it (a short one cannot be saved)
+  const full = [
+    '*Help Sara get her treatment today*',
+    '',
+    '_Sara is 3 years old and needs treatment. Her family cannot pay for it._ 💔',
+    '',
+    '*_Rs. 25,000 LEFT for her treatment_*',
+    '',
+    '📲 *03097458815*',
+    'EASYPAISA ONLY (Wajdan Khan)',
+    '',
+    'Reply *Done* after you donate.',
+  ].join('\n');
+  await api(port, '/focus-bank', { kind: 'group', text: full });
+  await api(port, '/donor-messages', { action: 'base', text: full });
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');

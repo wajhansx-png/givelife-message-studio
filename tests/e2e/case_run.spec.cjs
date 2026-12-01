@@ -373,32 +373,44 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   const step = sheet.locator('.cr-page');
-  const text = step.locator('textarea');
+  const text = step.locator('textarea').first();
   await expect(text).not.toHaveValue('');
+  // the message reads like WhatsApp (bold shown, no * marks) and is not a box to type in until you tap it
+  const read = step.locator('.cr-read');
+  await expect(read).toBeVisible();
+  await expect(read.locator('strong').first()).toBeVisible();
+  await expect(read).not.toContainText('*');
+  await expect(text).toBeHidden();
   const save = step.getByRole('button', { name: 'Save' });
   await expect(save).toBeHidden(); // nothing changed, nothing to save
-  // ‹ › reads the wordings the app wrote from the message, in the same place
-  const next = step.getByRole('button', { name: 'Next wording' });
+  // the label says where the message goes; ‹ › reads the versions the app wrote from it, in the same place
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
+  const next = step.getByRole('button', { name: 'Next version' });
   if (await next.isVisible()) {
     await next.click();
-    await expect(step.locator('.cr-text-label').first()).toHaveText(/^Wording 1 of \d+$/);
+    await expect(step.locator('.cr-text-label').first()).toHaveText('Version 1');
+    await expect(step.locator('.cr-count')).toHaveText(/^1 of \d+$/);
     await expect(text).toBeHidden();
-    await step.getByRole('button', { name: 'Previous wording' }).click();
-    await expect(step.locator('.cr-text-label').first()).toHaveText('Message');
+    await step.getByRole('button', { name: 'Previous version' }).click();
+    await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
   }
   await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
     timeout: 20000,
   });
-  // a change shows Save and the header says so; undoing it hides Save
+  // tap the message (or the pen) to edit: a change shows Save and the header says so; undoing it hides Save
+  await step.getByRole('button', { name: 'Edit message' }).click();
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Editing');
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
   await expect(save).toBeVisible();
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Message · not saved');
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Not saved');
   await text.fill(saved);
   await expect(save).toBeHidden();
-  // Looks right, at the bottom: then the list shows the step ready
+  // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
   await foot.getByRole('button', { name: 'Looks right' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  await foot.getByRole('button', { name: 'Back' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/case-run')).checks.group).toBe('ok');

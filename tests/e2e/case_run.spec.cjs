@@ -429,12 +429,12 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible(); // done: the big button goes on
   await foot.getByRole('button', { name: 'Back' }).click();
-  // the volunteers' message: Done saves it and goes back to the list (Back alone never saves)
+  // the volunteers' message: Finish saves it and goes back to the list (Back alone never saves)
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   const vol = sheet.locator('.cr-page textarea');
   await expect(vol).toHaveAttribute('placeholder', /share this case/);
   await vol.fill('Please share this case in your groups.');
-  await foot.getByRole('button', { name: 'Done' }).click();
+  await foot.getByRole('button', { name: /^Finish/ }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="volunteers"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');
@@ -653,7 +653,7 @@ test('the poster row opens the poster screen, and closing it comes back to Prepa
   await expect(sheet.locator('.cr-srow')).toHaveCount(5);
   hold = false;
   await page.unroute(/\/case-run(\?|$)/);
-  await sheet.getByRole('button', { name: 'Done' }).click();
+  await sheet.locator('#csFoot').getByRole('button', { name: /^(Close|Done)$/ }).click();
 });
 
 test('Case step is one row each; the share question and Build message are inside the donor step', async ({

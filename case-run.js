@@ -1066,14 +1066,14 @@
   /* `hint` = the one line that says what to do on that step (easy words, short enough for one line on a phone) */
   const STEP = {
     /* the case (name, amount left) sits on top of the list, not as a numbered step: 4 steps, not 5 */
-    case: { n: 0, title: 'Case', hint: 'Check the amount left. Then tap Next.' },
+    case: { n: 0, title: 'Case', hint: 'Check the amount left. Then tap Next: Poster.' },
     poster: { n: 1, title: 'Poster and files', hint: 'Add the photo. Video and PDF are optional.' },
     group: { n: 2, title: 'Group message', hint: 'Write it, test it, then tap Looks right.' },
     donor: { n: 3, title: 'Donor message', hint: 'Write it, test it, then tap Looks right.' },
     volunteers: {
       n: 4,
       title: 'Volunteer request',
-      hint: 'Asks volunteers to share. Tap Done to save.',
+      hint: 'Asks volunteers to share. Tap Finish to save it.',
     },
   };
   const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts
@@ -1148,7 +1148,18 @@
       paintRow(k);
     }
     body.append(top, caseList, list);
-    openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
+    /* the big button is the next thing to do: the first step still to do opens; Done only when all are ready */
+    openSheet(
+      'Prepare case',
+      body,
+      todo.length
+        ? [
+            [`Continue: ${SHORT[todo[0]] || STEP[todo[0]].title}`, 'cr-go', () => void openStep(todo[0]), true],
+            ['Close', 'cr-soft cr-back', null],
+          ]
+        : [['Done', 'cr-go', null]],
+      true,
+    );
     posterSummary()
       .then(() => paintRow('poster'))
       .catch(() => {});
@@ -1209,6 +1220,9 @@
   }
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
+  /* the big button names where it goes ("Next: Donor"), so the next tap is never a guess */
+  const SHORT = { poster: 'Poster', group: 'Group', donor: 'Donor', volunteers: 'Volunteers' };
+  const nextWord = (k) => (NEXT[k] ? `Next: ${SHORT[NEXT[k]]}` : 'Finish');
   const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : prepareSheet());
   /* A step's own page: the title, the content, and at the bottom ‹ Back (to the list) and the main action.
      Back saves a changed text first, so nothing typed is lost. */
@@ -1279,7 +1293,8 @@
         'Tap Case to switch, start a new case or delete one.',
       ).box,
     );
-    const nextB = ibtn('next', 'Next', 'cr-go');
+    const nextB = ibtn('next', nextWord('case'), 'cr-go');
+    nextB.setAttribute('aria-label', 'Next: Poster and files');
     nextB.onclick = () => goNext('case');
     stepSheet('case', body, nextB);
   }
@@ -1561,8 +1576,17 @@
           note.className = 'cr-sub';
           note.textContent = '';
         }
-        relabel(okB, done ? 'Checked' : warned !== null ? 'Looks right anyway' : 'Looks right');
-        okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
+        relabel(
+          okB,
+          !loaded
+            ? 'Loading…' // the message is still on its way: nothing to check yet
+            : done
+              ? 'Checked'
+              : warned !== null
+                ? 'Looks right anyway'
+                : 'Looks right',
+        );
+        okB.disabled = !loaded || done || !text.value.trim(); // nothing written: nothing to check
         paintPath(done);
       }
     };
@@ -1656,7 +1680,7 @@
         x.classList.toggle('cr-soft', x !== main);
         x.classList.remove('cr-ios-action');
       }
-      if (testB) relabel(testB, 'Test');
+      if (testB) relabel(testB, 'Send test');
       if (buildB) relabel(buildB, main === buildB ? 'Build message' : 'Build');
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
@@ -2125,7 +2149,8 @@
       };
     }
     if (o.check) {
-      nextB = ibtn('next', 'Next', 'cr-go');
+      nextB = ibtn('next', nextWord(o.key), 'cr-go');
+      nextB.setAttribute('aria-label', NEXT[o.key] ? `Next: ${STEP[NEXT[o.key]].title}` : 'Finish');
       nextB.onclick = () => goNext(o.key);
       saveMain = ibtn('check', 'Save base', 'cr-go');
       saveMain.setAttribute('aria-label', 'Save the message as the base');
@@ -2138,7 +2163,8 @@
     let doneB = null;
     if (!o.check) {
       /* a step with nothing to check (Volunteer request): Done saves and goes on */
-      doneB = ibtn('check', 'Done', 'cr-go');
+      doneB = ibtn('check', 'Finish', 'cr-go'); // the editor has its own Done: this one saves and finishes
+      doneB.setAttribute('aria-label', 'Finish: save the message and close this step');
       doneB.onclick = async () => {
         doneB.disabled = true;
         try {
@@ -3180,12 +3206,17 @@
         sub.textContent = STEP.poster.hint;
       }
       const bar = dlg.querySelector('.donor-form-actions');
-      nextB = ibtn('next', 'Next', 'cr-poster-next');
+      nextB = ibtn('next', nextWord('poster'), 'cr-poster-next');
+      nextB.setAttribute('aria-label', 'Next: Group message');
       nextB.onclick = () => {
         onward = true;
         dlg.close();
       };
       bar?.append(nextB);
+      /* from Prepare case its other button goes back to the list, so it says Back (openPoster sets Done again for
+         every other place it opens from) */
+      const closeB = dlg.querySelector('#posterClose');
+      if (closeB) closeB.textContent = '‹ Back';
       /* the step buttons on top: ‹ (none before the poster) and Group › go on, the same as Next */
       for (const b of dlg.querySelectorAll('.cr-stepnav[data-go]'))
         b.onclick = () => {

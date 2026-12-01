@@ -760,7 +760,15 @@ def reject_reason(source, text, existing=(), novelty=True):
         if (
             any(
                 t in line.lower()
-                for t in ("easypaisa", "jazzcash", "account", "03097458815", "wajdan")
+                for t in (
+                    "easypaisa",
+                    "jazzcash",
+                    "account",
+                    "03097458815",
+                    "wajdan",
+                    "givelife foundation",  # the signature
+                    "reply *done*",
+                )
             )
             and line.strip() not in text
         ):
@@ -770,6 +778,12 @@ def reject_reason(source, text, existing=(), novelty=True):
         return (
             "it dropped a case fact (" + ", ".join(lost) + "); keep these words exactly as written"
         )
+    made_up = dm_variants.invented_facts(source, text)
+    if made_up:
+        return "a case fact that is not in the owner's message (" + ", ".join(sorted(made_up)) + ")"
+    fancy = quality.fancy_words(source, text)
+    if fancy:
+        return "hard words (" + ", ".join(fancy) + "); use easy everyday English"
     if not novelty:
         return ""  # sending only re-checks facts, amounts, language and format; variety was checked at writing
     minimum = 2 if len(dm_variants._editable_lines(source)) >= 3 else 1

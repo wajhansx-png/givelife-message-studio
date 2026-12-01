@@ -4260,7 +4260,8 @@ def style_fix_message(body):
     except (OSError, ValueError, TypeError):
         left = None
     saved = (get_message("group")["text"], get_message("dm")["text"])
-    return style_fix.fix(text, left=left, saved=saved)
+    kind = "dm" if body.get("kind") == "dm" else "group"  # a donor message keeps its own layout
+    return style_fix.fix(text, left=left, saved=saved, kind=kind)
 
 
 def plan_view():

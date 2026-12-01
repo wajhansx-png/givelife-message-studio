@@ -65,8 +65,11 @@ def fact_words(text, detail=True):
     """{key: word as written} of the case's fact words in `text` (see DISEASE / DETAIL). "May" counts only with a
     month only after in / since / from / of / on / by / till (not "may help", not "May Allah")."""
     out = {}
+    text = re.sub(
+        r"[*_~]", " ", str(text or "")
+    )  # _...MRI scan_ : a WhatsApp marker never hides a word
     for rx in (DISEASE, DETAIL) if detail else (DISEASE,):
-        for m in rx.finditer(str(text or "")):
+        for m in rx.finditer(text):
             word = m.group(0)
             if word.lower() == "may" and not re.search(
                 r"(?i)\b(?:in|since|from|of|on|by|till|until) $",
@@ -77,15 +80,14 @@ def fact_words(text, detail=True):
     return out
 
 
-def lost_facts(source, text, skip_first=False, detail=True):
-    """The fact words of `source` that `text` dropped, as the owner wrote them ([] = every one kept). skip_first:
-    the source's first line becomes Urdu (Urdu + English), so its words are not asked for."""
-    lines = [ln for ln in str(source or "").replace("\r\n", "\n").split("\n") if ln.strip()]
-    if skip_first and lines:
-        rest = fact_words("\n".join(lines[1:]), detail)
-        want = rest
-    else:
-        want = fact_words("\n".join(lines), detail)
+def lost_facts(source, text, skip_first=False, detail=True, skip_line=None):
+    """The fact words of `source` that `text` dropped, as the owner wrote them ([] = every one kept). skip_first /
+    skip_line (an index into the source's lines): that line becomes Urdu (Urdu + English), so its words are not asked
+    for."""
+    all_lines = str(source or "").replace("\r\n", "\n").split("\n")
+    if skip_first and skip_line is None:
+        skip_line = next((i for i, ln in enumerate(all_lines) if ln.strip()), None)
+    want = fact_words("\n".join(ln for i, ln in enumerate(all_lines) if i != skip_line), detail)
     have = fact_words(text, detail)
     return [w for k, w in want.items() if k not in have]
 

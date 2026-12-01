@@ -130,6 +130,20 @@ def _lang(line):
     return "roman" if hits >= 2 and hits * 4 >= len(words) else "english"
 
 
+_GREETING = re.compile(r"(?i)^\W*(?:brother|sister|dear|assalam|\{name\})\b")
+
+
+def hook_line(text):
+    """Index of the hook: the first line with words, after a donor greeting line (Brother, please read ...)."""
+    idx = [i for i, ln in enumerate(str(text or "").split("\n")) if ln.strip()]
+    if not idx:
+        return None
+    lines = str(text).split("\n")
+    if _GREETING.match(lines[idx[0]]) and len(idx) > 1:
+        return idx[1]
+    return idx[0]
+
+
 def language_changed(source, text):
     """True when a version changes language: English must stay English (not Urdu script and
     not Roman Urdu), and Urdu or Roman Urdu lines must keep their language."""
@@ -141,7 +155,10 @@ def language_changed(source, text):
 
 
 _SCRIPTURE = re.compile(r"ارشاد|فرمان|سور[ةۃہ]|حدیث|آیت|قرآن")
-_PAYMENT = re.compile(r"(?i)easypaisa|jazzcash|account|03097458815|wajdan")
+# the lines the app copies word for word: payment, the signature and the Reply Done line (repair puts them back)
+_PAYMENT = re.compile(
+    r"(?i)easypaisa|jazzcash|account|03097458815|wajdan|givelife foundation|reply\s*\*?done\b"
+)
 
 
 def is_fixed_line(line):
@@ -193,9 +210,18 @@ def validate(source, text, existing=(), mode=None):
         ):
             return "a line is still in Urdu; write every line in easy English (only a verse stays as written)"
     elif mode == "ur_en":
-        first = next((line for line in text.split("\n") if line.strip()), "")
-        if _lang(first) != "urdu":
+        # the hook is in Urdu; a donor message's greeting (Brother, ...) before it stays as written
+        at = hook_line(text)
+        lines = text.split("\n")
+        if at is None or _lang(lines[at]) != "urdu":
             return "the first line must be in Urdu (Urdu script)"
+        src_lines = source.split("\n")
+        for i, y in enumerate(lines):
+            x = src_lines[i] if i < len(src_lines) else ""
+            if i != at and _lang(y) == "roman" and _lang(x) != "roman" and not is_fixed_line(x):
+                return (
+                    "a line is in Roman Urdu; after the Urdu first line every line is easy English"
+                )
     elif language_changed(source, text):
         return "language changed; keep English lines English and Urdu lines Urdu"
     low, high = length_range(source)
@@ -231,10 +257,18 @@ def validate(source, text, existing=(), mode=None):
     fixed_lines = [
         line.strip()
         for line in source.split("\n")
-        if re.search(r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*)", line)
+        if re.search(
+            r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*|GiveLife Foundation)",
+            line,
+        )
     ]
     if any(line not in text for line in fixed_lines):
         return "payment details or the reply instruction changed"
+    rule = quality.hard_reason(
+        source, text
+    )  # never "gift" / "begging", no banned phrase the owner did not write
+    if rule:
+        return rule
     hard = quality.fancy_words(source, text)
     if hard:
         return "hard words (" + ", ".join(hard) + "); use easy everyday English"
@@ -250,7 +284,9 @@ def validate(source, text, existing=(), mode=None):
     made_up = invented_facts(source, text)
     if made_up:
         return "a case fact that is not in the owner's message (" + ", ".join(sorted(made_up)) + ")"
-    lost = quality.lost_facts(source, text, skip_first=mode == "ur_en")
+    lost = quality.lost_facts(
+        source, text, skip_line=hook_line(source) if mode == "ur_en" else None
+    )
     if lost:
         return (
             "it dropped a case fact (" + ", ".join(lost) + "); keep these words exactly as written"
@@ -378,7 +414,10 @@ def fact_problem(master, text):
         return "a number, amount or phone number differs from the master"
     for line in master.split("\n"):
         if (
-            re.search(r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*)", line)
+            re.search(
+                r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*|GiveLife Foundation)",
+                line,
+            )
             and line.strip() not in text
         ):
             return "payment details or the reply instruction differ from the master"
@@ -588,8 +627,9 @@ MODE_RULES = {
     ),
     "ur_en": LANG_RULES.format(
         what="URDU + ENGLISH",
-        how="- The FIRST line (the hook) is in simple, moving Urdu (Urdu script), saying the same hook idea.\n"
-        "- Every other line is in easy English.",
+        how="- The FIRST line (the hook) is in simple, moving Urdu (Urdu script), saying the same hook idea. A greeting"
+        " line before it (Brother, ...) stays exactly as written.\n"
+        "- Every other line is in easy English (never Roman Urdu).",
     ),
 }
 

@@ -12349,3 +12349,87 @@ html
     overflow: visible;
   }
 }
+
+/* Paste (owner, 2026-12-01): in the rewrite row under the message, in the thumb spot; one tap = the copied message, saved */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #messageFocus
+  #ui2RewriteRow#ui2RewriteRow {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #messageFocus
+  #ui2RewriteRow
+  > #focusPaste {
+  order: 4; /* the 4th of 5 (before Style fix, which has the same order but comes later): about 70% across, where the thumb rests (after Trigger, before Style fix) */
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  border: 1px solid #2f5fb3 !important;
+  border-radius: 10px !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #messageFocus
+  #ui2RewriteRow
+  > #focusPaste[data-done='1'] {
+  border-color: #30d158 !important;
+  color: #30d158 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #messageFocus
+  #ui2RewriteRow
+  > #focusPaste:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 380px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #messageFocus
+    #ui2RewriteRow#ui2RewriteRow {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #messageFocus
+    #ui2RewriteRow#ui2RewriteRow#ui2RewriteRow
+    :is(#focusPaste, .focus-styles > button:not([data-lang='ur']), #focusStyleFix) {
+    font-size: 12px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #messageFocus
+    #ui2RewriteRow#ui2RewriteRow
+    .focus-styles
+    > [data-lang='ur']::after {
+    font-size: 12px;
+  }
+}
+@media (max-width: 359px) {
+  /* five buttons on a small phone: the Urdu button says Urdu (its full name stays for screen readers) */
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #messageFocus
+    #ui2RewriteRow#ui2RewriteRow
+    .focus-styles
+    > [data-lang='ur']::after {
+    content: 'Urdu';
+  }
+}

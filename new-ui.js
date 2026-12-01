@@ -1215,12 +1215,13 @@ function ui2Observe(run, options) {
       });
       n.addEventListener('click', () => (n.hidden = true));
     }
-    const rw = document.createElement('div'); // English · Urdu + English · Trigger · Style fix, one tap each
+    const rw = document.createElement('div'); // Paste · English · Urdu + English · Trigger · Style fix, one tap each
     rw.id = 'ui2RewriteRow';
     rw.className = 'ui2-rewrite-row';
     rw.setAttribute('role', 'group');
     rw.setAttribute('aria-label', 'Rewrite the message');
     const styles = screen.querySelector('.focus-styles');
+    if ($('focusPaste')) rw.append($('focusPaste')); // Paste first: the owner's copied message in one tap
     if (styles) rw.append(styles);
     if ($('focusStyleFix')) rw.append($('focusStyleFix'));
     if (panel && !panel.dataset.ui2Top) {

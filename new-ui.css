@@ -8413,7 +8413,7 @@
 .UI2 dialog.case-sheet .cr-tools {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 1px;
   overflow: hidden;
   border-radius: 12px;
@@ -8545,4 +8545,25 @@
   min-width: 0;
   font-size: 13.5px;
   white-space: nowrap;
+}
+/* Paste: first in the message tools, tinted (the owner's most used way in); Undo shows green for a moment */
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste {
+  background: #1a2a40;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste[data-done='1'] {
+  color: #30d158;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool {
+    font-size: 10.5px;
+  }
+}
+/* a small phone: the Urdu tool says Urdu, and the step path keeps a number only on the current step */
+@media (max-width: 359px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool .cr-sm {
+    display: none;
+  }
+  .UI2 dialog.case-sheet .cr-path .cr-pstep[data-s='todo'] .cr-pno {
+    display: none;
+  }
 }

@@ -30,6 +30,10 @@ _VERSE = re.compile(r"(?i)allah says|the prophet|sahih|sunan|surah|سورۃ|سو
 _PAYMENT = re.compile(r"\b0?\d{10,12}\b|(?i:easy\s?paisa)")
 _TAIL_EMOJI = re.compile(r"[\s\U0001F000-\U0001FAFF☀-➿️]+$")
 _HOOK_END = tuple(T.HOOK_ENDINGS)
+# any line that already says how much is left or needed (🔴 Rs. 25,000 LEFT, 💰 Rs. 25,000 still needed): no second one
+_HAS_AMOUNT = re.compile(r"(?i)rs\.?\s*[\d,]{3,}.*\b(?:left|needed|remaining|required)\b|باقی")
+# a greeting opens a donor message (Brother, please read ...): it is never made the bold hook
+_GREETING = re.compile(r"(?i)^\W*(?:brother|sister|dear|assalam|salam|\{name\})\b")
 
 
 def _plain(text):
@@ -156,9 +160,37 @@ def _split(text):
     return parts
 
 
-def fix(text, left=None, saved=()):
+def _dm_help(block):
+    """A donor message's help lines (Just 13 people donating Rs. 2,000 / OR 25 people ...): bold + italic each, no bullet
+    added (the owner's donor layout has none); a line already wrapped is kept exactly."""
+    out = []
+    for line in [ln for ln in block.split("\n") if ln.strip()]:
+        s = line.strip()
+        if (
+            _wrapped(s, "*")
+            or not _JUST.search(_plain(s))
+            and not re.match(r"(?i)^\W*or\b", _plain(s))
+        ):
+            out.append(s)
+            continue
+        glyph = _BULLET.match(s)
+        body = _plain(_BULLET.sub("", s, count=1))
+        tail = _TAIL_EMOJI.search(body)
+        core = body[: tail.start()].rstrip() if tail else body
+        out.append(
+            ("• " if glyph else "")
+            + f"*_{core}_*"
+            + (f" {tail[0].strip()}" if tail and tail[0].strip() else "")
+        )
+    return "\n".join(out)
+
+
+def fix(text, left=None, saved=(), kind="group"):
     """Return {"text", "changed", "changes"}. `left` is the live amount still needed (None: add nothing that needs it);
-    `saved` are the owner's saved messages, where the payment account and signature are copied from."""
+    `saved` are the owner's saved messages, where the payment account and signature are copied from. kind "dm": a donor
+    message keeps its own layout (greeting, 💰 amount line, help lines without bullets); only its markers are fixed and
+    what is missing is added."""
+    dm = kind == "dm"
     # spaces at the end of a line are not a change the owner can see
     original = "\n".join(
         ln.rstrip() for ln in str(text or "").replace("\r\n", "\n").split("\n")
@@ -167,17 +199,31 @@ def fix(text, left=None, saved=()):
         raise ValueError("There is no message to fix. Write or open a message first.")
     blocks = _split(original)
     roles = [_role(b) for b in blocks]
+    # lines pasted without blank lines: the number, account and signature stay together as one payment block
+    merged_b, merged_r = [], []
+    crammed = len(MR.blocks(original)) < len(blocks)  # _split fell back to one line per part
+    for b, r in zip(blocks, roles):
+        if crammed and r == "payment" and merged_r and merged_r[-1] == "payment":
+            merged_b[-1] += "\n" + b
+        else:
+            merged_b.append(b)
+            merged_r.append(r)
+    blocks, roles = merged_b, merged_r
     changes = []
     out = []
+    greet = bool(blocks) and bool(_GREETING.match(_plain(blocks[0])))
     for i, (block, role) in enumerate(zip(blocks, roles)):
-        if i == 0 and role == "text":
+        if i == 0 and role == "text" and not (dm or greet):
             new, label = _bold_hook(block), "Line 1 is bold"
-        elif i == 1 and role == "text":
+        elif i == 1 and role == "text" and not (dm or greet):
             new, label = _italic(block), "Line 2 is italic"
-        elif role == "amount":
+        elif role == "amount" and not dm:
             new, label = _amount(block), "The amount line is 🔴 Rs. … LEFT"
         elif role == "bullet":
-            new, label = _bullet(block), "The help line is bold and italic"
+            new, label = (
+                (_dm_help(block) if dm else _bullet(block)),
+                "The help line is bold and italic",
+            )
         elif role == "verse":
             new, label = _verse(block), "The verse is plain"
         else:
@@ -202,7 +248,9 @@ def fix(text, left=None, saved=()):
         kinds.insert(index, role)
         changes.append(why)
 
-    if live and not pdf and "amount" not in kinds:
+    # a short line that says it (a story sentence such as "Only Rs. 2,000 is left." is not the amount line)
+    has_amount = any(_HAS_AMOUNT.search(_plain(b)) and len(_plain(b).split()) <= 12 for b in out)
+    if live and not pdf and "amount" not in kinds and not has_amount:
         put(
             at(("bullet", "payment")),
             f"🔴 Rs. {left:,} LEFT",
@@ -222,7 +270,9 @@ def fix(text, left=None, saved=()):
         else:
             people, each = MS.donor_math(left)
             who = "person" if people == 1 else "people"
-            line = f"• *_Just {people} {who} donating Rs. {each:,} can help this family._* 🤲"
+            line = (
+                "" if dm else "• "
+            ) + f"*_Just {people} {who} donating Rs. {each:,} can help this family._* 🤲"
             put(
                 at(("payment",)) if "amount" not in kinds else kinds.index("amount") + 1,
                 line,

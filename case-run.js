@@ -998,6 +998,7 @@
     spark:
       '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
+    paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
@@ -1754,6 +1755,8 @@
         const b = ibtn(icon, word, 'cr-tool');
         b.setAttribute('aria-label', name);
         b.title = name;
+        if (word === 'Urdu+Eng')
+          b.querySelector('.cr-ib-t').innerHTML = 'Urdu<span class="cr-sm">+Eng</span>';
         b.onclick = async () => {
           if (busy || !loaded) return;
           const start = shownNow();
@@ -1787,6 +1790,89 @@
         };
         tools.append(b);
       }
+      /* Paste, in the thumb spot (owner: "copy from ChatGPT, Edit, paste, Done is too many steps"): one tap puts the copied
+         message in, exactly as copied, and saves it; for a few seconds the button says Undo. When the browser does
+         not hand over the copied text, the box opens for a long-press Paste instead. */
+      const pasteB = ibtn('paste', 'Paste', 'cr-tool cr-paste');
+      pasteB.setAttribute('aria-label', 'Paste the message you copied');
+      pasteB.title = 'Paste the message you copied (from ChatGPT or anywhere) and save it';
+      let undo = null,
+        undoT = 0;
+      const rest = () => {
+        undo = null;
+        relabel(pasteB, 'Paste');
+        pasteB.querySelector('.cr-ico').innerHTML = svg('paste');
+        delete pasteB.dataset.done;
+      };
+      const putSave = async (t) => {
+        at = -1;
+        editing = false;
+        text.value = t;
+        warned = null;
+        paintText();
+        read.classList.remove('cr-new');
+        void read.offsetWidth;
+        read.classList.add('cr-new');
+        await saveAll(); // saved as the message; ↻ makes new versions from it when you want them (as on the main page)
+      };
+      pasteB.onclick = async () => {
+        if (busy || !loaded || pasteB.disabled) return;
+        clearTimeout(undoT);
+        if (undo !== null) {
+          const back = undo;
+          rest();
+          try {
+            await putSave(back);
+            note.textContent = 'Your message is back as it was.';
+          } catch (e) {
+            note.textContent = e.message;
+          }
+          return;
+        }
+        let t = '';
+        try {
+          t = await navigator.clipboard.readText();
+        } catch {
+          t = '';
+        }
+        t = String(t || '')
+          .replace(/\r\n/g, '\n')
+          .trim();
+        if (!t) {
+          startEdit();
+          text.select();
+          note.className = 'cr-sub';
+          note.textContent = 'Press and hold in the box, then tap Paste.';
+          return;
+        }
+        if (t === text.value.trim()) {
+          note.textContent = 'This message is already here.';
+          return;
+        }
+        const before = saved ?? text.value;
+        busy = true;
+        pasteB.disabled = true;
+        relabel(pasteB, 'Pasting…');
+        try {
+          await putSave(t);
+          undo = before;
+          relabel(pasteB, 'Undo');
+          pasteB.querySelector('.cr-ico').innerHTML = svg('back');
+          pasteB.dataset.done = '1';
+          note.className = 'cr-sub';
+          note.textContent = 'Pasted and saved. Tap Undo to go back.';
+          undoT = setTimeout(rest, 6000);
+        } catch (e) {
+          rest();
+          note.className = 'cr-sub';
+          note.textContent = e.message; // e.g. a donor message without its payment lines: it stays here to fix
+        } finally {
+          busy = false;
+          pasteB.disabled = false;
+          paintText();
+        }
+      };
+      tools.lastElementChild.before(pasteB); // 5th of 6, about 75% across: where the thumb rests (Copy stays last)
       body.append(tools);
     }
     if (o.extra) body.append(o.extra.el);

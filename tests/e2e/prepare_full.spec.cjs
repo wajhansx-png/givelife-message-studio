@@ -465,6 +465,7 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   page,
 }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await quietWriter(page);
   await api(port, '/focus-bank', {
     kind: 'group',
     text: 'Help Sara. She is 3 and needs heart surgery. Rs. 25,000 left. 03097458815 Easypaisa Wajdan Khan',
@@ -474,7 +475,7 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   const foot = sheet.locator('#csFoot');
   await sheet.locator('.cr-srow[data-k="group"]').click();
   const tools = sheet.getByRole('group', { name: 'Message tools' });
-  await expect(tools.getByRole('button')).toHaveCount(5);
+  await expect(tools.getByRole('button')).toHaveCount(6);
   // the steps: 1 Write is done, 2 Test is now; the big button is the test and the line says so
   await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'ok', {
     timeout: 20000,
@@ -501,6 +502,21 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   await expect(sheet.locator('.cr-sub')).toContainText(/AI is not connected|English ✓/);
   if (!(await sheet.locator('.cr-sub').innerText()).includes('✓'))
     expect(await sheet.locator('.cr-read').innerText()).toBe(before);
+  // Paste: one tap puts the copied message in and saves it; the button then says Undo, which puts it back
+  const before2 = (await api(port, '/focus-bank?kind=group')).source;
+  const pasted =
+    '*Help Sara now.*\n\n_Sara is 3 and needs heart surgery._\n\n🔴 Rs. 25,000 LEFT\n\n03097458815\nEASYPAISA ONLY – Wajdan Khan (GiveLife Foundation account)\n— GiveLife Foundation';
+  await page.evaluate((t) => navigator.clipboard.writeText(t), pasted);
+  await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText('Pasted and saved');
+  await expect(sheet.locator('.cr-read')).toContainText('Help Sara now.');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(pasted);
+  await expect(tools.getByRole('button', { name: 'Paste the message you copied' })).toContainText(
+    'Undo',
+  );
+  await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText('back as it was');
+  await expect.poll(async () => (await api(port, '/focus-bank?kind=group')).source).toBe(before2);
   // Test saves first and marks step 2 done; Looks right becomes the big button
   await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok', {

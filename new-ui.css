@@ -8253,3 +8253,24 @@
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-write {
   margin-block: -8px;
 }
+
+/* Build message on a narrow phone: the two new buttons and Try another shrink to icons so nothing runs off the side */
+.UI2 dialog.case-sheet .cr-build :is(.mb-write, .mb-style) {
+  min-width: 44px;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-build :is(.mb-write, .mb-style) .cr-ib-t {
+    display: none;
+  }
+  .UI2 dialog.case-sheet .cr-build .mb-dot {
+    width: 30px;
+  }
+}
+@media (max-width: 339px) {
+  .UI2 dialog.case-sheet .cr-build .mb-vnav .mb-try .cr-ib-t {
+    display: none;
+  }
+  .UI2 dialog.case-sheet .cr-build .mb-dot {
+    width: 26px;
+  }
+}

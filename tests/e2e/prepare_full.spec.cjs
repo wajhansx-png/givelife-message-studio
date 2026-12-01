@@ -18,6 +18,19 @@ async function open(page, width, height) {
   await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case');
 }
 
+/* The version writer needs an AI. With none connected the real one keeps the test server busy for a long time, so the tests
+   that start it answer it here ("AI is not connected") and everything else is real. */
+async function quietWriter(page) {
+  const rule = async (route) => {
+    const req = route.request();
+    const sent = req.method() === 'POST' ? req.postDataJSON() : null;
+    if (sent && ['generate', 'regenerate'].includes(sent.action))
+      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
+    return route.continue();
+  };
+  await page.route(/\/(focus-bank|donor-messages)(\?|$)/, rule);
+}
+
 /* Looks right: when the owner's message rules have something to say, the first tap shows it and a second tap keeps the
    message as it is. This taps until the next page shows. */
 async function looksRight(sheet, nextTitle) {
@@ -436,19 +449,79 @@ test('Style fix on a message that already follows your structure keeps it as it 
   expect(after).toMatch(/Rs\. [\d,]+ LEFT/);
 });
 
+/* These start the app's version writer (Save, ↻, Use); the versions test reads the donor's saved versions, and Write myself
+   replaces the donor message, so Write myself runs last. */
+test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
+  await quietWriter(page);
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  await sheet.locator('.cr-srow[data-k="donor"]').click();
+  const step = sheet.locator('.cr-page');
+  // the versions the app already wrote are read with ‹ ›: the label says which one, the count says how many
+  await step.getByRole('button', { name: 'Next version' }).click();
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Version 1');
+  await expect(step.locator('.cr-count')).toHaveText(/^1 of \d+$/);
+  await step.getByRole('button', { name: 'Previous version' }).click();
+  await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Donors › Msgs');
+  // ↻ answers on the button itself, then the line below says how it went (the fake AI may not be connected)
+  const regen = step.getByRole('button', { name: 'Make new versions' });
+  await expect(regen).toBeVisible();
+  await regen.click();
+  await expect(step.locator('.cr-sub')).toContainText(/versions ready|AI is not connected/, {
+    timeout: 20000,
+  });
+  await expect(regen).not.toHaveClass(/cr-busy/);
+  // the volunteers' message has no versions: no ↻ there
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
+  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
+  await expect(sheet.getByRole('button', { name: 'Make new versions' })).toBeHidden();
+});
+
+test('each message lands in its own place: the Main screen, Donors › Msgs and the Volunteers tab', async ({
+  page,
+}) => {
+  await quietWriter(page);
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const edit = async (k, add) => {
+    await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
+    const text = sheet.locator('.cr-page textarea').first();
+    await expect(text).not.toHaveAttribute('placeholder', 'Loading…');
+    // reading comes first: tap the pen to type (a message that is still empty opens ready to type)
+    if (!(await text.isVisible()))
+      await sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' }).click();
+    const was = await text.inputValue();
+    await text.fill(was + add);
+    await sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first().click();
+    await expect(
+      sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first(),
+    ).toBeHidden({
+      timeout: 15000,
+    });
+    await foot.getByRole('button', { name: 'Back' }).click();
+    return was + add;
+  };
+  const group = await edit('group', ' (group line)');
+  const donor = await edit('donor', ' (donor line)');
+  const volunteers = await edit('volunteers', ' (share line)');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(group);
+  expect((await api(port, '/donor-messages')).base).toBe(donor);
+  expect((await api(port, '/volunteers')).message).toBe(volunteers.trim()); // the store trims
+  // the label says where each one goes
+  await sheet.locator('.cr-srow[data-k="donor"]').click();
+  await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Donors › Msgs');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
+  await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Volunteers tab');
+});
+
 test('Build message: Write myself - type or paste the whole message, choose Group or Donor, Use saves it as written', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
-  // Use asks the app to write wordings from the message; with no AI connected that keeps the test server busy, so it
-  // is answered here (the message itself is saved for real)
-  await page.route('**/donor-messages', async (route) => {
-    const sent = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
-    if (sent?.action === 'regenerate')
-      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
-    return route.continue();
-  });
+  await quietWriter(page);
   await page.goto('/new#/case');
   await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
   await page.locator('#crBuild').click();
@@ -500,69 +573,4 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
   await foot.getByRole('button', { name: 'Use this message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
   expect((await api(port, '/donor-messages')).base).toBe(text);
-});
-
-/* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
-   so they run last. */
-test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
-  await open(page, 390, 844);
-  const sheet = page.locator('#caseSheet');
-  await sheet.locator('.cr-srow[data-k="donor"]').click();
-  const step = sheet.locator('.cr-page');
-  // the versions the app already wrote are read with ‹ ›: the label says which one, the count says how many
-  await step.getByRole('button', { name: 'Next version' }).click();
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Version 1');
-  await expect(step.locator('.cr-count')).toHaveText(/^1 of \d+$/);
-  await step.getByRole('button', { name: 'Previous version' }).click();
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Donors › Msgs');
-  // ↻ answers on the button itself, then the line below says how it went (the fake AI may not be connected)
-  const regen = step.getByRole('button', { name: 'Make new versions' });
-  await expect(regen).toBeVisible();
-  await regen.click();
-  await expect(step.locator('.cr-sub')).toContainText(/versions ready|AI is not connected/, {
-    timeout: 20000,
-  });
-  await expect(regen).not.toHaveClass(/cr-busy/);
-  // the volunteers' message has no versions: no ↻ there
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
-  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
-  await expect(sheet.getByRole('button', { name: 'Make new versions' })).toBeHidden();
-});
-
-test('each message lands in its own place: the Main screen, Donors › Msgs and the Volunteers tab', async ({
-  page,
-}) => {
-  await open(page, 390, 844);
-  const sheet = page.locator('#caseSheet');
-  const foot = sheet.locator('#csFoot');
-  const edit = async (k, add) => {
-    await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
-    const text = sheet.locator('.cr-page textarea').first();
-    await expect(text).not.toHaveAttribute('placeholder', 'Loading…');
-    // reading comes first: tap the pen to type (a message that is still empty opens ready to type)
-    if (!(await text.isVisible()))
-      await sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' }).click();
-    const was = await text.inputValue();
-    await text.fill(was + add);
-    await sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first().click();
-    await expect(
-      sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first(),
-    ).toBeHidden({
-      timeout: 15000,
-    });
-    await foot.getByRole('button', { name: 'Back' }).click();
-    return was + add;
-  };
-  const group = await edit('group', ' (group line)');
-  const donor = await edit('donor', ' (donor line)');
-  const volunteers = await edit('volunteers', ' (share line)');
-  expect((await api(port, '/focus-bank?kind=group')).source).toBe(group);
-  expect((await api(port, '/donor-messages')).base).toBe(donor);
-  expect((await api(port, '/volunteers')).message).toBe(volunteers.trim()); // the store trims
-  // the label says where each one goes
-  await sheet.locator('.cr-srow[data-k="donor"]').click();
-  await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Donors › Msgs');
-  await foot.getByRole('button', { name: 'Back' }).click();
-  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
-  await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Volunteers tab');
 });

@@ -9,6 +9,16 @@ test.beforeAll(async () => (server = await startOwnServer(port)));
 test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'serial' });
 
+/* Build message is opened from inside a message step (the Case page has no second Build row) */
+async function openBuild(page, step = 'group') {
+  const sheet = page.locator('#caseSheet');
+  const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
+  if (title !== 'Prepare case') await page.locator('#crPrepare').click();
+  await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Build message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+}
+
 async function open(page, width = 390, height = 844) {
   await page.setViewportSize({ width, height });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
@@ -42,8 +52,7 @@ async function answer(
   await foot(page).getByRole('button', { name: 'Next' }).click();
   for (const x of ill) await s.getByRole('button', { name: x, exact: true }).click();
   if (words) await s.getByLabel('In your words').fill(words);
-  await foot(page).getByRole('button', { name: 'Next' }).click();
-  await foot(page).getByRole('button', { name: 'Next' }).click();
+  await foot(page).getByRole('button', { name: 'Next' }).click(); // 3 steps: Who, Problem, First line
 }
 
 test('every answer combination keeps the owner rules (amount, counts, icons, payment, no made-up numbers)', async ({
@@ -218,8 +227,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   test.setTimeout(90000);
   await resetAnswers();
   await open(page);
-  await expect(page.locator('#crBuild')).toBeVisible();
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   await expect(s.locator('#csTitle')).toHaveText('Build message');
   await expect(line(page, 'amount')).toContainText('Rs.'); // the case is already in it, before any answer
@@ -230,7 +238,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'story')).toContainText('Yousuf is 2.');
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(s.locator('.mb-h')).toHaveText('What is wrong?');
-  await expect(s.locator('.mb-step')).toHaveAttribute('aria-label', 'Step 2 of 4');
+  await expect(s.locator('.mb-step')).toHaveAttribute('aria-label', 'Step 2 of 3');
   // the four questions are named steps on top: Who is done, Problem is now
   await expect(s.locator('.mb-step .cr-pstep[data-s="ok"]')).toHaveText(/Who/);
   await expect(s.locator('.mb-step .cr-pstep[aria-current="step"]')).toHaveText(/Problem/);
@@ -256,10 +264,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'people')).not.toHaveText(before.people);
   await s.getByRole('button', { name: 'Previous version' }).click();
   await expect(s.locator('.mb-bubble')).toHaveText(v1);
-  await foot(page).getByRole('button', { name: 'Next' }).click();
-  await s.getByRole('button', { name: 'Today', exact: true }).click();
-  await expect(line(page, 'soon')).toHaveText('Needed today.');
-  await foot(page).getByRole('button', { name: 'Next' }).click();
+  await foot(page).getByRole('button', { name: 'Next' }).click(); // no money screen: straight to the first line
   // First line: language, 3 new first lines, pick one
   await s.getByRole('radio', { name: 'English', exact: true }).click();
   const radios = s.locator('.mb-hook');
@@ -294,21 +299,20 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
     name: 'Yousuf',
     age: '2',
     ill: ['brain'],
-    soon: 'today',
     lang: 'en',
     target: 'donor',
   });
   await s.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
   await s.locator('#csFoot').getByRole('button', { name: 'Done' }).click();
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   await expect(s.getByLabel('Name', { exact: true })).toHaveValue('Yousuf');
   await expect(s.getByRole('button', { name: 'Boy', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  // ‹ Back on the first question closes it (opened from the Case page)
+  // ‹ Back on the first question goes back to the message step it was opened from
   await foot(page).getByRole('button', { name: 'Back' }).click();
-  await expect(s).toBeHidden();
+  await expect(s.locator('#csTitle')).toHaveText('Group message');
 });
 
 test('inside Group message: Build message, Back returns to it, Use saves the group message with the owner payment', async ({
@@ -352,7 +356,7 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
 }) => {
   test.setTimeout(60000);
   await open(page);
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   const pill = s.locator('.mb-pill');
   await s.getByLabel('Name', { exact: true }).fill('');
@@ -367,12 +371,11 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
   await box.fill(`He needs Rs. ${(left + 5000).toLocaleString('en-US')} for surgery`);
   await expect(pill).toContainText('the case says');
   await foot(page).getByRole('button', { name: 'Next' }).click();
-  await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeDisabled();
-  await s.locator('.mb-dot').nth(1).click(); // the steps are tappable
+  await s.locator('.mb-step .cr-pstep').nth(1).click(); // the named steps are tappable
   await box.fill('He needs surgery');
   await expect(pill).toContainText('✓ Ready');
-  await s.locator('.mb-dot').nth(3).click();
+  await s.locator('.mb-step .cr-pstep').nth(2).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeEnabled();
 });
 
@@ -387,7 +390,7 @@ test('slow server: the builder opens at once, and late answers never wipe what w
     if (route.request().method() === 'GET') await gate;
     await route.continue().catch(() => {});
   });
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   await expect(line(page, 'amount')).toContainText('Rs.'); // already built from the case
   await s.getByLabel('Name', { exact: true }).fill('Typed While Slow');
@@ -409,10 +412,10 @@ for (const [width, height] of [
   }) => {
     test.setTimeout(60000);
     await open(page, width, height);
-    await page.locator('#crBuild').click();
+    await openBuild(page);
     const s = sheetOf(page);
-    for (let i = 0; i < 4; i++) {
-      await s.locator('.mb-dot').nth(i).click();
+    for (let i = 0; i < 3; i++) {
+      await s.locator('.mb-step .cr-pstep').nth(i).click();
       const m = await page.evaluate(() => {
         const body = document.getElementById('csBody');
         const r = (e) => e.getBoundingClientRect();

@@ -12433,3 +12433,11 @@ html
     content: 'Urdu';
   }
 }
+/* the message step's "what to do now" line always shows (it carries Undo), also on a short screen */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full
+  .cr-hrow
+  .cr-hint {
+  display: block !important;
+}

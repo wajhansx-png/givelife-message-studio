@@ -381,7 +381,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(read.locator('strong').first()).toBeVisible();
   await expect(read).not.toContainText('*');
   await expect(text).toBeHidden();
-  const save = step.getByRole('button', { name: 'Save' });
+  const save = step.getByRole('button', { name: 'Save base', exact: true });
   await expect(save).toBeDisabled(); // nothing changed, nothing to save (it stays in its place)
   // the label says where the message goes; ‹ › reads the versions the app wrote from it, in the same place
   await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
@@ -405,9 +405,12 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(step.locator('.cr-text-label').first()).toHaveText('Editing');
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
-  await expect(save).toBeVisible();
+  // Done closes the editor (it does not save): Save base is ready, the line says Not saved
+  await step.getByRole('button', { name: 'Done editing' }).click();
+  await expect(save).toBeEnabled();
   await expect(step.locator('.cr-text-label').first()).toHaveText('Not saved');
-  await text.fill(saved);
+  // Undo takes the typing back: nothing to save
+  await step.getByRole('button', { name: 'Undo the last change' }).click();
   await expect(save).toBeDisabled();
   // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
   // tested: 2 Test is done, and Looks right is the big button
@@ -426,12 +429,12 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible(); // done: the big button goes on
   await foot.getByRole('button', { name: 'Back' }).click();
-  // Back saves a changed text first: the volunteers' message
+  // the volunteers' message: Done saves it and goes back to the list (Back alone never saves)
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   const vol = sheet.locator('.cr-page textarea');
   await expect(vol).toHaveAttribute('placeholder', /share this case/);
   await vol.fill('Please share this case in your groups.');
-  await foot.getByRole('button', { name: 'Back' }).click();
+  await foot.getByRole('button', { name: 'Done' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="volunteers"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');

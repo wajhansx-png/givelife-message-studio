@@ -8193,6 +8193,22 @@
   }
 }
 
+/* A short phone (about 790px tall): the preview's spacing is a little tighter, so its whole message fits without
+   shrinking the text below 11px (the smallest the owner allows). */
+@media (max-height: 800px) {
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+    padding: 4px 8px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+    margin-top: 2px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+    gap: 4px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+    gap: 3px;
+  }
+}
 /* Build message: Style fix sits in the steps row, next to Try another (Case page only) */
 .UI2 dialog.case-sheet .mb-style {
   flex: none;
@@ -8710,4 +8726,343 @@
 }
 .UI2 dialog.case-sheet .cr-msg .cr-capb[hidden] {
   display: none !important; /* a hidden tool stays hidden (no versions on the volunteers' message) */
+}
+/* Editing a Case message (owner, 2026-12-01: "edit screen sucks"): the whole screen is the message box, the text
+   fills it, and one big green Done sits right under it; everything else waits until Done */
+.UI2
+  dialog.case-sheet.cr-typing
+  :is(
+    .cr-progress,
+    .cr-path,
+    .cr-hint,
+    .cr-caprow,
+    .cr-tools,
+    .cr-ask,
+    .cr-msg > .cr-sec-head,
+    .cr-msg > .cr-sec-foot
+  ) {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-typing #csFoot {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg > .cr-card {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-msg textarea.cr-text {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #e9edef !important;
+  font-size: 16px !important; /* 16px: a phone does not zoom */
+  line-height: 1.35 !important;
+  resize: none;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-done-edit {
+  flex: none;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 6px 10px 10px !important;
+  border: 0 !important;
+  border-radius: 25px !important;
+  background: #30d158 !important;
+  color: #000 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-done-edit[hidden] {
+  display: none !important;
+}
+.UI2 dialog.case-sheet.cr-full.cr-typing #csFoot,
+.UI2 dialog.case-sheet.cr-full.cr-typing #csFoot.cr-foot3 {
+  display: none !important;
+}
+/* editing: Clear · Paste · Done under the text (Done = close the editor; Save base saves), in thumb reach */
+.UI2 dialog.case-sheet .cr-msg .cr-etools {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px 10px;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools[hidden] {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools .cr-etool {
+  flex: 1 1 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 25px !important;
+  background: rgba(0, 0, 0, 0.38) !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools .cr-done-edit {
+  flex: 1.6 1 0;
+  margin: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-full.cr-typing {
+  height: var(--vvh, 100dvh) !important;
+  max-height: var(--vvh, 100dvh) !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb.cr-save .cr-ib-t {
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb.cr-save {
+  width: 58px !important;
+  min-width: 58px !important;
+}
+/* the step navigator on top of every step: ‹ the step before · the bars and "Step N of 4" · the next step › */
+.UI2 dialog.case-sheet .cr-progress {
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 !important;
+}
+.UI2 dialog.case-sheet .cr-pmid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.UI2 dialog.case-sheet .cr-bars {
+  display: flex;
+  gap: 6px;
+}
+.UI2 dialog.case-sheet .cr-pmid small {
+  margin: 0 !important;
+  font-size: 12.5px;
+}
+.UI2 dialog.case-sheet .cr-stepnav {
+  flex: none;
+  min-width: 44px;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: #1c1c1e !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-stepnav:disabled {
+  visibility: hidden;
+}
+@media (max-width: 359px) {
+  .UI2 dialog.case-sheet .cr-dot {
+    width: 18px;
+  }
+  .UI2 dialog.case-sheet .cr-stepnav {
+    padding: 0 8px !important;
+    font-size: 13px !important;
+  }
+}
+/* Undo, on the right of the line above the message ("Goes to Main screen" / "Not saved") */
+.UI2 dialog.case-sheet .cr-msg .cr-undo {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-undo:disabled {
+  background: transparent !important;
+  color: #636366 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-undo::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0; /* a 44px target around the 36px button */
+}
+.UI2 dialog.case-sheet .cr-msg > .cr-sec-head {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+/* Steps in one colour (owner, 2026-12-01: "steps easily measurable, not in different colors, simpler"):
+   the bars are white up to this step and grey after it; the list and the Case page use the same white / grey;
+   the Write · Test · Looks right pills are gone (the line under the bars says what to do, the big button does it) */
+.UI2 dialog.case-sheet .cr-dot,
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-dot {
+  background: #3a3a3c !important;
+}
+.UI2 dialog.case-sheet .cr-dot:is([data-s='ok'], [data-s='now']),
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-dot:is([data-s='ok'], [data-s='now']) {
+  background: #f2f2f7 !important;
+}
+.UI2 dialog.case-sheet .cr-path:not(.mb-step) {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-stepno,
+.UI2 dialog.case-sheet .cr-srow[data-s='ok'] .cr-stepno {
+  background: #2c2c2e !important;
+  color: #f2f2f7 !important;
+}
+.UI2 dialog.case-sheet .cr-step-state,
+.UI2 dialog.case-sheet .cr-srow:is([data-s='check'], [data-s='again']) .cr-step-state {
+  color: #98989f !important;
+}
+.UI2 dialog.case-page .cr-num,
+.UI2 dialog.case-page .cr-num[data-s='ok'] {
+  background: #2c2c2e !important;
+  color: #f2f2f7 !important;
+}
+.UI2 dialog.case-page .cr-prep-row .cr-prep-why {
+  color: #98989f !important;
+}
+.UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep[data-s] {
+  background: #1c1c1e !important;
+  color: #98989f !important;
+}
+.UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep[data-s='now'] {
+  color: #f2f2f7 !important;
+  box-shadow: inset 0 0 0 1.5px #f2f2f7;
+}
+.UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep .cr-pno {
+  background: #2c2c2e !important;
+  color: #f2f2f7 !important;
+}
+/* the same step row on the poster screen */
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-progress {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-pmid {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-bars {
+  display: flex;
+  gap: 6px;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-dot {
+  display: block;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-pmid small {
+  margin: 0 !important;
+  color: #98989f;
+  font-size: 12.5px;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-stepnav {
+  flex: none;
+  min-width: 44px;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: #1c1c1e !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-stepnav:disabled {
+  visibility: hidden;
+}
+/* Build message: one set of steps (the named ones on top, tap to jump); the dots under the message are gone */
+.UI2 dialog.case-sheet .cr-build .mb-dots {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep {
+  cursor: pointer;
+  min-height: 34px;
+}
+/* the message step, simpler: no label line over the message; the "what to do now" line carries Undo at its end */
+.UI2 dialog.case-sheet .cr-msg > .cr-sec-head {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-hrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 4px !important;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-undo {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-undo:disabled {
+  background: transparent !important;
+  color: #636366 !important;
+}
+/* Build message: Style fix says its name (the dots it shared the row with are gone, so there is room) */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-style .cr-ib-t,
+.UI2 dialog.case-sheet .cr-build .mb-style .cr-ib-t {
+  display: inline !important;
+}
+/* a phone set to reduce animations: no glow box at all (it never faded there) */
+@media (prefers-reduced-motion: reduce) {
+  .UI2 dialog.case-sheet .mb-line.mb-new::after {
+    display: none;
+  }
 }

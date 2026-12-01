@@ -105,7 +105,7 @@
     '<div class="cr-shell"><header class="cr-top"><button type="button" id="crWa" class="cr-wa" aria-label="WhatsApp connection"></button></header>' +
     '<main class="cr-main"><p class="cr-say" id="crSay" role="status"></p>' +
     '<div class="cr-list cr-prep-row"><div class="cr-li"><b>Prepare case</b><button type="button" id="crPrepare" class="cr-tx">Open</button></div>' +
-    '<div class="cr-li cr-build-row"><b>Build message<small class="cr-prep-sub">Answer 4 short questions. It writes itself.</small></b><button type="button" id="crBuild" class="cr-tx" aria-label="Build message"><span class="cr-open">Open</span></button></div></div>' +
+    '</div>' +
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
     '<section aria-labelledby="crPlanH"><h2 id="crPlanH"><span class="cr-num" aria-hidden="true">2</span>Sending plan</h2><div id="crRows" class="cr-list"></div>' +
     '<p class="cr-plan-foot" id="crPlanFoot">Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.</p></section>' +
@@ -153,6 +153,7 @@
     const foot = $('csFoot');
     foot.replaceChildren();
     foot.classList.remove('cr-foot3'); // a message step's three-button row is set again by that step
+    sheet.classList.remove('cr-typing');
     /* every sheet closes from the bottom, in thumb reach: add Close when nothing else dismisses it */
     if (!buttons.some((b) => !b[2])) buttons = [...buttons, ['Close', 'cr-soft', null]];
     for (const [label, cls, run, keep] of buttons) {
@@ -175,7 +176,13 @@
     if (!sheet.open) sheet.showModal();
     page.classList.toggle('cr-side', !full); // computer: the page moves left beside the side panel
   }
+  /* the keyboard: the editor fits the part of the screen the keyboard leaves (iPhone does not shrink the page) */
+  if (window.visualViewport)
+    visualViewport.addEventListener('resize', () =>
+      sheet.style.setProperty('--vvh', Math.round(visualViewport.height) + 'px'),
+    );
   sheet.addEventListener('close', () => {
+    sheet.classList.remove('cr-typing');
     page.classList.remove('cr-side');
     sheet.classList.remove('cr-full');
   });
@@ -1000,6 +1007,7 @@
       '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
@@ -1165,13 +1173,38 @@
       el.hidden = true; // the case page is not a numbered step
       return el;
     }
-    el.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    el.removeAttribute('role');
+    const mid = make('span', 'cr-pmid');
+    mid.setAttribute('role', 'img');
+    mid.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    const bars = make('span', 'cr-bars');
     for (const j of NUMBERED) {
       const d = make('span', 'cr-dot');
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
-      el.append(d);
+      bars.append(d);
     }
-    el.append(make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
+    mid.append(bars, make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
+    /* ‹ the step before · the step after ›, named, so moving between steps is one tap (owner: "next and back steps") */
+    const i = NUMBERED.indexOf(k);
+    const nav = (j, dir) => {
+      const b = btn('', 'cr-stepnav cr-stepnav-' + dir);
+      if (!j) {
+        b.disabled = true;
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+      }
+      const name = { poster: 'Poster', group: 'Group', donor: 'Donor', volunteers: 'Volunteers' }[
+        j
+      ];
+      b.textContent = dir === 'prev' ? '‹ ' + name : name + ' ›';
+      b.setAttribute(
+        'aria-label',
+        (dir === 'prev' ? 'Step before: ' : 'Next step: ') + STEP[j].title,
+      );
+      b.dataset.go = j;
+      return b;
+    };
+    el.append(nav(NUMBERED[i - 1], 'prev'), mid, nav(NUMBERED[i + 1], 'next'));
     return el;
   }
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
@@ -1185,14 +1218,32 @@
     body.prepend(progress(k), make('p', 'cr-hint', STEP[k].hint));
     openSheet(STEP[k].title, body, [], true);
     const back = ibtn('back', 'Back', 'cr-soft cr-back');
-    back.onclick = async () => {
-      try {
-        if (unsaved?.changed()) await react(back, 'Saving…', 'Saved', unsaved.save);
-        prepareSheet();
-      } catch (e) {
-        $('csError').textContent = e.message;
+    /* Back never saves (only Save base does). Unsaved text: the first tap says so, a second tap leaves without it. */
+    back.onclick = () => {
+      if (unsaved?.changed() && back.dataset.sure !== '1') {
+        back.dataset.sure = '1';
+        relabel(back, 'Leave');
+        $('csError').textContent =
+          'Not saved. Tap Save base to keep it, or Leave to go back without it.';
+        setTimeout(() => {
+          delete back.dataset.sure;
+          relabel(back, 'Back');
+        }, 5000);
+        return;
       }
+      prepareSheet();
     };
+    for (const b of body.querySelectorAll('.cr-stepnav[data-go]'))
+      b.onclick = () => {
+        if (unsaved?.changed() && b.dataset.sure !== '1') {
+          b.dataset.sure = '1';
+          $('csError').textContent =
+            'Not saved. Tap Save base to keep it, or tap again to go without it.';
+          setTimeout(() => delete b.dataset.sure, 5000);
+          return;
+        }
+        openStep(b.dataset.go);
+      };
     $('csFoot').replaceChildren(back, ...(primary ? [primary] : []));
   }
   /* an Apple grouped section: a small header (with an optional control on its right), the card, a footer line */
@@ -1355,6 +1406,24 @@
   /* The message as it reads in WhatsApp: every line is its own block, so an Urdu line sits right and an English line sits
      left (as in WhatsApp), with bold, italic, bullets and quotes as written. Mini read (the main screen's rule): a blank
      line is a small gap and a ——— line a short thin rule. Only for reading: the text itself is never changed. */
+  /* One base everywhere (owner: "every change appears in all screens"): a saved message replaces the main screen's
+     copy at once, clears any old unsaved draft there, and tells the other screens and tabs to read it again. */
+  function spread(key, t) {
+    const id = key === 'group' ? 'group' : key === 'donor' ? 'dm' : null;
+    if (!id) return;
+    const el = id === 'group' ? document.getElementById('group') : null;
+    if (el && el.value !== t) {
+      el.value = t;
+      window.paint?.('group');
+    }
+    try {
+      sessionStorage.removeItem('focus-draft-' + id);
+      localStorage.setItem('givelife-base-saved', JSON.stringify({ kind: id, at: Date.now() }));
+    } catch {
+      /* private window: this screen is still right, the others read it when they open */
+    }
+    dispatchEvent(new CustomEvent('message-base-saved', { detail: { kind: id } }));
+  }
   const miniRead = (t) => {
     const fmt = (line) =>
       window.waFormat
@@ -1381,7 +1450,7 @@
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
      wrote from it, in the same place), a Test row, and Looks right at the bottom. */
   function messagePage(o) {
-    const saveB = ibtn('check', 'Save', 'cr-save');
+    const saveB = ibtn('check', 'Save base', 'cr-save');
     const nav = make('span', 'cr-nav');
     const prev = btn('‹', 'cr-nav-b');
     const next = btn('›', 'cr-nav-b');
@@ -1404,6 +1473,17 @@
     const read = make('div', 'cr-read');
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
+    /* Undo (owner: "if I do something by mistake, Undo should work"): every change to the message (a rewrite, Style fix,
+       Paste, Clear, typing, a version taken in) can be taken back, one step at a time */
+    const undoB = ibtn('redo', 'Undo', 'cr-undo');
+    undoB.querySelector('.cr-ico').style.transform = 'scaleX(-1)';
+    undoB.setAttribute('aria-label', 'Undo the last change');
+    const history = [];
+    const remember = (before) => {
+      if (before === undefined || before === null) return; // called just before a change, with the text as it was
+      if (history[history.length - 1] !== before) history.push(before);
+      if (history.length > 30) history.shift();
+    };
     const main = section(o.head, [text, read], o.foot, []);
     /* the main message page's layout (owner, 2026-12-01: "no much differences"): inside the message at the bottom one
        dark capsule [Copy · Edit · Save · New] and the ‹ n of N › capsule */
@@ -1443,6 +1523,10 @@
       const typing = editing && at < 0;
       text.hidden = !typing;
       read.hidden = typing;
+      doneEdit.hidden = !typing;
+      etools.hidden = !typing;
+      /* typing: the whole screen is the message box and one big green Done under it (the rest waits) */
+      if ($('csBody').contains(main.box)) sheet.classList.toggle('cr-typing', typing && !!o.check);
       if (!typing) {
         const shownText = at < 0 ? text.value : items[at] || '';
         read.innerHTML = `<div class="cr-read-in">${
@@ -1453,7 +1537,8 @@
         read.setAttribute('role', at < 0 ? 'button' : 'text');
         read.setAttribute('aria-label', at < 0 ? 'Edit the message' : `Version ${at + 1}`);
       }
-      editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
+      editB.hidden = !typing && matchMedia('(max-width: 339px)').matches; // a very narrow phone: tap the message to edit
+      undoB.disabled = !history.length;
       editB.disabled = !loaded;
       editB.innerHTML =
         svg(typing ? 'check' : 'pen') + `<span>${typing ? 'Preview' : 'Edit'}</span>`;
@@ -1506,7 +1591,8 @@
       pathItems[k] = li;
       path.append(li);
     }
-    let nextB = null,
+    let saveMain = null,
+      nextB = null,
       buildB = null,
       testB = null,
       acts = null;
@@ -1541,7 +1627,7 @@
           : !has
             ? 'Tap Build message, or type the message.'
             : ch
-              ? 'Not saved yet. Tap Save, or Test (it saves first).'
+              ? 'Not saved yet. Tap Save base to keep it.'
               : done
                 ? `Done. Tap Next for the ${o.key === 'group' ? 'donor message' : 'volunteer request'}.`
                 : t
@@ -1554,15 +1640,17 @@
         ? okB
         : !has
           ? buildB
-          : done
-            ? nextB
-            : testB && !t && warned === null
-              ? testB
-              : okB;
+          : ch
+            ? saveMain // a changed text: Save base is the next thing (nothing is saved without it)
+            : done
+              ? nextB
+              : testB && !t && warned === null
+                ? testB
+                : okB;
       /* the bottom row, as on the main message page (Generate · Test · Back): Build · the next step · Back.
          Short words on the buttons; their full names stay for screen readers. */
       const second = main === buildB ? null : buildB;
-      for (const x of [buildB, testB, okB, nextB]) {
+      for (const x of [buildB, testB, okB, nextB, saveMain]) {
         if (!x) continue;
         x.classList.toggle('cr-go', x === main);
         x.classList.toggle('cr-soft', x !== main);
@@ -1573,6 +1661,11 @@
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
       if (!main || !back || !$('csBody').contains(body)) return;
+      if (back.dataset.sure === '1' && !ch) {
+        delete back.dataset.sure; // saved: Back is Back again
+        relabel(back, 'Back');
+        $('csError').textContent = '';
+      }
       foot.classList.add('cr-foot3');
       const want = [second, main, back].filter(Boolean);
       if (want.some((x, i) => foot.children[i] !== x) || foot.children.length !== want.length)
@@ -1590,7 +1683,9 @@
       if (at >= items.length) at = -1;
       if (!loaded) {
         loaded = true;
-        if (!(d.text || '').trim()) editing = true; // nothing written yet: straight to typing
+        // nothing written yet: the volunteers' step opens ready to type; a Group / Donor message shows "Tap to write"
+        // with Build message as the big button (a new person starts there)
+        if (!(d.text || '').trim() && !o.check) editing = true;
       }
       paintText();
     };
@@ -1598,6 +1693,7 @@
       if (!changed()) return false;
       await o.save(text.value);
       saved = text.value;
+      spread(o.key, saved);
       return true;
     };
     /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */
@@ -1605,6 +1701,21 @@
       const a = await saveText();
       const b = o.extra ? await o.extra.save() : false;
       if (a || b) await load();
+    };
+    undoB.onclick = () => {
+      if (!history.length) return void (note.textContent = 'Nothing to undo.');
+      text.value = history.pop();
+      at = -1;
+      editing = false;
+      warned = null;
+      paintText();
+      read.classList.remove('cr-new');
+      void read.offsetWidth;
+      read.classList.add('cr-new');
+      note.className = 'cr-sub';
+      note.textContent = changed()
+        ? 'Undone. Tap Save base to keep it.'
+        : 'Undone. This is your saved message.';
     };
     copyB.onclick = async () => {
       const t = at < 0 ? text.value : items[at] || '';
@@ -1667,12 +1778,23 @@
       if (i >= 0) editing = false;
       paintText();
     };
+    let editStart = null; // the text when the editor opened: Undo after Done goes back to it
     const startEdit = () => {
-      if (at >= 0 || !loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (!loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (at >= 0) {
+        // a version on screen: Edit takes it into the editor as the new message (Save base keeps it)
+        remember(text.value);
+        text.value = items[at] || '';
+        at = -1;
+      }
+      editStart = text.value;
       editing = true;
       paintText();
-      text.focus();
-      text.setSelectionRange(text.value.length, text.value.length);
+      // a phone: the whole message shows first and the keyboard opens only where you tap; a computer: type at once
+      if (!matchMedia('(pointer: coarse)').matches) {
+        text.focus();
+        text.setSelectionRange(text.value.length, text.value.length);
+      }
     };
     editB.onclick = () => {
       if (editing) {
@@ -1701,7 +1823,48 @@
       if (at < items.length - 1) show(at + 1);
     };
     const body = make('div');
-    main.card.append(vrow);
+    /* editing: one big green Done under the text (owner's rule); it keeps the text exactly and saves it as the base */
+    const doneEdit = ibtn('check', 'Done', 'cr-done-edit');
+    doneEdit.setAttribute('aria-label', 'Done editing');
+    doneEdit.hidden = true;
+    doneEdit.onmousedown = (e) => e.preventDefault();
+    /* Done only closes the editor (owner: "Done and Save base should be different"): the text stays on the screen,
+       not saved, until Save base */
+    doneEdit.onclick = () => {
+      text.blur();
+      if (editStart !== text.value) remember(editStart); // all the typing is one step back
+      editStart = null;
+      editing = false;
+      paintText(); // the line on top says "Not saved yet. Tap Save base to keep it." when it changed
+    };
+    /* while editing, beside Done: Clear (start again) and Paste (put in what you copied); nothing is saved here */
+    const clearE = ibtn('x', 'Clear', 'cr-etool');
+    clearE.setAttribute('aria-label', 'Clear the message');
+    clearE.onmousedown = (e) => e.preventDefault();
+    clearE.onclick = () => {
+      remember(text.value);
+      text.value = '';
+      paintText();
+      text.focus();
+    };
+    const pasteE = ibtn('paste', 'Paste', 'cr-etool');
+    pasteE.setAttribute('aria-label', 'Paste over the message');
+    pasteE.onmousedown = (e) => e.preventDefault();
+    pasteE.onclick = async () => {
+      let t = '';
+      try {
+        t = await navigator.clipboard.readText();
+      } catch {
+        t = '';
+      }
+      if (!String(t).trim()) return void text.focus(); // the phone did not give it: long-press in the box
+      remember(text.value);
+      text.value = String(t).replace(/\r\n/g, '\n').trim();
+      paintText();
+    };
+    const etools = make('div', 'cr-etools');
+    etools.append(clearE, pasteE, doneEdit);
+    main.card.append(etools, vrow);
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
@@ -1715,6 +1878,7 @@
       const shownNow = () => (at < 0 ? text.value : items[at] || '');
       let busy = false;
       const put = (t, word) => {
+        remember(text.value);
         at = -1;
         editing = false;
         text.value = t;
@@ -1826,6 +1990,7 @@
         delete pasteB.dataset.done;
       };
       const putSave = async (t) => {
+        remember(text.value);
         at = -1;
         editing = false;
         text.value = t;
@@ -1834,22 +1999,11 @@
         read.classList.remove('cr-new');
         void read.offsetWidth;
         read.classList.add('cr-new');
-        await saveAll(); // saved as the message; ↻ makes new versions from it when you want them (as on the main page)
+        // not saved: Save base keeps it (owner: nothing is saved until Save base)
       };
       pasteB.onclick = async () => {
         if (busy || !loaded || pasteB.disabled) return;
         clearTimeout(undoT);
-        if (undo !== null) {
-          const back = undo;
-          rest();
-          try {
-            await putSave(back);
-            note.textContent = 'Your message is back as it was.';
-          } catch (e) {
-            note.textContent = e.message;
-          }
-          return;
-        }
         let t = '';
         try {
           t = await navigator.clipboard.readText();
@@ -1876,13 +2030,12 @@
         relabel(pasteB, 'Pasting…');
         try {
           await putSave(t);
-          undo = before;
-          relabel(pasteB, 'Undo');
-          pasteB.querySelector('.cr-ico').innerHTML = svg('back');
+          void before; // Undo (above the message) takes it back
+          relabel(pasteB, 'Pasted ✓');
           pasteB.dataset.done = '1';
           note.className = 'cr-sub';
-          note.textContent = 'Pasted and saved. Tap Undo to go back.';
-          undoT = setTimeout(rest, 6000);
+          note.textContent = 'Pasted. Tap Save base to keep it, or Undo.';
+          undoT = setTimeout(rest, 1800);
         } catch (e) {
           rest();
           note.className = 'cr-sub';
@@ -1974,6 +2127,13 @@
     if (o.check) {
       nextB = ibtn('next', 'Next', 'cr-go');
       nextB.onclick = () => goNext(o.key);
+      saveMain = ibtn('check', 'Save base', 'cr-go');
+      saveMain.setAttribute('aria-label', 'Save the message as the base');
+      saveMain.onclick = async () => {
+        relabel(saveMain, 'Saving…'); // the answer shows where the finger is
+        await saveB.onclick();
+        relabel(saveMain, 'Save base');
+      };
     }
     let doneB = null;
     if (!o.check) {
@@ -2008,6 +2168,11 @@
       save: saveAll,
     });
     if (o.check) body.querySelector('.cr-hint').before(path);
+    /* one line says what to do now, with Undo at its end (no second label line over the message) */
+    const hint = body.querySelector('.cr-hint');
+    const hrow = make('div', 'cr-hrow');
+    hint.replaceWith(hrow);
+    hrow.append(hint, undoB);
     paintText();
     fetchIt()
       .then(() => {
@@ -2408,12 +2573,8 @@
     return el;
   }
 
-  const BSTEPS = [
-    'Who needs help?',
-    'What is wrong?',
-    'What is the money for?',
-    'Pick the first line',
-  ];
+  const BSTEPS = ['Who needs help?', 'What is wrong?', 'Pick the first line'];
+  const LAST = BSTEPS.length - 1;
   /* the Build message page, in the case sheet. target: 'group' | 'donor'; back: where ‹ Back on step 1 goes */
   function builderPage(target, back) {
     const pick0 = { hook: 0, story: 0, verse: 0, amount: 0, soon: 0, people: 0, ask: 0, done: 0 };
@@ -2463,7 +2624,7 @@
     dots.setAttribute('aria-label', 'Steps');
     BSTEPS.forEach((t, i) => {
       const d = btn('', 'mb-dot', () => go(i));
-      d.setAttribute('aria-label', `Step ${i + 1} of 4: ${t}`);
+      d.setAttribute('aria-label', `Step ${i + 1} of ${BSTEPS.length}: ${t}`);
       dots.append(d);
     });
     const q = make('div', 'mb-q');
@@ -2496,6 +2657,10 @@
     const els = {};
     let order = '';
     function paint() {
+      /* no "What is the money for?" screen (owner, 2026-12-01: not needed): the money is for what the Problem answer
+         says (surgery, school fees, rent, food) or treatment, and no urgency is ever added */
+      a.for = (a.ill || []).find((k) => GLBuild.FOR[k]) || 'treatment';
+      a.soon = 'none';
       const L = GLBuild.lines(a, c);
       for (const line of L) {
         let el = els[line.key];
@@ -2550,7 +2715,7 @@
       pill.dataset.ok = ck.ok ? '1' : '0';
       requestAnimationFrame(fitBubble);
       vprev.hidden = v === 0;
-      if (step === 3) {
+      if (step === LAST) {
         nextB.disabled = !ck.ok;
         nextB.title = ck.ok ? '' : ck.why;
       }
@@ -2645,9 +2810,13 @@
       hr.append(h, writeB);
       /* the four questions as named steps: done ✓, this one (blue), still to come */
       const sp = make('ol', 'cr-path mb-step');
-      sp.setAttribute('aria-label', `Step ${step + 1} of 4`);
-      ['Who', 'Problem', 'Money', 'First line'].forEach((w, i) => {
+      sp.setAttribute('aria-label', `Step ${step + 1} of ${BSTEPS.length}`);
+      ['Who', 'Problem', 'First line'].forEach((w, i) => {
         const li = make('li', 'cr-pstep');
+        li.tabIndex = 0; // tap a step to go to it (the dots under the message are gone: one set of steps)
+        li.setAttribute('role', 'button');
+        li.onclick = () => go(i);
+        li.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), go(i));
         li.dataset.s = i < step ? 'ok' : i === step ? 'now' : 'todo';
         li.append(make('span', 'cr-pno', i < step ? '✓' : String(i + 1)), make('span', '', w));
         if (i === step) li.setAttribute('aria-current', 'step');
@@ -2760,32 +2929,6 @@
           card,
         ];
       },
-      () => [
-        ...heading(BSTEPS[2]),
-        chips(
-          'The money is for',
-          Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]),
-          a.for,
-          false,
-          (x) => {
-            a.for = x;
-            changed();
-          },
-          true,
-        ),
-        label('How soon?'),
-        chips(
-          'How soon',
-          Object.entries(GLBuild.SOON),
-          a.soon,
-          false,
-          (x) => {
-            a.soon = x;
-            changed();
-          },
-          true,
-        ),
-      ],
       () => {
         const list = make('div', 'cr-card mb-hooks');
         list.setAttribute('role', 'radiogroup');
@@ -2822,7 +2965,7 @@
         };
         paintHooks();
         return [
-          ...heading(BSTEPS[3], 'Tap one. ↻ shows 3 new ones.'),
+          ...heading(BSTEPS[2], 'Tap one. ↻ shows 3 new ones.'),
           /* language and where it goes, side by side in one row (the message keeps its room) */
           segRow(
             segmented(
@@ -2866,8 +3009,8 @@
         else d.removeAttribute('aria-current');
         d.dataset.done = n < i ? '1' : '0';
       });
-      nextB.querySelector('.cr-ico').innerHTML = svg(i === 3 ? 'check' : 'next');
-      relabel(nextB, i === 3 ? 'Use this message' : 'Next');
+      nextB.querySelector('.cr-ico').innerHTML = svg(i === LAST ? 'check' : 'next');
+      relabel(nextB, i === LAST ? 'Use this message' : 'Next');
       nextB.disabled = false;
       nextB.title = '';
       paint();
@@ -2950,7 +3093,7 @@
         if (!ck.ok) return void ($('csError').textContent = ck.why);
         return use(manualEl.value.trim());
       }
-      if (step < 3) return go(step + 1);
+      if (step < LAST) return go(step + 1);
       const txt = paint();
       const ck = GLBuild.check(a, c, txt);
       if (!ck.ok) return void ($('csError').textContent = ck.why);
@@ -3043,6 +3186,12 @@
         dlg.close();
       };
       bar?.append(nextB);
+      /* the step buttons on top: ‹ (none before the poster) and Group › go on, the same as Next */
+      for (const b of dlg.querySelectorAll('.cr-stepnav[data-go]'))
+        b.onclick = () => {
+          onward = b.dataset.go;
+          dlg.close();
+        };
     }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(
@@ -3055,7 +3204,8 @@
         setTimeout(() => {
           if (!page.open) show();
           if (onward) {
-            goNext('poster');
+            if (typeof onward === 'string') openStep(onward);
+            else goNext('poster');
             return void load().catch(() => {});
           }
           prepareSheet();
@@ -3345,7 +3495,7 @@
   page.addEventListener('cancel', () => (page.returnValue = ''));
   $('crBack').onclick = () => page.close();
   $('crPrepare').onclick = () => data && prepareSheet();
-  $('crBuild').onclick = () => data && builderPage('', () => sheet.close());
+  /* Build message lives inside the Group and Donor steps (no second Build row on the Case page) */
   $('crTools').onclick = toolsSheet;
   $('crSettings').onclick = () => data && settingsSheet();
   $('crWa').onclick = press('whatsappConnection');

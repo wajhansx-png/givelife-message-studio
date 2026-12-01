@@ -205,6 +205,11 @@ def assemble(style, parts, ctx):
             f"🔴 Rs. {ctx['left']:,} LEFT",
             f"• *_Just {people} {who} donating Rs. {each:,} can help {help_for}._* 🤲",
             ctx["payment"],
+            *(  # every owner message ends with it (owner's Aon message, 2026-12-01)
+                []
+                if re.search(r"(?i)reply\s*\*?done", ctx["payment"])
+                else ["Reply *Done* after donating."]
+            ),
         ]
     )
 

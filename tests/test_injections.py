@@ -212,5 +212,39 @@ class StyleFixOnAon(unittest.TestCase):
         self.assertIn("🔴 *Rs. 90,000 LEFT*", style_fix.fix(AON, left=90000)["text"])
 
 
+class OwnersTaste(unittest.TestCase):
+    """The owner's layout (the Aon message): bold first line, italic story, 🔴 Rs. N LEFT, the help line, the payment
+    number, Reply Done, no never words."""
+
+    def test_the_owners_own_message_is_the_taste(self):
+        self.assertEqual(quality.taste_problems(AON), [])
+
+    def test_the_bad_output_is_not(self):
+        self.assertIn("The Reply Done line is missing.", quality.taste_problems(BAD))
+
+    def test_a_message_written_from_details_has_the_owners_layout(self):
+        ctx = {
+            "left": 90000,
+            "people": 45,
+            "each": 2000,
+            "facts": "Aon has hydrocephalus.",
+            "payment": "03097458815\nEASYPAISA ONLY – Wajdan Khan (GiveLife Foundation account)\n— GiveLife Foundation",
+        }
+        parts = {
+            "hook": "Aon cannot wait",
+            "story": "Aon has hydrocephalus and needs treatment now",
+            "help": "Aon",
+            "verse": next(iter(message_styles.VERSES)),
+        }
+        text = message_styles.assemble("en", parts, ctx)
+        self.assertEqual(quality.taste_problems(text), [])
+        self.assertTrue(text.endswith("Reply *Done* after donating."))
+
+    def test_style_fix_brings_a_plain_message_to_the_owners_layout(self):
+        plain = re.sub(r"[*_]", "", AON).replace("🔴 ", "")
+        out = style_fix.fix(plain, left=90000)["text"]
+        self.assertEqual(quality.taste_problems(out), [])
+
+
 if __name__ == "__main__":
     unittest.main()

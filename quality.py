@@ -209,3 +209,36 @@ def review(chat, source, versions, examples=(), corrections=()):
                 str(row.get("reason", "")).strip()[:120] or "low " + ", ".join(low)
             )
     return keep
+
+
+# The owner's taste (owner's own Aon message, 2026-12-01): what every group message the app writes must look like.
+_EMOJI_LEAD = re.compile(r"^[\s\U0001F000-\U0001FAFF☀-➿️]*")
+
+
+def taste_problems(text):
+    """[] when a group message has the owner's layout, else plain reasons: a bold first line (an emoji before it is
+    fine), an italic story, the 🔴 Rs. N LEFT line, a help line (Just N people donating Rs. ... ), the payment number,
+    Reply Done, and none of the owner's never words."""
+    lines = [ln.strip() for ln in str(text or "").replace("\r\n", "\n").split("\n") if ln.strip()]
+    out = []
+    if not lines:
+        return ["The message is empty."]
+    words = [re.sub(r"[*_~]", " ", ln) for ln in lines]  # _Just 45 ...: a marker never hides a word
+    first = _EMOJI_LEAD.sub("", lines[0])
+    if not (first.startswith("*") and first.rstrip(" .!🚨💔").endswith("*")):
+        out.append("The first line is not bold.")
+    if not any(_EMOJI_LEAD.sub("", ln).startswith("_") for ln in lines[1:]):
+        out.append("The story is not in italics.")
+    if not any(re.search(r"🔴\s*\*?Rs\.\s*[\d,]+\s*LEFT", ln) for ln in lines):
+        out.append("The amount line (🔴 Rs. N LEFT) is missing.")
+    if not any(
+        re.search(r"(?i)\bjust\s+\d+\s+(?:kind\s+)?(?:people|person)\b.*rs\.", ln) for ln in words
+    ):
+        out.append("The help line (Just N people donating Rs. ...) is missing.")
+    if not any(re.search(r"\b03\d{9}\b", ln) for ln in lines):
+        out.append("The payment number is missing.")
+    if not any(re.search(r"(?i)reply\s+done\b", ln) for ln in words):
+        out.append("The Reply Done line is missing.")
+    if NEVER.search(text) or BANNED.search(text):
+        out.append("It uses a word the owner never uses.")
+    return out

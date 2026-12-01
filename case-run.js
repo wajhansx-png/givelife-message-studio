@@ -1154,7 +1154,12 @@
       body,
       todo.length
         ? [
-            [`Continue: ${SHORT[todo[0]] || STEP[todo[0]].title}`, 'cr-go', () => void openStep(todo[0]), true],
+            [
+              `Continue: ${SHORT[todo[0]] || STEP[todo[0]].title}`,
+              'cr-go',
+              () => void openStep(todo[0]),
+              true,
+            ],
             ['Close', 'cr-soft cr-back', null],
           ]
         : [['Done', 'cr-go', null]],

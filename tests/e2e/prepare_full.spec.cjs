@@ -436,6 +436,63 @@ test('Style fix on a message that already follows your structure keeps it as it 
   expect(after).toMatch(/Rs\. [\d,]+ LEFT/);
 });
 
+test('Build message: Write myself - type or paste the whole message, choose Group or Donor, Use saves it as written', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  // Use asks the app to write wordings from the message; with no AI connected that keeps the test server busy, so it
+  // is answered here (the message itself is saved for real)
+  await page.route('**/donor-messages', async (route) => {
+    const sent = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    if (sent?.action === 'regenerate')
+      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
+    return route.continue();
+  });
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const write = sheet.getByRole('button', { name: 'Write myself' });
+  await expect(write).toBeVisible();
+  expect((await write.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  await write.click();
+  // the box shows instead of the preview and the questions step aside; it starts from what was built
+  const box = sheet.getByRole('textbox', { name: 'Write the message myself' });
+  await expect(box).toBeVisible();
+  await expect(sheet.locator('.mb-q')).toBeHidden();
+  expect((await box.inputValue()).length).toBeGreaterThan(40);
+  // empty: nothing to use
+  await box.fill('');
+  await expect(sheet.locator('.mb-pill')).toContainText('Write the message');
+  await expect(foot.getByRole('button', { name: 'Use this message' })).toBeDisabled();
+  // Back goes to the questions and keeps what was typed
+  await box.fill('*Help Sara*');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('.mb-q')).toBeVisible();
+  await expect(sheet.locator('.mb-manual')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Write myself' }).click();
+  await expect(box).toHaveValue('*Help Sara*'); // the draft is still there
+  // type the whole message, choose where it goes, and use it as written
+  const text = [
+    '*Help Sara get her treatment*',
+    '',
+    '_Sara is 3. Her family cannot pay._ 💔',
+    '',
+    '*_Rs. 25,000 LEFT_*',
+    '',
+    '03097458815',
+    'Reply *Done* after donating.',
+  ].join('\n');
+  await box.fill(text);
+  await expect(sheet.locator('.mb-pill')).toContainText('Ready');
+  await sheet.getByRole('radio', { name: 'Donor message' }).click();
+  await foot.getByRole('button', { name: 'Use this message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  expect((await api(port, '/donor-messages')).base).toBe(text);
+});
+
 /* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
    so they run last. */
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
@@ -499,61 +556,4 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
   await foot.getByRole('button', { name: 'Back' }).click();
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Volunteers tab');
-});
-
-test('Build message: Write myself - type or paste the whole message, choose Group or Donor, Use saves it as written', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
-  // Use asks the app to write wordings from the message; with no AI connected that keeps the test server busy, so it
-  // is answered here (the message itself is saved for real)
-  await page.route('**/donor-messages', async (route) => {
-    const sent = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
-    if (sent?.action === 'regenerate')
-      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
-    return route.continue();
-  });
-  await page.goto('/new#/case');
-  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
-  await page.locator('#crBuild').click();
-  const sheet = page.locator('#caseSheet');
-  const foot = sheet.locator('#csFoot');
-  const write = sheet.getByRole('button', { name: 'Write myself' });
-  await expect(write).toBeVisible();
-  expect((await write.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
-  await write.click();
-  // the box shows instead of the preview and the questions step aside; it starts from what was built
-  const box = sheet.getByRole('textbox', { name: 'Write the message myself' });
-  await expect(box).toBeVisible();
-  await expect(sheet.locator('.mb-q')).toBeHidden();
-  expect((await box.inputValue()).length).toBeGreaterThan(40);
-  // empty: nothing to use
-  await box.fill('');
-  await expect(sheet.locator('.mb-pill')).toContainText('Write the message');
-  await expect(foot.getByRole('button', { name: 'Use this message' })).toBeDisabled();
-  // Back goes to the questions and keeps what was typed
-  await box.fill('*Help Sara*');
-  await foot.getByRole('button', { name: 'Back' }).click();
-  await expect(sheet.locator('.mb-q')).toBeVisible();
-  await expect(sheet.locator('.mb-manual')).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'Write myself' }).click();
-  await expect(box).toHaveValue('*Help Sara*'); // the draft is still there
-  // type the whole message, choose where it goes, and use it as written
-  const text = [
-    '*Help Sara get her treatment*',
-    '',
-    '_Sara is 3. Her family cannot pay._ 💔',
-    '',
-    '*_Rs. 25,000 LEFT_*',
-    '',
-    '03097458815',
-    'Reply *Done* after donating.',
-  ].join('\n');
-  await box.fill(text);
-  await expect(sheet.locator('.mb-pill')).toContainText('Ready');
-  await sheet.getByRole('radio', { name: 'Donor message' }).click();
-  await foot.getByRole('button', { name: 'Use this message' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
-  expect((await api(port, '/donor-messages')).base).toBe(text);
 });

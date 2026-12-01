@@ -382,7 +382,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(read).not.toContainText('*');
   await expect(text).toBeHidden();
   const save = step.getByRole('button', { name: 'Save' });
-  await expect(save).toBeHidden(); // nothing changed, nothing to save
+  await expect(save).toBeDisabled(); // nothing changed, nothing to save (it stays in its place)
   // the label says where the message goes; ‹ › reads the versions the app wrote from it, in the same place
   await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
   const next = step.getByRole('button', { name: 'Next version' });
@@ -408,7 +408,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(save).toBeVisible();
   await expect(step.locator('.cr-text-label').first()).toHaveText('Not saved');
   await text.fill(saved);
-  await expect(save).toBeHidden();
+  await expect(save).toBeDisabled();
   // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
   // tested: 2 Test is done, and Looks right is the big button
   await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok');
@@ -684,7 +684,7 @@ test('Case step is one row each; the share question and Build message are inside
   );
   // the empty facts box became Build message (short questions, it builds itself): one tinted row in More
   await expect(donor.locator('.cr-fold')).toHaveCount(0);
-  await donor.getByRole('button', { name: 'Build message' }).click();
+  await sheet.getByRole('button', { name: 'Build message' }).click(); // in the bottom row: Build · Test · Back
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
   await expect(sheet.locator('.mb-line[data-key="amount"]')).toContainText('💰'); // the donor message format
   await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();

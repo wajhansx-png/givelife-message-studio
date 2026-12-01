@@ -34,7 +34,15 @@ async function quietWriter(page) {
 /* Looks right: when the owner's message rules have something to say, the first tap shows it and a second tap keeps the
    message as it is. This taps until the next page shows. */
 async function looksRight(sheet, nextTitle) {
-  // Looks right is the big button after a test, or waits in the card under the message before one
+  // the path: Test first (the big button), then Looks right
+  const foot = sheet.locator('#csFoot');
+  const test = foot.getByRole('button', { name: /^Send (3|me 3) tests/ });
+  if (await test.isVisible()) {
+    await test.click();
+    await expect(foot.getByRole('button', { name: /^Looks right/ })).toBeVisible({
+      timeout: 20000,
+    });
+  }
   await sheet.getByRole('button', { name: /^Looks right/ }).click();
   const anyway = sheet.getByRole('button', { name: 'Looks right anyway' });
   await expect(async () => {
@@ -172,7 +180,9 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
     expect(go.x + go.width, k + ': the main action is left of Back').toBeLessThanOrEqual(
       back.x + 1,
     );
-    expect(go.width, k + ': the main action is the wide one').toBeGreaterThan(back.width);
+    expect(go.width, k + ': the main action is at least as wide as Back').toBeGreaterThanOrEqual(
+      back.width - 1,
+    );
     expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
     await foot.getByRole('button', { name: 'Back' }).click();
   }
@@ -215,7 +225,7 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible();
   await expect(sheet.locator('.cr-pstep[data-k="ok"]')).toHaveAttribute('data-s', 'ok');
   const text = await edit((t) => t + ' Thank you.');
-  await expect(sheet.getByRole('button', { name: 'Looks right' })).toBeEnabled();
+  await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0); // after a change: Test first
   // a change: Test is the next tap (the big button), and Test saves first: what is tested is what is on the screen
   await expect(foot.getByRole('button', { name: 'Send 3 tests to the Test group' })).toBeVisible();
   await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
@@ -253,6 +263,10 @@ test('message rules: Looks right says what is wrong first, a second tap keeps it
   await expect(pen).toBeEnabled({ timeout: 20000 });
   await pen.click();
   await step.locator('textarea').first().fill('Hello, please help.');
+  // Test first (it saves the text), then Looks right
+  const test = foot.getByRole('button', { name: 'Send 3 tests to the Test group' });
+  await test.click();
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeVisible({ timeout: 20000 });
   await sheet.getByRole('button', { name: 'Looks right' }).click();
   // the first tap: the reason, in plain words; nothing is checked yet
   await expect(step.locator('.cr-sub')).toContainText('Check this:');
@@ -261,8 +275,12 @@ test('message rules: Looks right says what is wrong first, a second tap keeps it
   expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
   // a change clears the warning: the rules run again on the next tap
   await step.locator('textarea').first().fill('Hello, please help now.');
-  await expect(sheet.getByRole('button', { name: 'Looks right', exact: true })).toBeEnabled();
   await expect(step.locator('.cr-sub')).toHaveText('');
+  await expect(test).toBeVisible(); // a changed text is tested again before Looks right
+  await test.click();
+  await expect(foot.getByRole('button', { name: 'Looks right', exact: true })).toBeVisible({
+    timeout: 20000,
+  });
   await sheet.getByRole('button', { name: 'Looks right', exact: true }).click();
   await expect(sheet.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
   // the second tap keeps the message as it is
@@ -475,7 +493,7 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   const foot = sheet.locator('#csFoot');
   await sheet.locator('.cr-srow[data-k="group"]').click();
   const tools = sheet.getByRole('group', { name: 'Message tools' });
-  await expect(tools.getByRole('button')).toHaveCount(6);
+  await expect(tools.getByRole('button')).toHaveCount(5); // as on the main page; Copy is in the capsule
   // the steps: 1 Write is done, 2 Test is now; the big button is the test and the line says so
   await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'ok', {
     timeout: 20000,
@@ -484,15 +502,15 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   await expect(sheet.locator('.cr-hint')).toHaveText('Send a test. Read it in your Test group.');
   await expect(foot.getByRole('button', { name: 'Send 3 tests to the Test group' })).toBeVisible();
   // Copy: the exact text, and the button says Copied
-  await tools.getByRole('button', { name: 'Copy the message' }).click();
-  await expect(tools.getByRole('button', { name: 'Copy the message' })).toContainText('Copied');
+  await sheet.getByRole('button', { name: 'Copy the message' }).click();
+  await expect(sheet.getByRole('button', { name: 'Copy the message' })).toContainText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Help Sara.');
   // Style fix: the same words in the owner's structure, not saved until Save (or Test)
   await tools.getByRole('button', { name: /^Style fix/ }).click();
   await expect(sheet.locator('.cr-sub')).toContainText(
     /Style fixed ✓ Not saved yet|Already in your style/,
   );
-  if (await sheet.getByRole('button', { name: 'Save', exact: true }).isVisible()) {
+  if (await sheet.getByRole('button', { name: 'Save', exact: true }).isEnabled()) {
     await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
     expect((await api(port, '/focus-bank?kind=group')).source).toContain('Help Sara. She is 3');
   }

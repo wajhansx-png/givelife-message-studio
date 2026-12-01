@@ -152,6 +152,7 @@
     $('csError').textContent = '';
     const foot = $('csFoot');
     foot.replaceChildren();
+    foot.classList.remove('cr-foot3'); // a message step's three-button row is set again by that step
     /* every sheet closes from the bottom, in thumb reach: add Close when nothing else dismisses it */
     if (!buttons.some((b) => !b[2])) buttons = [...buttons, ['Close', 'cr-soft', null]];
     for (const [label, cls, run, keep] of buttons) {
@@ -1404,11 +1405,18 @@
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
     const main = section(o.head, [text, read], o.foot, []);
-    /* the controls sit under the message, low on the screen where the thumb is: new versions, ‹ n of N ›, Save, Edit */
-    const vrow = make('div', 'cr-vrow');
-    const vright = make('span', 'cr-vright');
-    vright.append(saveB, editB);
-    vrow.append(regen, nav, vright);
+    /* the main message page's layout (owner, 2026-12-01: "no much differences"): inside the message at the bottom one
+       dark capsule [Copy · Edit · Save · New] and the ‹ n of N › capsule */
+    const copyB = ibtn('copy', 'Copy', 'cr-capb');
+    copyB.setAttribute('aria-label', 'Copy the message');
+    const vrow = make('div', 'cr-vrow cr-caprow');
+    const vright = make('span', 'cr-vright cr-cap');
+    regen.classList.add('cr-capb');
+    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">New</span>');
+    editB.classList.add('cr-capb');
+    saveB.classList.add('cr-capb');
+    vright.append(copyB, editB, saveB, regen);
+    vrow.append(vright, nav);
     const note = make('p', 'cr-sub');
     note.setAttribute('role', 'status');
     let saved = null,
@@ -1423,8 +1431,11 @@
     const changed = () => saved !== null && text.value !== saved;
     const paintText = () => {
       const ch = changed();
-      saveB.hidden = !ch;
-      regen.hidden = !o.versions || ch || editing;
+      saveB.hidden = false; // always in its place (nothing moves): grey when there is nothing to save
+      saveB.disabled = !ch;
+      saveB.dataset.draft = ch ? '1' : '';
+      regen.hidden = !o.versions;
+      regen.disabled = ch || editing;
       nav.hidden = ch || editing || !items.length;
       count.textContent = at < 0 ? '' : `${at + 1} of ${items.length}`; // the label above says Version N
       prev.disabled = at < 0;
@@ -1548,28 +1559,24 @@
             : testB && !t && warned === null
               ? testB
               : okB;
-      const others = [buildB, testB, okB].filter(
-        (b) => b && b !== main && !(b === okB && (done || !has)) && !(b === testB && !has),
-      );
-      for (const b of [buildB, testB, okB, nextB]) {
-        if (!b) continue;
-        b.classList.toggle('cr-go', b === main);
-        b.classList.toggle('cr-ios-action', b !== main);
-        b.classList.remove('cr-soft');
+      /* the bottom row, as on the main message page (Generate · Test · Back): Build · the next step · Back.
+         Short words on the buttons; their full names stay for screen readers. */
+      const second = main === buildB ? null : buildB;
+      for (const x of [buildB, testB, okB, nextB]) {
+        if (!x) continue;
+        x.classList.toggle('cr-go', x === main);
+        x.classList.toggle('cr-soft', x !== main);
+        x.classList.remove('cr-ios-action');
       }
-      if (testB) relabel(testB, t ? 'Test again' : o.testShort);
-      if (acts) {
-        if (
-          others.some((b, i) => acts.card.children[i] !== b) ||
-          acts.card.children.length !== others.length
-        )
-          acts.card.replaceChildren(...others);
-        acts.box.hidden = !others.length;
-      }
+      if (testB) relabel(testB, 'Test');
+      if (buildB) relabel(buildB, main === buildB ? 'Build message' : 'Build');
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
-      if (main && back && $('csBody').contains(body) && foot.lastElementChild !== main)
-        foot.replaceChildren(back, main);
+      if (!main || !back || !$('csBody').contains(body)) return;
+      foot.classList.add('cr-foot3');
+      const want = [second, main, back].filter(Boolean);
+      if (want.some((x, i) => foot.children[i] !== x) || foot.children.length !== want.length)
+        foot.replaceChildren(...want);
     }
     o.repaint = paintText;
     const fetchIt = async (force = false) => {
@@ -1598,6 +1605,27 @@
       const a = await saveText();
       const b = o.extra ? await o.extra.save() : false;
       if (a || b) await load();
+    };
+    copyB.onclick = async () => {
+      const t = at < 0 ? text.value : items[at] || '';
+      if (!t.trim()) return void (note.textContent = 'Write the message first.');
+      try {
+        await react(copyB, 'Copying…', 'Copied', async () => {
+          try {
+            await navigator.clipboard.writeText(t);
+          } catch {
+            const ta = make('textarea');
+            ta.value = t;
+            ta.style.cssText = 'position:fixed;opacity:0';
+            document.body.append(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+        });
+      } catch (e) {
+        note.textContent = e.message;
+      }
     };
     saveB.onclick = async () => {
       try {
@@ -1673,7 +1701,9 @@
       if (at < items.length - 1) show(at + 1);
     };
     const body = make('div');
-    body.append(main.box, vrow);
+    main.card.append(vrow);
+    main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
+    body.append(main.box);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
        language), Style fix (the same words in the owner's structure) and Copy. A new text is not saved until Save
        (or Test / Looks right, which save first); the message dims while it is written and fades in when it lands. */
@@ -1739,15 +1769,6 @@
                 ? put(d.text, 'Style fixed')
                 : ((note.className = 'cr-sub'),
                   (note.textContent = 'Already in your style. Nothing to fix.'));
-          },
-        ],
-        [
-          'copy',
-          'Copy',
-          'Copy the message',
-          async (start) => {
-            await copyText(start);
-            return () => (note.textContent = 'Copied. Paste it anywhere.');
           },
         ],
       ];
@@ -1872,7 +1893,7 @@
           paintText();
         }
       };
-      tools.lastElementChild.before(pasteB); // 5th of 6, about 75% across: where the thumb rests (Copy stays last)
+      tools.lastElementChild.before(pasteB); // 4th of 5, as on the main page: English · Urdu+Eng · Trigger · Paste · Style fix
       body.append(tools);
     }
     if (o.extra) body.append(o.extra.el);
@@ -1880,7 +1901,8 @@
     const actions = [];
     if (o.key === 'group' || o.key === 'donor') {
       /* Build message: short questions, the message builds itself; Use brings it back here */
-      const b = (buildB = ibtn('pen', 'Build message', 'cr-ios-action'));
+      const b = (buildB = ibtn('pen', 'Build message', 'cr-soft'));
+      b.setAttribute('aria-label', 'Build message');
       b.onclick = async () => {
         try {
           await saveAll();
@@ -1892,7 +1914,7 @@
       actions.push(b);
     }
     if (o.test) {
-      const t = (testB = ibtn('send', o.testShort || o.testLabel, 'cr-ios-action'));
+      const t = (testB = ibtn('send', 'Test', 'cr-soft'));
       t.setAttribute('aria-label', o.testLabel); // the short words show; the full words are its name
       t.title = o.testLabel;
       t.onclick = async () => {
@@ -1915,10 +1937,7 @@
       };
       actions.push(t);
     }
-    if (actions.length) {
-      acts = section('More', actions);
-      body.append(acts.box);
-    }
+    void actions; // Build and Test live in the bottom row now (see paintPath)
     body.append(note);
     if (o.check) {
       okB = ibtn('check', 'Looks right', 'cr-go');

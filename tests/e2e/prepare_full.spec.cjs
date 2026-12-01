@@ -407,7 +407,7 @@ test('Build message has Style fix, low in the steps row; it lays the same words 
   const asked = page.waitForRequest('**/style-fix');
   await fix.click();
   expect((await asked).postDataJSON().text).toMatch(/Rs\. [\d,]+ LEFT/); // it fixes the message as built
-  await expect(sheet.locator('.mb-fixed strong')).toHaveText('Fixed hook');
+  await expect(sheet.locator('.mb-fixed strong').first()).toHaveText('Fixed hook');
   await expect(fix).toContainText('Style OK');
   // a new answer builds the lines again
   await sheet.getByRole('button', { name: 'Girl' }).click();

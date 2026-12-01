@@ -1293,19 +1293,32 @@
     };
     return o;
   }
-  /* The message as it reads in WhatsApp (the same mini read as the main screen): bold and italic shown, a blank line is a
-     small gap, a ——— line a short thin rule. Only for reading: the text itself is never changed. */
-  const miniRead = (t) =>
-    (window.waFormat
-      ? window.waFormat(String(t || ''))
-      : String(t || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
-    )
-      .replace(
-        /(^|\n)[ \t]*[—–─_-]{3,}[ \t]*(?=\n|$)/g,
-        '$1<span class="wa-rule" role="separator"></span>',
-      )
-      .replace(/\n[ \t]*\n+/g, '<span class="wa-gap"></span>')
-      .replace(/\n?(<span class="wa-(?:gap|rule)"[^>]*><\/span>)\n?/g, '$1');
+  /* The message as it reads in WhatsApp: every line is its own block, so an Urdu line sits right and an English line sits
+     left (as in WhatsApp), with bold, italic, bullets and quotes as written. Mini read (the main screen's rule): a blank
+     line is a small gap and a ——— line a short thin rule. Only for reading: the text itself is never changed. */
+  const miniRead = (t) => {
+    const fmt = (line) =>
+      window.waFormat
+        ? window.waFormat(line)
+        : line.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const out = [];
+    let last = 'start';
+    for (const line of String(t || '')
+      .replace(/\r\n/g, '\n')
+      .split('\n')) {
+      if (!line.trim()) {
+        if (last === 'line') out.push('<span class="wa-gap"></span>');
+        last = 'gap';
+      } else if (/^[ \t]*[—–─_-]{3,}[ \t]*$/.test(line)) {
+        if (last !== 'rule') out.push('<span class="wa-rule" role="separator"></span>');
+        last = 'rule';
+      } else {
+        out.push(`<div class="wa-ln" dir="auto">${fmt(line)}</div>`);
+        last = 'line';
+      }
+    }
+    return out.join('');
+  };
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
      wrote from it, in the same place), a Test row, and Looks right at the bottom. */
   function messagePage(o) {
@@ -1330,10 +1343,14 @@
     text.dir = 'auto';
     /* reading comes first: the message as it reads in WhatsApp, fitted to the screen. Tap it (or ✎) to edit. */
     const read = make('div', 'cr-read');
-    read.dir = 'auto';
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
-    const main = section(o.head, [text, read], o.foot, [regen, nav, editB, saveB]);
+    const main = section(o.head, [text, read], o.foot, []);
+    /* the controls sit under the message, low on the screen where the thumb is: new versions, ‹ n of N ›, Save, Edit */
+    const vrow = make('div', 'cr-vrow');
+    const vright = make('span', 'cr-vright');
+    vright.append(saveB, editB);
+    vrow.append(regen, nav, vright);
     const note = make('p', 'cr-sub');
     note.setAttribute('role', 'status');
     let saved = null,
@@ -1341,6 +1358,7 @@
       at = -1, // -1 = your message; 0, 1, … = the wordings the app wrote from it (read only)
       flash = '',
       okB = null,
+      warned = null, // the text the rules warned about: the next Looks right keeps it
       editing = false, // reading (false) or typing in the box (true)
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
@@ -1367,7 +1385,9 @@
         read.setAttribute('aria-label', at < 0 ? 'Edit the message' : `Version ${at + 1}`);
       }
       editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
-      editB.innerHTML = svg(typing ? 'check' : 'pen');
+      editB.disabled = !loaded;
+      editB.innerHTML =
+        svg(typing ? 'check' : 'pen') + `<span>${typing ? 'Preview' : 'Edit'}</span>`;
       editB.setAttribute('aria-label', typing ? 'Done editing' : 'Edit message');
       editB.title = typing ? 'Done editing' : 'Edit message';
       main.label.textContent = ch
@@ -1382,10 +1402,15 @@
       if (okB) {
         /* checked and unchanged: the button says so and rests; a change makes it the next tap again */
         const done = data.checks[o.check] === 'ok' && !ch && !o.extra?.changed();
-        relabel(okB, done ? 'Checked' : 'Looks right');
+        if (warned !== null && warned !== text.value) {
+          warned = null; // changed since the warning: the rules run again
+          note.className = 'cr-sub';
+          note.textContent = '';
+        }
+        relabel(okB, done ? 'Checked' : warned !== null ? 'Looks right anyway' : 'Looks right');
         okB.classList.toggle('cr-go', !done);
         okB.classList.toggle('cr-soft', done);
-        okB.disabled = done;
+        okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
       }
     };
     o.repaint = paintText;
@@ -1457,7 +1482,7 @@
       paintText();
     };
     const startEdit = () => {
-      if (at >= 0) return;
+      if (at >= 0 || !loaded) return; // not while it loads: a slow answer must never meet a half-typed box
       editing = true;
       paintText();
       text.focus();
@@ -1490,7 +1515,7 @@
       if (at < items.length - 1) show(at + 1);
     };
     const body = make('div');
-    body.append(main.box);
+    body.append(main.box, vrow);
     if (o.extra) body.append(o.extra.el);
     /* the step's other actions: tinted rows in one card (Apple's list buttons) */
     const actions = [];
@@ -1534,6 +1559,19 @@
         relabel(okB, 'Saving…');
         try {
           await saveAll();
+          /* the owner's message rules: say what is wrong first; a second tap keeps the message as it is */
+          if (warned !== text.value) {
+            const r = await post({ action: 'problems', name: o.check });
+            if (r.problems?.length) {
+              warned = text.value;
+              note.className = 'cr-sub cr-block';
+              note.textContent = `Check this: ${r.problems.join(' ')} Fix it, or tap again to keep it.`;
+              relabel(okB, 'Looks right anyway');
+              okB.disabled = false;
+              return;
+            }
+          }
+          note.className = 'cr-sub';
           take(await post({ action: 'check', name: o.check }));
           relabel(okB, 'Checked');
           setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
@@ -2003,22 +2041,18 @@
     /* the live preview: a WhatsApp bubble; every line is a button that shows its next wording */
     const pv = make('div', 'mb-pv');
     const ptop = make('div', 'mb-ptop');
-    const live = make('span', 'mb-live', 'Builds as you type');
     const vnav = make('span', 'mb-vnav');
     const vprev = btn('‹', 'cr-nav-b');
     vprev.setAttribute('aria-label', 'Previous version');
     const vnext = ibtn('redo', 'Try another', 'mb-try'); // a whole new version of the message
     vnav.append(vprev, vnext);
-    ptop.append(live, vnav);
+    const pill = make('span', 'mb-pill');
+    pill.setAttribute('role', 'status');
+    ptop.append(pill); // reading time and Ready: one line on top of the preview
     const bubble = make('div', 'mb-bubble');
     bubble.setAttribute('role', 'group');
     bubble.setAttribute('aria-label', 'The message. Tap a line for another wording.');
-    const pfoot = make('div', 'mb-pfoot');
-    const pill = make('span', 'mb-pill');
-    pill.setAttribute('role', 'status');
-    const hint = make('span', 'mb-hint', 'Tap a line to change it');
-    pfoot.append(pill, hint);
-    pv.append(ptop, bubble, pfoot);
+    pv.append(ptop, bubble);
     const dots = make('div', 'mb-dots');
     dots.setAttribute('aria-label', 'Steps');
     BSTEPS.forEach((t, i) => {
@@ -2027,7 +2061,19 @@
       dots.append(d);
     });
     const q = make('div', 'mb-q');
-    body.append(pv, dots, q);
+    /* the controls sit low, in thumb reach: the four steps (tap one to jump) and ‹ Try another */
+    const ctl = make('div', 'mb-ctl');
+    ctl.append(dots, vnav);
+    body.append(pv, q, ctl); // the options, then the steps and Try another: both low, above Next
+    /* the whole message shows at a small size so nothing scrolls: it shrinks (12px down to 11px) to fit its box */
+    const fitBubble = () => {
+      if (!bubble.clientHeight) return;
+      const set = (px) => bubble.style.setProperty('font-size', px + 'px', 'important');
+      let px = matchMedia('(min-width: 900px)').matches ? 13 : 12;
+      set(px);
+      while (px > 11 && bubble.scrollHeight > bubble.clientHeight + 1) set((px -= 0.5));
+    };
+    if (window.ResizeObserver) new ResizeObserver(fitBubble).observe(bubble);
 
     const els = {};
     let order = '';
@@ -2077,6 +2123,7 @@
       const ck = GLBuild.check(a, c, txt);
       pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Ready' : ck.why);
       pill.dataset.ok = ck.ok ? '1' : '0';
+      requestAnimationFrame(fitBubble);
       vprev.hidden = v === 0;
       if (step === 3) {
         nextB.disabled = !ck.ok;
@@ -2707,7 +2754,7 @@
       ),
       mk('App settings', '', 'Open', close(press('gear'))),
     );
-    openSheet('Settings', body, [['Close', 'cr-soft', null]]);
+    openSheet('Settings', body, [['Close', 'cr-soft', null]], true);
   }
   /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
   async function saveSetting(change, b) {
@@ -2750,7 +2797,7 @@
       list.append(b);
     }
     body.append(list);
-    openSheet('Sending hours', body, [['Close', 'cr-soft', null]]);
+    openSheet('Sending hours', body, [['Close', 'cr-soft', null]], true);
   }
   /* Tools opens as a bottom sheet (never a menu dropping from the top) */
   function toolsSheet() {
@@ -2760,7 +2807,7 @@
       list.append(
         fn ? btn(label, 'cr-tool', () => (sheet.close(), fn())) : make('h3', 'cr-tool-h', label),
       );
-    openSheet('Tools', list, [['Close', 'cr-soft', null]]);
+    openSheet('Tools', list, [['Close', 'cr-soft', null]], true);
   }
 
   /* ---------------------------------------------------------------- open / close with the address */

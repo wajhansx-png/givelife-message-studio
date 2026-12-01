@@ -7955,7 +7955,7 @@
   .cr-read {
   overflow-y: auto; /* a very long message on a very small screen scrolls inside its card; nothing is cut */
 }
-.UI2 dialog.poster-dialog .poster-text-on button {
+.UI2 dialog.poster-dialog[data-return-route='case'] .poster-text-on button {
   min-height: 44px !important;
 }
 
@@ -7965,4 +7965,230 @@
 }
 .UI2 dialog.poster-dialog[data-return-route='case'][open] > .donor-form-actions {
   margin-top: auto;
+}
+
+/* Back sits on the right, where the right thumb rests; the main action is the wide button beside it (owner, 2026-12-01) */
+.UI2 dialog.case-sheet.cr-full footer {
+  flex-wrap: nowrap;
+}
+.UI2 dialog.case-sheet.cr-full footer > :not(.cr-back) {
+  order: 1;
+  flex: 1 1 0;
+}
+.UI2 dialog.case-sheet.cr-full footer > .cr-back {
+  order: 2;
+  flex: 0 0 auto;
+  min-width: 108px;
+  margin-left: 0;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions .cr-poster-next {
+  order: 1;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions #posterClose {
+  order: 2;
+  flex: 0 0 auto;
+  min-width: 108px;
+}
+
+/* Build message on the whole screen: the preview on top (small, whole, no scrolling), the steps, the question and the
+   options at the bottom where the thumb is (owner, 2026-12-01) */
+.UI2 dialog.case-sheet.cr-full .cr-build {
+  gap: 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+  position: static;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 130px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-ctl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-dots {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  margin: 0;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-vnav {
+  flex: none;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+  flex: none;
+  gap: 8px;
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-h {
+  font-size: 19px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-step {
+  margin: 0;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-sub {
+  margin: -4px 0 0;
+  font-size: 14px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-label {
+  margin: 0;
+  font-size: 15px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-hook {
+  min-height: 44px !important;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-hint {
+  display: none;
+}
+
+/* Tools, Settings and Sending hours: the whole screen too, and the list sits low, in thumb reach (Case page only) */
+.UI2 dialog.case-sheet.cr-full #csBody:has(> :is(.cr-menu, .cr-list, .cr-sum)) {
+  display: flex;
+  flex-direction: column;
+}
+.UI2 dialog.case-sheet.cr-full #csBody > :is(.cr-menu, .cr-list, .cr-sum) {
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet.cr-full .cr-tool {
+  min-height: 52px;
+  font-size: 16px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-li {
+  min-height: 56px;
+}
+/* the preview is tight: lines close together, the reading-time pill on top (Build message, Case page only) */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-ptop {
+  justify-content: flex-start;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+  padding: 6px 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-line {
+  padding: 0 3px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+  margin-top: 3px;
+}
+
+/* A message step (Case page): the message card hugs its text; the controls and the two actions sit low, in thumb reach.
+   (A giant empty card was the old look.) */
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-sec:first-of-type,
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-sec:first-of-type > .cr-card {
+  flex: 0 1 auto;
+}
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  .cr-sec:first-of-type
+  .cr-card
+  .cr-read {
+  flex: 0 1 auto;
+  min-height: 96px;
+  justify-content: flex-start;
+}
+/* typing: the box takes all the free room */
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  > .cr-sec:first-of-type:has(.cr-text:not([hidden])),
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  > .cr-sec:first-of-type:has(.cr-text:not([hidden]))
+  > .cr-card {
+  flex: 1 1 auto;
+}
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  .cr-sec:first-of-type
+  .cr-card
+  .cr-text:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+.UI2 dialog.case-sheet .cr-vrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet .cr-vright {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.UI2 dialog.case-sheet .cr-vright .cr-save[hidden] {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-regen.cr-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) .cr-sec:first-of-type .cr-sec-head {
+  min-height: 28px;
+}
+/* Build message: the step label is in the dots; no room for a second line of it */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-step {
+  display: none;
+}
+/* each line of the message is its own block (Urdu right, English left, as in WhatsApp) */
+.UI2 dialog.case-sheet .cr-read .wa-ln {
+  display: block;
+  min-height: 1em;
+  text-align: start;
+}
+/* Build message on a normal phone (< 850px high): the grey help line under the question goes, so the message stays whole */
+@media (max-height: 850px) {
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-sub {
+    display: none;
+  }
+}
+/* Build message, step 4 and the other tall steps, on a normal phone: everything on one screen, nothing scrolls */
+@media (max-height: 850px) {
+  .UI2 dialog.case-sheet.cr-full > header {
+    min-height: 46px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-label {
+    display: none;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-hook {
+    min-height: 44px !important;
+    padding: 4px 12px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+    margin-top: 2px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+    padding: 4px 8px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build {
+    gap: 6px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-pv {
+    gap: 4px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-q {
+    gap: 6px;
+  }
 }

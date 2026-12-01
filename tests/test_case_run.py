@@ -1079,6 +1079,57 @@ class Gaps(Base):
         self.assertEqual(len(self.alerts), 1)
 
 
+class VerifyNeedsAMessage(Base):
+    """Looks right means the owner read a message: an empty one can never be marked checked."""
+
+    def blank(self, group="", dm=""):
+        m = self.cr._messages()
+        m["group"] = {"text": group, "digest": case_run._digest(group)}
+        m["dm"] = {"text": dm, "digest": case_run._digest(dm)}
+        return m
+
+    def test_an_empty_message_cannot_be_marked_checked(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("  ", "")):
+            for name in ("group", "donor"):
+                with self.assertRaises(ValueError):
+                    self.cr.mark_checked(name)
+            self.assertEqual(self.cr.checks()["group"], "check")
+            self.assertEqual(self.cr.checks()["donor"], "check")
+
+    def test_a_written_message_is_checked_then_changed_then_empty(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("Help Sara", "Hi {name}")):
+            self.cr.mark_checked("group")
+            self.cr.mark_checked("donor")
+            self.assertEqual((self.cr.checks()["group"], self.cr.checks()["donor"]), ("ok", "ok"))
+        with patch.object(
+            self.cr, "_messages", return_value=self.blank("Help Sara now", "Hi {name}")
+        ):
+            self.assertEqual(self.cr.checks()["group"], "again")  # changed since it was checked
+            self.assertEqual(self.cr.checks()["donor"], "ok")
+        with patch.object(self.cr, "_messages", return_value=self.blank("", "Hi {name}")):
+            self.assertEqual(self.cr.checks()["group"], "check")  # emptied: nothing to be ok
+
+    def test_problems_say_what_is_wrong_in_plain_words(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("Help Sara", "Hello")):
+            self.assertTrue(self.cr.problems("group"))  # not the shape of the PDF
+            donor = self.cr.problems("donor")
+            self.assertIn("The payment number is missing.", donor)
+            self.assertIn("The line asking donors to reply Done is missing.", donor)
+        good = "Brother, please help Sara.\n\n📲 *03097458815*\nEASYPAISA ONLY\n\nReply *Done* after donating."
+        with patch.object(self.cr, "_messages", return_value=self.blank("", good)):
+            self.assertEqual(self.cr.problems("donor"), [])
+        with patch.object(self.cr, "_messages", return_value=self.blank("", "  ")):
+            self.assertEqual(self.cr.problems("donor"), ["The message is empty."])
+        with self.assertRaises(ValueError):
+            self.cr.problems("volunteers")
+
+    def test_the_problems_answer_comes_through_the_page_route(self):
+        with patch.object(self.cr, "_messages", return_value=self.blank("Help Sara", "Hello")):
+            out = self.cr.act({"action": "problems", "name": "donor"})
+        self.assertEqual(set(out), {"problems"})
+        self.assertTrue(out["problems"])
+
+
 class Words(unittest.TestCase):
     def test_times_read_the_way_people_say_them(self):
         self.assertEqual(

@@ -18,6 +18,18 @@ async function open(page, width, height) {
   await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case');
 }
 
+/* Looks right: when the owner's message rules have something to say, the first tap shows it and a second tap keeps the
+   message as it is. This taps until the next page shows. */
+async function looksRight(sheet, nextTitle) {
+  const foot = sheet.locator('#csFoot');
+  await foot.getByRole('button', { name: /^Looks right/ }).click();
+  const anyway = foot.getByRole('button', { name: 'Looks right anyway' });
+  await expect(async () => {
+    if (await anyway.isVisible()) await anyway.click();
+    await expect(sheet.locator('#csTitle')).toHaveText(nextTitle, { timeout: 1500 });
+  }).toPass({ timeout: 20000 });
+}
+
 for (const [width, height] of [
   [360, 740],
   [390, 844],
@@ -111,10 +123,8 @@ test('Next goes step by step: Case, Poster, Group, Donor, Volunteers, then the l
   await poster.getByRole('button', { name: 'Next' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   await expect(poster.locator('.poster-sub')).toHaveText('Sent in this order, in groups and DMs.');
-  await foot.getByRole('button', { name: 'Looks right' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
-  await foot.getByRole('button', { name: 'Looks right' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Volunteer request');
+  await looksRight(sheet, 'Donor message');
+  await looksRight(sheet, 'Volunteer request');
   await foot.getByRole('button', { name: 'Done' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   const checks = (await api(port, '/case-run')).checks;
@@ -122,6 +132,255 @@ test('Next goes step by step: Case, Poster, Group, Donor, Volunteers, then the l
   expect(checks.donor).toBe('ok');
 });
 
+test('Back sits on the right (right-thumb side) and the main action is the wide button beside it', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  for (const [k, main] of [
+    ['case', 'Next'],
+    ['group', /^(Looks right|Checked)/],
+    ['donor', /^(Looks right|Checked)/],
+    ['volunteers', 'Done'],
+  ]) {
+    await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
+    const back = await foot.getByRole('button', { name: 'Back' }).boundingBox();
+    const go = await foot.getByRole('button', { name: main }).boundingBox();
+    expect(
+      back.x + back.width / 2,
+      k + ': Back is in the right part of the screen',
+    ).toBeGreaterThan(390 * 0.7);
+    expect(go.x + go.width, k + ': the main action is left of Back').toBeLessThanOrEqual(
+      back.x + 1,
+    );
+    expect(go.width, k + ': the main action is the wide one').toBeGreaterThan(back.width);
+    expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
+    await foot.getByRole('button', { name: 'Back' }).click();
+  }
+  // the poster step: Done on the right, Next beside it
+  await sheet.locator('.cr-srow[data-k="poster"]').click();
+  const poster = page.locator('#posterDialog');
+  const done = await poster.getByRole('button', { name: 'Done' }).boundingBox();
+  const next = await poster.getByRole('button', { name: 'Next' }).boundingBox();
+  expect(done.x).toBeGreaterThan(next.x);
+  expect(done.x + done.width / 2).toBeGreaterThan(390 * 0.7);
+  await poster.getByRole('button', { name: 'Done' }).click();
+});
+
+test('verify logic: Looks right needs a message, goes stale when it changes, and Back, Test and ↻ save first', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const step = sheet.locator('.cr-page');
+  const edit = async (change) => {
+    const pen = step.getByRole('button', { name: 'Edit message' });
+    await expect(pen).toBeEnabled({ timeout: 20000 }); // it opens for typing only once the message has loaded
+    await pen.click();
+    const text = step.locator('textarea').first();
+    await text.fill(change(await text.inputValue()));
+    return text;
+  };
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  // a change that is not saved yet: Looks right saves it first, so what is checked is what is on the screen
+  await edit((t) => t + ' Please help.');
+  // Looks right: checked, and on to the Donor message
+  await looksRight(sheet, 'Donor message');
+  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  expect((await api(port, '/focus-bank?kind=group')).source).toContain('Please help.');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  // back on the group message it says Checked and rests; a new change makes it the next tap again
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await expect(foot.getByRole('button', { name: 'Checked' })).toBeDisabled();
+  const text = await edit((t) => t + ' Thank you.');
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeEnabled();
+  // Test saves first: what is tested is what is on the screen
+  await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  await expect(step.locator('.cr-sub')).toContainText(
+    /Sent 3 to your Test group|AI is not connected/,
+    {
+      timeout: 20000,
+    },
+  );
+  expect((await api(port, '/focus-bank?kind=group')).source).toContain('Thank you.');
+  expect((await api(port, '/case-run')).checks.group).toBe('again');
+  // nothing written: nothing to check
+  await text.fill('');
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeDisabled();
+  // Back saves a change first, so nothing typed is lost
+  await text.fill('Help Baby Sara. Rs. 20,000 left. Thank you.');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(
+    'Help Baby Sara. Rs. 20,000 left. Thank you.',
+  );
+});
+
+test('message rules: Looks right says what is wrong first, a second tap keeps it, a change runs the rules again', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const step = sheet.locator('.cr-page');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  const pen = step.getByRole('button', { name: 'Edit message' });
+  await expect(pen).toBeEnabled({ timeout: 20000 });
+  await pen.click();
+  await step.locator('textarea').first().fill('Hello, please help.');
+  await foot.getByRole('button', { name: 'Looks right' }).click();
+  // the first tap: the reason, in plain words; nothing is checked yet
+  await expect(step.locator('.cr-sub')).toContainText('Check this:');
+  await expect(foot.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
+  // a change clears the warning: the rules run again on the next tap
+  await step.locator('textarea').first().fill('Hello, please help now.');
+  await expect(foot.getByRole('button', { name: 'Looks right', exact: true })).toBeEnabled();
+  await expect(step.locator('.cr-sub')).toHaveText('');
+  await foot.getByRole('button', { name: 'Looks right', exact: true }).click();
+  await expect(foot.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
+  // the second tap keeps the message as it is
+  await foot.getByRole('button', { name: 'Looks right anyway' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+});
+
+for (const [width, height] of [
+  [360, 740],
+  [412, 790],
+  [390, 844],
+  [412, 915],
+  [1440, 900],
+]) {
+  test(`Build message is one screen with no scrolling, the options and Try another low, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new#/case');
+    await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+    await page.locator('#crBuild').click();
+    const sheet = page.locator('#caseSheet');
+    await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+    const foot = sheet.locator('#csFoot');
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(250);
+      const m = await page.evaluate(() => {
+        const body = document.querySelector('#csBody');
+        const bub = document.querySelector('.mb-bubble');
+        const try_ = document.querySelector('.mb-try').getBoundingClientRect();
+        const dots = document.querySelector('.mb-dots').getBoundingClientRect();
+        return {
+          page: body.scrollHeight - body.clientHeight,
+          bubble: bub.scrollHeight - bub.clientHeight,
+          tryMid: try_.top + try_.height / 2,
+          dotsMid: dots.top + dots.height / 2,
+          vh: innerHeight,
+        };
+      });
+      expect(m.page, `step ${i + 1}: the page scrolls`).toBeLessThanOrEqual(1);
+      // the preview keeps its whole message on a normal phone; on the smallest screens it may scroll inside itself
+      if (height >= 780)
+        expect(m.bubble, `step ${i + 1}: the message is cut`).toBeLessThanOrEqual(1);
+      expect(m.tryMid, `step ${i + 1}: Try another is in the lower half`).toBeGreaterThan(
+        m.vh * 0.5,
+      );
+      expect(m.dotsMid, `step ${i + 1}: the steps are in the lower half`).toBeGreaterThan(
+        m.vh * 0.5,
+      );
+      if (i < 3) await foot.getByRole('button', { name: 'Next' }).click();
+    }
+    // Back is on the right, the main action is the wide button beside it
+    const back = await foot.getByRole('button', { name: 'Back' }).boundingBox();
+    const use = await foot.getByRole('button', { name: 'Use this message' }).boundingBox();
+    if (width < 700) expect(back.x + back.width / 2).toBeGreaterThan(width * 0.7);
+    expect(use.x + use.width).toBeLessThanOrEqual(back.x + 1);
+  });
+}
+
+test('Tools, Settings and Sending hours take the whole screen, the list sits low, nothing scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  const sheet = page.locator('#caseSheet');
+  const check = async (name) => {
+    const box = await sheet.boundingBox();
+    expect(Math.round(box.width), name + ' width').toBe(390);
+    expect(Math.round(box.height), name + ' height').toBe(844);
+    const m = await page.evaluate(() => {
+      const body = document.querySelector('#csBody');
+      const list = body.firstElementChild.getBoundingClientRect();
+      const foot = document.querySelector('#caseSheet footer').getBoundingClientRect();
+      return { scroll: body.scrollHeight - body.clientHeight, gap: foot.top - list.bottom };
+    });
+    expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
+    expect(m.gap, name + ' list sits low, near the thumb').toBeLessThanOrEqual(40);
+  };
+  await page.locator('#crTools').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Tools');
+  await check('Tools');
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Close' }).click();
+  await page.locator('#crSettings').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Settings');
+  await check('Settings');
+  await sheet.getByRole('button', { name: 'Change' }).first().click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Sending hours');
+  await check('Sending hours');
+});
+
+test('the message keeps your structure: bold, italic, bullets and gaps as written, each line aligned by its own language', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const step = sheet.locator('.cr-page');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  const pen = step.getByRole('button', { name: 'Edit message' });
+  await expect(pen).toBeEnabled({ timeout: 20000 });
+  await pen.click();
+  await step
+    .locator('textarea')
+    .first()
+    .fill(
+      [
+        '*ڈاکٹر کہتے ہیں علاج ہو سکتا ہے*',
+        '',
+        '_Yousuf is 2. His family cannot pay._ 💔',
+        '',
+        '*_Rs. 25,000 LEFT_*',
+        '',
+        '• *_Just 13 kind people donating Rs. 2,000_*',
+        '',
+        '03097458815',
+        'Reply *Done* after donating.',
+      ].join('\n'),
+    );
+  await step.getByRole('button', { name: 'Done editing' }).click();
+  const read = step.locator('.cr-read');
+  await expect(read.locator('.wa-ln')).toHaveCount(6); // one block per written line, in order
+  await expect(read.locator('.wa-gap')).toHaveCount(4); // each blank line is one small gap
+  const lines = read.locator('.wa-ln');
+  await expect(lines.nth(0).locator('strong')).toHaveCount(1); // the hook is bold
+  await expect(lines.nth(1).locator('em')).toHaveCount(1); // the details are italic
+  await expect(lines.nth(2).locator('strong em')).toHaveCount(1); // the amount is bold + italic
+  await expect(lines.nth(3)).toContainText('• Just 13 kind people'); // the bullet stays a bullet
+  await expect(lines.nth(5).locator('strong')).toHaveText('Done'); // only Done is bold
+  await expect(read).not.toContainText('*'); // no markup marks show
+  await expect(read).not.toContainText('_');
+  // an Urdu line sits right, an English line sits left: each line by its own language
+  const dirs = await lines.evaluateAll((els) => els.map((e) => getComputedStyle(e).direction));
+  expect(dirs.slice(0, 2)).toEqual(['rtl', 'ltr']);
+  expect(dirs.slice(2)).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
+});
+
+/* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
+   so they run last. */
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');

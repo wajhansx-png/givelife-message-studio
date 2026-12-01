@@ -144,7 +144,8 @@
   );
 
   /* ---------------------------------------------------------------- the sheet (one reusable pop-up) */
-  function openSheet(title, body, buttons = []) {
+  function openSheet(title, body, buttons = [], full = false) {
+    sheet.classList.toggle('cr-full', full); // Prepare case: the whole screen, nothing scrolls
     $('csTitle').textContent = title;
     $('csBody').replaceChildren(body);
     $('csError').textContent = '';
@@ -170,9 +171,12 @@
       foot.append(b);
     }
     if (!sheet.open) sheet.showModal();
-    page.classList.add('cr-side'); // computer: the page moves left beside the side panel
+    page.classList.toggle('cr-side', !full); // computer: the page moves left beside the side panel
   }
-  sheet.addEventListener('close', () => page.classList.remove('cr-side'));
+  sheet.addEventListener('close', () => {
+    page.classList.remove('cr-side');
+    sheet.classList.remove('cr-full');
+  });
   sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
 
   /* ---------------------------------------------------------------- painting */
@@ -977,6 +981,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
     next: '<path d="m9 18 6-6-6-6"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     redo: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -1030,12 +1035,17 @@
   }
   /* ---- Prepare case, Apple style: one list of the steps; a step opens on its own page inside the sheet, with
      ‹ Back and its main action at the bottom (thumb reach). Looks right goes back to the list by itself. ---- */
+  /* `hint` = the one line that says what to do on that step (easy words, short enough for one line on a phone) */
   const STEP = {
-    case: { n: 1, title: 'Case' },
-    poster: { n: 2, title: 'Poster and files' },
-    group: { n: 3, title: 'Group message' },
-    donor: { n: 4, title: 'Donor message' },
-    volunteers: { n: 5, title: 'Volunteer request' },
+    case: { n: 1, title: 'Case', hint: 'Check the amount left. Then tap Next.' },
+    poster: { n: 2, title: 'Poster and files', hint: 'Add the photo. Video and PDF are optional.' },
+    group: { n: 3, title: 'Group message', hint: 'Check it. Make versions. Test it.' },
+    donor: { n: 4, title: 'Donor message', hint: 'Check it and the share question. Test it.' },
+    volunteers: {
+      n: 5,
+      title: 'Volunteer request',
+      hint: 'Asks volunteers to share. Tap Done to save.',
+    },
   };
   const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts
   const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
@@ -1105,7 +1115,7 @@
       paintRow(k);
     }
     body.append(top, list);
-    openSheet('Prepare case', body, [['Done', 'cr-go', null]]);
+    openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
     posterSummary()
       .then(() => paintRow('poster'))
       .catch(() => {});
@@ -1122,12 +1132,29 @@
     if (k === 'case') return casePage();
     return messagePage(MESSAGES[k]());
   }
+  /* the five steps as dots on top of every step page: done, this one, still to do */
+  function progress(k) {
+    const el = make('div', 'cr-progress');
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `Step ${STEP[k].n} of 5: ${STEP[k].title}`);
+    for (const j of Object.keys(STEP)) {
+      const d = make('span', 'cr-dot');
+      d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
+      el.append(d);
+    }
+    el.append(make('small', '', `Step ${STEP[k].n} of 5`));
+    return el;
+  }
+  /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
+  const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
+  const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : prepareSheet());
   /* A step's own page: the title, the content, and at the bottom ‹ Back (to the list) and the main action.
      Back saves a changed text first, so nothing typed is lost. */
   function stepSheet(k, body, primary, unsaved) {
     body.classList.add('cr-prepare', 'cr-page');
     body.dataset.k = k;
-    openSheet(STEP[k].title, body, []);
+    body.prepend(progress(k), make('p', 'cr-hint', STEP[k].hint));
+    openSheet(STEP[k].title, body, [], true);
     const back = ibtn('back', 'Back', 'cr-soft cr-back');
     back.onclick = async () => {
       try {
@@ -1172,17 +1199,21 @@
         'Tap Case to switch, start a new case or delete one.',
       ).box,
     );
-    stepSheet('case', body, null);
+    const nextB = ibtn('next', 'Next', 'cr-go');
+    nextB.onclick = () => goNext('case');
+    stepSheet('case', body, nextB);
   }
   /* 3, 4 and 5: the messages */
   const MESSAGES = {
     group: () => ({
       key: 'group',
       head: 'Message',
+      where: 'Main screen',
       foot: 'Posted in the GiveLife group with the poster.',
       done: 'Checked. It goes to the group as it is.',
       check: 'group',
       testLabel: 'Send 3 tests to the Test group',
+      testShort: '3 tests to Test group',
       example: 'Write the group message here.',
       load: async () => {
         const d = await call('/focus-bank?kind=group');
@@ -1196,6 +1227,7 @@
     volunteers: () => ({
       key: 'volunteers',
       head: 'Message',
+      where: 'Volunteers tab',
       foot: 'Volunteers get the case first, then this.',
       example: 'Please share this case in your groups. JazakAllah.',
       load: async () => ({ text: (volText = (await call('/volunteers')).message || '') }),
@@ -1224,10 +1256,12 @@
     const o = {
       key: 'donor',
       head: 'Message',
+      where: 'Donors › Msgs',
       foot: 'Each donor gets this first.',
       done: 'Checked, with the share question.',
       check: 'donor',
       testLabel: 'Send me 3 tests on WhatsApp',
+      testShort: '3 tests to my WhatsApp',
       example: 'Write the donor message here.',
       load: async () => {
         const d = await call('/donor-messages');
@@ -1239,12 +1273,9 @@
       versions: () => call('/donor-messages', { action: 'regenerate' }),
       test: testDonor,
     };
-    const sec = section(
-      'Then the share question (GIKI)',
-      [ask],
-      'Sent right after the donor message.',
-      [askSave],
-    );
+    const sec = section('Share question for GIKI', [ask], 'Sent right after the donor message.', [
+      askSave,
+    ]);
     o.extra = { el: sec.box, changed, save };
     ask.addEventListener('input', () => {
       askSave.hidden = !changed();
@@ -1262,6 +1293,19 @@
     };
     return o;
   }
+  /* The message as it reads in WhatsApp (the same mini read as the main screen): bold and italic shown, a blank line is a
+     small gap, a ——— line a short thin rule. Only for reading: the text itself is never changed. */
+  const miniRead = (t) =>
+    (window.waFormat
+      ? window.waFormat(String(t || ''))
+      : String(t || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+    )
+      .replace(
+        /(^|\n)[ \t]*[—–─_-]{3,}[ \t]*(?=\n|$)/g,
+        '$1<span class="wa-rule" role="separator"></span>',
+      )
+      .replace(/\n[ \t]*\n+/g, '<span class="wa-gap"></span>')
+      .replace(/\n?(<span class="wa-(?:gap|rule)"[^>]*><\/span>)\n?/g, '$1');
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
      wrote from it, in the same place), a Test row, and Looks right at the bottom. */
   function messagePage(o) {
@@ -1269,35 +1313,72 @@
     const nav = make('span', 'cr-nav');
     const prev = btn('‹', 'cr-nav-b');
     const next = btn('›', 'cr-nav-b');
-    prev.setAttribute('aria-label', 'Previous wording');
-    next.setAttribute('aria-label', 'Next wording');
-    nav.append(prev, next);
+    prev.setAttribute('aria-label', 'Previous version');
+    next.setAttribute('aria-label', 'Next version');
+    const count = make('span', 'cr-count');
+    nav.append(prev, count, next);
+    /* ↻ makes new versions of the message (same idea, other words) */
+    const regen = btn('', 'cr-nav-b cr-regen');
+    regen.innerHTML = svg('refresh');
+    regen.setAttribute('aria-label', 'Make new versions');
+    regen.title = 'Make new versions';
+    regen.hidden = !o.versions;
     const text = make('textarea', 'cr-text');
     text.rows = 7;
     text.setAttribute('aria-label', STEP[o.key].title);
     text.placeholder = 'Loading…';
-    const view = make('p', 'cr-quote');
-    view.hidden = true;
-    const main = section(o.head, [text, view], o.foot, [nav, saveB]);
+    text.dir = 'auto';
+    /* reading comes first: the message as it reads in WhatsApp, fitted to the screen. Tap it (or ✎) to edit. */
+    const read = make('div', 'cr-read');
+    read.dir = 'auto';
+    read.tabIndex = 0;
+    const editB = btn('', 'cr-nav-b cr-regen cr-edit');
+    const main = section(o.head, [text, read], o.foot, [regen, nav, editB, saveB]);
     const note = make('p', 'cr-sub');
     note.setAttribute('role', 'status');
     let saved = null,
       items = [],
       at = -1, // -1 = your message; 0, 1, … = the wordings the app wrote from it (read only)
       flash = '',
-      okB = null;
+      okB = null,
+      editing = false, // reading (false) or typing in the box (true)
+      loaded = false;
+    let fit = () => {}; // set below: the read view shrinks to fill its box
     const changed = () => saved !== null && text.value !== saved;
     const paintText = () => {
       const ch = changed();
       saveB.hidden = !ch;
-      nav.hidden = ch || !items.length;
+      regen.hidden = !o.versions || ch || editing;
+      nav.hidden = ch || editing || !items.length;
+      count.textContent = at < 0 ? '' : `${at + 1} of ${items.length}`; // the label above says Version N
       prev.disabled = at < 0;
       next.disabled = at >= items.length - 1;
-      text.hidden = at >= 0;
-      view.hidden = at < 0;
+      const typing = editing && at < 0;
+      text.hidden = !typing;
+      read.hidden = typing;
+      if (!typing) {
+        const shownText = at < 0 ? text.value : items[at] || '';
+        read.innerHTML = `<div class="cr-read-in">${
+          shownText.trim()
+            ? miniRead(shownText)
+            : `<span class="cr-read-empty">${loaded ? 'Tap to write the message' : 'Loading…'}</span>`
+        }</div>`;
+        read.setAttribute('role', at < 0 ? 'button' : 'text');
+        read.setAttribute('aria-label', at < 0 ? 'Edit the message' : `Version ${at + 1}`);
+      }
+      editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
+      editB.innerHTML = svg(typing ? 'check' : 'pen');
+      editB.setAttribute('aria-label', typing ? 'Done editing' : 'Edit message');
+      editB.title = typing ? 'Done editing' : 'Edit message';
       main.label.textContent = ch
-        ? o.head + ' · not saved'
-        : flash || (at < 0 ? o.head : `Wording ${at + 1} of ${items.length}`);
+        ? 'Not saved'
+        : flash ||
+          (typing
+            ? 'Editing'
+            : at < 0
+              ? `${matchMedia('(max-width: 299px)').matches ? '' : matchMedia('(max-width: 380px)').matches ? 'To ' : 'Goes to '}${o.where || 'its place'}`
+              : `Version ${at + 1}`);
+      requestAnimationFrame(() => fit());
       if (okB) {
         /* checked and unchanged: the button says so and rests; a change makes it the next tap again */
         const done = data.checks[o.check] === 'ok' && !ch && !o.extra?.changed();
@@ -1317,6 +1398,10 @@
       saved = d.text || '';
       text.placeholder = o.example || '';
       if (at >= items.length) at = -1;
+      if (!loaded) {
+        loaded = true;
+        if (!(d.text || '').trim()) editing = true; // nothing written yet: straight to typing
+      }
       paintText();
     };
     const saveText = async () => {
@@ -1353,22 +1438,51 @@
       items = [];
       at = -1;
       paintText();
-      note.textContent = 'Writing new wordings from it…';
+      regen.classList.add('cr-busy');
+      note.textContent = 'Making new versions from it…';
       o.versions()
         .then(() => fetchIt())
         .then(
           () =>
             (note.textContent = items.length
-              ? `${items.length} wordings ready. Read them with ‹ ›.`
+              ? `${items.length} versions ready. Read them with ‹ ›.`
               : ''),
         )
-        .catch((e) => (note.textContent = e.message));
+        .catch((e) => (note.textContent = e.message))
+        .finally(() => regen.classList.remove('cr-busy'));
     }
     const show = (i) => {
-      if (at < 0) view.style.minHeight = text.offsetHeight + 'px'; // the same height: nothing jumps
       at = i;
-      if (i >= 0) view.textContent = items[i];
+      if (i >= 0) editing = false;
       paintText();
+    };
+    const startEdit = () => {
+      if (at >= 0) return;
+      editing = true;
+      paintText();
+      text.focus();
+      text.setSelectionRange(text.value.length, text.value.length);
+    };
+    editB.onclick = () => {
+      if (editing) {
+        editing = false;
+        paintText();
+      } else startEdit();
+    };
+    read.onclick = startEdit;
+    read.onkeydown = (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      startEdit();
+    };
+    regen.onclick = async () => {
+      if (regen.classList.contains('cr-busy')) return;
+      try {
+        await saveAll(); // the versions are made from the text on the screen
+        writeVersions();
+      } catch (e) {
+        note.textContent = e.message;
+      }
     };
     prev.onclick = () => show(Math.max(-1, at - 1));
     next.onclick = async () => {
@@ -1394,7 +1508,9 @@
       actions.push(b);
     }
     if (o.test) {
-      const t = ibtn('send', o.testLabel, 'cr-ios-action');
+      const t = ibtn('send', o.testShort || o.testLabel, 'cr-ios-action');
+      t.setAttribute('aria-label', o.testLabel); // the short words show; the full words are its name
+      t.title = o.testLabel;
       t.onclick = async () => {
         try {
           note.textContent = await react(t, 'Sending…', 'Sent', async () => {
@@ -1420,7 +1536,7 @@
           await saveAll();
           take(await post({ action: 'check', name: o.check }));
           relabel(okB, 'Checked');
-          setTimeout(() => sheet.open && $('csBody').contains(body) && prepareSheet(), 700); // back to the list
+          setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
         } catch (e) {
           note.textContent = e.message;
           okB.disabled = false;
@@ -1428,8 +1544,35 @@
         }
       };
     }
+    let doneB = null;
+    if (!o.check) {
+      /* a step with nothing to check (Volunteer request): Done saves and goes on */
+      doneB = ibtn('check', 'Done', 'cr-go');
+      doneB.onclick = async () => {
+        doneB.disabled = true;
+        try {
+          await saveAll();
+          goNext(o.key);
+        } catch (e) {
+          note.textContent = e.message;
+          doneB.disabled = false;
+        }
+      };
+    }
+    /* mini read (the main screen's rule: 12.5px on a phone, 14px on a computer, never under 11px): small, so the whole
+       message is read in one look; a long one shrinks until it fits, and nothing scrolls */
+    fit = () => {
+      const inner = read.firstElementChild;
+      if (read.hidden || !inner || !read.clientHeight) return;
+      const set = (px) => read.style.setProperty('font-size', px + 'px', 'important');
+      let px = matchMedia('(min-width: 900px)').matches ? 14 : 12.5;
+      set(px);
+      while (px > 11 && inner.offsetHeight + 24 > read.clientHeight)
+        set((px = Math.max(11, px - 0.5)));
+    };
     text.addEventListener('input', paintText);
-    stepSheet(o.key, body, okB, {
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(read);
+    stepSheet(o.key, body, okB || doneB, {
       changed: () => changed() || !!o.extra?.changed(),
       save: saveAll,
     });
@@ -2255,7 +2398,7 @@
       }
     };
 
-    openSheet('Build message', body, []);
+    openSheet('Build message', body, [], true);
     $('csFoot').replaceChildren(backB, nextB);
     go(0);
     /* fill in what the case already knows (verses, payment, last answers) without ever waiting on it */
@@ -2323,17 +2466,45 @@
     const dlg = document.getElementById('posterDialog');
     if (dlg) dlg.dataset.returnRoute = 'case';
     window.DonorHub?.openPoster?.();
+    /* the poster screen is step 2: the same bars on top, and Next goes on to the Group message */
+    let onward = false;
+    let nextB = null;
+    if (dlg) {
+      dlg.querySelector('.cr-progress')?.remove();
+      dlg.prepend(progress('poster'));
+      const sub = dlg.querySelector('.poster-sub');
+      if (sub) {
+        sub.dataset.was = sub.textContent;
+        sub.textContent = STEP.poster.hint;
+      }
+      const bar = dlg.querySelector('.donor-form-actions');
+      nextB = ibtn('next', 'Next', 'cr-poster-next');
+      nextB.onclick = () => {
+        onward = true;
+        dlg.close();
+      };
+      bar?.append(nextB);
+    }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(
       'close',
-      () =>
+      () => {
+        dlg.querySelector('.cr-progress')?.remove();
+        const sub = dlg.querySelector('.poster-sub');
+        if (sub?.dataset.was) sub.textContent = sub.dataset.was;
+        nextB?.remove();
         setTimeout(() => {
           if (!page.open) show();
+          if (onward) {
+            goNext('poster');
+            return void load().catch(() => {});
+          }
           prepareSheet();
           load()
             .then(() => sheet.open && $('csTitle').textContent === 'Prepare case' && prepareSheet())
             .catch(() => {});
-        }, 60),
+        }, 60);
+      },
       { once: true },
     );
   }

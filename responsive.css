@@ -12221,3 +12221,131 @@ html
     text-underline-offset: 3px;
   }
 }
+
+/* ---- Prepare case on a short screen (phone <= 760px high, or a phone on its side): the step still fits with no
+   scrolling. The one-line hint goes first (the title, the label and the buttons still say what to do), then the
+   gaps shrink; the message keeps the rest. ---- */
+@media (max-height: 760px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    > header {
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    h2 {
+    font-size: 18px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-hint {
+    display: none;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-prepare {
+    gap: 6px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-page
+    .cr-sec-head {
+    min-height: 26px;
+  }
+  html
+    body:not(#a):not(#b):not(#c)
+    dialog.case-sheet.cr-full
+    .cr-page
+    .cr-sec:not(:first-of-type)
+    .cr-sec-head {
+    min-height: 20px;
+  }
+  html
+    body:not(#a):not(#b):not(#c)
+    dialog.case-sheet.cr-full
+    .cr-page
+    .cr-sec:not(:first-of-type)
+    .cr-text {
+    height: 38px;
+    min-height: 0;
+    padding-block: 6px;
+  }
+  html
+    body:not(#a):not(#b):not(#c)
+    dialog.case-sheet.cr-full
+    .cr-card:has(> .cr-ios-action + .cr-ios-action)
+    .cr-ios-action {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    footer {
+    padding-top: 4px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    footer
+    button {
+    min-height: 46px;
+  }
+}
+
+/* ---- Prepare case on a phone on its side (<= 500px high): there is no room for five rows plus a message, so here the
+   page scrolls (the one place it does) instead of cutting anything; rows are slimmer and the message keeps its size. ---- */
+@media (max-height: 500px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    #csBody:has(> .cr-prepare) {
+    display: block;
+    overflow-y: auto;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-prepare {
+    display: flex;
+    flex: none;
+    min-height: 100%;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-srow {
+    min-height: 48px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-page:not([data-k='case'])
+    .cr-sec:first-of-type,
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-page:not([data-k='case'])
+    .cr-sec:first-of-type
+    > .cr-card {
+    flex: none;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full
+    .cr-page:not([data-k='case'])
+    .cr-sec:first-of-type
+    .cr-card
+    :is(.cr-read, .cr-text) {
+    flex: none;
+    min-height: 120px;
+    overflow: visible;
+  }
+}

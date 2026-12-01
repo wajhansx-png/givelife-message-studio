@@ -474,20 +474,29 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
   await expect(sheet.locator('.mb-manual')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Write myself' }).click();
   await expect(box).toHaveValue('*Help Sara*'); // the draft is still there
+  // the app's rule for a donor message still holds: a short one is refused, with the reason on the screen
+  await sheet.getByRole('radio', { name: 'Donor message' }).click();
+  await box.fill(
+    ['*Help Sara*', '', '_Sara is 3._ 💔', '', '*_Rs. 25,000 LEFT_*', '', '03097458815'].join('\n'),
+  );
+  await foot.getByRole('button', { name: 'Use this message' }).click();
+  await expect(sheet.locator('#csError')).toContainText('Keep the complete base message');
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
   // type the whole message, choose where it goes, and use it as written
   const text = [
-    '*Help Sara get her treatment*',
+    '*Help Sara get her treatment today*',
     '',
-    '_Sara is 3. Her family cannot pay._ 💔',
+    '_Sara is 3 years old and needs treatment. Her family cannot pay for it._ 💔',
     '',
-    '*_Rs. 25,000 LEFT_*',
+    '*_Rs. 25,000 LEFT for her treatment_*',
     '',
-    '03097458815',
-    'Reply *Done* after donating.',
+    '📲 *03097458815*',
+    'EASYPAISA ONLY (Wajdan Khan)',
+    '',
+    'Reply *Done* after you donate.',
   ].join('\n');
   await box.fill(text);
   await expect(sheet.locator('.mb-pill')).toContainText('Ready');
-  await sheet.getByRole('radio', { name: 'Donor message' }).click();
   await foot.getByRole('button', { name: 'Use this message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
   expect((await api(port, '/donor-messages')).base).toBe(text);

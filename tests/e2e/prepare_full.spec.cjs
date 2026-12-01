@@ -242,13 +242,22 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0);
   await expect(foot.getByRole('button', { name: 'Build message' })).toBeVisible(); // write it first
   await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
-  // Back saves a change first, so nothing typed is lost
+  // only Save base saves: Back with unsaved text asks first (Leave), and nothing is saved by it
+  const was = (await api(port, '/focus-bank?kind=group')).source;
   await text.fill('Help Baby Sara. Rs. 20,000 left. Thank you.');
   await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(foot.getByRole('button', { name: 'Leave' })).toBeVisible();
+  await expect(sheet.locator('#csError')).toContainText('Not saved');
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(was);
+  // Save base (the big button now) saves it, and Back is Back again
+  await foot.getByRole('button', { name: 'Save the message as the base' }).click();
+  await expect
+    .poll(async () => (await api(port, '/focus-bank?kind=group')).source)
+    .toBe('Help Baby Sara. Rs. 20,000 left. Thank you.');
+  await expect(foot.getByRole('button', { name: 'Back' })).toBeVisible();
+  await foot.getByRole('button', { name: 'Back' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
-  expect((await api(port, '/focus-bank?kind=group')).source).toBe(
-    'Help Baby Sara. Rs. 20,000 left. Thank you.',
-  );
 });
 
 test('message rules: Looks right says what is wrong first, a second tap keeps it, a change runs the rules again', async ({
@@ -510,7 +519,7 @@ test('message step: Write, Test, Looks right in order, and the main screen tools
   await expect(sheet.locator('.cr-sub')).toContainText(
     /Style fixed ✓ Not saved yet|Already in your style/,
   );
-  if (await sheet.getByRole('button', { name: 'Save', exact: true }).isEnabled()) {
+  if (await sheet.getByRole('button', { name: 'Save base', exact: true }).isEnabled()) {
     await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
     expect((await api(port, '/focus-bank?kind=group')).source).toContain('Help Sara. She is 3');
   }
@@ -602,10 +611,11 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
       await sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' }).click();
     const was = await text.inputValue();
     await text.fill(was + add);
-    await sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first().click();
+    // Done closes the editor; Save base saves (it stays in its place, grey once saved)
+    await sheet.locator('.cr-page').getByRole('button', { name: 'Save base', exact: true }).click();
     await expect(
-      sheet.locator('.cr-page').getByRole('button', { name: 'Save' }).first(),
-    ).toBeHidden({
+      sheet.locator('.cr-page').getByRole('button', { name: 'Save base', exact: true }),
+    ).toBeDisabled({
       timeout: 15000,
     });
     await foot.getByRole('button', { name: 'Back' }).click();

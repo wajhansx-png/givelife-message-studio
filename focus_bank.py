@@ -68,10 +68,12 @@ class FocusBank:
                 row.update(state="Ready" if row.get("items") else "Not generated", error="")
                 data[kind] = row
                 self._put(data)
-            if row and clean_items(
+            # an old version that breaks the owner's rules (a changed payment line, a lost fact, ...) is dropped
+            # here too, so the screens never show it (it was already never sent)
+            if row and verified_items(
                 row.get("source", ""), row.get("items", []), row.get("manual")
             ) != [x for x in row.get("items", []) if isinstance(x, str) and x.strip()]:
-                row["items"] = clean_items(row["source"], row["items"], row.get("manual"))
+                row["items"] = verified_items(row["source"], row["items"], row.get("manual"))
                 row.pop("local_fallback", None)
                 if not row["items"] and row.get("state") in ("Ready", "Partial"):
                     row["state"] = "Not generated"

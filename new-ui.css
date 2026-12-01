@@ -8779,3 +8779,45 @@
 .UI2 dialog.case-sheet.cr-full.cr-typing #csFoot.cr-foot3 {
   display: none !important;
 }
+/* editing: Clear · Paste · Done under the text (Done = close the editor; Save base saves), in thumb reach */
+.UI2 dialog.case-sheet .cr-msg .cr-etools {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px 10px;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools[hidden] {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools .cr-etool {
+  flex: 1 1 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 25px !important;
+  background: rgba(0, 0, 0, 0.38) !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-etools .cr-done-edit {
+  flex: 1.6 1 0;
+  margin: 0 !important;
+}
+.UI2 dialog.case-sheet.cr-full.cr-typing {
+  height: var(--vvh, 100dvh) !important;
+  max-height: var(--vvh, 100dvh) !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb.cr-save .cr-ib-t {
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb.cr-save {
+  width: 58px !important;
+  min-width: 58px !important;
+}

@@ -176,6 +176,11 @@
     if (!sheet.open) sheet.showModal();
     page.classList.toggle('cr-side', !full); // computer: the page moves left beside the side panel
   }
+  /* the keyboard: the editor fits the part of the screen the keyboard leaves (iPhone does not shrink the page) */
+  if (window.visualViewport)
+    visualViewport.addEventListener('resize', () =>
+      sheet.style.setProperty('--vvh', Math.round(visualViewport.height) + 'px'),
+    );
   sheet.addEventListener('close', () => {
     sheet.classList.remove('cr-typing');
     page.classList.remove('cr-side');
@@ -1002,6 +1007,7 @@
       '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
@@ -1187,13 +1193,20 @@
     body.prepend(progress(k), make('p', 'cr-hint', STEP[k].hint));
     openSheet(STEP[k].title, body, [], true);
     const back = ibtn('back', 'Back', 'cr-soft cr-back');
-    back.onclick = async () => {
-      try {
-        if (unsaved?.changed()) await react(back, 'Saving…', 'Saved', unsaved.save);
-        prepareSheet();
-      } catch (e) {
-        $('csError').textContent = e.message;
+    /* Back never saves (only Save base does). Unsaved text: the first tap says so, a second tap leaves without it. */
+    back.onclick = () => {
+      if (unsaved?.changed() && back.dataset.sure !== '1') {
+        back.dataset.sure = '1';
+        relabel(back, 'Leave');
+        $('csError').textContent =
+          'Not saved. Tap Save base to keep it, or Leave to go back without it.';
+        setTimeout(() => {
+          delete back.dataset.sure;
+          relabel(back, 'Back');
+        }, 5000);
+        return;
       }
+      prepareSheet();
     };
     $('csFoot').replaceChildren(back, ...(primary ? [primary] : []));
   }
@@ -1401,7 +1414,7 @@
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
      wrote from it, in the same place), a Test row, and Looks right at the bottom. */
   function messagePage(o) {
-    const saveB = ibtn('check', 'Save', 'cr-save');
+    const saveB = ibtn('check', 'Save base', 'cr-save');
     const nav = make('span', 'cr-nav');
     const prev = btn('‹', 'cr-nav-b');
     const next = btn('›', 'cr-nav-b');
@@ -1464,6 +1477,7 @@
       text.hidden = !typing;
       read.hidden = typing;
       doneEdit.hidden = !typing;
+      etools.hidden = !typing;
       /* typing: the whole screen is the message box and one big green Done under it (the rest waits) */
       if ($('csBody').contains(main.box)) sheet.classList.toggle('cr-typing', typing);
       if (!typing) {
@@ -1529,7 +1543,8 @@
       pathItems[k] = li;
       path.append(li);
     }
-    let nextB = null,
+    let saveMain = null,
+      nextB = null,
       buildB = null,
       testB = null,
       acts = null;
@@ -1564,7 +1579,7 @@
           : !has
             ? 'Tap Build message, or type the message.'
             : ch
-              ? 'Not saved yet. Tap Save, or Test (it saves first).'
+              ? 'Not saved yet. Tap Save base to keep it.'
               : done
                 ? `Done. Tap Next for the ${o.key === 'group' ? 'donor message' : 'volunteer request'}.`
                 : t
@@ -1577,15 +1592,17 @@
         ? okB
         : !has
           ? buildB
-          : done
-            ? nextB
-            : testB && !t && warned === null
-              ? testB
-              : okB;
+          : ch
+            ? saveMain // a changed text: Save base is the next thing (nothing is saved without it)
+            : done
+              ? nextB
+              : testB && !t && warned === null
+                ? testB
+                : okB;
       /* the bottom row, as on the main message page (Generate · Test · Back): Build · the next step · Back.
          Short words on the buttons; their full names stay for screen readers. */
       const second = main === buildB ? null : buildB;
-      for (const x of [buildB, testB, okB, nextB]) {
+      for (const x of [buildB, testB, okB, nextB, saveMain]) {
         if (!x) continue;
         x.classList.toggle('cr-go', x === main);
         x.classList.toggle('cr-soft', x !== main);
@@ -1596,6 +1613,11 @@
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
       if (!main || !back || !$('csBody').contains(body)) return;
+      if (back.dataset.sure === '1' && !ch) {
+        delete back.dataset.sure; // saved: Back is Back again
+        relabel(back, 'Back');
+        $('csError').textContent = '';
+      }
       foot.classList.add('cr-foot3');
       const want = [second, main, back].filter(Boolean);
       if (want.some((x, i) => foot.children[i] !== x) || foot.children.length !== want.length)
@@ -1695,8 +1717,11 @@
       if (at >= 0 || !loaded) return; // not while it loads: a slow answer must never meet a half-typed box
       editing = true;
       paintText();
-      text.focus();
-      text.setSelectionRange(text.value.length, text.value.length);
+      // a phone: the whole message shows first and the keyboard opens only where you tap; a computer: type at once
+      if (!matchMedia('(pointer: coarse)').matches) {
+        text.focus();
+        text.setSelectionRange(text.value.length, text.value.length);
+      }
     };
     editB.onclick = () => {
       if (editing) {
@@ -1730,24 +1755,39 @@
     doneEdit.setAttribute('aria-label', 'Done editing');
     doneEdit.hidden = true;
     doneEdit.onmousedown = (e) => e.preventDefault();
-    doneEdit.onclick = async () => {
-      try {
-        if (changed()) {
-          await react(doneEdit, 'Saving…', 'Saved', saveText);
-          flash = '✓ Saved';
-          setTimeout(() => {
-            flash = '';
-            paintText();
-          }, 1800);
-        }
-        editing = false;
-        paintText();
-        load();
-      } catch (e) {
-        note.textContent = e.message; // it stays open with the text, so nothing typed is lost
-      }
+    /* Done only closes the editor (owner: "Done and Save base should be different"): the text stays on the screen,
+       not saved, until Save base */
+    doneEdit.onclick = () => {
+      text.blur();
+      editing = false;
+      paintText(); // the line on top says "Not saved yet. Tap Save base to keep it." when it changed
     };
-    main.card.append(doneEdit, vrow);
+    /* while editing, beside Done: Clear (start again) and Paste (put in what you copied); nothing is saved here */
+    const clearE = ibtn('x', 'Clear', 'cr-etool');
+    clearE.setAttribute('aria-label', 'Clear the message');
+    clearE.onmousedown = (e) => e.preventDefault();
+    clearE.onclick = () => {
+      text.value = '';
+      paintText();
+      text.focus();
+    };
+    const pasteE = ibtn('paste', 'Paste', 'cr-etool');
+    pasteE.setAttribute('aria-label', 'Paste over the message');
+    pasteE.onmousedown = (e) => e.preventDefault();
+    pasteE.onclick = async () => {
+      let t = '';
+      try {
+        t = await navigator.clipboard.readText();
+      } catch {
+        t = '';
+      }
+      if (!String(t).trim()) return void text.focus(); // the phone did not give it: long-press in the box
+      text.value = String(t).replace(/\r\n/g, '\n').trim();
+      paintText();
+    };
+    const etools = make('div', 'cr-etools');
+    etools.append(clearE, pasteE, doneEdit);
+    main.card.append(etools, vrow);
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
@@ -1880,7 +1920,7 @@
         read.classList.remove('cr-new');
         void read.offsetWidth;
         read.classList.add('cr-new');
-        await saveAll(); // saved as the message; ↻ makes new versions from it when you want them (as on the main page)
+        // not saved: Save base keeps it (owner: nothing is saved until Save base)
       };
       pasteB.onclick = async () => {
         if (busy || !loaded || pasteB.disabled) return;
@@ -1927,7 +1967,7 @@
           pasteB.querySelector('.cr-ico').innerHTML = svg('back');
           pasteB.dataset.done = '1';
           note.className = 'cr-sub';
-          note.textContent = 'Pasted and saved. Tap Undo to go back.';
+          note.textContent = 'Pasted. Tap Save base to keep it, or Undo.';
           undoT = setTimeout(rest, 6000);
         } catch (e) {
           rest();
@@ -2020,6 +2060,13 @@
     if (o.check) {
       nextB = ibtn('next', 'Next', 'cr-go');
       nextB.onclick = () => goNext(o.key);
+      saveMain = ibtn('check', 'Save base', 'cr-go');
+      saveMain.setAttribute('aria-label', 'Save the message as the base');
+      saveMain.onclick = async () => {
+        relabel(saveMain, 'Saving…'); // the answer shows where the finger is
+        await saveB.onclick();
+        relabel(saveMain, 'Save base');
+      };
     }
     let doneB = null;
     if (!o.check) {

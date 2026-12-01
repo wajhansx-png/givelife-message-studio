@@ -1526,7 +1526,7 @@
       doneEdit.hidden = !typing;
       etools.hidden = !typing;
       /* typing: the whole screen is the message box and one big green Done under it (the rest waits) */
-      if ($('csBody').contains(main.box)) sheet.classList.toggle('cr-typing', typing);
+      if ($('csBody').contains(main.box)) sheet.classList.toggle('cr-typing', typing && !!o.check);
       if (!typing) {
         const shownText = at < 0 ? text.value : items[at] || '';
         read.innerHTML = `<div class="cr-read-in">${
@@ -1683,7 +1683,9 @@
       if (at >= items.length) at = -1;
       if (!loaded) {
         loaded = true;
-        if (!(d.text || '').trim()) editing = true; // nothing written yet: straight to typing
+        // nothing written yet: the volunteers' step opens ready to type; a Group / Donor message shows "Tap to write"
+        // with Build message as the big button (a new person starts there)
+        if (!(d.text || '').trim() && !o.check) editing = true;
       }
       paintText();
     };
@@ -2806,6 +2808,10 @@
       sp.setAttribute('aria-label', `Step ${step + 1} of 4`);
       ['Who', 'Problem', 'Money', 'First line'].forEach((w, i) => {
         const li = make('li', 'cr-pstep');
+        li.tabIndex = 0; // tap a step to go to it (the dots under the message are gone: one set of steps)
+        li.setAttribute('role', 'button');
+        li.onclick = () => go(i);
+        li.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), go(i));
         li.dataset.s = i < step ? 'ok' : i === step ? 'now' : 'todo';
         li.append(make('span', 'cr-pno', i < step ? '✓' : String(i + 1)), make('span', '', w));
         if (i === step) li.setAttribute('aria-current', 'step');
@@ -3201,6 +3207,12 @@
         dlg.close();
       };
       bar?.append(nextB);
+      /* the step buttons on top: ‹ (none before the poster) and Group › go on, the same as Next */
+      for (const b of dlg.querySelectorAll('.cr-stepnav[data-go]'))
+        b.onclick = () => {
+          onward = b.dataset.go;
+          dlg.close();
+        };
     }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(
@@ -3213,7 +3225,8 @@
         setTimeout(() => {
           if (!page.open) show();
           if (onward) {
-            goNext('poster');
+            if (typeof onward === 'string') openStep(onward);
+            else goNext('poster');
             return void load().catch(() => {});
           }
           prepareSheet();

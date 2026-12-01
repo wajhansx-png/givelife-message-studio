@@ -322,7 +322,7 @@ for (const [width, height] of [
         const body = document.querySelector('#csBody');
         const bub = document.querySelector('.mb-bubble');
         const try_ = document.querySelector('.mb-vnav .mb-try').getBoundingClientRect();
-        const dots = document.querySelector('.mb-dots').getBoundingClientRect();
+        const dots = document.querySelector('.mb-step').getBoundingClientRect();
         return {
           page: body.scrollHeight - body.clientHeight,
           bubble: bub.scrollHeight - bub.clientHeight,
@@ -338,8 +338,8 @@ for (const [width, height] of [
       expect(m.tryMid, `step ${i + 1}: Try another is in the lower half`).toBeGreaterThan(
         m.vh * 0.5,
       );
-      expect(m.dotsMid, `step ${i + 1}: the steps are in the lower half`).toBeGreaterThan(
-        m.vh * 0.5,
+      expect(m.dotsMid, `step ${i + 1}: the named steps sit over the question`).toBeGreaterThan(
+        m.vh * 0.3,
       );
       if (i < 3) await foot.getByRole('button', { name: 'Next' }).click();
     }

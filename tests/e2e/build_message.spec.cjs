@@ -369,10 +369,10 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeDisabled();
-  await s.locator('.mb-dot').nth(1).click(); // the steps are tappable
+  await s.locator('.mb-step .cr-pstep').nth(1).click(); // the named steps are tappable
   await box.fill('He needs surgery');
   await expect(pill).toContainText('✓ Ready');
-  await s.locator('.mb-dot').nth(3).click();
+  await s.locator('.mb-step .cr-pstep').nth(3).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeEnabled();
 });
 
@@ -412,7 +412,7 @@ for (const [width, height] of [
     await page.locator('#crBuild').click();
     const s = sheetOf(page);
     for (let i = 0; i < 4; i++) {
-      await s.locator('.mb-dot').nth(i).click();
+      await s.locator('.mb-step .cr-pstep').nth(i).click();
       const m = await page.evaluate(() => {
         const body = document.getElementById('csBody');
         const r = (e) => e.getBoundingClientRect();

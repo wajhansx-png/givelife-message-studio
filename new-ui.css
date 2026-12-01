@@ -7958,3 +7958,11 @@
 .UI2 dialog.poster-dialog .poster-text-on button {
   min-height: 44px !important;
 }
+
+/* the Poster step is a column that scrolls when the screen is short; its parts never squash to fit */
+.UI2 dialog.poster-dialog[data-return-route='case'][open] > * {
+  flex: none;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'][open] > .donor-form-actions {
+  margin-top: auto;
+}

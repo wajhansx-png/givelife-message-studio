@@ -765,6 +765,11 @@ def reject_reason(source, text, existing=(), novelty=True):
             and line.strip() not in text
         ):
             return "a payment line changed"
+    lost = quality.lost_facts(source, text)
+    if lost:
+        return (
+            "it dropped a case fact (" + ", ".join(lost) + "); keep these words exactly as written"
+        )
     if not novelty:
         return ""  # sending only re-checks facts, amounts, language and format; variety was checked at writing
     minimum = 2 if len(dm_variants._editable_lines(source)) >= 3 else 1

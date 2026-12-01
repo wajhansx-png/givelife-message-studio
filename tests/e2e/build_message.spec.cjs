@@ -230,7 +230,10 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'story')).toContainText('Yousuf is 2.');
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(s.locator('.mb-h')).toHaveText('What is wrong?');
-  await expect(s.locator('.mb-step')).toHaveText('Step 2 of 4');
+  await expect(s.locator('.mb-step')).toHaveAttribute('aria-label', 'Step 2 of 4');
+  // the four questions are named steps on top: Who is done, Problem is now
+  await expect(s.locator('.mb-step .cr-pstep[data-s="ok"]')).toHaveText(/Who/);
+  await expect(s.locator('.mb-step .cr-pstep[aria-current="step"]')).toHaveText(/Problem/);
   await s.getByRole('button', { name: 'Brain', exact: true }).click();
   await expect(line(page, 'story')).toContainText('He needs brain treatment.');
   await s.getByLabel('In your words').fill('fluid is filling his brain');

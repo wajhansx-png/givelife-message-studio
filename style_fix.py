@@ -63,9 +63,24 @@ def _role(block):
     return "text"
 
 
+_LEAD_EMOJI = re.compile(r"^[\s\U0001F000-\U0001FAFF☀-➿️]+")
+
+
+def _wrapped(line, mark):
+    """True when the line is already wrapped in `mark` (* bold, _ italic), allowing an emoji before it (🚨 *...*)
+    or after it (_..._ 💔) and other markers inside (_He has *hydrocephalus*._). Such a line is kept exactly."""
+    s = _TAIL_EMOJI.sub("", _LEAD_EMOJI.sub("", str(line).strip()))
+    return len(s) > 2 and s[0] == mark and s[-1] == mark and s[:2] != mark * 2
+
+
 def _bold_hook(block):
     out = []
     for line in [ln for ln in block.split("\n") if ln.strip()]:
+        if _wrapped(line, "*"):
+            out.append(
+                line.strip()
+            )  # already bold: the owner's own layout (an emoji before it stays outside)
+            continue
         core = _plain(line)
         end = next((e for e in _HOOK_END if core.endswith(e)), "")
         core = core[: -len(end)].rstrip() if end else core
@@ -74,20 +89,59 @@ def _bold_hook(block):
 
 
 def _italic(block):
-    return "\n".join(f"_{_plain(line)}_" for line in block.split("\n") if line.strip())
+    """Each line in italics. A line already in italics is kept exactly; otherwise its words are wrapped and any bold
+    word inside it (*hydrocephalus*) stays."""
+    out = []
+    for line in [ln for ln in block.split("\n") if ln.strip()]:
+        s = line.strip()
+        if _wrapped(s, "_"):
+            out.append(s)
+            continue
+        # all in bold (the wrong marker): the stars go; a bold word inside the line (*hydrocephalus*) stays
+        body = _plain(s) if _wrapped(s, "*") else s.replace("_", "").strip()
+        out.append(f"_{body}_")
+    return "\n".join(out)
 
 
 def _amount(block):
     n = int(_NUM.search(_plain(block))[0].replace(",", "") or 0)
+    if _plain(block) == f"🔴 Rs. {n:,} LEFT":
+        return (
+            block.strip()
+        )  # already right: plain or bold (🔴 *Rs. 90,000 LEFT*) as the owner wrote it
     return f"🔴 Rs. {n:,} LEFT"
 
 
+_HELP_OK = re.compile(r"^•\s\*_[^\n]+_\*(?:\s*[\U0001F000-\U0001FAFF☀-➿️]+)?$")
+
+
+def _bullet_line(line, help_line):
+    """One bullet line. The help line (Just N people donating ...) is • *_..._* with its emoji after; another bullet
+    the owner wrote keeps its own bold / italic, and is made bold only when it has none (• *Every day counts.*)."""
+    s = line.strip()
+    if not help_line and not _BULLET.match(s):
+        return s  # not a bullet: left as written
+    if help_line:
+        if _HELP_OK.match(s):
+            return s
+        flat = _plain(_BULLET.sub("", s, count=1))
+        tail = _TAIL_EMOJI.search(flat)
+        emoji = tail[0].strip() if tail else ""
+        body = flat[: tail.start()].rstrip() if tail else flat
+        return f"• *_{body}_*" + (f" {emoji}" if emoji else "")
+    body = _BULLET.sub("", s, count=1).strip()
+    if _MARKS.search(body):
+        return "• " + body
+    tail = _TAIL_EMOJI.search(body)
+    core = body[: tail.start()].rstrip() if tail else body
+    return f"• *{core}*" + (f" {tail[0].strip()}" if tail and tail[0].strip() else "")
+
+
 def _bullet(block):
-    flat = _plain(_BULLET.sub("", block.strip(), count=1)).replace("\n", " ")
-    tail = _TAIL_EMOJI.search(flat)
-    emoji = tail[0].strip() if tail else ""
-    body = flat[: tail.start()].rstrip() if tail else flat
-    return f"• *_{body}_*" + (f" {emoji}" if emoji else "")
+    """Every bullet line on its own line (two bullets are never joined into one)."""
+    lines = [ln for ln in block.split("\n") if ln.strip()]
+    help_at = next((i for i, ln in enumerate(lines) if _JUST.search(_plain(ln))), 0)
+    return "\n".join(_bullet_line(ln, i == help_at) for i, ln in enumerate(lines))
 
 
 def _verse(block):
@@ -105,7 +159,10 @@ def _split(text):
 def fix(text, left=None, saved=()):
     """Return {"text", "changed", "changes"}. `left` is the live amount still needed (None: add nothing that needs it);
     `saved` are the owner's saved messages, where the payment account and signature are copied from."""
-    original = str(text or "").replace("\r\n", "\n").strip()
+    # spaces at the end of a line are not a change the owner can see
+    original = "\n".join(
+        ln.rstrip() for ln in str(text or "").replace("\r\n", "\n").split("\n")
+    ).strip()
     if not original:
         raise ValueError("There is no message to fix. Write or open a message first.")
     blocks = _split(original)

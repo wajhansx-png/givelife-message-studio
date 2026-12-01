@@ -253,6 +253,11 @@ def problems(style, text, parts, ctx, previous=""):
     )
     if hard:
         out.append("it uses hard words (" + ", ".join(hard) + "); use easy everyday English")
+    lost = quality.lost_facts(
+        ctx.get("facts", ""), parts.get("hook", "") + " " + parts.get("story", ""), detail=False
+    )
+    if lost:
+        out.append("it left out what is wrong; use these exact words: " + ", ".join(lost))
     if parts.get("verse") not in VERSES:
         out.append("the verse is not on the approved list")
     if style in TRIGGER and str(previous or "").strip():
@@ -309,6 +314,15 @@ def build_prompt(style, ctx, angle, avoid, previous, notes):
             else "- hook: ONE strong emotional line in URDU (Urdu script), under 15 words."
         ),
         "- story: 1 or 2 short simple ENGLISH sentences that explain the case. Do not end it with an emoji.",
+        *(
+            [
+                "- story: name what is wrong with the exact words of the facts, never a simpler word: "
+                + ", ".join(quality.fact_words(ctx["facts"], detail=False).values())
+                + "."
+            ]
+            if quality.fact_words(ctx["facts"], detail=False)
+            else []
+        ),
         "- help: 2 to 5 words finishing 'can help ...' for example 'this helpless father'.",
         "- Do not use * or _ characters.",
         "- " + quality.NEVER_RULE,

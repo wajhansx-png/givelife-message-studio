@@ -105,9 +105,10 @@
     '<div class="cr-shell"><header class="cr-top"><button type="button" id="crWa" class="cr-wa" aria-label="WhatsApp connection"></button></header>' +
     '<main class="cr-main"><p class="cr-say" id="crSay" role="status"></p>' +
     '<div class="cr-list cr-prep-row"><div class="cr-li"><b>Prepare case</b><button type="button" id="crPrepare" class="cr-tx">Open</button></div>' +
-    '<div class="cr-li cr-build-row"><b>Build message</b><button type="button" id="crBuild" class="cr-tx" aria-label="Build message"><span class="cr-open">Open</span></button></div></div>' +
+    '<div class="cr-li cr-build-row"><b>Build message<small class="cr-prep-sub">Answer 4 short questions. It writes itself.</small></b><button type="button" id="crBuild" class="cr-tx" aria-label="Build message"><span class="cr-open">Open</span></button></div></div>' +
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
-    '<section aria-labelledby="crPlanH"><h2 id="crPlanH">Sending plan</h2><div id="crRows" class="cr-list"></div></section>' +
+    '<section aria-labelledby="crPlanH"><h2 id="crPlanH"><span class="cr-num" aria-hidden="true">2</span>Sending plan</h2><div id="crRows" class="cr-list"></div>' +
+    '<p class="cr-plan-foot" id="crPlanFoot">Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.</p></section>' +
     '<section id="crDone" class="cr-done" hidden></section></main>' +
     '<footer class="cr-foot"><div class="cr-bar" hidden><button type="button" id="crResume" class="cr-go">Resume all</button>' +
     '<button type="button" id="crPause" class="cr-stop">Pause all</button>' +
@@ -226,8 +227,19 @@
     const ready = Object.values(checks).every((v) => v === 'ok');
     const why = prepText(checks);
     const li = $('crPrepare').closest('.cr-li');
-    li.querySelector('b').replaceChildren('Prepare case');
-    if (why) li.querySelector('b').append(make('small', 'cr-prep-why', why));
+    const num = make('span', 'cr-num', ready ? '✓' : '1');
+    num.setAttribute('aria-hidden', 'true');
+    num.dataset.s = ready ? 'ok' : 'todo';
+    li.querySelector('b').replaceChildren(num, 'Prepare case');
+    li.querySelector('b').append(
+      why
+        ? make('small', 'cr-prep-why', why)
+        : make('small', 'cr-prep-sub', 'Ready. Now switch rows on below.'),
+    );
+    /* step 2 says plainly what to do, and waits for step 1 */
+    $('crPlanFoot').textContent = ready
+      ? 'Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.'
+      : 'First finish step 1. Then switch a row on and it starts sending.';
     $('crPrepare').replaceChildren(make('span', 'cr-open', 'Open'));
     li.dataset.todo = ready ? '0' : '1';
     $('crPrepare').setAttribute('aria-label', why ? 'Prepare case: ' + why : 'Prepare case');
@@ -986,6 +998,10 @@
     spark:
       '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
+    abc: '<path d="M4 18 8 6l4 12M5.5 14h5"/><path d="M14 6h3.5a2.5 2.5 0 0 1 0 5H14zM14 11h4a3 3 0 0 1 0 6h-4z"/>',
     case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
     card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -1039,17 +1055,19 @@
      ‹ Back and its main action at the bottom (thumb reach). Looks right goes back to the list by itself. ---- */
   /* `hint` = the one line that says what to do on that step (easy words, short enough for one line on a phone) */
   const STEP = {
-    case: { n: 1, title: 'Case', hint: 'Check the amount left. Then tap Next.' },
-    poster: { n: 2, title: 'Poster and files', hint: 'Add the photo. Video and PDF are optional.' },
-    group: { n: 3, title: 'Group message', hint: 'Check it. Make versions. Test it.' },
-    donor: { n: 4, title: 'Donor message', hint: 'Check it and the share question. Test it.' },
+    /* the case (name, amount left) sits on top of the list, not as a numbered step: 4 steps, not 5 */
+    case: { n: 0, title: 'Case', hint: 'Check the amount left. Then tap Next.' },
+    poster: { n: 1, title: 'Poster and files', hint: 'Add the photo. Video and PDF are optional.' },
+    group: { n: 2, title: 'Group message', hint: 'Write it, test it, then tap Looks right.' },
+    donor: { n: 3, title: 'Donor message', hint: 'Write it, test it, then tap Looks right.' },
     volunteers: {
-      n: 5,
+      n: 4,
       title: 'Volunteer request',
       hint: 'Asks volunteers to share. Tap Done to save.',
     },
   };
   const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts
+  const NUMBERED = ['poster', 'group', 'donor', 'volunteers']; // the steps, in order
   const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
   let volText = null; // the volunteers' message, once read (the list says Optional or Saved)
   let posterWords = ''; // "Photo · PDF", once read
@@ -1066,7 +1084,7 @@
       ? 'Checked'
       : s === 'again'
         ? 'Changed since you checked'
-        : 'Read it, then tap Looks right';
+        : 'Write it, test it, then Looks right';
   }
   /* what goes with the message, in order: the list's poster line, and the poster step's rows */
   async function posterSummary() {
@@ -1090,17 +1108,20 @@
       todo.length ? ` · Next: ${STEP[todo[0]].title}` : ' · You can switch rows on.',
     );
     const list = make('div', 'cr-steps');
+    const caseList = make('div', 'cr-steps cr-steps-case'); // the case itself, above the numbered steps
     const rows = {};
     const paintRow = (k) => {
       const s = stepState(k);
       const r = rows[k];
       r.el.dataset.s = s;
-      r.badge.replaceChildren(s === 'ok' ? ico('check') : String(STEP[k].n));
+      r.badge.replaceChildren(
+        s === 'ok' ? ico('check') : k === 'case' ? ico('case') : String(STEP[k].n),
+      );
       r.detail.textContent = stepDetail(k);
       r.state.textContent = s === 'ok' ? '' : s === 'optional' ? 'Optional' : 'To do';
       r.el.setAttribute(
         'aria-label',
-        `${STEP[k].n}. ${STEP[k].title}: ${r.detail.textContent}. ${s === 'ok' ? 'Ready' : r.state.textContent}`,
+        `${STEP[k].n ? STEP[k].n + '. ' : ''}${STEP[k].title}: ${r.detail.textContent}. ${s === 'ok' ? 'Ready' : r.state.textContent}`,
       );
     };
     for (const k of Object.keys(STEP)) {
@@ -1112,11 +1133,11 @@
       text.append(make('b', '', STEP[k].title), detail);
       const state = make('span', 'cr-step-state');
       el.append(badge, text, state);
-      list.append(el);
+      (k === 'case' ? caseList : list).append(el);
       rows[k] = { el, badge, detail, state };
       paintRow(k);
     }
-    body.append(top, list);
+    body.append(top, caseList, list);
     openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
     posterSummary()
       .then(() => paintRow('poster'))
@@ -1134,17 +1155,21 @@
     if (k === 'case') return casePage();
     return messagePage(MESSAGES[k]());
   }
-  /* the five steps as dots on top of every step page: done, this one, still to do */
+  /* the four steps as bars on top of every step page: done, this one, still to do (the case page has none) */
   function progress(k) {
     const el = make('div', 'cr-progress');
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', `Step ${STEP[k].n} of 5: ${STEP[k].title}`);
-    for (const j of Object.keys(STEP)) {
+    if (!STEP[k].n) {
+      el.hidden = true; // the case page is not a numbered step
+      return el;
+    }
+    el.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    for (const j of NUMBERED) {
       const d = make('span', 'cr-dot');
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
       el.append(d);
     }
-    el.append(make('small', '', `Step ${STEP[k].n} of 5`));
+    el.append(make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
     return el;
   }
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
@@ -1278,7 +1303,37 @@
     const sec = section('Share question for GIKI', [ask], 'Sent right after the donor message.', [
       askSave,
     ]);
-    o.extra = { el: sec.box, changed, save };
+    /* closed it is one row (its words, tap to change), so the donor message keeps its room; open it is the box */
+    sec.box.classList.add('cr-ask');
+    const askRow = btn('', 'cr-ask-row');
+    askRow.setAttribute('aria-label', 'Change the share question');
+    const askWords = make('small', 'cr-ask-words');
+    askRow.append(make('b', '', 'Share question'), askWords, ico('pen'));
+    sec.card.prepend(askRow);
+    const paintAsk = () => {
+      askWords.textContent = ask.value.trim() || 'Not set. Tap to write it.';
+      sec.box.dataset.open = sec.box.dataset.open === '1' || changed() ? '1' : '0';
+    };
+    askRow.onclick = () => {
+      sec.box.dataset.open = '1';
+      ask.focus();
+    };
+    /* left without a change: it closes back to the row (a change stays open, with its Save) */
+    ask.addEventListener('blur', () =>
+      setTimeout(() => {
+        if (changed()) return;
+        sec.box.dataset.open = '0';
+        paintAsk();
+      }, 150),
+    );
+    const load0 = o.load;
+    o.load = async () => {
+      const d = await load0();
+      paintAsk();
+      return d;
+    };
+    paintAsk();
+    o.extra = { el: sec.box, changed, save, value: () => ask.value };
     ask.addEventListener('input', () => {
       askSave.hidden = !changed();
       o.repaint?.();
@@ -1410,11 +1465,111 @@
           note.textContent = '';
         }
         relabel(okB, done ? 'Checked' : warned !== null ? 'Looks right anyway' : 'Looks right');
-        okB.classList.toggle('cr-go', !done);
-        okB.classList.toggle('cr-soft', done);
         okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
+        paintPath(done);
       }
     };
+    /* The message's own steps, in order: 1 Write, 2 Test, 3 Looks right. The row on top shows where you are, the
+       line under it says what to do now, and the big button at the bottom is always that next thing; the others wait
+       in the card under the message. */
+    const tkey = () => `givelife-tested:${data.case?.name || ''}:${o.key}`;
+    const testedText = () => text.value + '\n' + (o.extra?.value?.() ?? '');
+    const tested = () => {
+      try {
+        return !!o.test && !!text.value.trim() && localStorage.getItem(tkey()) === testedText();
+      } catch {
+        return false;
+      }
+    };
+    const path = make('ol', 'cr-path');
+    path.setAttribute('aria-label', 'Steps for this message');
+    const pathItems = {};
+    for (const [k, w] of [
+      ['write', 'Write'],
+      ['test', 'Test'],
+      ['ok', 'Looks right'],
+    ]) {
+      const li = make('li', 'cr-pstep');
+      li.dataset.k = k;
+      pathItems[k] = li;
+      path.append(li);
+    }
+    let nextB = null,
+      buildB = null,
+      testB = null,
+      acts = null;
+    function paintPath(done) {
+      if (!o.check) return;
+      const ch = changed() || !!o.extra?.changed();
+      const has = !!text.value.trim();
+      const t = has && !ch && tested();
+      const st = {
+        write: has && !ch ? 'ok' : 'now',
+        test: t ? 'ok' : has ? (done ? 'todo' : 'now') : 'todo',
+        ok: done ? 'ok' : t ? 'now' : 'todo',
+      };
+      ['write', 'test', 'ok'].forEach((k, i) => {
+        const li = pathItems[k];
+        li.dataset.s = st[k];
+        li.replaceChildren(
+          make('span', 'cr-pno', st[k] === 'ok' ? '✓' : String(i + 1)),
+          make('span', '', k === 'write' ? 'Write' : k === 'test' ? 'Test' : 'Looks right'),
+        );
+        if (st[k] === 'now') li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+        li.setAttribute(
+          'aria-label',
+          `${i + 1}. ${li.textContent.slice(1)}: ${st[k] === 'ok' ? 'done' : st[k] === 'now' ? 'now' : 'later'}`,
+        );
+      });
+      const hint = body.querySelector('.cr-hint');
+      if (hint)
+        hint.textContent = !loaded
+          ? 'Loading the message…'
+          : !has
+            ? 'Tap Build message, or type the message.'
+            : ch
+              ? 'Not saved yet. Tap Save, or Test (it saves first).'
+              : done
+                ? `Done. Tap Next for the ${o.key === 'group' ? 'donor message' : 'volunteer request'}.`
+                : t
+                  ? 'Read the test. All good? Tap Looks right.'
+                  : o.key === 'group'
+                    ? 'Send a test. Read it in your Test group.'
+                    : 'Send a test. Read it on your WhatsApp.';
+      /* the big button = the next thing to do */
+      const main = !loaded
+        ? okB
+        : !has
+          ? buildB
+          : done
+            ? nextB
+            : testB && !t && warned === null
+              ? testB
+              : okB;
+      const others = [buildB, testB, okB].filter(
+        (b) => b && b !== main && !(b === okB && (done || !has)) && !(b === testB && !has),
+      );
+      for (const b of [buildB, testB, okB, nextB]) {
+        if (!b) continue;
+        b.classList.toggle('cr-go', b === main);
+        b.classList.toggle('cr-ios-action', b !== main);
+        b.classList.remove('cr-soft');
+      }
+      if (testB) relabel(testB, t ? 'Test again' : o.testShort);
+      if (acts) {
+        if (
+          others.some((b, i) => acts.card.children[i] !== b) ||
+          acts.card.children.length !== others.length
+        )
+          acts.card.replaceChildren(...others);
+        acts.box.hidden = !others.length;
+      }
+      const foot = $('csFoot');
+      const back = foot.querySelector('.cr-back');
+      if (main && back && $('csBody').contains(body) && foot.lastElementChild !== main)
+        foot.replaceChildren(back, main);
+    }
     o.repaint = paintText;
     const fetchIt = async (force = false) => {
       const d = await o.load();
@@ -1518,12 +1673,128 @@
     };
     const body = make('div');
     body.append(main.box, vrow);
+    /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
+       language), Style fix (the same words in the owner's structure) and Copy. A new text is not saved until Save
+       (or Test / Looks right, which save first); the message dims while it is written and fades in when it lands. */
+    if (o.key === 'group' || o.key === 'donor') {
+      const tools = make('div', 'cr-tools');
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', 'Message tools');
+      const kind = o.key === 'donor' ? 'dm' : 'group';
+      const shownNow = () => (at < 0 ? text.value : items[at] || '');
+      let busy = false;
+      const put = (t, word) => {
+        at = -1;
+        editing = false;
+        text.value = t;
+        warned = null;
+        paintText();
+        read.classList.remove('cr-new');
+        void read.offsetWidth; // restart the fade
+        read.classList.add('cr-new');
+        note.className = 'cr-sub';
+        note.textContent = `${word} ✓ Not saved yet: tap Save, or Test (it saves first).`;
+      };
+      const style = (key, word) => async (start) => {
+        const d = await call('/message-style', { style: key, kind, current: start });
+        if (!d.text) throw Error('Nothing was written. Your message is unchanged.');
+        return () => put(d.text, word);
+      };
+      const copyText = async (t) => {
+        try {
+          await navigator.clipboard.writeText(t);
+        } catch {
+          const ta = make('textarea');
+          ta.value = t;
+          ta.style.cssText = 'position:fixed;opacity:0';
+          document.body.append(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+      };
+      const TOOLS = [
+        ['abc', 'English', 'English: the message in easy English', style('en', 'English')],
+        [
+          'lang',
+          'Urdu+Eng',
+          'Urdu + English: Urdu first line, easy English after',
+          style('ur_en', 'Urdu + English'),
+        ],
+        [
+          'bolt',
+          'Trigger',
+          'Trigger: the same message, much stronger',
+          style('en_more', 'Trigger'),
+        ],
+        [
+          'spark',
+          'Style fix',
+          'Style fix: the same words in your structure',
+          async (start) => {
+            const d = await call('/style-fix', { text: start, kind });
+            return () =>
+              d.changed && d.text
+                ? put(d.text, 'Style fixed')
+                : ((note.className = 'cr-sub'),
+                  (note.textContent = 'Already in your style. Nothing to fix.'));
+          },
+        ],
+        [
+          'copy',
+          'Copy',
+          'Copy the message',
+          async (start) => {
+            await copyText(start);
+            return () => (note.textContent = 'Copied. Paste it anywhere.');
+          },
+        ],
+      ];
+      for (const [icon, word, name, run] of TOOLS) {
+        const b = ibtn(icon, word, 'cr-tool');
+        b.setAttribute('aria-label', name);
+        b.title = name;
+        b.onclick = async () => {
+          if (busy || !loaded) return;
+          const start = shownNow();
+          if (!start.trim()) {
+            note.textContent = 'Write the message first.';
+            return;
+          }
+          const copy = word === 'Copy';
+          busy = true;
+          if (!copy) read.classList.add('cr-dim');
+          for (const x of tools.children) if (x !== b) x.disabled = true;
+          try {
+            const land = await react(
+              b,
+              copy ? 'Copying…' : 'Writing…',
+              copy ? 'Copied' : word === 'Style fix' ? 'Fixed' : 'Written',
+              () => run(start),
+            );
+            // typed or changed while it was writing: a late answer never replaces it
+            if (!copy && shownNow() !== start)
+              note.textContent = `Your message changed while ${word} was writing, so it was not used.`;
+            else land?.();
+          } catch (e) {
+            note.className = 'cr-sub';
+            note.textContent = e.message;
+          } finally {
+            busy = false;
+            read.classList.remove('cr-dim');
+            for (const x of tools.children) x.disabled = false;
+          }
+        };
+        tools.append(b);
+      }
+      body.append(tools);
+    }
     if (o.extra) body.append(o.extra.el);
     /* the step's other actions: tinted rows in one card (Apple's list buttons) */
     const actions = [];
     if (o.key === 'group' || o.key === 'donor') {
       /* Build message: short questions, the message builds itself; Use brings it back here */
-      const b = ibtn('pen', 'Build message', 'cr-ios-action');
+      const b = (buildB = ibtn('pen', 'Build message', 'cr-ios-action'));
       b.onclick = async () => {
         try {
           await saveAll();
@@ -1535,23 +1806,33 @@
       actions.push(b);
     }
     if (o.test) {
-      const t = ibtn('send', o.testShort || o.testLabel, 'cr-ios-action');
+      const t = (testB = ibtn('send', o.testShort || o.testLabel, 'cr-ios-action'));
       t.setAttribute('aria-label', o.testLabel); // the short words show; the full words are its name
       t.title = o.testLabel;
       t.onclick = async () => {
         try {
           note.textContent = await react(t, 'Sending…', 'Sent', async () => {
             await saveAll();
-            return o.test();
+            const out = await o.test();
+            try {
+              localStorage.setItem(tkey(), testedText()); // this text was tested: step 2 is done
+            } catch {
+              /* private window: the test still happened, the row just does not remember it */
+            }
+            return out;
           });
+          setTimeout(paintText, 1900); // "✓ Sent" stays on the button a moment, then Looks right is the next tap
         } catch (e) {
           note.textContent = e.message;
+          paintText();
         }
-        paintText();
       };
       actions.push(t);
     }
-    if (actions.length) body.append(section('More', actions).box);
+    if (actions.length) {
+      acts = section('More', actions);
+      body.append(acts.box);
+    }
     body.append(note);
     if (o.check) {
       okB = ibtn('check', 'Looks right', 'cr-go');
@@ -1576,6 +1857,7 @@
           note.className = 'cr-sub';
           take(await post({ action: 'check', name: o.check }));
           relabel(okB, 'Checked');
+          paintPath(true);
           setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
         } catch (e) {
           note.textContent = e.message;
@@ -1583,6 +1865,10 @@
           paintText();
         }
       };
+    }
+    if (o.check) {
+      nextB = ibtn('next', 'Next', 'cr-go');
+      nextB.onclick = () => goNext(o.key);
     }
     let doneB = null;
     if (!o.check) {
@@ -1616,6 +1902,7 @@
       changed: () => changed() || !!o.extra?.changed(),
       save: saveAll,
     });
+    if (o.check) body.querySelector('.cr-hint').before(path);
     paintText();
     fetchIt()
       .then(() => {
@@ -1776,7 +2063,10 @@
 
     /* the case in the owner's words (typed or said), or from the chips when nothing was typed */
     function facts(a, c) {
-      const typed = sentence(a.words).slice(0, 400);
+      // the owner's own words are kept whole (medical words and every fact); a very long text ends at a full stop
+      let typed = sentence(a.words);
+      if (typed.length > 900)
+        typed = typed.slice(0, 900).replace(/[^.!?]*$/, '') || typed.slice(0, 900);
       if (typed) return typed;
       const ill = (a.ill || []).filter((k) => ILL[k]).map((k) => ILL[k][1]);
       if (!ill.length) return '';
@@ -1969,11 +2259,12 @@
     const paint = (v) => {
       for (const b of el.children) b.setAttribute('aria-checked', String(b.dataset.v === v));
     };
-    for (const [v, label] of options) {
+    for (const [v, label, full] of options) {
       const b = btn(label, 'mb-seg-b', () => {
         paint(v);
         onPick(v);
       });
+      if (full) b.setAttribute('aria-label', full); // short word on screen, the full name for screen readers
       b.dataset.v = v;
       b.setAttribute('role', 'radio');
       el.append(b);
@@ -1981,6 +2272,11 @@
     paint(value);
     return el;
   }
+  const segRow = (...els) => {
+    const row = make('div', 'mb-segrow');
+    row.append(...els);
+    return row;
+  };
   /* tap chips: one choice (tap again to clear, unless one is required) or many */
   function chips(name, options, chosen, multi, onPick, required) {
     const el = make('div', 'mb-chips');
@@ -2242,11 +2538,17 @@
       h.tabIndex = -1;
       const hr = make('div', 'mb-hrow');
       hr.append(h, writeB);
-      return [
-        make('p', 'mb-step', `Step ${step + 1} of 4`),
-        hr,
-        ...(sub ? [make('p', 'mb-sub', sub)] : []),
-      ];
+      /* the four questions as named steps: done ✓, this one (blue), still to come */
+      const sp = make('ol', 'cr-path mb-step');
+      sp.setAttribute('aria-label', `Step ${step + 1} of 4`);
+      ['Who', 'Problem', 'Money', 'First line'].forEach((w, i) => {
+        const li = make('li', 'cr-pstep');
+        li.dataset.s = i < step ? 'ok' : i === step ? 'now' : 'todo';
+        li.append(make('span', 'cr-pno', i < step ? '✓' : String(i + 1)), make('span', '', w));
+        if (i === step) li.setAttribute('aria-current', 'step');
+        sp.append(li);
+      });
+      return [sp, hr, ...(sub ? [make('p', 'mb-sub', sub)] : [])];
     };
     const label = (t) => make('p', 'mb-label', t);
     function field(name, value, attrs, onInput) {
@@ -2301,7 +2603,7 @@
         const card = make('div', 'cr-card mb-words');
         const t = make('textarea', 'cr-text');
         t.rows = 3;
-        t.maxLength = 400;
+        t.maxLength = 900;
         t.value = a.words;
         t.placeholder = 'In your words: what happened, what doctors said…';
         t.setAttribute('aria-label', 'In your words');
@@ -2416,33 +2718,35 @@
         paintHooks();
         return [
           ...heading(BSTEPS[3], 'Tap one. ↻ shows 3 new ones.'),
-          segmented(
-            'Language',
-            [
-              ['en', 'English'],
-              ['ur_en', 'Urdu + English'],
-            ],
-            a.lang,
-            (x) => {
-              a.lang = x;
-              changed();
-              paintHooks();
-            },
+          /* language and where it goes, side by side in one row (the message keeps its room) */
+          segRow(
+            segmented(
+              'Language',
+              [
+                ['en', 'English'],
+                ['ur_en', 'Urdu + Eng', 'Urdu + English'],
+              ],
+              a.lang,
+              (x) => {
+                a.lang = x;
+                changed();
+                paintHooks();
+              },
+            ),
+            segmented(
+              'Send it as',
+              [
+                ['group', 'Group', 'Group message'],
+                ['donor', 'Donor', 'Donor message'],
+              ],
+              a.target,
+              (x) => {
+                a.target = x;
+                changed();
+              },
+            ),
           ),
           list,
-          label('Send it as'),
-          segmented(
-            'Send it as',
-            [
-              ['group', 'Group message'],
-              ['donor', 'Donor message'],
-            ],
-            a.target,
-            (x) => {
-              a.target = x;
-              changed();
-            },
-          ),
         ];
       },
     ];

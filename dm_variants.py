@@ -250,6 +250,11 @@ def validate(source, text, existing=(), mode=None):
     made_up = invented_facts(source, text)
     if made_up:
         return "a case fact that is not in the owner's message (" + ", ".join(sorted(made_up)) + ")"
+    lost = quality.lost_facts(source, text, skip_first=mode == "ur_en")
+    if lost:
+        return (
+            "it dropped a case fact (" + ", ".join(lost) + "); keep these words exactly as written"
+        )
     bad = arithmetic_problem(text)
     if bad and not arithmetic_problem(source):
         return bad
@@ -387,6 +392,9 @@ def fact_problem(master, text):
     made_up = invented_facts(master, text)
     if made_up:
         return "a case fact that is not in the master (" + ", ".join(sorted(made_up)) + ")"
+    lost = quality.lost_facts(master, text)
+    if lost:
+        return "a case fact of the master is missing (" + ", ".join(lost) + ")"
     return ""
 
 
@@ -473,6 +481,7 @@ def _prompt(source, count, avoid, stronger=False, mode=None):
     import quality
 
     avoid_text += "\n\nOWNER RULE: " + quality.NEVER_RULE + "\n" + quality.EASY_RULE
+    avoid_text += quality.keep_rule(source)
     try:
         avoid_text += quality.corrections_block(CORRECTIONS() or [])
     except Exception:
@@ -497,7 +506,8 @@ NON-NEGOTIABLE:
 - Maintain the same core concept and verified urgency; use different clear, emotional
   approaches across versions. No invented time pressure, medical progression,
   consequences, deadlines, promises, or extra diagnoses.
-- Rewrite each editable paragraph into genuinely different, very easy English.
+- Rewrite each editable paragraph into genuinely different, very easy English, but keep the case's
+  medical words, tests, months and money words exactly as written (e.g. hydrocephalus stays hydrocephalus).
 - LANGUAGE: every version keeps the source's language line by line. An English line stays
   plain English: never Urdu script and never Roman Urdu (Urdu in English letters, like "Aaj hai
   qarz"). Never turn Urdu into English. Urdu only where the owner asked for it.
@@ -555,6 +565,7 @@ dangerous and heart-breaking to the reader, so they act now.
 - Make every prose line stronger: put the danger the source ALREADY states in the very first line, in plain,
   strong, simple words; short punchy sentences; make the reader picture the child and the family and feel they must
   act this minute. Use the source's own danger facts only, said with more force.
+- Keep every medical word, test, month and money word exactly as written, and every fact the source says.
 - Still never add a new fact, number, symptom, diagnosis, deadline or promise, and never use these words:
   die, dies, dying, death, dead, last breath, won't survive, minutes left, hours left, any moment, too late.
 """
@@ -565,8 +576,9 @@ SAME MESSAGE, {what} (this OVERRIDES every earlier line about keeping each line'
 The owner pressed a button on THIS message. Do not write a different message: line N still says what line N of
 the source says, with the same facts, numbers, emojis, * and _ markers, verse and payment lines.
 {how}
-Use easy everyday English (short sentences, common words). A Quran verse, hadith or its reference stays exactly
-as written. Never add a new fact.
+Use easy everyday English (short sentences, common words), but every medical word, test, month and money word
+stays exactly as written (hydrocephalus stays hydrocephalus). A Quran verse, hadith or its reference stays exactly
+as written. Never add a new fact and never leave one out.
 """
 MODE_RULES = {
     "stronger": STRONGER_RULES,

@@ -394,7 +394,9 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
     await step.getByRole('button', { name: 'Previous version' }).click();
     await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
   }
-  await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  // the message's own steps: 1 Write is done, 2 Test is now, and the big button sends the test
+  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'now');
+  await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
     timeout: 20000,
   });
@@ -408,10 +410,12 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await text.fill(saved);
   await expect(save).toBeHidden();
   // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
+  // tested: 2 Test is done, and Looks right is the big button
+  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok');
   await foot.getByRole('button', { name: /^Looks right/ }).click();
   // the owner's message rules may speak first; a second tap keeps the message
   await expect(async () => {
-    const anyway = foot.getByRole('button', { name: 'Looks right anyway' });
+    const anyway = sheet.getByRole('button', { name: 'Looks right anyway' });
     if (await anyway.isVisible()) await anyway.click();
     await expect(sheet.locator('#csTitle')).toHaveText('Donor message', { timeout: 1500 });
   }).toPass({ timeout: 20000 });
@@ -420,7 +424,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
   await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(foot.getByRole('button', { name: 'Checked' })).toBeDisabled(); // done, and says so
+  await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible(); // done: the big button goes on
   await foot.getByRole('button', { name: 'Back' }).click();
   // Back saves a changed text first: the volunteers' message
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
@@ -667,6 +671,8 @@ test('Case step is one row each; the share question and Build message are inside
   const main = donor.getByLabel('Donor message', { exact: true });
   await expect(main).not.toHaveAttribute('placeholder', 'Loading…');
   // the share question saves from its own label, and only once it is changed
+  // the share question is one row (its words) until tapped; then the box opens
+  await donor.getByRole('button', { name: 'Change the share question' }).click();
   const ask = donor.getByLabel('Share question (GIKI)');
   const askSave = donor.locator('.cr-sec').nth(1).getByRole('button', { name: 'Save' });
   await expect(askSave).toBeHidden();

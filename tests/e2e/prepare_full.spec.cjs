@@ -290,17 +290,24 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
 test('message rules: Looks right says what is wrong first, a second tap keeps it, a change runs the rules again', async ({
   page,
 }) => {
+  await quietWriter(page); // Save base starts the slow version writer; with none connected it would keep the page loading
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');
   const step = sheet.locator('.cr-page');
-  await sheet.locator('.cr-srow[data-k="group"]').click();
-  const pen = step.getByRole('button', { name: 'Edit message' });
-  await expect(pen).toBeEnabled({ timeout: 20000 });
-  await pen.click();
-  await step.locator('textarea').first().fill('Hello, please help.');
-  // Test first (it saves the text), then Looks right
   const test = foot.getByRole('button', { name: 'Send 3 tests to the Test group' });
+  /* write it, Done (the bottom row is hidden while typing), Save base (only it saves), then Test is the next tap */
+  const write = async (words) => {
+    const pen = step.getByRole('button', { name: 'Edit message' });
+    await expect(pen).toBeEnabled({ timeout: 20000 });
+    await pen.click();
+    await step.locator('textarea').first().fill(words);
+    await sheet.getByRole('button', { name: 'Done editing' }).click();
+    await foot.getByRole('button', { name: 'Save the message as the base' }).click();
+    await expect(test).toBeVisible({ timeout: 20000 });
+  };
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await write('Hello, please help.');
   await test.click();
   await expect(foot.getByRole('button', { name: 'Looks right' })).toBeVisible({ timeout: 20000 });
   await sheet.getByRole('button', { name: 'Looks right' }).click();
@@ -310,8 +317,8 @@ test('message rules: Looks right says what is wrong first, a second tap keeps it
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
   // a change clears the warning: the rules run again on the next tap
-  await step.locator('textarea').first().fill('Hello, please help now.');
-  await expect(step.locator('.cr-sub')).toHaveText('');
+  await write('Hello, please help now.');
+  await expect(step.locator('.cr-sub')).not.toContainText('Check this:'); // the warning is gone (a short Saved note may show)
   await expect(test).toBeVisible(); // a changed text is tested again before Looks right
   await test.click();
   await expect(foot.getByRole('button', { name: 'Looks right', exact: true })).toBeVisible({

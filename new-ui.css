@@ -8066,3 +8066,86 @@
 .UI2 dialog.case-sheet.cr-full .cr-li {
   min-height: 56px;
 }
+/* the preview is tight: lines close together, the reading-time pill on top (Build message, Case page only) */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-ptop {
+  justify-content: flex-start;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-bubble {
+  padding: 6px 8px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-line {
+  padding: 0 3px;
+}
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-line + .mb-line {
+  margin-top: 3px;
+}
+
+/* A message step (Case page): the message card hugs its text; the controls and the two actions sit low, in thumb reach.
+   (A giant empty card was the old look.) */
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-sec:first-of-type,
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-sec:first-of-type > .cr-card {
+  flex: 0 1 auto;
+}
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  .cr-sec:first-of-type
+  .cr-card
+  .cr-read {
+  flex: 0 1 auto;
+  min-height: 96px;
+  justify-content: flex-start;
+}
+/* typing: the box takes all the free room */
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  > .cr-sec:first-of-type:has(.cr-text:not([hidden])),
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  > .cr-sec:first-of-type:has(.cr-text:not([hidden]))
+  > .cr-card {
+  flex: 1 1 auto;
+}
+.UI2
+  dialog.case-sheet.cr-full
+  .cr-page:not([data-k='case'])
+  .cr-sec:first-of-type
+  .cr-card
+  .cr-text:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+.UI2 dialog.case-sheet .cr-vrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.UI2 dialog.case-sheet .cr-vright {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.UI2 dialog.case-sheet .cr-vright .cr-save[hidden] {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-regen.cr-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) .cr-sec:first-of-type .cr-sec-head {
+  min-height: 28px;
+}
+/* Build message: the step label is in the dots; no room for a second line of it */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-step {
+  display: none;
+}

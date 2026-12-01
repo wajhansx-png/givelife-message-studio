@@ -1333,7 +1333,12 @@
     read.dir = 'auto';
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
-    const main = section(o.head, [text, read], o.foot, [regen, nav, editB, saveB]);
+    const main = section(o.head, [text, read], o.foot, []);
+    /* the controls sit under the message, low on the screen where the thumb is: new versions, ‹ n of N ›, Save, Edit */
+    const vrow = make('div', 'cr-vrow');
+    const vright = make('span', 'cr-vright');
+    vright.append(saveB, editB);
+    vrow.append(regen, nav, vright);
     const note = make('p', 'cr-sub');
     note.setAttribute('role', 'status');
     let saved = null,
@@ -1369,7 +1374,8 @@
       }
       editB.hidden = at >= 0 || (!typing && matchMedia('(max-width: 339px)').matches); // a very narrow phone: tap the message to edit
       editB.disabled = !loaded;
-      editB.innerHTML = svg(typing ? 'check' : 'pen');
+      editB.innerHTML =
+        svg(typing ? 'check' : 'pen') + `<span>${typing ? 'Preview' : 'Edit'}</span>`;
       editB.setAttribute('aria-label', typing ? 'Done editing' : 'Edit message');
       editB.title = typing ? 'Done editing' : 'Edit message';
       main.label.textContent = ch
@@ -1497,7 +1503,7 @@
       if (at < items.length - 1) show(at + 1);
     };
     const body = make('div');
-    body.append(main.box);
+    body.append(main.box, vrow);
     if (o.extra) body.append(o.extra.el);
     /* the step's other actions: tinted rows in one card (Apple's list buttons) */
     const actions = [];
@@ -2023,22 +2029,18 @@
     /* the live preview: a WhatsApp bubble; every line is a button that shows its next wording */
     const pv = make('div', 'mb-pv');
     const ptop = make('div', 'mb-ptop');
-    const live = make('span', 'mb-live', 'Builds as you type');
     const vnav = make('span', 'mb-vnav');
     const vprev = btn('‹', 'cr-nav-b');
     vprev.setAttribute('aria-label', 'Previous version');
     const vnext = ibtn('redo', 'Try another', 'mb-try'); // a whole new version of the message
     vnav.append(vprev, vnext);
-    ptop.append(live);
+    const pill = make('span', 'mb-pill');
+    pill.setAttribute('role', 'status');
+    ptop.append(pill); // reading time and Ready: one line on top of the preview
     const bubble = make('div', 'mb-bubble');
     bubble.setAttribute('role', 'group');
     bubble.setAttribute('aria-label', 'The message. Tap a line for another wording.');
-    const pfoot = make('div', 'mb-pfoot');
-    const pill = make('span', 'mb-pill');
-    pill.setAttribute('role', 'status');
-    const hint = make('span', 'mb-hint', 'Tap a line to change it');
-    pfoot.append(pill, hint);
-    pv.append(ptop, bubble, pfoot);
+    pv.append(ptop, bubble);
     const dots = make('div', 'mb-dots');
     dots.setAttribute('aria-label', 'Steps');
     BSTEPS.forEach((t, i) => {

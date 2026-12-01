@@ -1293,19 +1293,32 @@
     };
     return o;
   }
-  /* The message as it reads in WhatsApp (the same mini read as the main screen): bold and italic shown, a blank line is a
-     small gap, a ——— line a short thin rule. Only for reading: the text itself is never changed. */
-  const miniRead = (t) =>
-    (window.waFormat
-      ? window.waFormat(String(t || ''))
-      : String(t || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
-    )
-      .replace(
-        /(^|\n)[ \t]*[—–─_-]{3,}[ \t]*(?=\n|$)/g,
-        '$1<span class="wa-rule" role="separator"></span>',
-      )
-      .replace(/\n[ \t]*\n+/g, '<span class="wa-gap"></span>')
-      .replace(/\n?(<span class="wa-(?:gap|rule)"[^>]*><\/span>)\n?/g, '$1');
+  /* The message as it reads in WhatsApp: every line is its own block, so an Urdu line sits right and an English line sits
+     left (as in WhatsApp), with bold, italic, bullets and quotes as written. Mini read (the main screen's rule): a blank
+     line is a small gap and a ——— line a short thin rule. Only for reading: the text itself is never changed. */
+  const miniRead = (t) => {
+    const fmt = (line) =>
+      window.waFormat
+        ? window.waFormat(line)
+        : line.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const out = [];
+    let last = 'start';
+    for (const line of String(t || '')
+      .replace(/\r\n/g, '\n')
+      .split('\n')) {
+      if (!line.trim()) {
+        if (last === 'line') out.push('<span class="wa-gap"></span>');
+        last = 'gap';
+      } else if (/^[ \t]*[—–─_-]{3,}[ \t]*$/.test(line)) {
+        if (last !== 'rule') out.push('<span class="wa-rule" role="separator"></span>');
+        last = 'rule';
+      } else {
+        out.push(`<div class="wa-ln" dir="auto">${fmt(line)}</div>`);
+        last = 'line';
+      }
+    }
+    return out.join('');
+  };
   /* A message page: the text (Save shows on the header only while it is changed; ‹ › reads the wordings the app
      wrote from it, in the same place), a Test row, and Looks right at the bottom. */
   function messagePage(o) {
@@ -1330,7 +1343,6 @@
     text.dir = 'auto';
     /* reading comes first: the message as it reads in WhatsApp, fitted to the screen. Tap it (or ✎) to edit. */
     const read = make('div', 'cr-read');
-    read.dir = 'auto';
     read.tabIndex = 0;
     const editB = btn('', 'cr-nav-b cr-regen cr-edit');
     const main = section(o.head, [text, read], o.foot, []);

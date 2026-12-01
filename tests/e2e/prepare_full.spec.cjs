@@ -334,6 +334,51 @@ test('Tools, Settings and Sending hours take the whole screen, the list sits low
   await check('Sending hours');
 });
 
+test('the message keeps your structure: bold, italic, bullets and gaps as written, each line aligned by its own language', async ({
+  page,
+}) => {
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const step = sheet.locator('.cr-page');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  const pen = step.getByRole('button', { name: 'Edit message' });
+  await expect(pen).toBeEnabled({ timeout: 20000 });
+  await pen.click();
+  await step
+    .locator('textarea')
+    .first()
+    .fill(
+      [
+        '*ڈاکٹر کہتے ہیں علاج ہو سکتا ہے*',
+        '',
+        '_Yousuf is 2. His family cannot pay._ 💔',
+        '',
+        '*_Rs. 25,000 LEFT_*',
+        '',
+        '• *_Just 13 kind people donating Rs. 2,000_*',
+        '',
+        '03097458815',
+        'Reply *Done* after donating.',
+      ].join('\n'),
+    );
+  await step.getByRole('button', { name: 'Done editing' }).click();
+  const read = step.locator('.cr-read');
+  await expect(read.locator('.wa-ln')).toHaveCount(6); // one block per written line, in order
+  await expect(read.locator('.wa-gap')).toHaveCount(4); // each blank line is one small gap
+  const lines = read.locator('.wa-ln');
+  await expect(lines.nth(0).locator('strong')).toHaveCount(1); // the hook is bold
+  await expect(lines.nth(1).locator('em')).toHaveCount(1); // the details are italic
+  await expect(lines.nth(2).locator('strong em')).toHaveCount(1); // the amount is bold + italic
+  await expect(lines.nth(3)).toContainText('• Just 13 kind people'); // the bullet stays a bullet
+  await expect(lines.nth(5).locator('strong')).toHaveText('Done'); // only Done is bold
+  await expect(read).not.toContainText('*'); // no markup marks show
+  await expect(read).not.toContainText('_');
+  // an Urdu line sits right, an English line sits left: each line by its own language
+  const dirs = await lines.evaluateAll((els) => els.map((e) => getComputedStyle(e).direction));
+  expect(dirs.slice(0, 2)).toEqual(['rtl', 'ltr']);
+  expect(dirs.slice(2)).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
+});
+
 /* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
    so they run last. */
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {

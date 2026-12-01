@@ -8149,3 +8149,9 @@
 .UI2 dialog.case-sheet.cr-full .cr-build .mb-step {
   display: none;
 }
+/* each line of the message is its own block (Urdu right, English left, as in WhatsApp) */
+.UI2 dialog.case-sheet .cr-read .wa-ln {
+  display: block;
+  min-height: 1em;
+  text-align: start;
+}

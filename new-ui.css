@@ -8192,3 +8192,20 @@
     gap: 6px;
   }
 }
+
+/* Build message: Style fix sits in the steps row, next to Try another (Case page only) */
+.UI2 dialog.case-sheet .mb-style {
+  flex: none;
+}
+.UI2 dialog.case-sheet .cr-build .mb-fixed {
+  white-space: pre-wrap;
+}
+.UI2 dialog.case-sheet .cr-build .mb-fixed .wa-ln {
+  display: block;
+  padding: 0 3px;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-style .cr-ib-t {
+    display: none;
+  }
+}

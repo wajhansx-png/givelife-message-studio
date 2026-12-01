@@ -379,6 +379,63 @@ test('the message keeps your structure: bold, italic, bullets and gaps as writte
   expect(dirs.slice(2)).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
 });
 
+test('Build message has Style fix, low in the steps row; it lays the same words in your structure and a new answer builds the lines again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  // the fixed layout comes back from the same route the message page uses
+  await page.route('**/style-fix', async (route) => {
+    const sent = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        text: '*Fixed hook*\n\n_Fixed story_ 💔\n\n' + sent.text.split('\n').slice(-1)[0],
+        changed: true,
+        changes: ['markers'],
+      },
+    });
+  });
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  const fix = sheet.getByRole('button', { name: 'Style fix' });
+  await expect(fix).toBeVisible();
+  const box = await fix.boundingBox();
+  expect(box.y, 'Style fix is in the lower half').toBeGreaterThan(844 * 0.5);
+  expect(box.height, '44px tap').toBeGreaterThanOrEqual(43.5);
+  const asked = page.waitForRequest('**/style-fix');
+  await fix.click();
+  expect((await asked).postDataJSON().text).toMatch(/Rs\. [\d,]+ LEFT/); // it fixes the message as built
+  await expect(sheet.locator('.mb-fixed strong')).toHaveText('Fixed hook');
+  await expect(fix).toContainText('Style OK');
+  // a new answer builds the lines again
+  await sheet.getByRole('button', { name: 'Girl' }).click();
+  await expect(sheet.locator('.mb-fixed')).toHaveCount(0);
+  await expect(sheet.locator('.mb-line').first()).toBeVisible();
+});
+
+test('Style fix on a message that already follows your structure keeps it as it is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  await expect(sheet.locator('.mb-line').first()).toBeVisible();
+  const before = await sheet.locator('.mb-bubble').innerText();
+  await sheet.getByRole('button', { name: 'Style fix' }).click();
+  await expect(sheet.getByRole('button', { name: 'Style fix' })).toContainText('Style OK');
+  await expect(sheet.locator('#csError')).toHaveText('');
+  const after = await sheet.locator('.mb-bubble').innerText();
+  expect(after.replace(/\s+/g, ' ').trim().length).toBeGreaterThan(0);
+  // the same words: the amount line is still there
+  expect(before).toMatch(/Rs\. [\d,]+ LEFT/);
+  expect(after).toMatch(/Rs\. [\d,]+ LEFT/);
+});
+
 /* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
    so they run last. */
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {

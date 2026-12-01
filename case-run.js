@@ -983,6 +983,8 @@
     next: '<path d="m9 18 6-6-6-6"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     redo: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+    spark:
+      '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     case: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
@@ -2028,6 +2030,7 @@
     };
     const c = { left: data?.case?.left || 0, verses: [], footer: '', pay: {} };
     let versions = [a.pick],
+      fixed = null, // the text after Style fix (null = the lines as built from the answers)
       v = 0,
       step = 0,
       hookAt = 0,
@@ -2063,7 +2066,11 @@
     const q = make('div', 'mb-q');
     /* the controls sit low, in thumb reach: the four steps (tap one to jump) and ‹ Try another */
     const ctl = make('div', 'mb-ctl');
-    ctl.append(dots, vnav);
+    /* Style fix (the same one as on the message page): the same words laid out in the owner's structure */
+    const styleB = ibtn('spark', 'Style fix', 'mb-try mb-style');
+    styleB.setAttribute('aria-label', 'Style fix');
+    const fixedEl = make('div', 'mb-fixed');
+    ctl.append(dots, styleB, vnav);
     body.append(pv, q, ctl); // the options, then the steps and Try another: both low, above Next
     /* the whole message shows at a small size so nothing scrolls: it shrinks (12px down to 11px) to fit its box */
     const fitBubble = () => {
@@ -2119,7 +2126,14 @@
         order = keys;
         bubble.replaceChildren(...L.map((l) => els[l.key]));
       }
-      const txt = GLBuild.text(L);
+      let txt = GLBuild.text(L);
+      if (fixed !== null) {
+        txt = fixed; // after Style fix the preview shows the fixed layout, and Use saves it
+        fixedEl.innerHTML = miniRead(fixed);
+        if (bubble.firstElementChild !== fixedEl || bubble.childElementCount !== 1)
+          bubble.replaceChildren(fixedEl);
+        order = '#fixed';
+      }
       const ck = GLBuild.check(a, c, txt);
       pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Ready' : ck.why);
       pill.dataset.ok = ck.ok ? '1' : '0';
@@ -2166,6 +2180,7 @@
         ));
     function changed() {
       touched = true;
+      fixed = null; // a new answer or version builds the lines again
       paint();
       clearTimeout(timer);
       timer = setTimeout(keep, 700);
@@ -2194,6 +2209,19 @@
       changed();
     };
 
+    styleB.onclick = async () => {
+      try {
+        await react(styleB, 'Fixing…', 'Style OK', async () => {
+          const r = await call('/style-fix', { text: paint() });
+          if (r.changed && r.text) {
+            fixed = r.text;
+            paint();
+          }
+        });
+      } catch (e) {
+        $('csError').textContent = e.message;
+      }
+    };
     const heading = (t, sub) => {
       const h = make('h3', 'mb-h', t);
       h.tabIndex = -1;

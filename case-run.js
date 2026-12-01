@@ -2031,6 +2031,8 @@
     const c = { left: data?.case?.left || 0, verses: [], footer: '', pay: {} };
     let versions = [a.pick],
       fixed = null, // the text after Style fix (null = the lines as built from the answers)
+      manual = null, // Write myself: null = off, else the owner types or pastes the whole message
+      manualDraft = null,
       v = 0,
       step = 0,
       hookAt = 0,
@@ -2071,7 +2073,15 @@
     styleB.setAttribute('aria-label', 'Style fix');
     const fixedEl = make('div', 'mb-fixed');
     ctl.append(dots, styleB, vnav);
-    body.append(pv, q, ctl); // the options, then the steps and Try another: both low, above Next
+    /* Write myself: the owner types or pastes the whole message (it starts from what was built) */
+    const manualEl = make('textarea', 'cr-text mb-manual');
+    manualEl.dir = 'auto';
+    manualEl.setAttribute('aria-label', 'Write the message myself');
+    manualEl.placeholder = 'Write or paste your message here';
+    const mrow = make('div', 'mb-mrow');
+    const writeB = ibtn('pen', 'Write myself', 'mb-try mb-write');
+    writeB.setAttribute('aria-label', 'Write myself');
+    body.append(pv, mrow, q, ctl); // the options, then the steps and Try another: both low, above Next
     /* the whole message shows at a small size so nothing scrolls: it shrinks (12px down to 11px) to fit its box */
     const fitBubble = () => {
       if (!bubble.clientHeight) return;
@@ -2212,10 +2222,15 @@
     styleB.onclick = async () => {
       try {
         await react(styleB, 'Fixing…', 'Style OK', async () => {
-          const r = await call('/style-fix', { text: paint() });
+          const r = await call('/style-fix', { text: manual !== null ? manualEl.value : paint() });
           if (r.changed && r.text) {
-            fixed = r.text;
-            paint();
+            if (manual !== null) {
+              manualEl.value = r.text;
+              paintManual();
+            } else {
+              fixed = r.text;
+              paint();
+            }
           }
         });
       } catch (e) {
@@ -2225,9 +2240,11 @@
     const heading = (t, sub) => {
       const h = make('h3', 'mb-h', t);
       h.tabIndex = -1;
+      const hr = make('div', 'mb-hrow');
+      hr.append(h, writeB);
       return [
         make('p', 'mb-step', `Step ${step + 1} of 4`),
-        h,
+        hr,
         ...(sub ? [make('p', 'mb-sub', sub)] : []),
       ];
     };
@@ -2448,16 +2465,62 @@
       $('csBody').scrollTop = 0; // the question sits right under the message
       if (sheet.open) q.querySelector('.mb-h')?.focus({ preventScroll: true });
     }
+    /* Write myself: the box shows instead of the preview; the questions step aside */
+    const manualCheck = (txt) => {
+      const bad = txt.match(GLBuild.NEVER);
+      const words = txt.split(/\s+/).filter(Boolean).length;
+      const why = !txt.trim() ? 'Write the message' : bad ? `Take out "${bad[0]}"` : '';
+      return { ok: !why, why, secs: Math.max(3, Math.round(words / 4)) };
+    };
+    function paintManual() {
+      const ck = manualCheck(manualEl.value);
+      pill.textContent = `Reads in ${ck.secs} s · ` + (ck.ok ? '✓ Ready' : ck.why);
+      pill.dataset.ok = ck.ok ? '1' : '0';
+      nextB.disabled = !ck.ok;
+      nextB.title = ck.ok ? '' : ck.why;
+    }
+    manualEl.addEventListener('input', paintManual);
+    mrow.append(
+      label('Send it as'),
+      segmented(
+        'Send it as',
+        [
+          ['group', 'Group message'],
+          ['donor', 'Donor message'],
+        ],
+        a.target,
+        (x) => {
+          a.target = x;
+        },
+      ),
+    );
+    function startManual() {
+      if (manual !== null) return;
+      manual = manualDraft ?? (fixed !== null ? fixed : paint());
+      manualEl.value = manual;
+      body.classList.add('mb-writing');
+      bubble.replaceWith(manualEl);
+      nextB.querySelector('.cr-ico').innerHTML = svg('check');
+      relabel(nextB, 'Use this message');
+      paintManual();
+      manualEl.focus();
+    }
+    function stopManual() {
+      manualDraft = manualEl.value; // kept: Write myself again continues from it
+      manual = null;
+      body.classList.remove('mb-writing');
+      manualEl.replaceWith(bubble);
+      go(step); // the questions come back, with the right button label
+    }
+    writeB.onclick = startManual;
     backB.onclick = async () => {
+      if (manual !== null) return stopManual();
       if (step > 0) return go(step - 1);
       await flush();
       back();
     };
-    nextB.onclick = async () => {
-      if (step < 3) return go(step + 1);
-      const txt = paint();
-      const ck = GLBuild.check(a, c, txt);
-      if (!ck.ok) return void ($('csError').textContent = ck.why);
+    /* Use: save the text as the Group or Donor message and open it (its other wordings are written from it) */
+    async function use(txt) {
       try {
         await react(nextB, 'Saving…', 'Saved', async () => {
           if (a.target === 'group') await call('/focus-bank', { kind: 'group', text: txt });
@@ -2471,6 +2534,18 @@
       } catch (e) {
         $('csError').textContent = e.message;
       }
+    }
+    nextB.onclick = async () => {
+      if (manual !== null) {
+        const ck = manualCheck(manualEl.value);
+        if (!ck.ok) return void ($('csError').textContent = ck.why);
+        return use(manualEl.value.trim());
+      }
+      if (step < 3) return go(step + 1);
+      const txt = paint();
+      const ck = GLBuild.check(a, c, txt);
+      if (!ck.ok) return void ($('csError').textContent = ck.why);
+      return use(txt);
     };
 
     openSheet('Build message', body, [], true);

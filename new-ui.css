@@ -8209,3 +8209,43 @@
     display: none;
   }
 }
+
+/* Build message: Write myself (the owner types or pastes the whole message) */
+.UI2 dialog.case-sheet .mb-hrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .mb-write {
+  flex: none;
+}
+.UI2 dialog.case-sheet .mb-mrow {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-build.mb-writing .mb-mrow {
+  display: grid;
+  gap: 6px;
+  flex: none;
+}
+.UI2 dialog.case-sheet .cr-build.mb-writing :is(.mb-q, .mb-dots, .mb-vnav) {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-build.mb-writing .mb-pv {
+  flex: 1 1 auto;
+}
+.UI2 dialog.case-sheet .cr-build .mb-manual {
+  flex: 1 1 auto;
+  min-height: 160px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ios-row);
+  color: #fff;
+  font-size: 16px !important;
+  line-height: 1.35;
+  resize: none;
+}
+.UI2 dialog.case-sheet .cr-build.mb-writing .mb-ctl {
+  justify-content: flex-start;
+}

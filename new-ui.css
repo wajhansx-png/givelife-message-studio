@@ -8155,3 +8155,9 @@
   min-height: 1em;
   text-align: start;
 }
+/* Build message on a normal phone (< 850px high): the grey help line under the question goes, so the message stays whole */
+@media (max-height: 850px) {
+  .UI2 dialog.case-sheet.cr-full .cr-build .mb-sub {
+    display: none;
+  }
+}

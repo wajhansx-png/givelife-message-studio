@@ -773,6 +773,10 @@ def reject_reason(source, text, existing=(), novelty=True):
             and line.strip() not in text
         ):
             return "a payment line changed"
+        if dm_variants.is_fixed_line(line) and line.strip() not in text:
+            return (
+                "a Quran verse, its reference or another fixed line changed; copy it word for word"
+            )
     lost = quality.lost_facts(source, text)
     if lost:
         return (

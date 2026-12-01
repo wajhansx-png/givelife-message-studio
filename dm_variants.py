@@ -264,6 +264,11 @@ def validate(source, text, existing=(), mode=None):
     ]
     if any(line not in text for line in fixed_lines):
         return "payment details or the reply instruction changed"
+    if any(
+        is_fixed_line(line) and line.strip() and line.strip() not in text
+        for line in source.split("\n")
+    ):
+        return "a Quran verse, its reference or another fixed line changed; copy it word for word"
     rule = quality.hard_reason(
         source, text
     )  # never "gift" / "begging", no banned phrase the owner did not write

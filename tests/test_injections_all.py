@@ -425,3 +425,112 @@ class StyleFixEveryKind(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StressRandomErrors(unittest.TestCase):
+    """Thousands of random corruptions of a faithful rewrite. Whatever a check ACCEPTS must still be right: the facts,
+    payment lines, numbers, bullets, emojis and markers of the owner's message, no never word and no new danger."""
+
+    OPS = (
+        "drop_word",
+        "swap_lines",
+        "dup_line",
+        "digit",
+        "drop_emoji",
+        "drop_marker",
+        "add_fact",
+        "add_never",
+        "add_alarm",
+        "roman",
+        "drop_line",
+        "add_sentence",
+    )
+
+    def corrupt(self, rnd, text):
+        lines = text.split("\n")
+        prose = [i for i, ln in enumerate(lines) if ln.strip()]
+        op = rnd.choice(self.OPS)
+        i = rnd.choice(prose)
+        ln = lines[i]
+        if op == "drop_word" and len(ln.split()) > 1:
+            w = ln.split()
+            del w[rnd.randrange(len(w))]
+            lines[i] = " ".join(w)
+        elif op == "swap_lines" and len(prose) > 1:
+            j = rnd.choice(prose)
+            lines[i], lines[j] = lines[j], lines[i]
+        elif op == "dup_line":
+            lines.insert(i, ln)
+        elif op == "digit" and re.search(r"\d", text):
+            pos = [m.start() for m in re.finditer(r"\d", text)]
+            p = rnd.choice(pos)
+            return text[:p] + str((int(text[p]) + 1) % 10) + text[p + 1 :]
+        elif op == "drop_emoji":
+            return re.sub(r"[🤲💔🔴🚨💰📲🩸]", "", text, count=1)
+        elif op == "drop_marker" and re.search(r"[*_]", text):
+            pos = [m.start() for m in re.finditer(r"[*_]", text)]
+            p = rnd.choice(pos)
+            return text[:p] + text[p + 1 :]
+        elif op == "add_fact":
+            lines[i] = ln + " He also has cancer."
+        elif op == "add_never":
+            lines[i] = ln + " Your gift matters."
+        elif op == "add_alarm":
+            lines[i] = ln + " He could die any moment."
+        elif op == "roman":
+            lines[i] = ln + " aap ki madad se bacha bach sakta hai"
+        elif op == "drop_line":
+            del lines[i]
+        elif op == "add_sentence":
+            lines[i] = ln + " Please help today."
+        return "\n".join(lines)
+
+    def broken(self, src, out):
+        why = []
+        if quality.lost_facts(src, out):
+            why.append("lost a fact")
+        for ln in src.split("\n"):
+            if dm_variants.is_fixed_line(ln) and ln.strip() and ln.strip() not in out:
+                why.append("changed a fixed line")
+        if sorted(dm_variants._numbers(src)) != sorted(dm_variants._numbers(out)):
+            why.append("numbers")
+        if quality.NEVER.search(out) and not quality.NEVER.search(src):
+            why.append("never word")
+        if dm_variants.alarm_terms(out) - dm_variants.alarm_terms(src):
+            why.append("new danger")
+        if bullets(out) != bullets(src):
+            why.append("bullets")
+        if sorted(dm_variants._emojis(out)) != sorted(dm_variants._emojis(src)):
+            why.append("emojis")
+        if unbalanced(out) and not unbalanced(src):
+            why.append("markers")
+        if dm_variants.invented_facts(src, out):
+            why.append("invented fact")
+        return why
+
+    def test_nothing_wrong_is_ever_accepted(self):
+        import random
+
+        rnd = random.Random(20261201)
+        leaks = []
+        sources = [
+            dm_variants.clean_source(t.replace("\r\n", "\n").strip())
+            for t in T.values()
+            if dm_composer.complete(dm_variants.clean_source(t.replace("\r\n", "\n").strip()))
+        ]
+        for n in range(3000):
+            src = rnd.choice(sources)
+            mode = rnd.choice(("stronger", None))
+            text = rewrite(src, mode)
+            for _ in range(rnd.randint(1, 3)):
+                text = self.corrupt(rnd, text)
+            out = dm_variants.repair(src, text, mode)
+            if not dm_variants.validate(src, out, (), mode):
+                why = self.broken(src, out)
+                if why:
+                    leaks.append((f"validate/{mode}", why, out[:80]))
+            if not focus_bank.reject_reason(src, text):
+                why = self.broken(src, text)
+                if why:
+                    leaks.append(("group version", why, text[:80]))
+        self.assertEqual(leaks[:10], [])

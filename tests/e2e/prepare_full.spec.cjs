@@ -18,6 +18,19 @@ async function open(page, width, height) {
   await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case');
 }
 
+/* The version writer needs an AI. With none connected the real one keeps the test server busy for a long time, so the tests
+   that start it answer it here ("AI is not connected") and everything else is real. */
+async function quietWriter(page) {
+  const rule = async (route) => {
+    const req = route.request();
+    const sent = req.method() === 'POST' ? req.postDataJSON() : null;
+    if (sent && ['generate', 'regenerate'].includes(sent.action))
+      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
+    return route.continue();
+  };
+  await page.route(/\/(focus-bank|donor-messages)(\?|$)/, rule);
+}
+
 /* Looks right: when the owner's message rules have something to say, the first tap shows it and a second tap keeps the
    message as it is. This taps until the next page shows. */
 async function looksRight(sheet, nextTitle) {
@@ -271,7 +284,7 @@ for (const [width, height] of [
       const m = await page.evaluate(() => {
         const body = document.querySelector('#csBody');
         const bub = document.querySelector('.mb-bubble');
-        const try_ = document.querySelector('.mb-try').getBoundingClientRect();
+        const try_ = document.querySelector('.mb-vnav .mb-try').getBoundingClientRect();
         const dots = document.querySelector('.mb-dots').getBoundingClientRect();
         return {
           page: body.scrollHeight - body.clientHeight,
@@ -379,9 +392,67 @@ test('the message keeps your structure: bold, italic, bullets and gaps as writte
   expect(dirs.slice(2)).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
 });
 
-/* These two start the app's version writer (Save, ↻): with no AI connected it keeps the server busy for a while,
-   so they run last. */
+test('Build message has Style fix, low in the steps row; it lays the same words in your structure and a new answer builds the lines again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  // the fixed layout comes back from the same route the message page uses
+  await page.route('**/style-fix', async (route) => {
+    const sent = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        text: '*Fixed hook*\n\n_Fixed story_ 💔\n\n' + sent.text.split('\n').slice(-1)[0],
+        changed: true,
+        changes: ['markers'],
+      },
+    });
+  });
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  const fix = sheet.getByRole('button', { name: 'Style fix' });
+  await expect(fix).toBeVisible();
+  const box = await fix.boundingBox();
+  expect(box.y, 'Style fix is in the lower half').toBeGreaterThan(844 * 0.5);
+  expect(box.height, '44px tap').toBeGreaterThanOrEqual(43.5);
+  const asked = page.waitForRequest('**/style-fix');
+  await fix.click();
+  expect((await asked).postDataJSON().text).toMatch(/Rs\. [\d,]+ LEFT/); // it fixes the message as built
+  await expect(sheet.locator('.mb-fixed strong').first()).toHaveText('Fixed hook');
+  await expect(fix).toContainText('Style OK');
+  // a new answer builds the lines again
+  await sheet.getByRole('button', { name: 'Girl' }).click();
+  await expect(sheet.locator('.mb-fixed')).toHaveCount(0);
+  await expect(sheet.locator('.mb-line').first()).toBeVisible();
+});
+
+test('Style fix on a message that already follows your structure keeps it as it is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  await expect(sheet.locator('.mb-line').first()).toBeVisible();
+  const before = await sheet.locator('.mb-bubble').innerText();
+  await sheet.getByRole('button', { name: 'Style fix' }).click();
+  await expect(sheet.getByRole('button', { name: 'Style fix' })).toContainText('Style OK');
+  await expect(sheet.locator('#csError')).toHaveText('');
+  const after = await sheet.locator('.mb-bubble').innerText();
+  expect(after.replace(/\s+/g, ' ').trim().length).toBeGreaterThan(0);
+  // the same words: the amount line is still there
+  expect(before).toMatch(/Rs\. [\d,]+ LEFT/);
+  expect(after).toMatch(/Rs\. [\d,]+ LEFT/);
+});
+
+/* These start the app's version writer (Save, ↻, Use); the versions test reads the donor's saved versions, and Write myself
+   replaces the donor message, so Write myself runs last. */
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
+  await quietWriter(page);
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   await sheet.locator('.cr-srow[data-k="donor"]').click();
@@ -409,6 +480,23 @@ test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ pag
 test('each message lands in its own place: the Main screen, Donors › Msgs and the Volunteers tab', async ({
   page,
 }) => {
+  test.setTimeout(90000); // three messages are edited, saved and read back
+  await quietWriter(page);
+  // a clean start: earlier tests leave a short group message, and the donor message follows it (a short one cannot be saved)
+  const full = [
+    '*Help Sara get her treatment today*',
+    '',
+    '_Sara is 3 years old and needs treatment. Her family cannot pay for it._ 💔',
+    '',
+    '*_Rs. 25,000 LEFT for her treatment_*',
+    '',
+    '📲 *03097458815*',
+    'EASYPAISA ONLY (Wajdan Khan)',
+    '',
+    'Reply *Done* after you donate.',
+  ].join('\n');
+  await api(port, '/focus-bank', { kind: 'group', text: full });
+  await api(port, '/donor-messages', { action: 'base', text: full });
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');
@@ -442,4 +530,63 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
   await foot.getByRole('button', { name: 'Back' }).click();
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   await expect(sheet.locator('.cr-text-label').first()).toHaveText('Goes to Volunteers tab');
+});
+
+test('Build message: Write myself - type or paste the whole message, choose Group or Donor, Use saves it as written', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await quietWriter(page);
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crBuild').click();
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  const write = sheet.getByRole('button', { name: 'Write myself' });
+  await expect(write).toBeVisible();
+  expect((await write.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  await write.click();
+  // the box shows instead of the preview and the questions step aside; it starts from what was built
+  const box = sheet.getByRole('textbox', { name: 'Write the message myself' });
+  await expect(box).toBeVisible();
+  await expect(sheet.locator('.mb-q')).toBeHidden();
+  expect((await box.inputValue()).length).toBeGreaterThan(40);
+  // empty: nothing to use
+  await box.fill('');
+  await expect(sheet.locator('.mb-pill')).toContainText('Write the message');
+  await expect(foot.getByRole('button', { name: 'Use this message' })).toBeDisabled();
+  // Back goes to the questions and keeps what was typed
+  await box.fill('*Help Sara*');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('.mb-q')).toBeVisible();
+  await expect(sheet.locator('.mb-manual')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Write myself' }).click();
+  await expect(box).toHaveValue('*Help Sara*'); // the draft is still there
+  // the app's rule for a donor message still holds: a short one is refused, with the reason on the screen
+  await sheet.getByRole('radio', { name: 'Donor message' }).click();
+  await box.fill(
+    ['*Help Sara*', '', '_Sara is 3._ 💔', '', '*_Rs. 25,000 LEFT_*', '', '03097458815'].join('\n'),
+  );
+  await foot.getByRole('button', { name: 'Use this message' }).click();
+  await expect(sheet.locator('#csError')).toContainText('Keep the complete base message');
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+  // type the whole message, choose where it goes, and use it as written
+  const text = [
+    '*Help Sara get her treatment today*',
+    '',
+    '_Sara is 3 years old and needs treatment. Her family cannot pay for it._ 💔',
+    '',
+    '*_Rs. 25,000 LEFT for her treatment_*',
+    '',
+    '📲 *03097458815*',
+    'EASYPAISA ONLY (Wajdan Khan)',
+    '',
+    'Reply *Done* after you donate.',
+  ].join('\n');
+  await box.fill(text);
+  await expect(sheet.locator('.mb-pill')).toContainText('Ready');
+  await foot.getByRole('button', { name: 'Use this message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
+  expect((await api(port, '/donor-messages')).base).toBe(text);
 });

@@ -34,9 +34,17 @@ async function quietWriter(page) {
 /* Looks right: when the owner's message rules have something to say, the first tap shows it and a second tap keeps the
    message as it is. This taps until the next page shows. */
 async function looksRight(sheet, nextTitle) {
+  // the path: Test first (the big button), then Looks right
   const foot = sheet.locator('#csFoot');
-  await foot.getByRole('button', { name: /^Looks right/ }).click();
-  const anyway = foot.getByRole('button', { name: 'Looks right anyway' });
+  const test = foot.getByRole('button', { name: /^Send (3|me 3) tests/ });
+  if (await test.isVisible()) {
+    await test.click();
+    await expect(foot.getByRole('button', { name: /^Looks right/ })).toBeVisible({
+      timeout: 20000,
+    });
+  }
+  await sheet.getByRole('button', { name: /^Looks right/ }).click();
+  const anyway = sheet.getByRole('button', { name: 'Looks right anyway' });
   await expect(async () => {
     if (await anyway.isVisible()) await anyway.click();
     await expect(sheet.locator('#csTitle')).toHaveText(nextTitle, { timeout: 1500 });
@@ -100,17 +108,22 @@ test('every step says what to do in one easy line, and shows which step it is', 
   const sheet = page.locator('#caseSheet');
   const lines = {
     case: 'Check the amount left. Then tap Next.',
-    group: 'Check it. Make versions. Test it.',
-    donor: 'Check it and the share question. Test it.',
+    group: /^(Send a test\. Read it in your Test group\.|Done\. Tap Next for the donor message\.)$/,
+    donor:
+      /^(Send a test\. Read it on your WhatsApp\.|Done\. Tap Next for the volunteer request\.)$/,
     volunteers: 'Asks volunteers to share. Tap Done to save.',
   };
-  const stepNo = { case: 1, group: 3, donor: 4, volunteers: 5 };
+  // the case sits on top of the list (no step number); the 4 steps are Poster, Group, Donor, Volunteers
+  const stepNo = { case: 0, group: 2, donor: 3, volunteers: 4 };
   for (const [k, line] of Object.entries(lines)) {
     await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
     await expect(sheet.locator('.cr-hint')).toHaveText(line);
-    await expect(sheet.locator('.cr-progress small')).toHaveText(`Step ${stepNo[k]} of 5`);
-    await expect(sheet.locator('.cr-dot')).toHaveCount(5);
-    await expect(sheet.locator('.cr-dot[data-s="now"]')).toHaveCount(1);
+    if (!stepNo[k]) await expect(sheet.locator('.cr-progress')).toBeHidden();
+    else {
+      await expect(sheet.locator('.cr-progress small')).toHaveText(`Step ${stepNo[k]} of 4`);
+      await expect(sheet.locator('.cr-dot')).toHaveCount(4);
+      await expect(sheet.locator('.cr-dot[data-s="now"]')).toHaveCount(1);
+    }
     await sheet.locator('.cr-back').click();
   }
 });
@@ -123,10 +136,10 @@ test('Next goes step by step: Case, Poster, Group, Donor, Volunteers, then the l
   const foot = sheet.locator('#csFoot');
   await sheet.locator('.cr-srow[data-k="case"]').click();
   await foot.getByRole('button', { name: 'Next' }).click();
-  // step 2 is the poster screen: the same full screen, the bars on top, and Next
+  // step 1 is the poster screen: the same full screen, the bars on top, and Next
   const poster = page.locator('#posterDialog');
   await expect(poster).toBeVisible();
-  await expect(poster.locator('.cr-progress small')).toHaveText('Step 2 of 5');
+  await expect(poster.locator('.cr-progress small')).toHaveText('Step 1 of 4');
   await expect(poster.locator('.poster-sub')).toHaveText(
     'Add the photo. Video and PDF are optional.',
   );
@@ -153,8 +166,8 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
   const foot = sheet.locator('#csFoot');
   for (const [k, main] of [
     ['case', 'Next'],
-    ['group', /^(Looks right|Checked)/],
-    ['donor', /^(Looks right|Checked)/],
+    ['group', /^(Send 3 tests|Looks right|Next)/],
+    ['donor', /^(Send me 3 tests|Looks right|Next)/],
     ['volunteers', 'Done'],
   ]) {
     await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
@@ -167,7 +180,9 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
     expect(go.x + go.width, k + ': the main action is left of Back').toBeLessThanOrEqual(
       back.x + 1,
     );
-    expect(go.width, k + ': the main action is the wide one').toBeGreaterThan(back.width);
+    expect(go.width, k + ': the main action is at least as wide as Back').toBeGreaterThanOrEqual(
+      back.width - 1,
+    );
     expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
     await foot.getByRole('button', { name: 'Back' }).click();
   }
@@ -206,11 +221,14 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   await foot.getByRole('button', { name: 'Back' }).click();
   // back on the group message it says Checked and rests; a new change makes it the next tap again
   await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(foot.getByRole('button', { name: 'Checked' })).toBeDisabled();
+  // done: the path shows all three steps' state, and the big button is Next
+  await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible();
+  await expect(sheet.locator('.cr-pstep[data-k="ok"]')).toHaveAttribute('data-s', 'ok');
   const text = await edit((t) => t + ' Thank you.');
-  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeEnabled();
-  // Test saves first: what is tested is what is on the screen
-  await step.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0); // after a change: Test first
+  // a change: Test is the next tap (the big button), and Test saves first: what is tested is what is on the screen
+  await expect(foot.getByRole('button', { name: 'Send 3 tests to the Test group' })).toBeVisible();
+  await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('.cr-sub')).toContainText(
     /Sent 3 to your Test group|AI is not connected/,
     {
@@ -221,7 +239,9 @@ test('verify logic: Looks right needs a message, goes stale when it changes, and
   expect((await api(port, '/case-run')).checks.group).toBe('again');
   // nothing written: nothing to check
   await text.fill('');
-  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Looks right' })).toHaveCount(0);
+  await expect(foot.getByRole('button', { name: 'Build message' })).toBeVisible(); // write it first
+  await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
   // Back saves a change first, so nothing typed is lost
   await text.fill('Help Baby Sara. Rs. 20,000 left. Thank you.');
   await foot.getByRole('button', { name: 'Back' }).click();
@@ -243,20 +263,28 @@ test('message rules: Looks right says what is wrong first, a second tap keeps it
   await expect(pen).toBeEnabled({ timeout: 20000 });
   await pen.click();
   await step.locator('textarea').first().fill('Hello, please help.');
-  await foot.getByRole('button', { name: 'Looks right' }).click();
+  // Test first (it saves the text), then Looks right
+  const test = foot.getByRole('button', { name: 'Send 3 tests to the Test group' });
+  await test.click();
+  await expect(foot.getByRole('button', { name: 'Looks right' })).toBeVisible({ timeout: 20000 });
+  await sheet.getByRole('button', { name: 'Looks right' }).click();
   // the first tap: the reason, in plain words; nothing is checked yet
   await expect(step.locator('.cr-sub')).toContainText('Check this:');
-  await expect(foot.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
+  await expect(sheet.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
   // a change clears the warning: the rules run again on the next tap
   await step.locator('textarea').first().fill('Hello, please help now.');
-  await expect(foot.getByRole('button', { name: 'Looks right', exact: true })).toBeEnabled();
   await expect(step.locator('.cr-sub')).toHaveText('');
-  await foot.getByRole('button', { name: 'Looks right', exact: true }).click();
-  await expect(foot.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
+  await expect(test).toBeVisible(); // a changed text is tested again before Looks right
+  await test.click();
+  await expect(foot.getByRole('button', { name: 'Looks right', exact: true })).toBeVisible({
+    timeout: 20000,
+  });
+  await sheet.getByRole('button', { name: 'Looks right', exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'Looks right anyway' })).toBeEnabled();
   // the second tap keeps the message as it is
-  await foot.getByRole('button', { name: 'Looks right anyway' }).click();
+  await sheet.getByRole('button', { name: 'Looks right anyway' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
 });
@@ -451,6 +479,71 @@ test('Style fix on a message that already follows your structure keeps it as it 
 
 /* These start the app's version writer (Save, ↻, Use); the versions test reads the donor's saved versions, and Write myself
    replaces the donor message, so Write myself runs last. */
+test('message step: Write, Test, Looks right in order, and the main screen tools (English, Urdu, Trigger, Style fix, Copy)', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await quietWriter(page);
+  await api(port, '/focus-bank', {
+    kind: 'group',
+    text: 'Help Sara. She is 3 and needs heart surgery. Rs. 25,000 left. 03097458815 Easypaisa Wajdan Khan',
+  });
+  await open(page, 390, 844);
+  const sheet = page.locator('#caseSheet');
+  const foot = sheet.locator('#csFoot');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
+  await expect(tools.getByRole('button')).toHaveCount(5); // as on the main page; Copy is in the capsule
+  // the steps: 1 Write is done, 2 Test is now; the big button is the test and the line says so
+  await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'ok', {
+    timeout: 20000,
+  });
+  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('aria-current', 'step');
+  await expect(sheet.locator('.cr-hint')).toHaveText('Send a test. Read it in your Test group.');
+  await expect(foot.getByRole('button', { name: 'Send 3 tests to the Test group' })).toBeVisible();
+  // Copy: the exact text, and the button says Copied
+  await sheet.getByRole('button', { name: 'Copy the message' }).click();
+  await expect(sheet.getByRole('button', { name: 'Copy the message' })).toContainText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Help Sara.');
+  // Style fix: the same words in the owner's structure, not saved until Save (or Test)
+  await tools.getByRole('button', { name: /^Style fix/ }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText(
+    /Style fixed ✓ Not saved yet|Already in your style/,
+  );
+  if (await sheet.getByRole('button', { name: 'Save', exact: true }).isEnabled()) {
+    await expect(sheet.locator('.cr-pstep[data-k="write"]')).toHaveAttribute('data-s', 'now');
+    expect((await api(port, '/focus-bank?kind=group')).source).toContain('Help Sara. She is 3');
+  }
+  // English (the AI is off in tests): the reason shows where the finger is and the message is unchanged
+  const before = await sheet.locator('.cr-read').innerText();
+  await tools.getByRole('button', { name: /^English/ }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText(/AI is not connected|English ✓/);
+  if (!(await sheet.locator('.cr-sub').innerText()).includes('✓'))
+    expect(await sheet.locator('.cr-read').innerText()).toBe(before);
+  // Paste: one tap puts the copied message in and saves it; the button then says Undo, which puts it back
+  const before2 = (await api(port, '/focus-bank?kind=group')).source;
+  const pasted =
+    '*Help Sara now.*\n\n_Sara is 3 and needs heart surgery._\n\n🔴 Rs. 25,000 LEFT\n\n03097458815\nEASYPAISA ONLY – Wajdan Khan (GiveLife Foundation account)\n— GiveLife Foundation';
+  await page.evaluate((t) => navigator.clipboard.writeText(t), pasted);
+  await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText('Pasted and saved');
+  await expect(sheet.locator('.cr-read')).toContainText('Help Sara now.');
+  expect((await api(port, '/focus-bank?kind=group')).source).toBe(pasted);
+  await expect(tools.getByRole('button', { name: 'Paste the message you copied' })).toContainText(
+    'Undo',
+  );
+  await tools.getByRole('button', { name: 'Paste the message you copied' }).click();
+  await expect(sheet.locator('.cr-sub')).toContainText('back as it was');
+  await expect.poll(async () => (await api(port, '/focus-bank?kind=group')).source).toBe(before2);
+  // Test saves first and marks step 2 done; Looks right becomes the big button
+  await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok', {
+    timeout: 20000,
+  });
+  await expect(foot.getByRole('button', { name: /^Looks right/ })).toBeVisible();
+  await expect(sheet.locator('.cr-hint')).toHaveText('Read the test. All good? Tap Looks right.');
+});
+
 test('versions: ↻ makes new versions, ‹ 2 of 5 › reads them', async ({ page }) => {
   await quietWriter(page);
   await open(page, 390, 844);

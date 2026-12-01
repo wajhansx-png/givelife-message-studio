@@ -3,7 +3,7 @@
   const screen = document.createElement('section');
   screen.id = 'messageFocus';
   screen.hidden = true;
-  screen.innerHTML = `<header><span id="focusState" role="status" aria-live="polite"></span><button type="button" id="focusStyleFix" class="focus-fix" title="Same words in your style: bold and italic lines, and anything missing added. Nothing new is written.">Style fix</button><span class="focus-styles" role="group" aria-label="Write a new message"><button type="button" data-lang="ur" aria-pressed="false" title="New message: Urdu hook + English">Urdu + English</button><button type="button" data-lang="en" aria-pressed="false" title="New message in English">English</button><button type="button" data-trigger aria-pressed="false" title="Makes the message on screen stronger (same story, same language). Press it again for even stronger.">Trigger</button></span></header><div class="focus-workspace"><main class="focus-paper"><div id="focusFormatted" tabindex="0" aria-label="Message preview"></div><textarea id="focusText" aria-label="Edit WhatsApp message" spellcheck="true" hidden></textarea></main><aside class="focus-rail" aria-label="Message tools"><button id="focusEdit">Edit</button><button id="focusCopy">Copy</button><button id="focusNext">Next version</button><small id="focusVersion">Original</small><button id="focusPoster">Change poster</button><button data-mark="*"><b>Bold</b></button><button data-mark="_"><i>Italic</i></button><button data-emoji="💔">💔 Heart</button><button data-emoji="🤲">🤲 Dua</button><button id="focusRetry">Generate 5 Versions</button></aside></div>`;
+  screen.innerHTML = `<header><span id="focusState" role="status" aria-live="polite"></span><button type="button" id="focusPaste" title="One tap: the message you copied (from ChatGPT or anywhere) becomes this message, saved. Tap Undo to go back.">Paste</button><button type="button" id="focusStyleFix" class="focus-fix" title="Same words in your style: bold and italic lines, and anything missing added. Nothing new is written.">Style fix</button><span class="focus-styles" role="group" aria-label="Write a new message"><button type="button" data-lang="ur" aria-pressed="false" title="New message: Urdu hook + English">Urdu + English</button><button type="button" data-lang="en" aria-pressed="false" title="New message in English">English</button><button type="button" data-trigger aria-pressed="false" title="Makes the message on screen stronger (same story, same language). Press it again for even stronger.">Trigger</button></span></header><div class="focus-workspace"><main class="focus-paper"><div id="focusFormatted" tabindex="0" aria-label="Message preview"></div><textarea id="focusText" aria-label="Edit WhatsApp message" spellcheck="true" hidden></textarea></main><aside class="focus-rail" aria-label="Message tools"><button id="focusEdit">Edit</button><button id="focusCopy">Copy</button><button id="focusNext">Next version</button><small id="focusVersion">Original</small><button id="focusPoster">Change poster</button><button data-mark="*"><b>Bold</b></button><button data-mark="_"><i>Italic</i></button><button data-emoji="💔">💔 Heart</button><button data-emoji="🤲">🤲 Dua</button><button id="focusRetry">Generate 5 Versions</button></aside></div>`;
   document.body.append(screen);
   // Scroll targets must clear the sticky tool dock at every viewport size.
   const focusDock = screen.querySelector('.focus-rail');
@@ -940,6 +940,80 @@
     } finally {
       lock(false);
       fixBtn.removeAttribute('aria-busy');
+    }
+  };
+  /* Paste (owner, 2026-12-01: "copy from ChatGPT, Edit, paste, Done is too many steps"): one tap puts the copied
+     message in, exactly as copied, and saves it as the base (as Done does). The button then says Undo for a few
+     seconds: a tap puts the message back as it was. When the browser does not hand over the copied text, the box
+     opens for a long-press Paste instead. */
+  const pasteBtn = $('focusPaste');
+  let undoText = null,
+    undoTimer = 0;
+  const pasteSays = (word, undo) => {
+    clearTimeout(undoTimer);
+    pasteBtn.textContent = word;
+    pasteBtn.dataset.done = '1';
+    undoTimer = setTimeout(
+      () => {
+        undoText = null;
+        pasteBtn.textContent = 'Paste';
+        delete pasteBtn.dataset.done;
+      },
+      undo ? 6000 : 1800,
+    );
+  };
+  const putSaved = async (text) => {
+    const before = $('focusText').value;
+    if (editing) edit(false, true);
+    paint(text);
+    glow(before);
+    if (typeof resetStyle === 'function') resetStyle(); // a new message: the language buttons start fresh on it
+    dirty = true;
+    await save();
+  };
+  pasteBtn.onmousedown = (e) => e.preventDefault();
+  pasteBtn.onclick = async () => {
+    if (busy() || pasteBtn.disabled) return;
+    if (undoText !== null) {
+      const back = undoText;
+      undoText = null;
+      try {
+        await putSaved(back);
+        pasteSays('Undone ✓');
+        note('Your message is back as it was.');
+      } catch (e) {
+        note(e.message || 'Could not undo. Your message is unchanged.', true);
+      }
+      return;
+    }
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      text = '';
+    }
+    text = String(text || '')
+      .replace(/\r\n/g, '\n')
+      .trim();
+    if (!text) {
+      if (!editing) $('focusEdit').click(); // the real Edit, so every screen opens its box the same way
+      $('focusText').select();
+      return void note('Press and hold in the box, then tap Paste. Then tap Done.');
+    }
+    if (text === $('focusText').value.trim()) return void pasteSays('Already here ✓');
+    const before = $('focusText').value;
+    pasteBtn.disabled = true;
+    pasteBtn.textContent = 'Pasting…';
+    try {
+      await putSaved(text);
+      undoText = before;
+      pasteSays('Undo', true);
+      note('Pasted and saved. Tap Undo to go back.');
+    } catch (e) {
+      pasteBtn.textContent = 'Paste';
+      note(e.message || 'Could not save the pasted message.', true);
+    } finally {
+      pasteBtn.disabled = false;
     }
   };
   styleButtons().forEach((b) => {

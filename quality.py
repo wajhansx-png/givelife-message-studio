@@ -28,8 +28,82 @@ EASY_RULE = (
     "sentences (12 words or fewer), no idioms and no fancy or poetic phrases. Never use words like: plight, "
     "dire, endure, devastating, grave, unimaginable, harrowing, battling, shutting down, pulling toward, "
     'slipping away, teetering, relentless. Say it plainly, for example: "He is very sick. His family has no '
-    'money for the medicine."'
+    'money for the medicine." The one exception: the medical words, tests, months and money words the owner '
+    "wrote (for example hydrocephalus, scan, August, antibiotics, lakhs) stay exactly as written; never swap "
+    "them for simpler words."
 )
+
+# The case's own fact words (owner, 2026-12-01: a rewrite turned "hydrocephalus" into "fluid in his head" and lost
+# the scan months). Every rewrite of a message must keep each of these that the message uses, word for word.
+# DISEASE = the name of what is wrong; DETAIL = tests, treatment, body parts, months and money words.
+_SUFFIX = r"[a-z]{3,}(?:cephalus|itis|osis|aemia|emia|oma|pathy|plegia|trophy|ectomy|plasty)"
+DISEASE = re.compile(
+    r"(?i)\b(?:"
+    + _SUFFIX
+    + r"|cancer|tumou?rs?|hernias?|pneumonia|sepsis|tuberculosis|tb|epilepsy|seizures?|"
+    r"diabetes|jaundice|typhoid|dengue|malaria|cholera|asthma|paralysis|stroke|fractures?|burns|cerebral palsy|"
+    r"autism|thalassa?emia|leuka?emia|kidney failure|heart defect|hole in (?:the|his|her) heart)\b"
+)
+DETAIL = re.compile(
+    r"(?i)\b(?:scans?|mri|ct scan|x-?rays?|ultrasound|biopsy|icu|nicu|ventilator|oxygen|dialysis|chemo\w*|"
+    r"radiotherapy|transplant|surger(?:y|ies)|operations?|antibiotics?|injections?|infections?|blood|platelets|"
+    r"kidneys?|liver|heart|brain|lungs?|spine|january|february|march|april|may|june|july|august|september|"
+    r"october|november|december|lakhs?|crores?)\b"
+)
+
+
+def _fact_key(word):
+    w = re.sub(r"\s+", " ", word.lower())
+    if w.endswith("ies"):
+        return w[:-3] + "y"
+    if w.endswith("s") and not w.endswith(("ss", "is", "us")) and len(w) > 3:
+        return w[:-1]
+    return w
+
+
+def fact_words(text, detail=True):
+    """{key: word as written} of the case's fact words in `text` (see DISEASE / DETAIL). "May" counts only with a
+    month only after in / since / from / of / on / by / till (not "may help", not "May Allah")."""
+    out = {}
+    text = re.sub(
+        r"[*_~]", " ", str(text or "")
+    )  # _...MRI scan_ : a WhatsApp marker never hides a word
+    for rx in (DISEASE, DETAIL) if detail else (DISEASE,):
+        for m in rx.finditer(text):
+            word = m.group(0)
+            if word.lower() == "may" and not re.search(
+                r"(?i)\b(?:in|since|from|of|on|by|till|until) $",
+                str(text)[max(0, m.start() - 7) : m.start()],
+            ):
+                continue  # "may help" or "May Allah": not the month
+            out.setdefault(_fact_key(word), word)
+    return out
+
+
+def lost_facts(source, text, skip_first=False, detail=True, skip_line=None):
+    """The fact words of `source` that `text` dropped, as the owner wrote them ([] = every one kept). skip_first /
+    skip_line (an index into the source's lines): that line becomes Urdu (Urdu + English), so its words are not asked
+    for."""
+    all_lines = str(source or "").replace("\r\n", "\n").split("\n")
+    if skip_first and skip_line is None:
+        skip_line = next((i for i, ln in enumerate(all_lines) if ln.strip()), None)
+    want = fact_words("\n".join(ln for i, ln in enumerate(all_lines) if i != skip_line), detail)
+    have = fact_words(text, detail)
+    return [w for k, w in want.items() if k not in have]
+
+
+def keep_rule(source, detail=True):
+    """The prompt line that names the fact words a rewrite must keep ('' when the message has none)."""
+    words = list(fact_words(source, detail).values())
+    if not words:
+        return ""
+    return (
+        "\nKEEP THE CASE FACTS WORD FOR WORD: these words from the owner's message must appear in every version, "
+        "spelled exactly the same (never a simpler word instead, never left out), each with the same fact around "
+        "it: " + ", ".join(words) + "."
+    )
+
+
 FANCY = re.compile(
     r"\b(plight|dire|endur\w*|devastat\w*|grave|unimaginabl\w*|harrowing|battling|shutting down|pulling\b.{0,20}\btoward|"
     r"slipping away|teeter\w*|relentless\w*|agoniz\w*|anguish\w*|perilous|precarious|unbearabl\w*)\b",
@@ -135,3 +209,36 @@ def review(chat, source, versions, examples=(), corrections=()):
                 str(row.get("reason", "")).strip()[:120] or "low " + ", ".join(low)
             )
     return keep
+
+
+# The owner's taste (owner's own Aon message, 2026-12-01): what every group message the app writes must look like.
+_EMOJI_LEAD = re.compile(r"^[\s\U0001F000-\U0001FAFF☀-➿️]*")
+
+
+def taste_problems(text):
+    """[] when a group message has the owner's layout, else plain reasons: a bold first line (an emoji before it is
+    fine), an italic story, the 🔴 Rs. N LEFT line, a help line (Just N people donating Rs. ... ), the payment number,
+    Reply Done, and none of the owner's never words."""
+    lines = [ln.strip() for ln in str(text or "").replace("\r\n", "\n").split("\n") if ln.strip()]
+    out = []
+    if not lines:
+        return ["The message is empty."]
+    words = [re.sub(r"[*_~]", " ", ln) for ln in lines]  # _Just 45 ...: a marker never hides a word
+    first = _EMOJI_LEAD.sub("", lines[0])
+    if not (first.startswith("*") and first.rstrip(" .!🚨💔").endswith("*")):
+        out.append("The first line is not bold.")
+    if not any(_EMOJI_LEAD.sub("", ln).startswith("_") for ln in lines[1:]):
+        out.append("The story is not in italics.")
+    if not any(re.search(r"🔴\s*\*?Rs\.\s*[\d,]+\s*LEFT", ln) for ln in lines):
+        out.append("The amount line (🔴 Rs. N LEFT) is missing.")
+    if not any(
+        re.search(r"(?i)\bjust\s+\d+\s+(?:kind\s+)?(?:people|person)\b.*rs\.", ln) for ln in words
+    ):
+        out.append("The help line (Just N people donating Rs. ...) is missing.")
+    if not any(re.search(r"\b03\d{9}\b", ln) for ln in lines):
+        out.append("The payment number is missing.")
+    if not any(re.search(r"(?i)reply\s+done\b", ln) for ln in words):
+        out.append("The Reply Done line is missing.")
+    if NEVER.search(text) or BANNED.search(text):
+        out.append("It uses a word the owner never uses.")
+    return out

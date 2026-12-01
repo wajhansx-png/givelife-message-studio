@@ -130,6 +130,20 @@ def _lang(line):
     return "roman" if hits >= 2 and hits * 4 >= len(words) else "english"
 
 
+_GREETING = re.compile(r"(?i)^\W*(?:brother|sister|dear|assalam|\{name\})\b")
+
+
+def hook_line(text):
+    """Index of the hook: the first line with words, after a donor greeting line (Brother, please read ...)."""
+    idx = [i for i, ln in enumerate(str(text or "").split("\n")) if ln.strip()]
+    if not idx:
+        return None
+    lines = str(text).split("\n")
+    if _GREETING.match(lines[idx[0]]) and len(idx) > 1:
+        return idx[1]
+    return idx[0]
+
+
 def language_changed(source, text):
     """True when a version changes language: English must stay English (not Urdu script and
     not Roman Urdu), and Urdu or Roman Urdu lines must keep their language."""
@@ -141,7 +155,10 @@ def language_changed(source, text):
 
 
 _SCRIPTURE = re.compile(r"ارشاد|فرمان|سور[ةۃہ]|حدیث|آیت|قرآن")
-_PAYMENT = re.compile(r"(?i)easypaisa|jazzcash|account|03097458815|wajdan")
+# the lines the app copies word for word: payment, the signature and the Reply Done line (repair puts them back)
+_PAYMENT = re.compile(
+    r"(?i)easypaisa|jazzcash|account|03097458815|wajdan|givelife foundation|reply\s*\*?done\b"
+)
 
 
 def is_fixed_line(line):
@@ -193,9 +210,18 @@ def validate(source, text, existing=(), mode=None):
         ):
             return "a line is still in Urdu; write every line in easy English (only a verse stays as written)"
     elif mode == "ur_en":
-        first = next((line for line in text.split("\n") if line.strip()), "")
-        if _lang(first) != "urdu":
+        # the hook is in Urdu; a donor message's greeting (Brother, ...) before it stays as written
+        at = hook_line(text)
+        lines = text.split("\n")
+        if at is None or _lang(lines[at]) != "urdu":
             return "the first line must be in Urdu (Urdu script)"
+        src_lines = source.split("\n")
+        for i, y in enumerate(lines):
+            x = src_lines[i] if i < len(src_lines) else ""
+            if i != at and _lang(y) == "roman" and _lang(x) != "roman" and not is_fixed_line(x):
+                return (
+                    "a line is in Roman Urdu; after the Urdu first line every line is easy English"
+                )
     elif language_changed(source, text):
         return "language changed; keep English lines English and Urdu lines Urdu"
     low, high = length_range(source)
@@ -231,10 +257,23 @@ def validate(source, text, existing=(), mode=None):
     fixed_lines = [
         line.strip()
         for line in source.split("\n")
-        if re.search(r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*)", line)
+        if re.search(
+            r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*|GiveLife Foundation)",
+            line,
+        )
     ]
     if any(line not in text for line in fixed_lines):
         return "payment details or the reply instruction changed"
+    if any(
+        is_fixed_line(line) and line.strip() and line.strip() not in text
+        for line in source.split("\n")
+    ):
+        return "a Quran verse, its reference or another fixed line changed; copy it word for word"
+    rule = quality.hard_reason(
+        source, text
+    )  # never "gift" / "begging", no banned phrase the owner did not write
+    if rule:
+        return rule
     hard = quality.fancy_words(source, text)
     if hard:
         return "hard words (" + ", ".join(hard) + "); use easy everyday English"
@@ -250,6 +289,13 @@ def validate(source, text, existing=(), mode=None):
     made_up = invented_facts(source, text)
     if made_up:
         return "a case fact that is not in the owner's message (" + ", ".join(sorted(made_up)) + ")"
+    lost = quality.lost_facts(
+        source, text, skip_line=hook_line(source) if mode == "ur_en" else None
+    )
+    if lost:
+        return (
+            "it dropped a case fact (" + ", ".join(lost) + "); keep these words exactly as written"
+        )
     bad = arithmetic_problem(text)
     if bad and not arithmetic_problem(source):
         return bad
@@ -333,10 +379,29 @@ _CASE_FACTS = re.compile(
 )
 
 
+# words that say the same fact (owner's Janazah = a version's burial / passed away): one fact, not a new one
+_SAME_FACT = {
+    "died": "death",
+    "dead": "death",
+    "death": "death",
+    "passed away": "death",
+    "janazah": "death",
+    "janazeh": "death",
+    "burial": "death",
+    "operation": "surgery",
+    "surgery": "surgery",
+    "surgeries": "surgery",
+}
+
+
 def _case_facts(text):
     # The built-in appeal uses "not by accident" to mean "not by chance".
     text = re.sub(r"(?i)\bnot by accident\b", "", str(text or ""))
-    return {m.group().lower().replace("paralyse", "paralyze") for m in _CASE_FACTS.finditer(text)}
+    out = set()
+    for m in _CASE_FACTS.finditer(text):
+        word = m.group().lower().replace("paralyse", "paralyze")
+        out.add(_SAME_FACT.get(word, word))
+    return out
 
 
 def invented_facts(source, text):
@@ -373,7 +438,10 @@ def fact_problem(master, text):
         return "a number, amount or phone number differs from the master"
     for line in master.split("\n"):
         if (
-            re.search(r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*)", line)
+            re.search(
+                r"(?i)(?:Easypaisa|JazzCash|Wajdan Khan|03097458815|Reply \*Done\*|GiveLife Foundation)",
+                line,
+            )
             and line.strip() not in text
         ):
             return "payment details or the reply instruction differ from the master"
@@ -387,6 +455,9 @@ def fact_problem(master, text):
     made_up = invented_facts(master, text)
     if made_up:
         return "a case fact that is not in the master (" + ", ".join(sorted(made_up)) + ")"
+    lost = quality.lost_facts(master, text)
+    if lost:
+        return "a case fact of the master is missing (" + ", ".join(lost) + ")"
     return ""
 
 
@@ -473,6 +544,7 @@ def _prompt(source, count, avoid, stronger=False, mode=None):
     import quality
 
     avoid_text += "\n\nOWNER RULE: " + quality.NEVER_RULE + "\n" + quality.EASY_RULE
+    avoid_text += quality.keep_rule(source)
     try:
         avoid_text += quality.corrections_block(CORRECTIONS() or [])
     except Exception:
@@ -497,7 +569,8 @@ NON-NEGOTIABLE:
 - Maintain the same core concept and verified urgency; use different clear, emotional
   approaches across versions. No invented time pressure, medical progression,
   consequences, deadlines, promises, or extra diagnoses.
-- Rewrite each editable paragraph into genuinely different, very easy English.
+- Rewrite each editable paragraph into genuinely different, very easy English, but keep the case's
+  medical words, tests, months and money words exactly as written (e.g. hydrocephalus stays hydrocephalus).
 - LANGUAGE: every version keeps the source's language line by line. An English line stays
   plain English: never Urdu script and never Roman Urdu (Urdu in English letters, like "Aaj hai
   qarz"). Never turn Urdu into English. Urdu only where the owner asked for it.
@@ -555,6 +628,7 @@ dangerous and heart-breaking to the reader, so they act now.
 - Make every prose line stronger: put the danger the source ALREADY states in the very first line, in plain,
   strong, simple words; short punchy sentences; make the reader picture the child and the family and feel they must
   act this minute. Use the source's own danger facts only, said with more force.
+- Keep every medical word, test, month and money word exactly as written, and every fact the source says.
 - Still never add a new fact, number, symptom, diagnosis, deadline or promise, and never use these words:
   die, dies, dying, death, dead, last breath, won't survive, minutes left, hours left, any moment, too late.
 """
@@ -565,8 +639,9 @@ SAME MESSAGE, {what} (this OVERRIDES every earlier line about keeping each line'
 The owner pressed a button on THIS message. Do not write a different message: line N still says what line N of
 the source says, with the same facts, numbers, emojis, * and _ markers, verse and payment lines.
 {how}
-Use easy everyday English (short sentences, common words). A Quran verse, hadith or its reference stays exactly
-as written. Never add a new fact.
+Use easy everyday English (short sentences, common words), but every medical word, test, month and money word
+stays exactly as written (hydrocephalus stays hydrocephalus). A Quran verse, hadith or its reference stays exactly
+as written. Never add a new fact and never leave one out.
 """
 MODE_RULES = {
     "stronger": STRONGER_RULES,
@@ -576,8 +651,9 @@ MODE_RULES = {
     ),
     "ur_en": LANG_RULES.format(
         what="URDU + ENGLISH",
-        how="- The FIRST line (the hook) is in simple, moving Urdu (Urdu script), saying the same hook idea.\n"
-        "- Every other line is in easy English.",
+        how="- The FIRST line (the hook) is in simple, moving Urdu (Urdu script), saying the same hook idea. A greeting"
+        " line before it (Brother, ...) stays exactly as written.\n"
+        "- Every other line is in easy English (never Roman Urdu).",
     ),
 }
 

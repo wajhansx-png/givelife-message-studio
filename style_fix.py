@@ -30,6 +30,10 @@ _VERSE = re.compile(r"(?i)allah says|the prophet|sahih|sunan|surah|سورۃ|سو
 _PAYMENT = re.compile(r"\b0?\d{10,12}\b|(?i:easy\s?paisa)")
 _TAIL_EMOJI = re.compile(r"[\s\U0001F000-\U0001FAFF☀-➿️]+$")
 _HOOK_END = tuple(T.HOOK_ENDINGS)
+# any line that already says how much is left or needed (🔴 Rs. 25,000 LEFT, 💰 Rs. 25,000 still needed): no second one
+_HAS_AMOUNT = re.compile(r"(?i)rs\.?\s*[\d,]{3,}.*\b(?:left|needed|remaining|required)\b|باقی")
+# a greeting opens a donor message (Brother, please read ...): it is never made the bold hook
+_GREETING = re.compile(r"(?i)^\W*(?:brother|sister|dear|assalam|salam|\{name\})\b")
 
 
 def _plain(text):
@@ -63,9 +67,24 @@ def _role(block):
     return "text"
 
 
+_LEAD_EMOJI = re.compile(r"^[\s\U0001F000-\U0001FAFF☀-➿️]+")
+
+
+def _wrapped(line, mark):
+    """True when the line is already wrapped in `mark` (* bold, _ italic), allowing an emoji before it (🚨 *...*)
+    or after it (_..._ 💔) and other markers inside (_He has *hydrocephalus*._). Such a line is kept exactly."""
+    s = _TAIL_EMOJI.sub("", _LEAD_EMOJI.sub("", str(line).strip()))
+    return len(s) > 2 and s[0] == mark and s[-1] == mark and s[:2] != mark * 2
+
+
 def _bold_hook(block):
     out = []
     for line in [ln for ln in block.split("\n") if ln.strip()]:
+        if _wrapped(line, "*"):
+            out.append(
+                line.strip()
+            )  # already bold: the owner's own layout (an emoji before it stays outside)
+            continue
         core = _plain(line)
         end = next((e for e in _HOOK_END if core.endswith(e)), "")
         core = core[: -len(end)].rstrip() if end else core
@@ -74,20 +93,59 @@ def _bold_hook(block):
 
 
 def _italic(block):
-    return "\n".join(f"_{_plain(line)}_" for line in block.split("\n") if line.strip())
+    """Each line in italics. A line already in italics is kept exactly; otherwise its words are wrapped and any bold
+    word inside it (*hydrocephalus*) stays."""
+    out = []
+    for line in [ln for ln in block.split("\n") if ln.strip()]:
+        s = line.strip()
+        if _wrapped(s, "_"):
+            out.append(s)
+            continue
+        # all in bold (the wrong marker): the stars go; a bold word inside the line (*hydrocephalus*) stays
+        body = _plain(s) if _wrapped(s, "*") else s.replace("_", "").strip()
+        out.append(f"_{body}_")
+    return "\n".join(out)
 
 
 def _amount(block):
     n = int(_NUM.search(_plain(block))[0].replace(",", "") or 0)
+    if _plain(block) == f"🔴 Rs. {n:,} LEFT":
+        return (
+            block.strip()
+        )  # already right: plain or bold (🔴 *Rs. 90,000 LEFT*) as the owner wrote it
     return f"🔴 Rs. {n:,} LEFT"
 
 
+_HELP_OK = re.compile(r"^•\s\*_[^\n]+_\*(?:\s*[\U0001F000-\U0001FAFF☀-➿️]+)?$")
+
+
+def _bullet_line(line, help_line):
+    """One bullet line. The help line (Just N people donating ...) is • *_..._* with its emoji after; another bullet
+    the owner wrote keeps its own bold / italic, and is made bold only when it has none (• *Every day counts.*)."""
+    s = line.strip()
+    if not help_line and not _BULLET.match(s):
+        return s  # not a bullet: left as written
+    if help_line:
+        if _HELP_OK.match(s):
+            return s
+        flat = _plain(_BULLET.sub("", s, count=1))
+        tail = _TAIL_EMOJI.search(flat)
+        emoji = tail[0].strip() if tail else ""
+        body = flat[: tail.start()].rstrip() if tail else flat
+        return f"• *_{body}_*" + (f" {emoji}" if emoji else "")
+    body = _BULLET.sub("", s, count=1).strip()
+    if _MARKS.search(body):
+        return "• " + body
+    tail = _TAIL_EMOJI.search(body)
+    core = body[: tail.start()].rstrip() if tail else body
+    return f"• *{core}*" + (f" {tail[0].strip()}" if tail and tail[0].strip() else "")
+
+
 def _bullet(block):
-    flat = _plain(_BULLET.sub("", block.strip(), count=1)).replace("\n", " ")
-    tail = _TAIL_EMOJI.search(flat)
-    emoji = tail[0].strip() if tail else ""
-    body = flat[: tail.start()].rstrip() if tail else flat
-    return f"• *_{body}_*" + (f" {emoji}" if emoji else "")
+    """Every bullet line on its own line (two bullets are never joined into one)."""
+    lines = [ln for ln in block.split("\n") if ln.strip()]
+    help_at = next((i for i, ln in enumerate(lines) if _JUST.search(_plain(ln))), 0)
+    return "\n".join(_bullet_line(ln, i == help_at) for i, ln in enumerate(lines))
 
 
 def _verse(block):
@@ -102,25 +160,70 @@ def _split(text):
     return parts
 
 
-def fix(text, left=None, saved=()):
+def _dm_help(block):
+    """A donor message's help lines (Just 13 people donating Rs. 2,000 / OR 25 people ...): bold + italic each, no bullet
+    added (the owner's donor layout has none); a line already wrapped is kept exactly."""
+    out = []
+    for line in [ln for ln in block.split("\n") if ln.strip()]:
+        s = line.strip()
+        if (
+            _wrapped(s, "*")
+            or not _JUST.search(_plain(s))
+            and not re.match(r"(?i)^\W*or\b", _plain(s))
+        ):
+            out.append(s)
+            continue
+        glyph = _BULLET.match(s)
+        body = _plain(_BULLET.sub("", s, count=1))
+        tail = _TAIL_EMOJI.search(body)
+        core = body[: tail.start()].rstrip() if tail else body
+        out.append(
+            ("• " if glyph else "")
+            + f"*_{core}_*"
+            + (f" {tail[0].strip()}" if tail and tail[0].strip() else "")
+        )
+    return "\n".join(out)
+
+
+def fix(text, left=None, saved=(), kind="group"):
     """Return {"text", "changed", "changes"}. `left` is the live amount still needed (None: add nothing that needs it);
-    `saved` are the owner's saved messages, where the payment account and signature are copied from."""
-    original = str(text or "").replace("\r\n", "\n").strip()
+    `saved` are the owner's saved messages, where the payment account and signature are copied from. kind "dm": a donor
+    message keeps its own layout (greeting, 💰 amount line, help lines without bullets); only its markers are fixed and
+    what is missing is added."""
+    dm = kind == "dm"
+    # spaces at the end of a line are not a change the owner can see
+    original = "\n".join(
+        ln.rstrip() for ln in str(text or "").replace("\r\n", "\n").split("\n")
+    ).strip()
     if not original:
         raise ValueError("There is no message to fix. Write or open a message first.")
     blocks = _split(original)
     roles = [_role(b) for b in blocks]
+    # lines pasted without blank lines: the number, account and signature stay together as one payment block
+    merged_b, merged_r = [], []
+    crammed = len(MR.blocks(original)) < len(blocks)  # _split fell back to one line per part
+    for b, r in zip(blocks, roles):
+        if crammed and r == "payment" and merged_r and merged_r[-1] == "payment":
+            merged_b[-1] += "\n" + b
+        else:
+            merged_b.append(b)
+            merged_r.append(r)
+    blocks, roles = merged_b, merged_r
     changes = []
     out = []
+    greet = bool(blocks) and bool(_GREETING.match(_plain(blocks[0])))
     for i, (block, role) in enumerate(zip(blocks, roles)):
-        if i == 0 and role == "text":
+        if i == 0 and role == "text" and not (dm or greet):
             new, label = _bold_hook(block), "Line 1 is bold"
-        elif i == 1 and role == "text":
+        elif i == 1 and role == "text" and not (dm or greet):
             new, label = _italic(block), "Line 2 is italic"
-        elif role == "amount":
+        elif role == "amount" and not dm:
             new, label = _amount(block), "The amount line is 🔴 Rs. … LEFT"
         elif role == "bullet":
-            new, label = _bullet(block), "The help line is bold and italic"
+            new, label = (
+                (_dm_help(block) if dm else _bullet(block)),
+                "The help line is bold and italic",
+            )
         elif role == "verse":
             new, label = _verse(block), "The verse is plain"
         else:
@@ -145,7 +248,9 @@ def fix(text, left=None, saved=()):
         kinds.insert(index, role)
         changes.append(why)
 
-    if live and not pdf and "amount" not in kinds:
+    # a short line that says it (a story sentence such as "Only Rs. 2,000 is left." is not the amount line)
+    has_amount = any(_HAS_AMOUNT.search(_plain(b)) and len(_plain(b).split()) <= 12 for b in out)
+    if live and not pdf and "amount" not in kinds and not has_amount:
         put(
             at(("bullet", "payment")),
             f"🔴 Rs. {left:,} LEFT",
@@ -165,7 +270,9 @@ def fix(text, left=None, saved=()):
         else:
             people, each = MS.donor_math(left)
             who = "person" if people == 1 else "people"
-            line = f"• *_Just {people} {who} donating Rs. {each:,} can help this family._* 🤲"
+            line = (
+                "" if dm else "• "
+            ) + f"*_Just {people} {who} donating Rs. {each:,} can help this family._* 🤲"
             put(
                 at(("payment",)) if "amount" not in kinds else kinds.index("amount") + 1,
                 line,

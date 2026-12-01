@@ -82,7 +82,8 @@ for (const [width, height] of [
     ).toBe('"Save"');
     expect((await page.locator('#ui2Swipe').boundingBox()).height).toBe(50); // ‹ 3/5 › capsule: same height
     expect(await names('#ui2RewriteRow button')).toEqual(
-      ['English', 'Urdu + English', 'Trigger', 'Style fix'], // a phone shows "Urdu+Eng" for the same button
+      // Paste sits 4th (about 70% across: the resting thumb); a phone shows "Urdu+Eng" for the same button
+      ['English', 'Urdu + English', 'Trigger', 'Paste', 'Style fix'],
     );
     const dock = await names(
       '#messageFocus .ui2-reader-dock > :is(.ui2-gen-btn, #focusTest, #focusBack)',

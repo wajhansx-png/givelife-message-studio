@@ -8279,3 +8279,435 @@
     width: 26px;
   }
 }
+
+/* Case page (owner, 2026-12-01: "a new person does not understand"): 1 Prepare case, 2 Sending plan, each with a plain
+   line; a message step shows its own steps 1 Write, 2 Test, 3 Looks right, and the big button is always the next one */
+.UI2 dialog.case-page .cr-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #0a84ff;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.UI2 dialog.case-page .cr-num[data-s='ok'] {
+  background: #30d158;
+  color: #000;
+}
+.UI2 dialog.case-page .cr-prep-row .cr-li[data-todo='1'] > b::before {
+  display: none;
+}
+.UI2 dialog.case-page .cr-prep-row .cr-prep-why,
+.UI2 dialog.case-page .cr-prep-row .cr-prep-sub {
+  display: block;
+  margin: 2px 0 0 31px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.UI2 dialog.case-page .cr-prep-row .cr-prep-sub {
+  color: #8e8e93;
+}
+.UI2 dialog.case-page .cr-prep-row .cr-build-row .cr-prep-sub {
+  margin-left: 0;
+}
+.UI2 dialog.case-page .cr-plan-foot {
+  margin: 6px 16px 0;
+  color: #8e8e93;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.UI2 dialog.case-sheet .cr-path {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.UI2 dialog.case-sheet .cr-pstep {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: 15px;
+  background: #1c1c1e;
+  color: #8e8e93;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.UI2 dialog.case-sheet .cr-pstep > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.UI2 dialog.case-sheet .cr-pno {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #38383a;
+  color: #d1d1d6;
+  font-size: 11px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-pstep[data-s='now'] {
+  background: rgba(10, 132, 255, 0.2);
+  color: #fff;
+}
+.UI2 dialog.case-sheet .cr-pstep[data-s='now'] .cr-pno {
+  background: #0a84ff;
+  color: #fff;
+}
+.UI2 dialog.case-sheet .cr-pstep[data-s='ok'] {
+  color: #30d158;
+}
+.UI2 dialog.case-sheet .cr-pstep[data-s='ok'] .cr-pno {
+  background: #30d158;
+  color: #000;
+}
+.UI2 dialog.case-sheet .cr-page[data-k='group'] .cr-hint,
+.UI2 dialog.case-sheet .cr-page[data-k='donor'] .cr-hint {
+  color: #fff;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .UI2 dialog.case-sheet .cr-pstep {
+    transition: none;
+  }
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-path {
+    gap: 4px;
+  }
+  .UI2 dialog.case-sheet .cr-pstep {
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+/* Build message: the four questions as named steps on top (Who, Problem, Money, First line) */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-step.cr-path,
+.UI2 dialog.case-sheet .mb-step.cr-path {
+  display: flex;
+  margin: 0;
+  color: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* the message step's tools (the main screen's): icon above a short word, one row, 44px+ each */
+.UI2 dialog.case-sheet .cr-tools {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #38383a;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: #1c1c1e;
+  box-shadow: none;
+  color: #4da3ff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool .cr-ib-t {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool .cr-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool:active:not(:disabled) {
+  background: #2c2c2e;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool:disabled {
+  color: #636366;
+}
+.UI2 dialog.case-sheet .cr-read {
+  transition: opacity 0.25s;
+}
+.UI2 dialog.case-sheet .cr-read.cr-dim {
+  opacity: 0.45;
+}
+.UI2 dialog.case-sheet .cr-read.cr-new .cr-read-in {
+  animation: cr-fade-in 0.3s ease-out;
+}
+@keyframes cr-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .UI2 dialog.case-sheet .cr-read.cr-new .cr-read-in {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep {
+    font-size: 11.5px;
+    padding: 0 3px;
+    gap: 3px;
+  }
+}
+/* Donor step: the share question is one row until tapped (its words show), then the box with Save */
+.UI2 dialog.case-sheet .cr-ask[data-open='0'] :is(.cr-sec-head, .cr-sec-foot, textarea) {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-ask[data-open='1'] .cr-ask-row {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-ask-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-align: left;
+  font-size: 14px;
+}
+.UI2 dialog.case-sheet .cr-ask-row b {
+  flex: none;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-ask-words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #8e8e93;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-ask-row .cr-ico {
+  flex: none;
+  color: #4da3ff;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool {
+  min-height: 44px;
+}
+/* Build message steps: each pill as wide as its word; on a phone only the current one keeps its number */
+.UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep {
+  flex: 1 1 auto;
+}
+@media (max-width: 430px) {
+  .UI2 dialog.case-sheet .mb-step.cr-path .cr-pstep[data-s='todo'] .cr-pno {
+    display: none;
+  }
+}
+/* Build message step 4: language and Group / Donor side by side */
+.UI2 dialog.case-sheet .mb-segrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .mb-segrow > .mb-seg {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.UI2 dialog.case-sheet .mb-segrow .mb-seg-b {
+  min-width: 0;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+/* Paste: first in the message tools, tinted (the owner's most used way in); Undo shows green for a moment */
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste {
+  background: #1a2a40;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste[data-done='1'] {
+  color: #30d158;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool {
+    font-size: 10.5px;
+  }
+}
+/* a small phone: the Urdu tool says Urdu, and the step path keeps a number only on the current step */
+@media (max-width: 359px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool .cr-sm {
+    display: none;
+  }
+  .UI2 dialog.case-sheet .cr-path .cr-pstep[data-s='todo'] .cr-pno {
+    display: none;
+  }
+}
+
+/* Case message steps look like the main message page (owner, 2026-12-01: "no much differences"):
+   the green message card with one dark capsule [Copy · Edit · Save · New] and ‹ n of N › inside it at the bottom,
+   the row English · Urdu+Eng · Trigger · Paste · Style fix under it, then one bottom row Build · next step · Back */
+.UI2 dialog.case-sheet .cr-msg > .cr-card {
+  background: #005c4b !important;
+  color: #e9edef;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-read {
+  background: transparent !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-caprow {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 0 !important;
+  padding: 0 10px 10px;
+  background: transparent;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-cap {
+  display: inline-flex !important;
+  align-items: stretch;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 4px;
+  border-radius: 26px;
+  background: rgba(0, 0, 0, 0.38);
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb {
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb .cr-ico svg,
+.UI2 dialog.case-sheet .cr-msg .cr-capb > svg {
+  width: 19px;
+  height: 19px;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb:disabled {
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb[data-draft='1'] {
+  background: #fff !important;
+  color: #000 !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-caprow .cr-nav {
+  display: inline-flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 4px;
+  border-radius: 26px;
+  background: rgba(0, 0, 0, 0.38);
+}
+.UI2 dialog.case-sheet .cr-msg .cr-caprow .cr-nav[hidden] {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-tools {
+  gap: 6px !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool {
+  min-height: 42px !important;
+  border: 1px solid #33374d !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #dfe5ff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool .cr-ico {
+  display: none !important; /* words only, as on the main page */
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste {
+  border-color: #2f5fb3 !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  color: #4da3ff !important;
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste[data-done='1'] {
+  border-color: #30d158 !important;
+  color: #30d158 !important;
+}
+.UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3:has(> :nth-child(2):last-child) {
+  grid-template-columns: 2fr 1fr;
+}
+.UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 > button {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  border-radius: 25px !important;
+  font-size: 15px !important;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 > .cr-soft:not(.cr-back) {
+  background: #2c2c2e !important;
+  color: #fff !important;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool {
+    font-size: 11.5px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 {
+    gap: 8px;
+  }
+  .UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 > button {
+    font-size: 14px !important;
+  }
+}
+.UI2 dialog.case-sheet .cr-tools .cr-tool {
+  padding: 0 2px !important;
+  font-size: 12.5px !important;
+}
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-tools .cr-tool {
+    font-size: 11.5px !important;
+  }
+}
+.UI2 dialog.case-sheet .cr-msg .cr-capb[hidden] {
+  display: none !important; /* a hidden tool stays hidden (no versions on the volunteers' message) */
+}

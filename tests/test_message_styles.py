@@ -74,7 +74,10 @@ class Structure(unittest.TestCase):
             paras[4], "• *_Just 4 people donating Rs. 1,000 can help this helpless father._* 🤲"
         )
         self.assertIn("03097458815", paras[5])
-        self.assertTrue(result["text"].rstrip().endswith("GiveLife Foundation"))
+        # the signature, then Reply Done (the owner's messages end with it)
+        self.assertTrue(
+            result["text"].rstrip().endswith("GiveLife Foundation\n\nReply *Done* after donating.")
+        )
         self.assertEqual(focus_bank.format_problem("*a* _b_", result["text"], bullets=False), "")
 
     def test_english_message_has_no_urdu_and_translated_verse(self):

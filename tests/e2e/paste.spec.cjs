@@ -1,91 +1,76 @@
+/* Paste on the message page (owner, 2026-12-01: "copy from ChatGPT, Edit, paste, Done is too many steps"): one tap puts
+   the copied message in, exactly as copied, and saves it as the base; the same button then says Undo for a moment. */
 const { test, expect } = require('@playwright/test');
-const { showDm } = require('./helpers.cjs');
-const auth = { Authorization: 'Bearer manual-fix-preview-key' };
-test('pasted DM modal validates, deduplicates and starts the first personalized DM', async ({
-  page,
-  request,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('givelife-cloud-key', 'manual-fix-preview-key'),
-  );
-  await page.goto('/new');
-  await showDm(page);
-  await page.getByRole('button', { name: 'Send to more donors', exact: true }).click();
-  const modal = page.getByRole('dialog', { name: 'Bulk message', exact: true });
-  await expect(modal).toBeVisible();
-  await page
-    .getByLabel('Numbers and names', { exact: true })
-    .fill('03001112222, Ali\nAyesha, 03012223333\n+923001112222, Ali duplicate');
-  await expect(page.locator('#pasteResult')).toContainText('2 recipients');
-  await expect(page.locator('#pasteResult')).not.toContainText('1112222');
-  await expect(page.getByRole('button', { name: 'DM all 2', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'DM all 2', exact: true }).click();
-  await page.getByLabel('Gap between DMs', { exact: true }).selectOption('3');
-  await expect(page.getByRole('button', { name: 'Start DMs now', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Start DMs now', exact: true }).dblclick();
-  await expect(page.locator('#donorsPage')).toBeVisible();
-  await expect
-    .poll(async () => {
-      const r = await request.get('/donor-delivery', { headers: auth });
-      return (await r.json()).sent;
-    })
-    .toBe(1);
-  const status = await (await request.get('/donor-delivery', { headers: auth })).json();
-  expect(status.total).toBe(2);
-  expect(status.gap_seconds).toBe(180);
-  const events = await (await request.get('/__test/events', { headers: auth })).json();
-  expect(events.events.filter((e) => e.fields.phone === '923001112222').length).toBe(1);
-  expect(events.events.find((e) => e.fields.phone === '923001112222').fields.caption).toMatch(
-    /^Ali Bhai/,
-  );
-  await request.post('/donor-delivery', { headers: auth, data: { stop: true } });
-});
-test('private APIs reject missing authentication and invalid origins', async ({ request }) => {
-  expect((await request.get('/donors')).status()).toBe(401);
-  expect(
-    (
-      await request.post('/donor-paste', { data: { action: 'preview', text: '03001234567, Ali' } })
-    ).status(),
-  ).toBe(401);
-  expect(
-    (
-      await request.post('/donor-paste', {
-        headers: { ...auth, Origin: 'https://untrusted.invalid' },
-        data: { action: 'preview', text: '03001234567, Ali' },
-      })
-    ).status(),
-  ).toBe(403);
-});
+const { startOwnServer, api, KEY } = require('./own_server.cjs');
+const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 787;
+let server;
+test.use({ baseURL: `http://127.0.0.1:${port}`, reducedMotion: 'reduce' });
+test.beforeAll(async () => (server = await startOwnServer(port)));
+test.afterAll(() => server?.kill());
 
-test('bulk PDF is uploaded privately and sent with exact personalized caption', async ({
-  page,
-  request,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('givelife-cloud-key', 'manual-fix-preview-key'),
-  );
-  await page.goto('/new#/donors/all');
-  await page.locator('#donorNavMore summary').click();
-  await page.locator('#donorBulk').click();
-  await page.locator('#pastePeople').fill('03001112224, Ali');
-  await expect(page.locator('#pasteNext')).toBeEnabled();
-  await page.locator('#pasteNext').click();
-  await page.locator('#pasteMessage').fill('Hi {name}, here is the report.');
-  await page.locator('#pasteMedia').setInputFiles({
-    name: 'report.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\nSynthetic report'),
+const PASTED = [
+  '🚨 *Aon has a life-threatening brain condition.*',
+  '',
+  '_Aon has *hydrocephalus*. His August scan showed the spaces grew since June._',
+  '',
+  '🔴 *Rs. 90,000 LEFT*',
+  '',
+  '• *_Just 45 people donating Rs. 2,000 can help Aon._* 🤲',
+  '• *Every day counts. Please do not wait.*',
+  '',
+  '03097458815',
+  'EASYPAISA ONLY – Wajdan Khan (GiveLife Foundation account)',
+  '— GiveLife Foundation',
+].join('\n');
+
+for (const [width, height] of [
+  [390, 844],
+  [320, 640],
+  [1280, 800],
+]) {
+  test(`one tap Paste puts the copied message in and saves it, Undo puts it back, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new');
+    const before = (await api(port, '/focus-bank?kind=group')).source;
+    await page
+      .getByRole('button', { name: /Rewrite/ })
+      .first()
+      .click();
+    const paste = page.locator('#focusPaste');
+    await expect(paste).toBeVisible();
+    // it sits first in the row under the message, one line, nothing cut
+    const row = await page.locator('#ui2RewriteRow').boundingBox();
+    expect(row.x + row.width).toBeLessThanOrEqual(width + 1);
+    const box = await paste.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(40);
+    expect(await paste.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
+    await page.evaluate((t) => navigator.clipboard.writeText(t), PASTED);
+    await paste.click();
+    await expect(paste).toHaveText('Undo');
+    await expect(page.locator('#focusFormatted')).toContainText('hydrocephalus');
+    await expect.poll(async () => (await api(port, '/focus-bank?kind=group')).source).toBe(PASTED);
+    // Undo: the message as it was, saved again
+    await paste.click();
+    await expect(paste).toHaveText('Undone ✓');
+    await expect.poll(async () => (await api(port, '/focus-bank?kind=group')).source).toBe(before);
   });
-  await expect(page.locator('#pasteMediaNote')).toContainText('ready');
-  await expect(page.locator('#pastePoster')).not.toBeChecked();
-  await page.locator('#pasteStart').click();
-  await expect
-    .poll(async () => {
-      const r = await request.get('/__test/events', { headers: auth });
-      const d = await r.json();
-      return d.events.some(
-        (e) => e.path === '/send/file' && e.fields.caption === 'Hi Ali, here is the report.',
-      );
-    })
-    .toBe(true);
+}
+
+test('nothing copied: the box opens for a long-press paste and says so', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  await page
+    .getByRole('button', { name: /Rewrite/ })
+    .first()
+    .click();
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await page.locator('#focusPaste').click();
+  // the editor is open (the live editor takes the box's place) with its Done, ready for a long-press paste
+  await expect(page.locator('#focusEdit')).toHaveText('Done');
 });

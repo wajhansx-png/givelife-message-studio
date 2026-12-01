@@ -316,7 +316,7 @@ for (const [width, height] of [
     const sheet = page.locator('#caseSheet');
     await expect(sheet.locator('#csTitle')).toHaveText('Build message');
     const foot = sheet.locator('#csFoot');
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.waitForTimeout(250);
       const m = await page.evaluate(() => {
         const body = document.querySelector('#csBody');
@@ -341,7 +341,7 @@ for (const [width, height] of [
       expect(m.dotsMid, `step ${i + 1}: the named steps sit over the question`).toBeGreaterThan(
         m.vh * 0.3,
       );
-      if (i < 3) await foot.getByRole('button', { name: 'Next' }).click();
+      if (i < 2) await foot.getByRole('button', { name: 'Next' }).click();
     }
     // Back is on the right, the main action is the wide button beside it
     const back = await foot.getByRole('button', { name: 'Back' }).boundingBox();

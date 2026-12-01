@@ -42,8 +42,7 @@ async function answer(
   await foot(page).getByRole('button', { name: 'Next' }).click();
   for (const x of ill) await s.getByRole('button', { name: x, exact: true }).click();
   if (words) await s.getByLabel('In your words').fill(words);
-  await foot(page).getByRole('button', { name: 'Next' }).click();
-  await foot(page).getByRole('button', { name: 'Next' }).click();
+  await foot(page).getByRole('button', { name: 'Next' }).click(); // 3 steps: Who, Problem, First line
 }
 
 test('every answer combination keeps the owner rules (amount, counts, icons, payment, no made-up numbers)', async ({
@@ -230,7 +229,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'story')).toContainText('Yousuf is 2.');
   await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(s.locator('.mb-h')).toHaveText('What is wrong?');
-  await expect(s.locator('.mb-step')).toHaveAttribute('aria-label', 'Step 2 of 4');
+  await expect(s.locator('.mb-step')).toHaveAttribute('aria-label', 'Step 2 of 3');
   // the four questions are named steps on top: Who is done, Problem is now
   await expect(s.locator('.mb-step .cr-pstep[data-s="ok"]')).toHaveText(/Who/);
   await expect(s.locator('.mb-step .cr-pstep[aria-current="step"]')).toHaveText(/Problem/);
@@ -256,10 +255,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   await expect(line(page, 'people')).not.toHaveText(before.people);
   await s.getByRole('button', { name: 'Previous version' }).click();
   await expect(s.locator('.mb-bubble')).toHaveText(v1);
-  await foot(page).getByRole('button', { name: 'Next' }).click();
-  await s.getByRole('button', { name: 'Today', exact: true }).click();
-  await expect(line(page, 'soon')).toHaveText('Needed today.');
-  await foot(page).getByRole('button', { name: 'Next' }).click();
+  await foot(page).getByRole('button', { name: 'Next' }).click(); // no money screen: straight to the first line
   // First line: language, 3 new first lines, pick one
   await s.getByRole('radio', { name: 'English', exact: true }).click();
   const radios = s.locator('.mb-hook');
@@ -294,7 +290,6 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
     name: 'Yousuf',
     age: '2',
     ill: ['brain'],
-    soon: 'today',
     lang: 'en',
     target: 'donor',
   });
@@ -367,12 +362,11 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
   await box.fill(`He needs Rs. ${(left + 5000).toLocaleString('en-US')} for surgery`);
   await expect(pill).toContainText('the case says');
   await foot(page).getByRole('button', { name: 'Next' }).click();
-  await foot(page).getByRole('button', { name: 'Next' }).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeDisabled();
   await s.locator('.mb-step .cr-pstep').nth(1).click(); // the named steps are tappable
   await box.fill('He needs surgery');
   await expect(pill).toContainText('✓ Ready');
-  await s.locator('.mb-step .cr-pstep').nth(3).click();
+  await s.locator('.mb-step .cr-pstep').nth(2).click();
   await expect(foot(page).getByRole('button', { name: 'Use this message' })).toBeEnabled();
 });
 
@@ -411,7 +405,7 @@ for (const [width, height] of [
     await open(page, width, height);
     await page.locator('#crBuild').click();
     const s = sheetOf(page);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await s.locator('.mb-step .cr-pstep').nth(i).click();
       const m = await page.evaluate(() => {
         const body = document.getElementById('csBody');

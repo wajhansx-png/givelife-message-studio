@@ -2568,12 +2568,8 @@
     return el;
   }
 
-  const BSTEPS = [
-    'Who needs help?',
-    'What is wrong?',
-    'What is the money for?',
-    'Pick the first line',
-  ];
+  const BSTEPS = ['Who needs help?', 'What is wrong?', 'Pick the first line'];
+  const LAST = BSTEPS.length - 1;
   /* the Build message page, in the case sheet. target: 'group' | 'donor'; back: where ‹ Back on step 1 goes */
   function builderPage(target, back) {
     const pick0 = { hook: 0, story: 0, verse: 0, amount: 0, soon: 0, people: 0, ask: 0, done: 0 };
@@ -2623,7 +2619,7 @@
     dots.setAttribute('aria-label', 'Steps');
     BSTEPS.forEach((t, i) => {
       const d = btn('', 'mb-dot', () => go(i));
-      d.setAttribute('aria-label', `Step ${i + 1} of 4: ${t}`);
+      d.setAttribute('aria-label', `Step ${i + 1} of ${BSTEPS.length}: ${t}`);
       dots.append(d);
     });
     const q = make('div', 'mb-q');
@@ -2656,6 +2652,10 @@
     const els = {};
     let order = '';
     function paint() {
+      /* no "What is the money for?" screen (owner, 2026-12-01: not needed): the money is for what the Problem answer
+         says (surgery, school fees, rent, food) or treatment, and no urgency is ever added */
+      a.for = (a.ill || []).find((k) => GLBuild.FOR[k]) || 'treatment';
+      a.soon = 'none';
       const L = GLBuild.lines(a, c);
       for (const line of L) {
         let el = els[line.key];
@@ -2710,7 +2710,7 @@
       pill.dataset.ok = ck.ok ? '1' : '0';
       requestAnimationFrame(fitBubble);
       vprev.hidden = v === 0;
-      if (step === 3) {
+      if (step === LAST) {
         nextB.disabled = !ck.ok;
         nextB.title = ck.ok ? '' : ck.why;
       }
@@ -2805,8 +2805,8 @@
       hr.append(h, writeB);
       /* the four questions as named steps: done ✓, this one (blue), still to come */
       const sp = make('ol', 'cr-path mb-step');
-      sp.setAttribute('aria-label', `Step ${step + 1} of 4`);
-      ['Who', 'Problem', 'Money', 'First line'].forEach((w, i) => {
+      sp.setAttribute('aria-label', `Step ${step + 1} of ${BSTEPS.length}`);
+      ['Who', 'Problem', 'First line'].forEach((w, i) => {
         const li = make('li', 'cr-pstep');
         li.tabIndex = 0; // tap a step to go to it (the dots under the message are gone: one set of steps)
         li.setAttribute('role', 'button');
@@ -2924,32 +2924,6 @@
           card,
         ];
       },
-      () => [
-        ...heading(BSTEPS[2]),
-        chips(
-          'The money is for',
-          Object.entries(GLBuild.FOR).map(([k, x]) => [k, x[0]]),
-          a.for,
-          false,
-          (x) => {
-            a.for = x;
-            changed();
-          },
-          true,
-        ),
-        label('How soon?'),
-        chips(
-          'How soon',
-          Object.entries(GLBuild.SOON),
-          a.soon,
-          false,
-          (x) => {
-            a.soon = x;
-            changed();
-          },
-          true,
-        ),
-      ],
       () => {
         const list = make('div', 'cr-card mb-hooks');
         list.setAttribute('role', 'radiogroup');
@@ -2986,7 +2960,7 @@
         };
         paintHooks();
         return [
-          ...heading(BSTEPS[3], 'Tap one. ↻ shows 3 new ones.'),
+          ...heading(BSTEPS[2], 'Tap one. ↻ shows 3 new ones.'),
           /* language and where it goes, side by side in one row (the message keeps its room) */
           segRow(
             segmented(
@@ -3030,8 +3004,8 @@
         else d.removeAttribute('aria-current');
         d.dataset.done = n < i ? '1' : '0';
       });
-      nextB.querySelector('.cr-ico').innerHTML = svg(i === 3 ? 'check' : 'next');
-      relabel(nextB, i === 3 ? 'Use this message' : 'Next');
+      nextB.querySelector('.cr-ico').innerHTML = svg(i === LAST ? 'check' : 'next');
+      relabel(nextB, i === LAST ? 'Use this message' : 'Next');
       nextB.disabled = false;
       nextB.title = '';
       paint();
@@ -3114,7 +3088,7 @@
         if (!ck.ok) return void ($('csError').textContent = ck.why);
         return use(manualEl.value.trim());
       }
-      if (step < 3) return go(step + 1);
+      if (step < LAST) return go(step + 1);
       const txt = paint();
       const ck = GLBuild.check(a, c, txt);
       if (!ck.ok) return void ($('csError').textContent = ck.why);

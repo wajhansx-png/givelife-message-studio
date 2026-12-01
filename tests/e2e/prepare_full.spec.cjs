@@ -271,7 +271,7 @@ for (const [width, height] of [
       const m = await page.evaluate(() => {
         const body = document.querySelector('#csBody');
         const bub = document.querySelector('.mb-bubble');
-        const try_ = document.querySelector('.mb-try').getBoundingClientRect();
+        const try_ = document.querySelector('.mb-vnav .mb-try').getBoundingClientRect();
         const dots = document.querySelector('.mb-dots').getBoundingClientRect();
         return {
           page: body.scrollHeight - body.clientHeight,

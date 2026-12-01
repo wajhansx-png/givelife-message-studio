@@ -9002,3 +9002,51 @@
   cursor: pointer;
   min-height: 34px;
 }
+/* the message step, simpler: no label line over the message; the "what to do now" line carries Undo at its end */
+.UI2 dialog.case-sheet .cr-msg > .cr-sec-head {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-hrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 4px !important;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-undo {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-hrow .cr-undo:disabled {
+  background: transparent !important;
+  color: #636366 !important;
+}
+/* Build message: Style fix says its name (the dots it shared the row with are gone, so there is room) */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-style .cr-ib-t,
+.UI2 dialog.case-sheet .cr-build .mb-style .cr-ib-t {
+  display: inline !important;
+}
+/* a phone set to reduce animations: no glow box at all (it never faded there) */
+@media (prefers-reduced-motion: reduce) {
+  .UI2 dialog.case-sheet .mb-line.mb-new::after {
+    display: none;
+  }
+}

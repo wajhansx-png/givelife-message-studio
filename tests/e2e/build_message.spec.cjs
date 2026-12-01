@@ -9,6 +9,16 @@ test.beforeAll(async () => (server = await startOwnServer(port)));
 test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'serial' });
 
+/* Build message is opened from inside a message step (the Case page has no second Build row) */
+async function openBuild(page, step = 'group') {
+  const sheet = page.locator('#caseSheet');
+  const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
+  if (title !== 'Prepare case') await page.locator('#crPrepare').click();
+  await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Build message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+}
+
 async function open(page, width = 390, height = 844) {
   await page.setViewportSize({ width, height });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
@@ -217,8 +227,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   test.setTimeout(90000);
   await resetAnswers();
   await open(page);
-  await expect(page.locator('#crBuild')).toBeVisible();
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   await expect(s.locator('#csTitle')).toHaveText('Build message');
   await expect(line(page, 'amount')).toContainText('Rs.'); // the case is already in it, before any answer
@@ -295,15 +304,15 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
   });
   await s.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
   await s.locator('#csFoot').getByRole('button', { name: 'Done' }).click();
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   await expect(s.getByLabel('Name', { exact: true })).toHaveValue('Yousuf');
   await expect(s.getByRole('button', { name: 'Boy', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  // ‹ Back on the first question closes it (opened from the Case page)
+  // ‹ Back on the first question goes back to the message step it was opened from
   await foot(page).getByRole('button', { name: 'Back' }).click();
-  await expect(s).toBeHidden();
+  await expect(s.locator('#csTitle')).toHaveText('Group message');
 });
 
 test('inside Group message: Build message, Back returns to it, Use saves the group message with the owner payment', async ({
@@ -347,7 +356,7 @@ test('it never lets a wrong message through: no name, a banned word, a wrong amo
 }) => {
   test.setTimeout(60000);
   await open(page);
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   const pill = s.locator('.mb-pill');
   await s.getByLabel('Name', { exact: true }).fill('');
@@ -381,7 +390,7 @@ test('slow server: the builder opens at once, and late answers never wipe what w
     if (route.request().method() === 'GET') await gate;
     await route.continue().catch(() => {});
   });
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const s = sheetOf(page);
   await expect(line(page, 'amount')).toContainText('Rs.'); // already built from the case
   await s.getByLabel('Name', { exact: true }).fill('Typed While Slow');
@@ -403,7 +412,7 @@ for (const [width, height] of [
   }) => {
     test.setTimeout(60000);
     await open(page, width, height);
-    await page.locator('#crBuild').click();
+    await openBuild(page);
     const s = sheetOf(page);
     for (let i = 0; i < 3; i++) {
       await s.locator('.mb-step .cr-pstep').nth(i).click();

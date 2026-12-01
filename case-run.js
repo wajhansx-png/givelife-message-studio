@@ -105,7 +105,7 @@
     '<div class="cr-shell"><header class="cr-top"><button type="button" id="crWa" class="cr-wa" aria-label="WhatsApp connection"></button></header>' +
     '<main class="cr-main"><p class="cr-say" id="crSay" role="status"></p>' +
     '<div class="cr-list cr-prep-row"><div class="cr-li"><b>Prepare case</b><button type="button" id="crPrepare" class="cr-tx">Open</button></div>' +
-    '<div class="cr-li cr-build-row"><b>Build message<small class="cr-prep-sub">Answer 4 short questions. It writes itself.</small></b><button type="button" id="crBuild" class="cr-tx" aria-label="Build message"><span class="cr-open">Open</span></button></div></div>' +
+    '</div>' +
     '<section id="crNeedsSec" aria-labelledby="crNeedsH" hidden><h2 id="crNeedsH">Needs you <small id="crNeedsN"></small></h2><div id="crNeeds" class="cr-list"></div></section>' +
     '<section aria-labelledby="crPlanH"><h2 id="crPlanH"><span class="cr-num" aria-hidden="true">2</span>Sending plan</h2><div id="crRows" class="cr-list"></div>' +
     '<p class="cr-plan-foot" id="crPlanFoot">Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.</p></section>' +
@@ -1484,7 +1484,7 @@
       if (history[history.length - 1] !== before) history.push(before);
       if (history.length > 30) history.shift();
     };
-    const main = section(o.head, [text, read], o.foot, [undoB]);
+    const main = section(o.head, [text, read], o.foot, []);
     /* the main message page's layout (owner, 2026-12-01: "no much differences"): inside the message at the bottom one
        dark capsule [Copy · Edit · Save · New] and the ‹ n of N › capsule */
     const copyB = ibtn('copy', 'Copy', 'cr-capb');
@@ -2168,6 +2168,11 @@
       save: saveAll,
     });
     if (o.check) body.querySelector('.cr-hint').before(path);
+    /* one line says what to do now, with Undo at its end (no second label line over the message) */
+    const hint = body.querySelector('.cr-hint');
+    const hrow = make('div', 'cr-hrow');
+    hint.replaceWith(hrow);
+    hrow.append(hint, undoB);
     paintText();
     fetchIt()
       .then(() => {
@@ -3490,7 +3495,7 @@
   page.addEventListener('cancel', () => (page.returnValue = ''));
   $('crBack').onclick = () => page.close();
   $('crPrepare').onclick = () => data && prepareSheet();
-  $('crBuild').onclick = () => data && builderPage('', () => sheet.close());
+  /* Build message lives inside the Group and Donor steps (no second Build row on the Case page) */
   $('crTools').onclick = toolsSheet;
   $('crSettings').onclick = () => data && settingsSheet();
   $('crWa').onclick = press('whatsappConnection');

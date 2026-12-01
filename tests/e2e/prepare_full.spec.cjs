@@ -9,6 +9,16 @@ test.beforeAll(async () => (server = await startOwnServer(port)));
 test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'serial' });
 
+/* Build message is opened from inside a message step (the Case page has no second Build row) */
+async function openBuild(page, step = 'group') {
+  const sheet = page.locator('#caseSheet');
+  const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
+  if (title !== 'Prepare case') await page.locator('#crPrepare').click();
+  await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Build message' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
+}
+
 async function open(page, width, height) {
   await page.setViewportSize({ width, height });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
@@ -146,7 +156,7 @@ test('Next goes step by step: Case, Poster, Group, Donor, Volunteers, then the l
   const pb = await poster.boundingBox();
   expect(Math.round(pb.width)).toBe(390);
   expect(Math.round(pb.height)).toBe(844);
-  await poster.getByRole('button', { name: 'Next' }).click();
+  await poster.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   await expect(poster.locator('.poster-sub')).toHaveText('Sent in this order, in groups and DMs.');
   await looksRight(sheet, 'Donor message');
@@ -190,7 +200,7 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
   await sheet.locator('.cr-srow[data-k="poster"]').click();
   const poster = page.locator('#posterDialog');
   const done = await poster.getByRole('button', { name: 'Done' }).boundingBox();
-  const next = await poster.getByRole('button', { name: 'Next' }).boundingBox();
+  const next = await poster.getByRole('button', { name: 'Next', exact: true }).boundingBox();
   expect(done.x).toBeGreaterThan(next.x);
   expect(done.x + done.width / 2).toBeGreaterThan(390 * 0.7);
   await poster.getByRole('button', { name: 'Done' }).click();
@@ -312,7 +322,7 @@ for (const [width, height] of [
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
     await page.goto('/new#/case');
     await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
-    await page.locator('#crBuild').click();
+    await openBuild(page);
     const sheet = page.locator('#caseSheet');
     await expect(sheet.locator('#csTitle')).toHaveText('Build message');
     const foot = sheet.locator('#csFoot');
@@ -447,7 +457,7 @@ test('Build message has Style fix, low in the steps row; it lays the same words 
   });
   await page.goto('/new#/case');
   await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const sheet = page.locator('#caseSheet');
   const fix = sheet.getByRole('button', { name: 'Style fix' });
   await expect(fix).toBeVisible();
@@ -472,7 +482,7 @@ test('Style fix on a message that already follows your structure keeps it as it 
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new#/case');
   await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const sheet = page.locator('#caseSheet');
   await expect(sheet.locator('.mb-line').first()).toBeVisible();
   const before = await sheet.locator('.mb-bubble').innerText();
@@ -641,7 +651,7 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
   await quietWriter(page);
   await page.goto('/new#/case');
   await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
-  await page.locator('#crBuild').click();
+  await openBuild(page);
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');
   const write = sheet.getByRole('button', { name: 'Write myself' });

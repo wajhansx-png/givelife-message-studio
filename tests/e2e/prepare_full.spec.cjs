@@ -46,6 +46,14 @@ async function quietWriter(page) {
 async function looksRight(sheet, nextTitle) {
   // the path: Test first (the big button), then Looks right
   const foot = sheet.locator('#csFoot');
+  // a changed text: Save base first (only Save base saves), then Test, then Looks right
+  const doneEdit = sheet.getByRole('button', { name: 'Done editing' });
+  if (await doneEdit.isVisible()) await doneEdit.click();
+  const saveBase = foot.getByRole('button', { name: 'Save the message as the base' });
+  if (await saveBase.isVisible()) {
+    await saveBase.click();
+    await expect(saveBase).toBeHidden({ timeout: 20000 });
+  }
   const test = foot.getByRole('button', { name: /^Send (3|me 3) tests/ });
   if (await test.isVisible()) {
     await test.click();

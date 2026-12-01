@@ -8249,3 +8249,7 @@
 .UI2 dialog.case-sheet .cr-build.mb-writing .mb-ctl {
   justify-content: flex-start;
 }
+/* Write myself keeps its 44px tap but not its height: it overlaps the gaps, so the question block stays as short as before */
+.UI2 dialog.case-sheet.cr-full .cr-build .mb-write {
+  margin-block: -8px;
+}

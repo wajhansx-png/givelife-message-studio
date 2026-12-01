@@ -506,6 +506,14 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  // Use asks the app to write wordings from the message; with no AI connected that keeps the test server busy, so it
+  // is answered here (the message itself is saved for real)
+  await page.route('**/donor-messages', async (route) => {
+    const sent = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+    if (sent?.action === 'regenerate')
+      return route.fulfill({ status: 400, json: { error: 'AI is not connected.' } });
+    return route.continue();
+  });
   await page.goto('/new#/case');
   await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
   await page.locator('#crBuild').click();

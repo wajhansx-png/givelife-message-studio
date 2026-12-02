@@ -4360,10 +4360,22 @@ def group_timer_waiting(key):
         )
 
 
+def group_timer_gap(key):
+    """Minutes the owner picked on this group's Timer button (its own, "all" or "free"): Auto never posts sooner."""
+    picks = timer_picks()
+    found = [
+        int(picks[k])
+        for k in (key, "all") + (("free",) if key in FREELANCE else ())
+        if picks.get(k)
+    ]
+    return max(found) if found else 0
+
+
 ENGINE = autopilot.Engine(
     {
         "DATA": DATA,
         "timer_waiting": group_timer_waiting,
+        "timer_gap": group_timer_gap,
         "sending_opens": sending_opens,
         "store_get": lambda k: STORE.get(k) if STORE else None,
         "persist": persist_file,

@@ -409,6 +409,15 @@ class Engine:
         )
 
     def gap_for(self, key, default):
+        """The gap for a group, never shorter than the time the owner picked on its Timer button (45m means 45m)."""
+        gap = self._gap_base(key, default)
+        try:
+            picked = int(self.h.get("timer_gap", lambda k: 0)(key) or 0)
+        except Exception:
+            picked = 0
+        return max(gap, picked)
+
+    def _gap_base(self, key, default):
         for r in reversed(self.rules()):
             if r["kind"] == "gap" and self._matches(r["group"], key):
                 return r["minutes"]

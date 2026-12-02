@@ -144,8 +144,9 @@ class MessageBank:
             target=self._regenerate_worker, args=(copy.deepcopy(generation),), daemon=True
         ).start()
 
-    def start_regeneration(self):
-        """Acknowledge immediately; preserve each verified version as it arrives."""
+    def start_regeneration(self, more=False):
+        """Acknowledge immediately; preserve each verified version as it arrives. `more` (sending used every version
+        once) keeps the versions already written and adds the next BATCH (owner, 2026-12-02: 10 at a time)."""
         with self.lock:
             data = self.get()
             items = data.get("items") or []
@@ -161,12 +162,22 @@ class MessageBank:
                 return data
             retry = previous.get("state") == "Partial" and previous.get("source") == source
             accepted = list(previous.get("accepted", [])) if retry else []
+            target = self.TARGET_VERSIONS
+            if more:
+                accepted = [
+                    t for t in self._sendable(self._of_master(source, items)) if t != source
+                ]
+                target = min(self.MAX_VERSIONS, 1 + len(accepted) + self.BATCH)
+                if target <= 1 + len(accepted):
+                    return data
+            elif retry:
+                target = max(target, int(previous.get("target") or target))
             # Keep the existing twenty-message capacity for batches; Message 1 is
             # the owner's original, with nineteen rewritten versions following it.
             generation = {
                 "id": uuid.uuid4().hex,
                 "source": source,
-                "target": 20,
+                "target": target,
                 "accepted": accepted,
                 "state": "Generating",
                 "error": "",
@@ -339,7 +350,7 @@ class MessageBank:
 
     def set_base(self, text):
         """Save the owner's base message as the only message. No versions are made until
-        the owner presses Generate 20 versions (start_regeneration)."""
+        the owner presses Generate 10 versions (start_regeneration)."""
         text = dm_variants.clean_source(text) if isinstance(text, str) else text
         if not isinstance(text, str) or len(text) > 10000 or not dm_composer.complete(text):
             raise ValueError(
@@ -351,7 +362,7 @@ class MessageBank:
             if (data.get("generation") or {}).get("state") == "Generating":
                 data["generation"].update(
                     state="Superseded",
-                    error="A new base message was saved. Press Generate 20 versions.",
+                    error="A new base message was saved. Press Generate 10 versions.",
                 )
             data.update(
                 mode="custom",
@@ -363,7 +374,7 @@ class MessageBank:
                 generation={},
                 updated_at=time.time(),
                 warning="",
-                source="Base message; press Generate 20 versions to create the others",
+                source="Base message; press Generate 10 versions to create the others",
             )
             self._save(data)
             return copy.deepcopy(data)
@@ -537,11 +548,27 @@ class MessageBank:
             value = texts[index]
             selected.append(value)
             index = (index + 1) % len(texts)
+        used = (int(saved.get("used", 0) or 0) if saved.get("revision") == revision else 0) + count
         self.app.STORE.put(
             self.ROTATION_KEY,
-            {"revision": revision, "next_index": index, "last_text": selected[-1]},
+            {"revision": revision, "next_index": index, "last_text": selected[-1], "used": used},
         )
+        self._all_used = used >= len(texts)
         return selected
+
+    def _next_batch(self):
+        """Every saved version has been sent once: write the next BATCH in the background (sending never waits)."""
+        if not getattr(self, "_all_used", False):
+            return
+        self._all_used = False
+        try:
+            data = self.get()
+            generation = data.get("generation") or {}
+            if data.get("mode") != "custom" or generation.get("state") in ("Generating",):
+                return
+            self.start_regeneration(more=True)
+        except Exception:
+            pass  # best effort: never stops a send
 
     def reserve_one(self):
         """Reserve the next saved Donors > Messages version for an explicit single DM.
@@ -550,7 +577,9 @@ class MessageBank:
         Donors > Messages (not get_message('dm') or older templates).
         """
         with self.lock:
-            return self._reserve(1)[0]
+            picked = self._reserve(1)[0]
+        self._next_batch()
+        return picked
 
     def reserve_round(self, count):
         """Reserve `count` saved versions for one batch/Auto round, from the same shared
@@ -561,15 +590,20 @@ class MessageBank:
         with self.lock:
             picked = self._reserve(count)
         self._top_up()
+        self._next_batch()
         return picked
 
-    TARGET_VERSIONS = 20
+    TARGET_VERSIONS = (
+        10  # owner, 2026-12-02: 20 at once is a lot; write 10 (Message 1 + 9 versions)
+    )
+    BATCH = 10  # the next versions written when every saved one has been sent once
+    MAX_VERSIONS = 40  # ceiling for one message's versions
     TOP_UP_COOLDOWN = (
         300  # seconds; a failing provider is tried once per batch start, not per round
     )
 
     def _top_up(self):
-        """Sending never waits for all 20 versions. When an earlier regeneration stopped part-way
+        """Sending never waits for all the versions. When an earlier regeneration stopped part-way
         (state Partial, e.g. 14 of 20 ready), finish the rest in the background while this batch
         goes out. Only the retry path is used, so every saved version is kept; the batch in
         flight rotates the versions it already has, and later rounds pick up the new ones."""
@@ -582,7 +616,9 @@ class MessageBank:
                     return
                 if generation.get("source") != items[0].get("text"):
                     return
-                if len(set(self._sendable(items))) >= self.TARGET_VERSIONS:
+                if len(set(self._sendable(items))) >= int(
+                    generation.get("target") or self.TARGET_VERSIONS
+                ):
                     return
                 if time.time() - float(generation.get("started_at") or 0) < self.TOP_UP_COOLDOWN:
                     return

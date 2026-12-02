@@ -280,3 +280,18 @@ class GenerationProgressTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def setUpModule():
+    # These tests check the bank logic with the earlier 20-version size; the owner's size (10 at a time) is
+    # tested in test_dm_ten_at_a_time.py.
+    import donor_messages
+
+    globals()["_size"] = __import__("unittest.mock", fromlist=["patch"]).patch.object(
+        donor_messages.MessageBank, "TARGET_VERSIONS", 20
+    )
+    globals()["_size"].start()
+
+
+def tearDownModule():
+    globals()["_size"].stop()

@@ -1711,7 +1711,7 @@
     const regen = make(
       'button',
       'tool bank-regenerate',
-      bankData.items.length > 1 ? 'Regenerate 20' : 'Generate 20 versions',
+      bankData.items.length > 1 ? 'Regenerate 10' : 'Generate 10 versions',
     );
     regen.onclick = async () => {
       if (bankRegenerating || bankSaves.size) return;
@@ -2235,7 +2235,7 @@
         testBtn.disabled = false;
       }
     };
-    // Keep Generate 20 in the visible action area on phones as well as desktop.
+    // Keep Generate 10 in the visible action area on phones as well as desktop.
     // Progress is derived from the saved backend generation, never a fake timer.
     const regenProgress = make('span', 'bank-regenerate-progress', bankGenerationLabel());
     regenProgress.setAttribute('role', 'status');
@@ -2278,10 +2278,10 @@
     for (const b of box.querySelectorAll('.bank-regenerate')) {
       b.disabled = regenerateDisabled;
       b.textContent = generating
-        ? 'Generating 20…'
+        ? 'Generating 10…'
         : (bankData?.items?.length || 0) > 1
-          ? 'Regenerate 20 versions'
-          : 'Generate 20 versions';
+          ? 'Regenerate 10 versions'
+          : 'Generate 10 versions';
     }
     const progress = box.querySelector('.bank-regenerate-progress');
     if (progress) progress.textContent = bankGenerationLabel();
@@ -4810,7 +4810,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
       d.className = 'base-dialog';
       d.setAttribute('aria-label', 'Base message');
       d.innerHTML =
-        '<form method="dialog"><h2>Base message</h2><p>The 20 versions are written from this. Saving keeps only this message until you press Generate 20 versions.</p><div class="base-tools"><button type="button" data-mark="*" aria-label="Bold"><b>B</b></button><button type="button" data-mark="_" aria-label="Italic"><i>I</i></button></div><textarea id="baseMessageText" rows="14" aria-label="Base message"></textarea><p id="baseMessageNote" role="status"></p><div class="base-actions"><button type="button" id="baseMessageCancel">Cancel</button><button type="button" id="baseMessageSave" class="primary">Save base message</button></div></form>';
+        '<form method="dialog"><h2>Base message</h2><p>The 10 versions are written from this. Saving keeps only this message until you press Generate 10 versions.</p><div class="base-tools"><button type="button" data-mark="*" aria-label="Bold"><b>B</b></button><button type="button" data-mark="_" aria-label="Italic"><i>I</i></button></div><textarea id="baseMessageText" rows="14" aria-label="Base message"></textarea><p id="baseMessageNote" role="status"></p><div class="base-actions"><button type="button" id="baseMessageCancel">Cancel</button><button type="button" id="baseMessageSave" class="primary">Save base message</button></div></form>';
       document.body.append(d);
       for (const b of d.querySelectorAll('[data-mark]')) {
         b.onmousedown = (e) => e.preventDefault();
@@ -4824,7 +4824,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
         if (
           bankData &&
           bankData.items.length > 1 &&
-          !confirm('This replaces all 20 versions with just this base message. Continue?')
+          !confirm('This replaces all the versions with just this base message. Continue?')
         )
           return;
         el('baseMessageSave').disabled = true;

@@ -160,6 +160,36 @@ class SchedulerTests(unittest.TestCase):
             self.eng.posting_step()
         self.assertEqual(self.started, [app.FREELANCE])
 
+    def test_a_saved_45_minute_timer_still_blocks_auto_right_after_a_restart(self):
+        """The owner picked 45m for a group. After a restart the timer is on disk but the scheduler object is not built
+        yet: Auto must still wait for it (it used to see "no timers" and post at once)."""
+        sched = app.timed_scheduler()
+        with sched.lock:
+            sched.tasks.append(
+                {
+                    "action": "send",
+                    "targets": ["main"],
+                    "text": None,
+                    "due": time.time() + 45 * 60,
+                    "daily": False,
+                    "clock": "12:00",
+                    "id": "t45",
+                    "state": "pending",
+                    "created": time.time(),
+                    "signature": "ui-test-45",
+                    "scope": "main",
+                    "delay": 45,
+                }
+            )
+            sched.save()
+        app._TIMED = None  # a fresh process: the saved timer is on disk, nothing is built yet
+        app._TIMED_STORE = None
+        self.assertTrue(app.group_timer_waiting("main"))
+        self.assertFalse(app.group_timer_waiting(app.FREELANCE[0]))
+        # and when the timers cannot be read at all, Auto waits rather than sends early
+        with patch.object(app, "timed_scheduler", side_effect=OSError("cannot read")):
+            self.assertTrue(app.group_timer_waiting("main"))
+
     def test_status_does_not_list_a_group_whose_owner_timer_is_waiting(self):
         self.last = {k: 10000 for k in app.GROUPS}  # every group is overdue for Auto
         self.eng.h["timer_waiting"] = lambda k: k == "main"

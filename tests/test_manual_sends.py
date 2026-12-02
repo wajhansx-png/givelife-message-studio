@@ -1,4 +1,4 @@
-import copy, json, os, sys, tempfile, threading, time, types, unittest
+import copy, io, json, os, sys, tempfile, threading, time, types, unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -266,6 +266,27 @@ class SendTests(unittest.TestCase):
             cb["send_message"](to="03007654321", text="wrong")
         self.assertEqual([x[1] for x in sent], ["Hello", "Thanks"])
         self.assertEqual(len(sent), 2)
+
+    def test_group_delivery_keeps_both_payment_methods_with_or_without_poster(self):
+        jid = app.GROUPS["main"][1]
+        caption = (
+            "*Please help with treatment*\n\nRs. 25,000 LEFT\n\n03000000000\n"
+            "EASYPAISA / JAZZCASH – Demo account\n— GiveLife Foundation"
+        )
+
+        def send_fake_text(request, **kwargs):
+            payload = json.loads(request.data)
+            self.sent.append({"phone": payload["phone"], "text": payload["message"]})
+            return io.BytesIO(b'{"code":"SUCCESS","results":{"message_id":"fake-text"}}')
+
+        with patch.object(app.urllib.request, "urlopen", send_fake_text):
+            for with_picture in (True, False):
+                with self.subTest(with_picture=with_picture):
+                    result = app._group_attempt(
+                        {"manual": True, "with_picture": with_picture}, jid, caption
+                    )
+                    self.assertEqual(result["code"], "SUCCESS")
+                    self.assertEqual(self.sent[-1], {"phone": jid, "text": caption})
 
     def test_manual_bypasses_recent_group_and_resets_auto_timer(self):
         jid = app.GROUPS["main"][1]

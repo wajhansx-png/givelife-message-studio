@@ -162,8 +162,8 @@ def payment_block(*texts):
                 ).strip()  # ends at the signature
                 if "GiveLife" not in block:
                     block += "\n— GiveLife Foundation"
-                return dm_composer.payment_fix(block)
-    return dm_composer.payment_fix("\n".join(team_rules.FOOTER))
+                return block
+    return "\n".join(team_rules.FOOTER)
 
 
 def _words(text):

@@ -160,8 +160,11 @@ class Safety(unittest.TestCase):
     def test_owner_jazzcash_only_is_kept(self):
         own = "Story\n\n*JazzCash ONLY*\n03097458815\n*Wajdan Khan (GiveLife Foundation account)*"
         self.assertEqual(ms.payment_block(own), own.split("\n\n", 1)[1])
-        self.assertEqual(dm_composer.payment_fix(own), own)
-        self.assertIn("EASYPAISA ONLY", dm_composer.payment_fix("03097458815 Easypaisa / JazzCash"))
+
+    def test_payment_account_keeps_both_methods_from_the_saved_message(self):
+        block = "03000000000\nEASYPAISA / JAZZCASH – Demo account\n— GiveLife Foundation"
+        self.assertEqual(ms.payment_block("Story\n\n" + block), block)
+        self.assertTrue(dm_composer.personalize("Story\n\n" + block, "Ali").endswith(block))
 
 
 class Variety(unittest.TestCase):

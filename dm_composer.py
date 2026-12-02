@@ -52,19 +52,8 @@ def already_greets(text, name):
     return bool(match and re.search(r"\b" + re.escape(first) + r"\b", match.group(0), re.I))
 
 
-PAYMENT_OLD = re.compile(
-    r"(?i)\beasy\s?paisa\s*(?:/|&|and|or|,)\s*jazz\s?cash(?:\s+only)?\b"
-    r"|\bjazz\s?cash\s*(?:/|&|and|or|,)\s*easy\s?paisa\b"
-)
-
-
-def payment_fix(text):
-    """Old 'Easypaisa / JazzCash' lines become EASYPAISA ONLY. A method the owner wrote alone (e.g. JazzCash ONLY) is kept."""
-    return PAYMENT_OLD.sub("EASYPAISA ONLY", str(text))
-
-
 def personalize(text, name="", gender="Brother"):
-    text = payment_fix(str(text).replace("\r\n", "\n")).strip()
+    text = str(text).replace("\r\n", "\n").strip()
     if gender == "Sister" and first_name(name):
         # A message written for "Brother" reads "Sister" all the way through, not only in the greeting.
         text = re.sub(r"\bBrother\b", "Sister", text)

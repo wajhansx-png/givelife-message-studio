@@ -1505,7 +1505,7 @@ def send_group_extras(jid, items=None):
 
 @serialized_send
 def send_image(jid, caption, check_gap=False, _retry=True):
-    caption = dm_composer.payment_fix(caption)
+    caption = str(caption)
     if on_hold():
         return {"code": "ERROR", "message": "On hold: you told me to wait."}
     if jid in NEVER_GROUPS:
@@ -2944,7 +2944,7 @@ def send_custom_text(jid, text):
 
 @serialized_send
 def send_text(jid, text):
-    text = dm_composer.payment_fix(text)
+    text = str(text)
     check_hold()
     check_stop()
     req = urllib.request.Request(

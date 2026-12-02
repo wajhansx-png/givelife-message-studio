@@ -4348,16 +4348,20 @@ def plan_mutate(body):
 def group_timer_waiting(key):
     """True while a timer button (15m/30m/45m/1h) is waiting to send to this group.
     Auto must stay quiet for that group until the timer's time, then the timer sends."""
-    if _TIMED is None or _TIMED_STORE is not STORE:
-        return False
-    with _TIMED.lock:
-        return any(
-            t["state"] in ("pending", "dispatching")
-            and t.get("scope")
-            and t["action"] == "send"
-            and key in t.get("targets", [])
-            for t in _TIMED.tasks
-        )
+    try:
+        # After a restart the saved timers are on disk but the scheduler is built lazily: build it here, never
+        # answer "no timers" just because nothing has touched it yet (Auto then sent before the owner's 45 minutes).
+        sched = timed_scheduler()
+        with sched.lock:
+            return any(
+                t["state"] in ("pending", "dispatching")
+                and t.get("scope")
+                and t["action"] == "send"
+                and key in t.get("targets", [])
+                for t in sched.tasks
+            )
+    except Exception:
+        return True  # the owner's timers cannot be read: Auto waits, it never sends early
 
 
 ENGINE = autopilot.Engine(

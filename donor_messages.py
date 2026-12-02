@@ -603,7 +603,7 @@ class MessageBank:
     )
 
     def _top_up(self):
-        """Sending never waits for all 20 versions. When an earlier regeneration stopped part-way
+        """Sending never waits for all the versions. When an earlier regeneration stopped part-way
         (state Partial, e.g. 14 of 20 ready), finish the rest in the background while this batch
         goes out. Only the retry path is used, so every saved version is kept; the batch in
         flight rotates the versions it already has, and later rounds pick up the new ones."""

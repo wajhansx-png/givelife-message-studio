@@ -321,7 +321,7 @@ function ui2Observe(run, options) {
       !panel.querySelector('[data-ui2-proxy]') &&
       document.querySelector('#donorMessages .bank-gen-icon')
     ) {
-      panel.append(proxy('Generate 20 versions', '#donorMessages .bank-gen-icon'));
+      panel.append(proxy('Generate 10 versions', '#donorMessages .bank-gen-icon'));
     }
     const controls = box.parentElement.querySelectorAll(
       '.ui2-bank-nav [data-ui2-proxy], #ui2BankMore [data-ui2-proxy]',

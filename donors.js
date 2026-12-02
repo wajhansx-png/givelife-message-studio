@@ -2235,7 +2235,7 @@
         testBtn.disabled = false;
       }
     };
-    // Keep Generate 20 in the visible action area on phones as well as desktop.
+    // Keep Generate 10 in the visible action area on phones as well as desktop.
     // Progress is derived from the saved backend generation, never a fake timer.
     const regenProgress = make('span', 'bank-regenerate-progress', bankGenerationLabel());
     regenProgress.setAttribute('role', 'status');
@@ -2278,7 +2278,7 @@
     for (const b of box.querySelectorAll('.bank-regenerate')) {
       b.disabled = regenerateDisabled;
       b.textContent = generating
-        ? 'Generating 20…'
+        ? 'Generating 10…'
         : (bankData?.items?.length || 0) > 1
           ? 'Regenerate 10 versions'
           : 'Generate 10 versions';
@@ -4824,7 +4824,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
         if (
           bankData &&
           bankData.items.length > 1 &&
-          !confirm('This replaces all 20 versions with just this base message. Continue?')
+          !confirm('This replaces all the versions with just this base message. Continue?')
         )
           return;
         el('baseMessageSave').disabled = true;

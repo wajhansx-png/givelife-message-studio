@@ -160,6 +160,28 @@ class SchedulerTests(unittest.TestCase):
             self.eng.posting_step()
         self.assertEqual(self.started, [app.FREELANCE])
 
+    def test_an_unconfirmed_group_post_is_never_posted_again_before_its_time(self):
+        """A post whose receipt never came back (timeout, unclear answer) may have gone. Auto used to see "never sent"
+        and post again on the next 15-second check: the same message kept going in the group."""
+        self.eng.s["pace_override"] = [45, 60]  # the owner chose 45 minutes (freelance 60)
+        self.eng.s["rules"] = []
+        self.eng.h["timer_waiting"] = lambda k: False
+        self.last = {k: 0 for k in app.GROUPS}  # nothing confirmed, ever
+        with patch.object(autopilot, "now", return_value=20000):
+            self.eng.posting_step()
+        self.assertTrue(self.started)
+        first = list(self.started)
+        self.started.clear()
+        self.eng.s["pending_post"] = 0  # the job ended, still no receipt
+        for later in (20015, 20060, 20000 + 44 * 60):
+            with patch.object(autopilot, "now", return_value=later):
+                self.eng.posting_step()
+            self.assertEqual(self.started, [], f"posted again {later - 20000} s later")
+        with patch.object(autopilot, "now", return_value=20000 + 45 * 60):
+            self.eng.posting_step()
+        self.assertEqual(self.started, [["main"]])  # exactly at its time, and only the main group
+        self.assertIn("main", first[0])
+
     def test_a_saved_45_minute_timer_still_blocks_auto_right_after_a_restart(self):
         """The owner picked 45m for a group. After a restart the timer is on disk but the scheduler object is not built
         yet: Auto must still wait for it (it used to see "no timers" and post at once)."""
@@ -189,6 +211,10 @@ class SchedulerTests(unittest.TestCase):
         # and when the timers cannot be read at all, Auto waits rather than sends early
         with patch.object(app, "timed_scheduler", side_effect=OSError("cannot read")):
             self.assertTrue(app.group_timer_waiting("main"))
+        sched = app.timed_scheduler()  # leave nothing behind for the other tests
+        with sched.lock:
+            sched.tasks[:] = [t for t in sched.tasks if t.get("id") != "t45"]
+            sched.save()
 
     def test_status_does_not_list_a_group_whose_owner_timer_is_waiting(self):
         self.last = {k: 10000 for k in app.GROUPS}  # every group is overdue for Auto

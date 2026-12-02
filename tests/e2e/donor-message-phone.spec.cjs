@@ -67,7 +67,7 @@ for (const [width, height, versions] of [
         await expect(next).toBeHidden();
         await page.locator('#ui2BankMore summary').click();
         await expect(
-          page.getByRole('button', { name: 'Generate 20 versions', exact: true }),
+          page.getByRole('button', { name: 'Generate 10 versions', exact: true }),
         ).toBeVisible();
         await page.locator('#ui2BankMore summary').click();
       } else {

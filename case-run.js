@@ -1875,7 +1875,7 @@
     if (o.key === 'group' || o.key === 'donor') {
       const tools = make('div', 'cr-tools');
       tools.setAttribute('role', 'group');
-      tools.setAttribute('aria-label', 'Message tools');
+      tools.setAttribute('aria-label', 'Rewrite the message');
       const kind = o.key === 'donor' ? 'dm' : 'group';
       const shownNow = () => (at < 0 ? text.value : items[at] || '');
       let busy = false;

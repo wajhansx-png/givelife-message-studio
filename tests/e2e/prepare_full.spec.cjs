@@ -573,6 +573,7 @@ for (const [w, h] of [
         'Generate versions',
         'Save base',
         'English',
+        'New',
         'Edit',
         'Copy',
         'Paste',

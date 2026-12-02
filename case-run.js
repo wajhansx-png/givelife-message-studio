@@ -2144,7 +2144,8 @@
     copyB.title = 'Copy the message';
     editT.classList.add('cr-t-edit');
     testB?.classList.add('cr-t-test');
-    if (testB) testB.title = 'Test: send it to your own WhatsApp to see how it looks';
+    if (testB && !testB.title)
+      testB.title = 'Test: send it to your own WhatsApp to see how it looks';
     buildB?.classList.add('cr-t-build');
     if (buildB) buildB.title = 'Build message: write a whole new message from four short questions';
     for (const x of [undoB, editT, testB, pasteTool, buildB].filter(Boolean)) {

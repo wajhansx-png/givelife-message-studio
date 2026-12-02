@@ -10074,16 +10074,19 @@
   /* the icon strip: on the right edge of the message box */
   .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-paste, .cr-undo),
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy {
-    display: grid !important;
-    place-items: center;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
     grid-column: 1 !important;
     grid-row: 2 / 9 !important;
     justify-self: end;
     align-self: start;
     z-index: 2;
-    width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
+    width: 60px !important;
+    height: 52px !important;
+    min-height: 52px !important;
     margin: 0 8px 0 0 !important;
     padding: 0 !important;
     border: 0 !important;
@@ -10110,23 +10113,27 @@
     > :is(.cr-t-edit, .cr-paste, .cr-undo)
     .cr-ib-t,
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy .cr-ib-t {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: rgba(255, 255, 255, 0.9);
   }
   .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-paste, .cr-undo) svg,
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     color: #fff;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-undo:disabled {
     opacity: 0.4;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-msg .cr-read {
-    padding-right: 56px;
+    padding-right: 84px;
   }
   .UI2
     dialog.case-sheet.cr-full.cr-typing
@@ -10170,7 +10177,7 @@
     --cr-card-h: clamp(320px, calc(var(--vvh, 100dvh) - 330px), 540px);
     --cr-cluster: 360px;
     --cr-off: calc((var(--cr-card-h) - var(--cr-cluster)) / 2);
-    --cr-icons: calc((var(--cr-card-h) - 192px) / 2);
+    --cr-icons: calc((var(--cr-card-h) - 220px) / 2);
   }
   .UI2 dialog.case-sheet.cr-full:has(.cr-ask) {
     --cr-cluster: 414px;
@@ -10214,13 +10221,28 @@
     margin-top: var(--cr-icons) !important;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy {
-    margin-top: calc(var(--cr-icons) + 48px) !important;
+    margin-top: calc(var(--cr-icons) + 56px) !important;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-paste {
-    margin-top: calc(var(--cr-icons) + 96px) !important;
+    margin-top: calc(var(--cr-icons) + 112px) !important;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-undo {
-    margin-top: calc(var(--cr-icons) + 144px) !important;
+    margin-top: calc(var(--cr-icons) + 168px) !important;
+  }
+  .UI2
+    dialog.case-sheet.cr-full
+    .cr-page
+    .cr-tools2
+    > :is(.cr-t-edit, .cr-paste, .cr-undo).cr-tool2,
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy.cr-lap {
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 64px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-paste, .cr-undo) .cr-ico,
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy .cr-ico {
+    display: grid;
+    place-items: center;
   }
 }
 .UI2 dialog.poster-dialog .cr-pback {

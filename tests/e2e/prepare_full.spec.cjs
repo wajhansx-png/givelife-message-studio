@@ -91,8 +91,8 @@ for (const [width, height] of [
       expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
       expect(m.footBottom, name + ' footer on screen').toBeLessThanOrEqual(height + 1);
       if (width >= 1180) {
-        // a laptop: the workspace (the message left, the work right) is centred, 1100px wide at most
-        const wide = Math.min(1100, width - 80);
+        // a laptop: the workspace (the message left, the work right) is centred, 1040px wide at most
+        const wide = Math.min(1040, width - 80);
         expect(Math.abs(m.colLeft - (width - wide) / 2), name + ' workspace').toBeLessThanOrEqual(
           2,
         );
@@ -598,10 +598,18 @@ for (const [w, h] of [
       };
     });
     expect(m.next.left, `${w}x${h}: Next is right of the message`).toBeGreaterThan(m.card.right);
+    // the button column is centred on the green box (the mouse rests in the middle of the screen)
+    const colTop = m.next.top;
+    const colBottom = Math.max(m.boxes.English.bottom, m.boxes.New.bottom);
     expect(
-      Math.abs(m.next.top - m.card.top),
-      `${w}x${h}: Next starts level with the message`,
-    ).toBeLessThan(8);
+      Math.abs((colTop + colBottom) / 2 - (m.card.top + m.card.bottom) / 2),
+      `${w}x${h}: the buttons are centred on the green box`,
+    ).toBeLessThan(30);
+    const iconMid = (m.boxes.Edit.top + m.boxes.Undo.bottom) / 2;
+    expect(
+      Math.abs(iconMid - (m.card.top + m.card.bottom) / 2),
+      `${w}x${h}: the icons are centred on the green box`,
+    ).toBeLessThan(30);
     const order = ['Test', 'Generate versions', 'Save base', 'English'].map((n) => m.tops[n]);
     expect(
       order.every((t) => t !== null),

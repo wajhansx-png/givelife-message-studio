@@ -9287,8 +9287,8 @@
 @media (min-width: 1180px) {
   .UI2 dialog.case-sheet.cr-full,
   .UI2 dialog.poster-dialog[data-return-route='case'] {
-    --cr-c: min(1100px, calc(100vw - 80px)); /* the workspace */
-    --cr-r: calc(var(--cr-c) * 0.4); /* the right column: the work */
+    --cr-c: min(1040px, calc(100vw - 80px)); /* the workspace */
+    --cr-r: calc(var(--cr-c) * 0.42); /* the right column: the work */
     --cr-left: calc(var(--cr-c) - var(--cr-r) - 28px); /* the left column: the message */
     --cr-top: 154px; /* where the message and the right column start */
   }
@@ -10144,6 +10144,83 @@
     content: 'Build message';
     font-size: 15px;
     font-weight: 600;
+  }
+  /* by importance: Next, Test, Generate versions, Save base, the four word buttons, then Build message (the rarest) */
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-save {
+    grid-column: 3 / 5 !important;
+    grid-row: 4 !important;
+    border-radius: 14px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-build {
+    grid-column: 3 / 5 !important;
+    grid-row: 6 !important;
+    border-left: 0 !important;
+    border-radius: 14px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-ask {
+    grid-row: 7 !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-skip {
+    grid-row: 8 !important;
+  }
+  /* Mouse model (owner): it rests in the middle of the screen. So the right column is centred on the green box, the
+     icon strip is centred on the box's right edge (the nearest buttons to the rest point), and the order down the
+     column follows the use: the most used right at the middle. */
+  .UI2 dialog.case-sheet.cr-full {
+    --cr-card-h: clamp(320px, calc(var(--vvh, 100dvh) - 330px), 540px);
+    --cr-cluster: 360px;
+    --cr-off: calc((var(--cr-card-h) - var(--cr-cluster)) / 2);
+    --cr-icons: calc((var(--cr-card-h) - 192px) / 2);
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-ask) {
+    --cr-cluster: 414px;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k='volunteers']) {
+    --cr-cluster: 170px;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k='case']) {
+    --cr-card-h: 300px;
+    --cr-cluster: 208px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-msg > .cr-card {
+    height: var(--cr-card-h);
+  }
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    > footer {
+    top: calc(var(--cr-top) + var(--cr-off));
+  }
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    #csError {
+    top: calc(var(--cr-top) + var(--cr-off) + 66px);
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-tool2.cr-t-test.cr-t-test {
+    height: 56px !important;
+    min-height: 56px !important;
+    margin-top: calc(72px + var(--cr-off)) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='volunteers'] > .cr-t-save {
+    margin-top: calc(72px + var(--cr-off)) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(1) {
+    margin-top: calc(72px + var(--cr-off)) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-edit {
+    margin-top: var(--cr-icons) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy {
+    margin-top: calc(var(--cr-icons) + 48px) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-paste {
+    margin-top: calc(var(--cr-icons) + 96px) !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-undo {
+    margin-top: calc(var(--cr-icons) + 144px) !important;
   }
 }
 .UI2 dialog.poster-dialog .cr-pback {

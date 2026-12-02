@@ -153,3 +153,48 @@ class VariantTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnerConceptTests(unittest.TestCase):
+    """Owner (2026-12-02): the versions did not follow his concept. They changed his hook and softened his words."""
+
+    SOURCE = (
+        "I know you won't ignore a child about to lose his life. 🚨\n\n"
+        "*Aon has hydrocephalus (deadly fluid in his brain). Since June, the fluid spaces have doubled. "
+        "The pressure is killing his brain tissue.💔*\n\n"
+        "He also has serious breathing problems and an infection.\n\n"
+        "_⚠️The hospital asked for lakhs of rupees for his treatment. Without it, his life is in serious danger._\n\n"
+        "🔴 *Rs. 77,500 REQUIRED*\n\n"
+        "* *Just 39 people giving Rs. 2,000 can save Aon* 🤲\n"
+        "* _OR 78 people giving Rs. 1,000_\n\n"
+        "Aon life is in your hands. Please do not wait for someone else.🤲\n\n"
+        "📲 03097458815\n"
+        "EASYPAISA / JAZZCASH – Wajdan Khan (GiveLife Foundation account)"
+    )
+
+    def test_a_version_that_softens_the_owner_words_is_refused(self):
+        soft = (
+            self.SOURCE.replace("deadly fluid", "dangerous fluid")
+            .replace("killing his brain tissue", "hurting his brain tissue")
+            .replace(
+                "I know you won't ignore a child about to lose his life.",
+                "A little boy may lose his life. Please do not scroll past him.",
+            )
+        )
+        err = dm_variants.validate(self.SOURCE, soft)
+        self.assertIn("strong words", err)
+        for word in ("deadly", "killing", "about to lose his life"):
+            self.assertIn(word, err)
+
+    def test_the_prompt_keeps_the_owner_hook_idea_and_strong_words(self):
+        prompt = dm_variants._prompt(self.SOURCE, 3, [])
+        self.assertIn("THE OWNER'S CONCEPT IS FIXED", prompt)
+        self.assertIn("THE OWNER'S STRONG WORDS STAY", prompt)
+        self.assertNotIn("a new opening idea", prompt)
+        self.assertIn("never replace it with another appeal", prompt)
+
+    def test_strong_words_are_found(self):
+        self.assertEqual(
+            dm_variants.strong_words(self.SOURCE),
+            {"deadly", "killing", "in your hands", "about to lose his life"},
+        )

@@ -301,6 +301,9 @@ def validate(source, text, existing=(), mode=None):
         return bad
     if not dm_composer.complete(text):
         return "the message is not complete"
+    lost = strong_words(source) - strong_words(text)
+    if lost and not mode:
+        return "keep the owner's strong words: " + ", ".join(sorted(lost))
     # Reject superficial variations that merely swap the first sentence.
     # Requiring at least two rewritten editable lines makes the whole appeal change.
     editable = len(_editable_lines(source))
@@ -308,7 +311,7 @@ def validate(source, text, existing=(), mode=None):
     # a button on the message on screen (English / Urdu + English / Trigger) keeps the same message, so it may
     # stay close to it; only a near copy is refused. Versions must differ deeply.
     if _meaningful_changes(source, text) < minimum_lines or _similarity(source, text) > (
-        0.95 if mode else 0.81
+        0.95 if mode else 0.85
     ):
         return "not deeply rewritten; change the opening AND the body wording"
     if any(_similarity(text, other) > 0.87 for other in existing if isinstance(other, str)):
@@ -561,11 +564,14 @@ NON-NEGOTIABLE:
   more important than matching the original number of letters.
 - Rewrite the entire message: change the opening AND at least two other meaningful
   prose lines. Do NOT only change two words, replace synonyms, or reorder a sentence.
-- IN-DEPTH REWRITE: first read the whole source and understand its story and what each line does.
-  Then write every version fresh, as a new message by the same author: a new opening idea, new
-  sentence structure and new words in EVERY prose line. Returning the source, or any line that
-  keeps more than about a third of its words from the source line, is a failed answer. Only the
-  Quran verse, its reference and the payment lines are copied exactly (the app restores them).
+- THE OWNER'S CONCEPT IS FIXED: first read the whole source and understand what each line says and
+  how it says it. Every version is the SAME message said again in fresh words: the same hook idea, the
+  same appeal, the same picture, the same strength. Change sentence shape and ordinary words; never
+  change the idea. Returning the source unchanged is a failed answer. Only the Quran verse, its
+  reference and the payment lines are copied exactly (the app restores them).
+- THE OWNER'S STRONG WORDS STAY: a strong word the owner chose (for example deadly, killing, destroying,
+  in your hands, about to lose his life) stays in its line, word for word. Never swap it for a softer one
+  (deadly is never "dangerous", killing is never "hurting", serious danger is never "risk").
 - Maintain the same core concept and verified urgency; use different clear, emotional
   approaches across versions. No invented time pressure, medical progression,
   consequences, deadlines, promises, or extra diagnoses.
@@ -599,7 +605,10 @@ NON-NEGOTIABLE:
 - SAME CONCEPT, NEW WORDS: every line keeps the SAME idea, the SAME feeling and the SAME level of
   urgency as the same line of the source. Only the words and sentence shape change.
   * Hook (line 1): say the source's own hook idea in new words. Never a different hook idea, never
-    a question unless the source asks one, never a new fact, never a scarier picture.
+    a question unless the source asks one, never a new fact, never a scarier picture. If the hook
+    speaks to the reader (for example "I know you won't ignore a child about to lose his life"),
+    every version speaks to the reader the same way; never replace it with another appeal (for
+    example "please do not scroll past him" or "you can help him").
   * Name the person the source names and keep their exact situation as written.
   * Keep the source's ask (the amount, how few people it takes) and its reward wording (sadqa, dua).
   * The reader's own part: gently that "you" can be the one who helps (no bystander "someone else
@@ -663,6 +672,17 @@ ALARM = re.compile(
     r"fighting for (?:her|his|their) life|could lose|won'?t survive|will not survive|before it'?s too late)\b",
     re.I,
 )
+
+
+STRONG = re.compile(
+    r"\b(deadly|killing|kills|destroying|destroys|in your hands|about to lose (?:his|her|their) life)\b",
+    re.I,
+)
+
+
+def strong_words(text):
+    """The owner's strong words in a text (lower case). A version keeps every one its source uses."""
+    return {m.group(0).lower() for m in STRONG.finditer(str(text or ""))}
 
 
 def alarm_terms(text):

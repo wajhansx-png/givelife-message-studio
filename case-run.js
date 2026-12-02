@@ -1475,9 +1475,11 @@
         : line.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
     const out = [];
     let last = 'start';
+    let at = -1; // the line's place in the message (a selected line is found again by it)
     for (const line of String(t || '')
       .replace(/\r\n/g, '\n')
       .split('\n')) {
+      at++;
       if (!line.trim()) {
         if (last === 'line') out.push('<span class="wa-gap"></span>');
         last = 'gap';
@@ -1485,7 +1487,7 @@
         if (last !== 'rule') out.push('<span class="wa-rule" role="separator"></span>');
         last = 'rule';
       } else {
-        out.push(`<div class="wa-ln" dir="auto">${fmt(line)}</div>`);
+        out.push(`<div class="wa-ln" data-ln="${at}" dir="auto">${fmt(line)}</div>`);
         last = 'line';
       }
     }
@@ -1829,7 +1831,96 @@
         paintText();
       } else startEdit();
     };
-    read.onclick = startEdit;
+    /* Select a line (or lines) in the reading view, without editing: one button puts the copied text in its place.
+       Each line can be exchanged on its own. Nothing is saved until Save base; Undo takes it back. */
+    const lineB = btn('', 'cr-linebar-b');
+    lineB.onmousedown = (e) => e.preventDefault(); // keep the selection
+    const lineBar = make('div', 'cr-linebar');
+    lineBar.hidden = true;
+    lineBar.append(lineB);
+    let picked = null; // { from, to }: the first and last source line of the selection
+    const linesOfSelection = () => {
+      const s = getSelection();
+      if (!s || s.isCollapsed || !s.rangeCount || at >= 0 || editing || !loaded || read.hidden)
+        return null;
+      if (!read.contains(s.anchorNode) || !read.contains(s.focusNode)) return null;
+      const range = s.getRangeAt(0);
+      // a line counts only when the selection really covers some of its letters (a triple click ends at the
+      // start of the next line: that one is not selected)
+      const hit = [...read.querySelectorAll('.wa-ln')].filter((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return (
+          range.compareBoundaryPoints(Range.START_TO_END, r) > 0 &&
+          range.compareBoundaryPoints(Range.END_TO_START, r) < 0
+        );
+      });
+      if (!hit.length) return null;
+      const n = hit.map((el) => Number(el.dataset.ln));
+      return { from: Math.min(...n), to: Math.max(...n), rect: range.getBoundingClientRect() };
+    };
+    const onSel = () => {
+      if (!document.body.contains(main.box))
+        return document.removeEventListener('selectionchange', onSel);
+      const hit = linesOfSelection();
+      picked = hit && { from: hit.from, to: hit.to };
+      lineBar.hidden = !hit;
+      if (!hit) return;
+      lineB.textContent = hit.from === hit.to ? 'Paste over this line' : 'Paste over these lines';
+      const w = lineBar.offsetWidth || 190;
+      const left = Math.max(
+        8,
+        Math.min(innerWidth - w - 8, hit.rect.left + hit.rect.width / 2 - w / 2),
+      );
+      const below = hit.rect.bottom + 8; // under the line: it never hides the line above
+      lineBar.style.left = left + 'px';
+      lineBar.style.top =
+        (below + 52 < innerHeight ? below : Math.max(8, hit.rect.top - 52)) + 'px';
+    };
+    document.addEventListener('selectionchange', onSel);
+    lineB.onclick = async () => {
+      if (!picked) return;
+      const { from, to } = picked;
+      let t = '';
+      try {
+        t = await navigator.clipboard.readText();
+      } catch {
+        t = '';
+      }
+      t = String(t || '')
+        .replace(/\r\n/g, '\n')
+        .trim();
+      if (!t) {
+        note.className = 'cr-sub';
+        note.textContent = 'Copy the new line first, then select the line and tap again.';
+        return;
+      }
+      const lines = text.value.replace(/\r\n/g, '\n').split('\n');
+      lines.splice(from, to - from + 1, ...t.split('\n'));
+      remember(text.value);
+      text.value = lines.join('\n');
+      warned = null;
+      picked = null;
+      lineBar.hidden = true;
+      getSelection()?.removeAllRanges();
+      paintText();
+      read.classList.remove('cr-new');
+      void read.offsetWidth;
+      read.classList.add('cr-new');
+      note.className = 'cr-sub';
+      note.textContent = 'Line exchanged. Tap Save base to keep it, or Undo.';
+    };
+    let editTimer = 0;
+    const selecting = () => {
+      const s = getSelection();
+      return !!s && !s.isCollapsed && read.contains(s.anchorNode);
+    };
+    read.onclick = (e) => {
+      clearTimeout(editTimer);
+      // a double or triple click (or a drag) selects a line: that is not "edit". A single click edits.
+      if (e.detail >= 2 || selecting()) return;
+      editTimer = setTimeout(() => !selecting() && startEdit(), 260);
+    };
     read.onkeydown = (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -1889,9 +1980,21 @@
       text.value = String(t).replace(/\r\n/g, '\n').trim();
       paintText();
     };
+    /* Cancel: leave the editor and put the message back as it was when it opened (nothing was saved, nothing is lost) */
+    const cancelE = ibtn('back', 'Cancel', 'cr-etool cr-cancel-edit');
+    cancelE.setAttribute('aria-label', 'Cancel editing');
+    cancelE.onmousedown = (e) => e.preventDefault();
+    cancelE.onclick = () => {
+      text.blur();
+      if (editStart !== null) text.value = editStart;
+      editStart = null;
+      editing = false;
+      warned = null;
+      paintText();
+    };
     const etools = make('div', 'cr-etools');
-    etools.append(clearE, pasteE, doneEdit);
-    main.card.append(etools); // no capsule in the setup steps: versions and Copy live on the main message page
+    etools.append(cancelE, clearE, pasteE, doneEdit);
+    main.card.append(etools, lineBar); // no capsule in the setup steps: versions and Copy live on the main message page
     void vrow;
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);

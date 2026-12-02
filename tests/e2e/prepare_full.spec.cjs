@@ -125,11 +125,11 @@ test('every step says what to do in one easy line, and shows which step it is', 
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const lines = {
-    case: 'Check the amount left. Then tap Next: Poster.',
+    case: 'Check the amount left. Then tap Next.',
     group: /^(Send a test\. Read it in your Test group\.|Done\. Tap Next for the donor message\.)$/,
     donor:
       /^(Send a test\. Read it on your WhatsApp\.|Done\. Tap Next for the volunteer request\.)$/,
-    volunteers: 'Asks volunteers to share. Tap Finish to save it.',
+    volunteers: 'Asks volunteers to share. Tap Done to save.',
   };
   // the case sits on top of the list (no step number); the 4 steps are Poster, Group, Donor, Volunteers
   const stepNo = { case: 0, group: 2, donor: 3, volunteers: 4 };
@@ -164,12 +164,12 @@ test('Next goes step by step: Case, Poster, Group, Donor, Volunteers, then the l
   const pb = await poster.boundingBox();
   expect(Math.round(pb.width)).toBe(390);
   expect(Math.round(pb.height)).toBe(844);
-  await poster.getByRole('button', { name: 'Next: Group message' }).click();
+  await poster.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   await expect(poster.locator('.poster-sub')).toHaveText('Sent in this order, in groups and DMs.');
   await looksRight(sheet, 'Donor message');
   await looksRight(sheet, 'Volunteer request');
-  await foot.getByRole('button', { name: /^Finish/ }).click();
+  await foot.getByRole('button', { name: 'Done' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   const checks = (await api(port, '/case-run')).checks;
   expect(checks.group).toBe('ok');
@@ -186,7 +186,7 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
     ['case', 'Next'],
     ['group', /^(Send 3 tests|Looks right|Next)/],
     ['donor', /^(Send me 3 tests|Looks right|Next)/],
-    ['volunteers', /^Finish/],
+    ['volunteers', 'Done'],
   ]) {
     await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
     const back = await foot.getByRole('button', { name: 'Back' }).boundingBox();
@@ -204,14 +204,14 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
     expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
     await foot.getByRole('button', { name: 'Back' }).click();
   }
-  // the poster step: Back on the right, Next beside it
+  // the poster step: Done on the right, Next beside it
   await sheet.locator('.cr-srow[data-k="poster"]').click();
   const poster = page.locator('#posterDialog');
-  const done = await poster.getByRole('button', { name: 'Back' }).boundingBox();
-  const next = await poster.getByRole('button', { name: 'Next: Group message' }).boundingBox();
+  const done = await poster.getByRole('button', { name: 'Done' }).boundingBox();
+  const next = await poster.getByRole('button', { name: 'Next', exact: true }).boundingBox();
   expect(done.x).toBeGreaterThan(next.x);
   expect(done.x + done.width / 2).toBeGreaterThan(390 * 0.7);
-  await poster.getByRole('button', { name: 'Back' }).click();
+  await poster.getByRole('button', { name: 'Done' }).click();
 });
 
 test('verify logic: Looks right needs a message, goes stale when it changes, and Back, Test and ↻ save first', async ({
@@ -658,7 +658,7 @@ test('each message lands in its own place: the Main screen, Donors › Msgs and 
       await expect(saveBase).toBeHidden({ timeout: 15000 });
       await foot.getByRole('button', { name: 'Back' }).click();
     } else {
-      await foot.getByRole('button', { name: /^Finish/ }).click();
+      await foot.getByRole('button', { name: 'Done', exact: true }).click();
     }
     return was + add;
   };

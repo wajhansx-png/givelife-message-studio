@@ -7975,10 +7975,6 @@
   order: 1;
   flex: 1 1 0;
 }
-.UI2 dialog.case-sheet.cr-full footer > .cr-back:not(.cr-ib) {
-  justify-content: center; /* a word-only Close (Prepare case list) sits in the middle of its button */
-  text-align: center;
-}
 .UI2 dialog.case-sheet.cr-full footer > .cr-back {
   order: 2;
   flex: 0 0 auto;
@@ -8566,10 +8562,9 @@
   font-size: 13.5px;
   white-space: nowrap;
 }
-/* Paste: first in the message tools, its word in blue (the owner's most used way in) but no blue box, so it never
-   looks like the big next-step button; Undo shows green for a moment */
+/* Paste: first in the message tools, tinted (the owner's most used way in); Undo shows green for a moment */
 .UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste {
-  color: #4da3ff;
+  background: #1a2a40;
 }
 .UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste[data-done='1'] {
   color: #30d158;
@@ -8679,6 +8674,8 @@
   display: none !important; /* words only, as on the main page */
 }
 .UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste {
+  border-color: #2f5fb3 !important;
+  background: rgba(10, 132, 255, 0.16) !important;
   color: #4da3ff !important;
 }
 .UI2 dialog.case-sheet .cr-tools .cr-tool.cr-paste[data-done='1'] {

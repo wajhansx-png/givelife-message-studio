@@ -303,11 +303,7 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
     target: 'donor',
   });
   await s.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
-  // the list's own button: Close while a step is still to do (Continue is the big one), Done when all are ready
-  await s
-    .locator('#csFoot')
-    .getByRole('button', { name: /^(Close|Done)$/ })
-    .click();
+  await s.locator('#csFoot').getByRole('button', { name: 'Done' }).click();
   await openBuild(page);
   await expect(s.getByLabel('Name', { exact: true })).toHaveValue('Yousuf');
   await expect(s.getByRole('button', { name: 'Boy', exact: true })).toHaveAttribute(

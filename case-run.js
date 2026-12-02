@@ -1505,8 +1505,8 @@
     /* ↻ makes new versions of the message (same idea, other words) */
     const regen = btn('', 'cr-nav-b cr-regen');
     regen.innerHTML = svg('refresh');
-    regen.setAttribute('aria-label', 'Make new versions');
-    regen.title = 'Make new versions';
+    regen.setAttribute('aria-label', 'Generate versions');
+    regen.title = 'Generate versions: other wordings of this message. Use ‹ › to read them.';
     regen.hidden = !o.versions;
     const text = make('textarea', 'cr-text');
     text.rows = 7;
@@ -1536,7 +1536,7 @@
     const vrow = make('div', 'cr-vrow cr-caprow');
     const vright = make('span', 'cr-vright cr-cap');
     regen.classList.add('cr-capb');
-    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">New versions</span>');
+    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">Generate versions</span>');
     editB.classList.add('cr-capb');
     saveB.classList.add('cr-capb');
     vright.append(copyB, editB, saveB, regen);
@@ -2139,9 +2139,14 @@
       buildB.querySelector('.cr-ico').innerHTML = svg('plus');
       buildB.setAttribute('aria-label', 'Build message');
     }
+    editT.title = 'Edit the message';
+    undoB.title = 'Undo the last change';
+    copyB.title = 'Copy the message';
     editT.classList.add('cr-t-edit');
     testB?.classList.add('cr-t-test');
+    if (testB) testB.title = 'Test: send it to your own WhatsApp to see how it looks';
     buildB?.classList.add('cr-t-build');
+    if (buildB) buildB.title = 'Build message: write a whole new message from four short questions';
     for (const x of [undoB, editT, testB, pasteTool, buildB].filter(Boolean)) {
       x.classList.remove('cr-soft', 'cr-go', 'cr-tool', 'cr-ios-action');
       x.classList.add('cr-tool2');
@@ -2149,6 +2154,7 @@
     }
     body.append(tools2);
     /* laptop: Save base and Copy are on screen too (a phone keeps them off: its row is full) */
+    saveB.title = 'Save base: keep this text as the message';
     saveB.classList.add('cr-lap', 'cr-t-save');
     copyB.classList.add('cr-lap', 'cr-t-copy');
     body.append(saveB, copyB);

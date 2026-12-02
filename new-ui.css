@@ -10030,6 +10030,121 @@
   .UI2 dialog.case-sheet.cr-full .cr-vbar .cr-regen {
     height: 48px;
   }
+  /* owner (2026-12-02): Test big and coloured; Edit, Copy, Paste and Undo are icons inside the green box (right side);
+     the four word buttons go last */
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-test {
+    grid-column: 3 / 5 !important;
+    grid-row: 2 !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 72px 0 0 !important;
+    border-radius: 16px !important;
+    border-left: 0 !important;
+    background: #1e9e57 !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: 700;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-test .cr-ico,
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-test svg {
+    color: #fff !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-vbar {
+    grid-row: 3;
+    margin: 10px 0 0;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-save {
+    grid-column: 3;
+    grid-row: 4;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-build {
+    grid-column: 4;
+    grid-row: 4;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-tools {
+    grid-row: 5;
+    margin: 10px 0 0 !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-ask {
+    grid-row: 6;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-skip {
+    grid-row: 7;
+  }
+  /* the icon strip: on the right edge of the message box */
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-paste, .cr-undo),
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy {
+    display: grid !important;
+    place-items: center;
+    grid-column: 1 !important;
+    grid-row: 2 / 9 !important;
+    justify-self: end;
+    align-self: start;
+    z-index: 2;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 8px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: rgba(0, 0, 0, 0.28) !important;
+    color: #fff !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-edit {
+    margin-top: 8px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy {
+    margin-top: 56px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-paste {
+    margin-top: 104px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-undo {
+    margin-top: 152px !important;
+  }
+  .UI2
+    dialog.case-sheet.cr-full
+    .cr-page
+    .cr-tools2
+    > :is(.cr-t-edit, .cr-paste, .cr-undo)
+    .cr-ib-t,
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy .cr-ib-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-paste, .cr-undo) svg,
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-copy svg {
+    width: 22px;
+    height: 22px;
+    color: #fff;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-undo:disabled {
+    opacity: 0.4;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-msg .cr-read {
+    padding-right: 56px;
+  }
+  .UI2
+    dialog.case-sheet.cr-full.cr-typing
+    .cr-page
+    .cr-tools2
+    > :is(.cr-t-edit, .cr-paste, .cr-undo),
+  .UI2 dialog.case-sheet.cr-full.cr-typing .cr-page > .cr-t-copy {
+    display: none !important;
+  }
+  /* the build button says what it is (the phone row keeps its short word) */
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-build .cr-ib-t {
+    display: none;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-build::after {
+    content: 'Build message';
+    font-size: 15px;
+    font-weight: 600;
+  }
 }
 .UI2 dialog.poster-dialog .cr-pback {
   display: none;

@@ -568,9 +568,22 @@ for (const [w, h] of [
         [...document.querySelectorAll('#caseSheet .cr-page button')].find(
           (x) => x.offsetWidth && x.textContent.trim().startsWith(name),
         );
-      const names = ['New versions', 'Test', 'English', 'Paste', 'Save base'];
+      const names = [
+        'Test',
+        'Generate versions',
+        'Save base',
+        'English',
+        'Edit',
+        'Copy',
+        'Paste',
+        'Undo',
+      ];
       const tops = {};
-      for (const n of names) tops[n] = find(n) ? r(find(n)).top : null;
+      const boxes = {};
+      for (const n of names) {
+        tops[n] = find(n) ? r(find(n)).top : null;
+        boxes[n] = find(n) ? r(find(n)) : null;
+      }
       const sheet = document.querySelector('#caseSheet');
       const back = document.querySelector('#csFoot .cr-back');
       return {
@@ -578,6 +591,7 @@ for (const [w, h] of [
         next: r(document.querySelector('#csFoot .cr-go')),
         back: r(back),
         tops,
+        boxes,
         bottoms: names.map((n) => (find(n) ? r(find(n)).bottom : 9999)),
         scroll: sheet.scrollHeight - sheet.clientHeight,
         pills: document.querySelectorAll('.cr-pill').length,
@@ -588,14 +602,31 @@ for (const [w, h] of [
       Math.abs(m.next.top - m.card.top),
       `${w}x${h}: Next starts level with the message`,
     ).toBeLessThan(8);
-    const order = ['New versions', 'Test', 'English', 'Paste', 'Save base'].map((n) => m.tops[n]);
+    const order = ['Test', 'Generate versions', 'Save base', 'English'].map((n) => m.tops[n]);
     expect(
       order.every((t) => t !== null),
       `${w}x${h}: all the tools are on screen`,
     ).toBe(true);
     for (let i = 0; i < order.length; i++) {
       expect(order[i], `${w}x${h}: tool ${i} is under Next`).toBeGreaterThan(m.next.bottom - 1);
-      if (i) expect(order[i], `${w}x${h}: most used first`).toBeGreaterThanOrEqual(order[i - 1]);
+      if (i) expect(order[i], `${w}x${h}: most used first`).toBeGreaterThan(order[i - 1]);
+    }
+    // Test is the big coloured button right under Next
+    expect(m.boxes.Test.bottom - m.boxes.Test.top, `${w}x${h}: Test is big`).toBeGreaterThanOrEqual(
+      52,
+    );
+    // Edit, Copy, Paste and Undo are icons inside the green message box, on its right side
+    for (const n of ['Edit', 'Copy', 'Paste', 'Undo']) {
+      const x = m.boxes[n];
+      expect(x, `${w}x${h}: ${n} is on screen`).not.toBeNull();
+      expect(x.left, `${w}x${h}: ${n} is inside the message box`).toBeGreaterThan(m.card.left);
+      expect(x.right).toBeLessThanOrEqual(m.card.right);
+      expect(x.top).toBeGreaterThanOrEqual(m.card.top);
+      expect(x.bottom).toBeLessThanOrEqual(m.card.bottom);
+      expect(x.left, `${w}x${h}: ${n} is on the right side`).toBeGreaterThan(
+        m.card.left + (m.card.right - m.card.left) * 0.8,
+      );
+      expect(x.right - x.left, `${w}x${h}: ${n} is easy to hit`).toBeGreaterThanOrEqual(44);
     }
     expect(Math.max(...m.bottoms), `${w}x${h}: everything fits the screen`).toBeLessThanOrEqual(h);
     expect(m.scroll, `${w}x${h}: nothing scrolls`).toBeLessThanOrEqual(1);

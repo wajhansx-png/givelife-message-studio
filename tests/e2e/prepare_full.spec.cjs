@@ -848,3 +848,30 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
   expect((await api(port, '/donor-messages')).base).toBe(text);
 });
+
+for (const [w, h] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  test(`main page ${w}x${h}: one Prepare case button opens the steps at once (the Case page is skipped)`, async ({
+    page,
+  }) => {
+    await quietWriter(page);
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/new');
+    const pill = page.locator('#ui2SetupCase');
+    await expect(pill).toBeVisible({ timeout: 20000 });
+    const box = await pill.boundingBox();
+    expect(box.height, 'easy to hit').toBeGreaterThanOrEqual(44);
+    await pill.click();
+    const sheet = page.locator('#caseSheet');
+    await expect(sheet).toBeVisible({ timeout: 20000 });
+    await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+    await expect(sheet.locator('.cr-srow')).toHaveCount(5);
+    // it is not on the other pages
+    await sheet.locator('#csFoot .cr-go').click();
+    await page.locator('#crBack').click();
+    await expect(pill).toBeVisible();
+  });
+}

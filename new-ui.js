@@ -3438,3 +3438,33 @@ document.addEventListener(
     true,
   );
 })();
+
+/* Prepare case, one tap from the main page (owner, 2026-12-02: "easier, the steps open directly"). A quiet pill under the
+   top bar, centred: it opens the five steps of Prepare case at once and skips the Case page. It shows only on the
+   main Message screen, and hides itself when a long message would reach it. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'ui2SetupCase';
+  b.hidden = true;
+  b.setAttribute('aria-label', 'Prepare case');
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><span>Prepare case</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+  b.onclick = () => window.CaseRun?.prepare?.();
+  document.body.append(b);
+  const sync = () => {
+    const main = typeof Nav !== 'undefined' && Nav.path() === '';
+    const card = $('focusFormatted');
+    let free = true;
+    if (main && card) {
+      const top = card.getBoundingClientRect().top;
+      free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
+    }
+    b.hidden = !(main && free);
+  };
+  for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
+    addEventListener(ev, sync);
+  setInterval(sync, 700);
+  sync();
+})();

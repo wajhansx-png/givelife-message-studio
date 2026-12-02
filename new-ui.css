@@ -10248,3 +10248,33 @@
 .UI2 dialog.poster-dialog .cr-pback {
   display: none;
 }
+/* the main page's Prepare case pill (new-ui.js): under the top bar, centred, quiet */
+.UI2 #ui2SetupCase {
+  position: fixed;
+  z-index: 4;
+  top: 66px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #1c1c1e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+.UI2 #ui2SetupCase[hidden] {
+  display: none;
+}
+.UI2 #ui2SetupCase svg:first-child {
+  color: #4da3ff;
+}
+@media (min-width: 900px) {
+  .UI2 #ui2SetupCase {
+    top: 84px;
+  }
+}

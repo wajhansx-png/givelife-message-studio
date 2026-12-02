@@ -3611,7 +3611,18 @@
   addEventListener('studio-navigate', sync);
   addEventListener('popstate', sync);
   addEventListener('hashchange', sync);
-  window.CaseRun = { open: () => Nav.go('case'), load };
+  /* From the main page, one tap: the five steps of Prepare case open at once (the Case page is skipped; it shows
+     behind them and comes back when they are closed). */
+  const prepare = async () => {
+    Nav.go('case');
+    try {
+      if (!data) await load();
+    } catch (e) {
+      /* the sheet below still opens with what the phone last saw */
+    }
+    if (data) prepareSheet();
+  };
+  window.CaseRun = { open: () => Nav.go('case'), load, prepare };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

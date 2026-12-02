@@ -9293,10 +9293,17 @@
     --cr-top: 154px; /* where the message and the right column start */
   }
   /* the top bar: Back in the corner, the five steps in the middle, All steps in the other corner */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > header {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    > header {
     display: none;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]),
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    ),
   .UI2 dialog.poster-dialog[data-return-route='case'][open] {
     padding: 98px calc((100% - var(--cr-c)) / 2) 24px !important;
     overflow: hidden auto;
@@ -9394,7 +9401,12 @@
     color: #fff !important;
   }
   /* Back: the top-left corner (rare, so it can be far) */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csFoot .cr-back {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    #csFoot
+    .cr-back {
     position: fixed;
     top: 10px;
     left: 40px;
@@ -9408,7 +9420,11 @@
     font-weight: 600;
   }
   /* the main action (Next): the first thing in the right column, where the mouse goes without effort */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > footer {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    > footer {
     position: absolute;
     top: var(--cr-top);
     right: calc((100% - var(--cr-c)) / 2);
@@ -9416,19 +9432,32 @@
     margin: 0 !important;
     padding: 0 !important;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > footer > .cr-go {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    > footer
+    > .cr-go {
     flex: 1 1 auto;
     min-height: 60px;
     border-radius: 16px;
     font-size: 18px;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csBody {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    #csBody {
     flex: 0 0 auto !important;
     width: 100%;
     padding: 0 !important;
     overflow: visible !important;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csError {
+  .UI2
+    dialog.case-sheet.cr-full:has(
+      .cr-page:is([data-k='case'], [data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    )
+    #csError {
     position: absolute;
     top: calc(var(--cr-top) + 66px);
     right: calc((100% - var(--cr-c)) / 2);
@@ -9466,7 +9495,10 @@
     font-weight: 400;
     text-align: left;
   }
-  .UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-hint,
+  .UI2
+    dialog.case-sheet.cr-full
+    .cr-page:is([data-k='group'], [data-k='donor'], [data-k='volunteers'])
+    > .cr-hint,
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-path {
     display: none !important;
   }

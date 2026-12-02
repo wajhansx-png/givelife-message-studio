@@ -49,3 +49,11 @@ class StaysOnConcept(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EasyWords(unittest.TestCase):
+    def test_a_version_with_hard_words_is_refused(self):
+        hard = CLOSE.replace(
+            "He also has serious trouble breathing", "He also has severe trouble breathing"
+        )
+        self.assertIn("severe", dm_variants.validate(AON, hard))

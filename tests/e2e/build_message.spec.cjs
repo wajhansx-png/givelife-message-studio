@@ -15,7 +15,10 @@ async function openBuild(page, step = 'group') {
   const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
   if (title !== 'Prepare case') await page.locator('#crPrepare').click();
   await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Build message' }).click();
+  await sheet
+    .getByRole('group', { name: 'Message tools' })
+    .getByRole('button', { name: 'Build message' })
+    .click();
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
 }
 

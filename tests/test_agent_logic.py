@@ -377,8 +377,8 @@ class PickedTimerGuardsEveryAutoPost(Base):
     def test_no_automatic_post_reaches_a_group_before_its_picked_time(self):
         self.h["timer_gap"] = lambda key: 45 if key == "main" else 0
         self.last.update(main=Clock.t - 15 * 60, fiverr=Clock.t - 15 * 60)
-        self.assertFalse(self.h["start_job"](["main"], "milestone"))  # a milestone post waits too
-        self.h["start_job"](["main", "fiverr"], "appeal")
+        self.assertFalse(self.e._start(["main"], "milestone"))  # a milestone post waits too
+        self.e._start(["main", "fiverr"], "appeal")
         self.assertNotIn("main", self.jobs[-1][0] if self.jobs else [])
         Clock.t += 31 * 60
-        self.assertTrue(self.h["start_job"](["main"], "appeal"))
+        self.assertTrue(self.e._start(["main"], "appeal"))

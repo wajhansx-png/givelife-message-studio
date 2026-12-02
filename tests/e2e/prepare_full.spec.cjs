@@ -85,11 +85,20 @@ for (const [width, height] of [
           scroll: body.scrollHeight - body.clientHeight,
           footBottom: foot.bottom,
           colMid: col.left + col.width / 2,
+          colLeft: col.left,
         };
       });
       expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
       expect(m.footBottom, name + ' footer on screen').toBeLessThanOrEqual(height + 1);
-      expect(Math.abs(m.colMid - width / 2), name + ' centred').toBeLessThanOrEqual(2);
+      if (width >= 1180) {
+        // a laptop: the workspace (the message left, the work right) is centred, 1040px wide at most
+        const wide = Math.min(1040, width - 80);
+        expect(Math.abs(m.colLeft - (width - wide) / 2), name + ' workspace').toBeLessThanOrEqual(
+          2,
+        );
+      } else {
+        expect(Math.abs(m.colMid - width / 2), name + ' centred').toBeLessThanOrEqual(2);
+      }
     };
     await check('list');
     for (const k of ['case', 'group', 'donor', 'volunteers']) {
@@ -535,7 +544,7 @@ for (const [w, h] of [
   [1440, 900],
   [1366, 768],
 ]) {
-  test(`desktop ${w}x${h}: Clear, Paste and Done sit above the text; Back / Next and the tools sit right under the message`, async ({
+  test(`laptop ${w}x${h}: Next is first in the right column, the work sits under it most used first, nothing scrolls`, async ({
     page,
   }) => {
     await quietWriter(page);
@@ -546,38 +555,140 @@ for (const [w, h] of [
     await page.locator('#crPrepare').click();
     const sheet = page.locator('#caseSheet');
     await sheet.locator('.cr-srow[data-k="group"]').click();
-    const foot = sheet.locator('#csFoot');
-    // the big button's name depends on the saved message (Looks good, Send test, Build...): any button will do
-    await expect(foot.getByRole('button').first()).toBeVisible({ timeout: 20000 });
+    await expect(sheet.locator('#csFoot .cr-go')).toBeVisible({ timeout: 20000 });
     await expect(pageOf(sheet).getByRole('button', { name: 'Edit message' })).toBeEnabled({
       timeout: 20000,
     });
     const m = await page.evaluate(() => {
-      const last = [...document.querySelector('.cr-page').children]
-        .filter((x) => x.offsetHeight)
-        .pop();
-      const f = [...document.querySelectorAll('#csFoot button')].find((x) => x.offsetWidth);
-      return { gap: f.getBoundingClientRect().top - last.getBoundingClientRect().bottom };
+      const r = (el) => {
+        const b = el.getBoundingClientRect();
+        return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+      };
+      const find = (name) =>
+        [...document.querySelectorAll('#caseSheet .cr-page button')].find(
+          (x) => x.offsetWidth && x.textContent.trim().startsWith(name),
+        );
+      const names = [
+        'Test',
+        'Generate versions',
+        'Save base',
+        'English',
+        'New',
+        'Edit',
+        'Copy',
+        'Paste',
+        'Undo',
+      ];
+      const tops = {};
+      const boxes = {};
+      for (const n of names) {
+        tops[n] = find(n) ? r(find(n)).top : null;
+        boxes[n] = find(n) ? r(find(n)) : null;
+      }
+      const sheet = document.querySelector('#caseSheet');
+      const back = document.querySelector('#csFoot .cr-back');
+      return {
+        card: r(document.querySelector('.cr-msg .cr-card')),
+        next: r(document.querySelector('#csFoot .cr-go')),
+        back: r(back),
+        tops,
+        boxes,
+        bottoms: names.map((n) => (find(n) ? r(find(n)).bottom : 9999)),
+        scroll: sheet.scrollHeight - sheet.clientHeight,
+        pills: document.querySelectorAll('.cr-pill').length,
+      };
     });
-    expect(m.gap, `${w}x${h}: Back / Next is right under the content`).toBeLessThan(80);
+    expect(m.next.left, `${w}x${h}: Next is right of the message`).toBeGreaterThan(m.card.right);
+    // the button column is centred on the green box (the mouse rests in the middle of the screen)
+    const colTop = m.next.top;
+    const colBottom = Math.max(m.boxes.English.bottom, m.boxes.New.bottom);
+    expect(
+      Math.abs((colTop + colBottom) / 2 - (m.card.top + m.card.bottom) / 2),
+      `${w}x${h}: the buttons are centred on the green box`,
+    ).toBeLessThan(30);
+    const iconMid = (m.boxes.Edit.top + m.boxes.Undo.bottom) / 2;
+    expect(
+      Math.abs(iconMid - (m.card.top + m.card.bottom) / 2),
+      `${w}x${h}: the icons are centred on the green box`,
+    ).toBeLessThan(30);
+    const order = ['Test', 'Generate versions', 'Save base', 'English'].map((n) => m.tops[n]);
+    expect(
+      order.every((t) => t !== null),
+      `${w}x${h}: all the tools are on screen`,
+    ).toBe(true);
+    for (let i = 0; i < order.length; i++) {
+      expect(order[i], `${w}x${h}: tool ${i} is under Next`).toBeGreaterThan(m.next.bottom - 1);
+      if (i) expect(order[i], `${w}x${h}: most used first`).toBeGreaterThan(order[i - 1]);
+    }
+    // Test is the big coloured button right under Next
+    expect(m.boxes.Test.bottom - m.boxes.Test.top, `${w}x${h}: Test is big`).toBeGreaterThanOrEqual(
+      52,
+    );
+    // Edit, Copy, Paste and Undo are icons inside the green message box, on its right side
+    for (const n of ['Edit', 'Copy', 'Paste', 'Undo']) {
+      const x = m.boxes[n];
+      expect(x, `${w}x${h}: ${n} is on screen`).not.toBeNull();
+      expect(x.left, `${w}x${h}: ${n} is inside the message box`).toBeGreaterThan(m.card.left);
+      expect(x.right).toBeLessThanOrEqual(m.card.right);
+      expect(x.top).toBeGreaterThanOrEqual(m.card.top);
+      expect(x.bottom).toBeLessThanOrEqual(m.card.bottom);
+      expect(x.left, `${w}x${h}: ${n} is on the right side`).toBeGreaterThan(
+        m.card.left + (m.card.right - m.card.left) * 0.8,
+      );
+      expect(x.right - x.left, `${w}x${h}: ${n} is easy to hit`).toBeGreaterThanOrEqual(44);
+    }
+    expect(Math.max(...m.bottoms), `${w}x${h}: everything fits the screen`).toBeLessThanOrEqual(h);
+    expect(m.scroll, `${w}x${h}: nothing scrolls`).toBeLessThanOrEqual(1);
+    expect(m.back.left, `${w}x${h}: Back is the top-left corner`).toBeLessThan(120);
+    expect(m.back.top).toBeLessThan(70);
+    expect(m.pills, `${w}x${h}: the five steps are on top`).toBe(5);
     await pageOf(sheet).getByRole('button', { name: 'Edit message' }).click();
     const t = await page.evaluate(() => {
       const done = document.querySelector('.cr-etools .cr-done-edit').getBoundingClientRect();
       const text = document.querySelector('textarea.cr-text').getBoundingClientRect();
-      const tools = document.querySelector('.cr-tools2').getBoundingClientRect();
-      return {
-        doneBottom: done.bottom,
-        textTop: text.top,
-        textBottom: text.bottom,
-        toolsTop: tools.top,
-      };
+      return { doneBottom: done.bottom, textTop: text.top };
     });
     expect(t.doneBottom, `${w}x${h}: Done is above the text`).toBeLessThanOrEqual(t.textTop + 1);
-    expect(t.toolsTop - t.textBottom, `${w}x${h}: the tools are right under the text`).toBeLessThan(
-      80,
-    );
   });
 }
+
+test('laptop: the poster opens big over the page (no scroll), Esc closes only the picture, a step pill jumps to that step', async ({
+  page,
+}) => {
+  await quietWriter(page);
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page.route(/\/(poster-preview|dm-poster)/, (r) =>
+    r.fulfill({ status: 200, contentType: 'image/png', headers: { ETag: '"pv-1"' }, body: png }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.locator('#crPrepare').click();
+  await page.locator('#caseSheet .cr-srow[data-k="poster"]').click();
+  const dlg = page.locator('#posterDialog');
+  await expect(dlg).toBeVisible();
+  const frame = page.locator('#posterFrame');
+  await expect(frame).toHaveAttribute('data-state', 'ready', { timeout: 15000 });
+  const scroll = () => dlg.evaluate((d) => d.scrollHeight - d.clientHeight);
+  expect(await scroll()).toBeLessThanOrEqual(1);
+  await frame.click();
+  await expect(dlg).toHaveClass(/poster-big/);
+  expect(await scroll(), 'opening the poster does not make the page scroll').toBeLessThanOrEqual(1);
+  const box = await frame.boundingBox();
+  expect([box.x, box.y, Math.round(box.width), Math.round(box.height)]).toEqual([0, 0, 1440, 900]);
+  await page.keyboard.press('Escape');
+  await expect(dlg).not.toHaveClass(/poster-big/);
+  await expect(dlg).toBeVisible(); // Esc closed only the picture
+  // the step pills: Group message opens that step
+  await dlg.locator('.cr-pill[data-go="group"]').click();
+  await expect(page.locator('#caseSheet .cr-page')).toHaveAttribute('data-k', 'group', {
+    timeout: 15000,
+  });
+});
 
 test('Next runs the owner rules first (a second tap keeps the message); empty starts with Write a new one; Back asks before dropping a change', async ({
   page,
@@ -738,3 +849,30 @@ test('Build message: Write myself - type or paste the whole message, choose Grou
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
   expect((await api(port, '/donor-messages')).base).toBe(text);
 });
+
+for (const [w, h] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  test(`main page ${w}x${h}: one Prepare case button opens the steps at once (the Case page is skipped)`, async ({
+    page,
+  }) => {
+    await quietWriter(page);
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/new');
+    const pill = page.locator('#ui2SetupCase');
+    await expect(pill).toBeVisible({ timeout: 20000 });
+    const box = await pill.boundingBox();
+    expect(box.height, 'easy to hit').toBeGreaterThanOrEqual(44);
+    await pill.click();
+    const sheet = page.locator('#caseSheet');
+    await expect(sheet).toBeVisible({ timeout: 20000 });
+    await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+    await expect(sheet.locator('.cr-srow')).toHaveCount(5);
+    // it is not on the other pages
+    await sheet.locator('#csFoot .cr-go').click();
+    await page.locator('#crBack').click();
+    await expect(pill).toBeVisible();
+  });
+}

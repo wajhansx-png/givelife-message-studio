@@ -1156,6 +1156,11 @@
       paintRow(k);
     }
     body.append(top, caseList, list);
+    /* laptop: Continue is the first thing in the right column; it opens the next step that is not done */
+    if (todo.length)
+      body.append(
+        btn(`Continue · ${STEP[todo[0]].title}`, 'cr-continue', () => void openStep(todo[0])),
+      );
     openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
     posterSummary()
       .then(() => paintRow('poster'))
@@ -1187,9 +1192,27 @@
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
       bars.append(d);
     }
-    el.append(top, bars);
+    /* computer (laptop): the steps are named pills on top, a click goes to that step. A phone keeps the bars. */
+    const pills = make('nav', 'cr-top');
+    pills.setAttribute('aria-label', 'Steps');
+    for (const j of NUMBERED) {
+      const p = btn('', 'cr-pill');
+      p.dataset.go = j;
+      p.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
+      p.disabled = j === k;
+      p.append(make('i', '', stepState(j) === 'ok' && j !== k ? '✓' : String(STEP[j].n)), PILL[j]);
+      pills.append(p);
+    }
+    el.append(top, bars, pills);
     return el;
   }
+  const PILL = {
+    case: 'Case',
+    poster: 'Poster',
+    group: 'Group message',
+    donor: 'Donor message',
+    volunteers: 'Volunteers',
+  };
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
   const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : caseReady());
@@ -1254,7 +1277,7 @@
       }
       prepareSheet();
     };
-    for (const b of body.querySelectorAll('.cr-stepnav[data-go]'))
+    for (const b of body.querySelectorAll('.cr-stepnav[data-go], .cr-pill[data-go]'))
       b.onclick = () => {
         if (unsaved?.changed() && b.dataset.sure !== '1') {
           b.dataset.sure = '1';
@@ -1482,8 +1505,8 @@
     /* ↻ makes new versions of the message (same idea, other words) */
     const regen = btn('', 'cr-nav-b cr-regen');
     regen.innerHTML = svg('refresh');
-    regen.setAttribute('aria-label', 'Make new versions');
-    regen.title = 'Make new versions';
+    regen.setAttribute('aria-label', 'Generate versions');
+    regen.title = 'Generate versions: other wordings of this message. Use ‹ › to read them.';
     regen.hidden = !o.versions;
     const text = make('textarea', 'cr-text');
     text.rows = 7;
@@ -1513,7 +1536,7 @@
     const vrow = make('div', 'cr-vrow cr-caprow');
     const vright = make('span', 'cr-vright cr-cap');
     regen.classList.add('cr-capb');
-    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">New</span>');
+    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">Generate versions</span>');
     editB.classList.add('cr-capb');
     saveB.classList.add('cr-capb');
     vright.append(copyB, editB, saveB, regen);
@@ -1872,6 +1895,10 @@
     void vrow;
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
+    /* laptop: ‹ 2 of 6 › (the wordings the app wrote) and New versions, right under the message. A phone hides it. */
+    const vbar = make('div', 'cr-vbar');
+    vbar.append(nav, regen);
+    body.append(vbar);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
        language), Style fix (the same words in the owner's structure) and Copy. A new text is not saved until Save
        (or Test / Looks right, which save first); the message dims while it is written and fades in when it lands. */
@@ -2112,12 +2139,26 @@
       buildB.querySelector('.cr-ico').innerHTML = svg('plus');
       buildB.setAttribute('aria-label', 'Build message');
     }
+    editT.title = 'Edit the message';
+    undoB.title = 'Undo the last change';
+    copyB.title = 'Copy the message';
+    editT.classList.add('cr-t-edit');
+    testB?.classList.add('cr-t-test');
+    if (testB && !testB.title)
+      testB.title = 'Test: send it to your own WhatsApp to see how it looks';
+    buildB?.classList.add('cr-t-build');
+    if (buildB) buildB.title = 'Build message: write a whole new message from four short questions';
     for (const x of [undoB, editT, testB, pasteTool, buildB].filter(Boolean)) {
       x.classList.remove('cr-soft', 'cr-go', 'cr-tool', 'cr-ios-action');
       x.classList.add('cr-tool2');
       tools2.append(x);
     }
     body.append(tools2);
+    /* laptop: Save base and Copy are on screen too (a phone keeps them off: its row is full) */
+    saveB.title = 'Save base: keep this text as the message';
+    saveB.classList.add('cr-lap', 'cr-t-save');
+    copyB.classList.add('cr-lap', 'cr-t-copy');
+    body.append(saveB, copyB);
     if (o.extra) (body.querySelector('.cr-tools') || tools2).before(o.extra.el); // the GIKI question above the rewrites
     newMain = ibtn('plus', 'Write a new one', 'cr-go');
     newMain.setAttribute('aria-label', 'Write a new one');
@@ -2190,7 +2231,11 @@
       const inner = read.firstElementChild;
       if (read.hidden || !inner || !read.clientHeight) return;
       const set = (px) => read.style.setProperty('font-size', px + 'px', 'important');
-      let px = matchMedia('(min-width: 900px)').matches ? 14 : 12.5;
+      let px = matchMedia('(min-width: 1180px)').matches
+        ? 16
+        : matchMedia('(min-width: 900px)').matches
+          ? 14
+          : 12.5;
       set(px);
       while (px > 11 && inner.offsetHeight + 24 > read.clientHeight)
         set((px = Math.max(11, px - 0.5)));
@@ -3224,12 +3269,26 @@
       // All steps on the poster screen: close it and the list comes back (its close does that)
       const all = dlg.querySelector('.cr-allsteps');
       if (all) all.onclick = () => dlg.close();
+      /* laptop: Back in the corner goes to the step before (the case) */
+      dlg.querySelector('.cr-pback')?.remove();
+      const pback = ibtn('back', 'Back', 'cr-pback');
+      pback.onclick = () => {
+        onward = 'case';
+        dlg.close();
+      };
+      dlg.append(pback);
+      for (const b of dlg.querySelectorAll('.cr-pill[data-go]'))
+        b.onclick = () => {
+          onward = b.dataset.go; // close it, then that step opens (the close handler below)
+          dlg.close();
+        };
     }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(
       'close',
       () => {
         dlg.querySelector('.cr-progress')?.remove();
+        dlg.querySelector('.cr-pback')?.remove();
         const sub = dlg.querySelector('.poster-sub');
         if (sub?.dataset.was) sub.textContent = sub.dataset.was;
         nextB?.remove();
@@ -3553,7 +3612,18 @@
   addEventListener('studio-navigate', sync);
   addEventListener('popstate', sync);
   addEventListener('hashchange', sync);
-  window.CaseRun = { open: () => Nav.go('case'), load };
+  /* From the main page, one tap: the five steps of Prepare case open at once (the Case page is skipped; it shows
+     behind them and comes back when they are closed). */
+  const prepare = async () => {
+    Nav.go('case');
+    try {
+      if (!data) await load();
+    } catch (e) {
+      /* the sheet below still opens with what the phone last saw */
+    }
+    if (data) prepareSheet();
+  };
+  window.CaseRun = { open: () => Nav.go('case'), load, prepare };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

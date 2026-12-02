@@ -4239,6 +4239,14 @@
       api('/poster-preview', { tag: etag.replace(/"/g, ''), data: small }).catch(() => {});
   }
   /* tap the poster: the whole poster, bigger (loaded only now); tap again: small. No photo yet: tap adds one. */
+  /* Esc closes the big picture (and only it); the step itself never closes on Esc */
+  poster.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !poster.classList.contains('poster-big')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    poster.classList.remove('poster-big');
+    el('posterFrame').setAttribute('aria-label', 'See the poster bigger');
+  });
   el('posterFrame').onclick = async () => {
     const frame = el('posterFrame');
     if (frame.dataset.state === 'empty') return void el('posterFile').click();

@@ -303,15 +303,14 @@ def validate(source, text, existing=(), mode=None):
         return "the message is not complete"
     # Reject superficial variations that merely swap the first sentence.
     # Requiring at least two rewritten editable lines makes the whole appeal change.
-    editable = len(_editable_lines(source))
-    minimum_lines = 1 if mode else 2 if editable >= 3 else 1
+    minimum_lines = 1  # versions stay on the owner's concept: light rewording is what he wants
     # a button on the message on screen (English / Urdu + English / Trigger) keeps the same message, so it may
     # stay close to it; only a near copy is refused. Versions must differ deeply.
     if _meaningful_changes(source, text) < minimum_lines or _similarity(source, text) > (
-        0.95 if mode else 0.81
+        0.95 if mode else 0.965
     ):
-        return "not deeply rewritten; change the opening AND the body wording"
-    if any(_similarity(text, other) > 0.87 for other in existing if isinstance(other, str)):
+        return "almost a copy; reword the opening and one more line (same idea, new words)"
+    if any(_similarity(text, other) > 0.97 for other in existing if isinstance(other, str)):
         return "too similar to an existing version; rewrite the story differently"
     return ""
 
@@ -559,13 +558,17 @@ structure. Keep every blank line in the same place.
 NON-NEGOTIABLE:
 - Length: target {low} to {high} characters (source {size}); natural length is
   more important than matching the original number of letters.
-- Rewrite the entire message: change the opening AND at least two other meaningful
-  prose lines. Do NOT only change two words, replace synonyms, or reorder a sentence.
-- IN-DEPTH REWRITE: first read the whole source and understand its story and what each line does.
-  Then write every version fresh, as a new message by the same author: a new opening idea, new
-  sentence structure and new words in EVERY prose line. Returning the source, or any line that
-  keeps more than about a third of its words from the source line, is a failed answer. Only the
-  Quran verse, its reference and the payment lines are copied exactly (the app restores them).
+- STAY ON THE OWNER'S CONCEPT (owner, 2026-12-02: versions drifted away from the idea he wrote).
+  Every version is the SAME message lightly reworded: change some words and the sentence shape in
+  the opening and in at least one other prose line, nothing more. Never returning the source itself.
+- THE OPENING KEEPS ITS IDEA AND ITS VOICE: if the source opens "I know you won't ignore a child
+  about to lose his life", every version still tells the donor "I know you won't ignore him"
+  (e.g. "I know you will not turn away from a child who may lose his life"). Never swap it for a
+  different idea such as "Please do not scroll past" or "A little boy may lose his life".
+- KEEP THE OWNER'S STRONG WORDS: deadly, killing, in your hands, Just N people, REQUIRED stay as
+  written (or a word that means exactly the same and is just as strong). Never soften the urgency
+  ("killing his brain tissue" never becomes "hurting his brain tissue"). Only the Quran verse, its
+  reference and the payment lines are copied exactly (the app restores them).
 - Maintain the same core concept and verified urgency; use different clear, emotional
   approaches across versions. No invented time pressure, medical progression,
   consequences, deadlines, promises, or extra diagnoses.
@@ -587,8 +590,7 @@ NON-NEGOTIABLE:
   Do not add a name or a new salutation.
 - Do not invent symptoms, hospitals, dates, promises, donations or deadlines.
 - Do not use long dashes.
-- EVERY new version must differ substantively from the source and other versions
-  in both the hook and body. Avoid repeating the same 5-8 word phrases.
+- Versions differ from each other in wording only, never in idea, feeling or strength.
 - The exact payment/phone and account lines are immutable, copy them verbatim.
 - VOICE: copy the owner's own voice from the source: same short punchy lines, same
   bold/italic rhythm, same direct "you" address, same simple words. Never sound formal.

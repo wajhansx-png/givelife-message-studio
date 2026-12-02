@@ -30,7 +30,9 @@ class VariantTests(unittest.TestCase):
     def test_validator_rejects_changed_structure_numbers_and_payment_line(self):
         source = self.source()
         near_copy = dm_templates.build(1, app.read_left())
-        self.assertIn("not deeply rewritten", dm_variants.validate(source, near_copy))
+        self.assertEqual(
+            dm_variants.validate(source, near_copy), ""
+        )  # same concept, lightly reworded: allowed
         self.assertIn(
             "number", dm_variants.validate(source, near_copy.replace("Rs. 25,000", "Rs. 20,000"))
         )
@@ -63,8 +65,10 @@ class VariantTests(unittest.TestCase):
             "03097458815 — EASYPAISA ONLY Wajdan Khan"
         )
         self.assertEqual(dm_variants.validate(source, rewritten), "")
-        small = source.replace("Please help", "Please kindly help")
-        self.assertIn("not deeply rewritten", dm_variants.validate(source, small))
+        small = source.replace(
+            "Please help", "Please kindly help"
+        )  # one added word is not a version
+        self.assertIn("almost a copy", dm_variants.validate(source, small))
         self.assertIn(
             "too similar",
             dm_variants.validate(

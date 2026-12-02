@@ -2131,14 +2131,14 @@
               warned = text.value;
               note.className = 'cr-sub cr-block';
               note.textContent = `Check this: ${r.problems.join(' ')} Fix it, or tap again to keep it.`;
-              relabel(okB, 'Looks right anyway');
+              relabel(okB, 'Next anyway');
               okB.disabled = false;
               return;
             }
           }
           note.className = 'cr-sub';
           take(await post({ action: 'check', name: o.check }));
-          relabel(okB, 'Checked');
+          relabel(okB, '✓ Checked');
           paintPath(true);
           setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
         } catch (e) {

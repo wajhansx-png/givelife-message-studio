@@ -381,61 +381,44 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(read.locator('strong').first()).toBeVisible();
   await expect(read).not.toContainText('*');
   await expect(text).toBeHidden();
-  const save = step.getByRole('button', { name: 'Save base', exact: true });
-  await expect(save).toBeDisabled(); // nothing changed, nothing to save (it stays in its place)
-  // the label says where the message goes; ‹ › reads the versions the app wrote from it, in the same place
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
-  const next = step.getByRole('button', { name: 'Next version' });
-  if (await next.isVisible()) {
-    await next.click();
-    await expect(step.locator('.cr-text-label').first()).toHaveText('Version 1');
-    await expect(step.locator('.cr-count')).toHaveText(/^1 of \d+$/);
-    await expect(text).toBeHidden();
-    await step.getByRole('button', { name: 'Previous version' }).click();
-    await expect(step.locator('.cr-text-label').first()).toHaveText('Goes to Main screen');
-  }
-  // the message's own steps: 1 Write is done, 2 Test is now, and the big button sends the test
-  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'now');
-  await foot.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
+  const foot2 = foot;
+  // nothing changed: the big button is Looks good · Next, and Undo has nothing to undo
+  await expect(foot2.getByRole('button', { name: 'Looks good · Next' })).toBeVisible();
+  await expect(tools.getByRole('button', { name: 'Undo the last change' })).toBeDisabled();
+  // Test sits in the row of tools
+  await tools.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
     timeout: 20000,
   });
-  // tap the message (or the pen) to edit: a change shows Save and the header says so; undoing it hides Save
-  await step.getByRole('button', { name: 'Edit message' }).click();
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Editing');
+  // Edit: a change makes the big button Save & Next; Undo takes the typing back
+  await tools.getByRole('button', { name: 'Edit message' }).click();
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
-  // Done closes the editor (it does not save): Save base is ready, the line says Not saved
   await step.getByRole('button', { name: 'Done editing' }).click();
-  await expect(save).toBeEnabled();
-  await expect(step.locator('.cr-text-label').first()).toHaveText('Not saved');
-  // Undo takes the typing back: nothing to save
-  await step.getByRole('button', { name: 'Undo the last change' }).click();
-  await expect(save).toBeDisabled();
-  // Looks right, at the bottom: it goes on to the next step (the Donor message); the list shows this one ready
-  // tested: 2 Test is done, and Looks right is the big button
-  await expect(sheet.locator('.cr-pstep[data-k="test"]')).toHaveAttribute('data-s', 'ok');
-  await foot.getByRole('button', { name: /^Looks right/ }).click();
-  // the owner's message rules may speak first; a second tap keeps the message
+  await expect(foot2.getByRole('button', { name: 'Save & Next' })).toBeVisible();
+  await tools.getByRole('button', { name: 'Undo the last change' }).click();
+  await expect(foot2.getByRole('button', { name: 'Looks good · Next' })).toBeVisible();
+  // Next: the owner's rules may speak first; a second tap keeps the message; then the Donor message
   await expect(async () => {
-    const anyway = sheet.getByRole('button', { name: 'Looks right anyway' });
-    if (await anyway.isVisible()) await anyway.click();
+    const b = foot2.getByRole('button', { name: /^(Looks good · Next|Next anyway)$/ });
+    if (await b.isVisible()) await b.click();
     await expect(sheet.locator('#csTitle')).toHaveText('Donor message', { timeout: 1500 });
   }).toPass({ timeout: 20000 });
-  await foot.getByRole('button', { name: 'Back' }).click();
+  await sheet.getByRole('button', { name: 'All steps' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
   await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(foot.getByRole('button', { name: 'Next' })).toBeVisible(); // done: the big button goes on
+  await expect(foot.getByRole('button', { name: 'Next', exact: true })).toBeVisible(); // done: the big button goes on
   await foot.getByRole('button', { name: 'Back' }).click();
-  // the volunteers' message: Done saves it and goes back to the list (Back alone never saves)
+  // the volunteers' message: Finish saves it and shows the case ready (Back alone never saves)
   await sheet.locator('.cr-srow[data-k="volunteers"]').click();
   const vol = sheet.locator('.cr-page textarea');
   await expect(vol).toHaveAttribute('placeholder', /share this case/);
   await vol.fill('Please share this case in your groups.');
-  await foot.getByRole('button', { name: 'Done' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+  await foot.getByRole('button', { name: 'Finish' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText(/^(Case ready|Almost ready)$/);
   await expect(sheet.locator('.cr-srow[data-k="volunteers"]')).toHaveAttribute('data-s', 'ok');
   expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');
   const before = (await api(port, '/case-run')).status;

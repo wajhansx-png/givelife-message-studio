@@ -9205,3 +9205,29 @@
 .UI2 dialog.case-sheet .cr-tools > .cr-paste {
   display: none !important;
 }
+/* the poster step: the same "Step 2 of 5 · All steps" row and white bars as the other steps */
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-progress {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100%;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-ptop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-ptop small {
+  margin: 0 !important;
+  color: #98989f;
+  font-size: 15px;
+  font-weight: 600;
+}
+.UI2 dialog.poster-dialog[data-return-route='case'] .cr-bars .cr-dot {
+  display: block;
+  flex: 1 1 0;
+  width: auto !important;
+  height: 6px;
+  border-radius: 3px;
+}

@@ -369,7 +369,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
     'Donor message',
     'Volunteer request',
   ]);
-  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 4 ready · /);
+  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 5 done · /);
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   const step = sheet.locator('.cr-page');

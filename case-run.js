@@ -1095,7 +1095,7 @@
       ? 'Checked'
       : s === 'again'
         ? 'Changed since you checked'
-        : 'Write it, test it, then Looks right';
+        : 'Read it, then Looks good · Next';
   }
   /* what goes with the message, in order: the list's poster line, and the poster step's rows */
   async function posterSummary() {
@@ -1115,7 +1115,11 @@
     const top = make('p', 'cr-prep-top');
     top.setAttribute('role', 'status');
     top.append(
-      make('b', '', `${MUST.length - todo.length} of ${MUST.length} ready`),
+      make(
+        'b',
+        '',
+        `${NUMBERED.filter((k) => stepState(k) === 'ok').length} of ${NUMBERED.length} done`,
+      ),
       todo.length ? ` · Next: ${STEP[todo[0]].title}` : ' · You can switch rows on.',
     );
     const list = make('div', 'cr-steps');
@@ -1218,7 +1222,7 @@
       body,
       [
         todo.length
-          ? [`Go to ${STEP[todo[0]].title}`, 'cr-go', () => void openStep(todo[0]), true]
+          ? ['Continue', 'cr-go', () => void openStep(todo[0]), true]
           : ['Choose where to send', 'cr-go', null],
       ],
       true,

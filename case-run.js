@@ -1187,9 +1187,27 @@
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
       bars.append(d);
     }
-    el.append(top, bars);
+    /* computer (laptop): the steps are named pills on top, a click goes to that step. A phone keeps the bars. */
+    const pills = make('nav', 'cr-top');
+    pills.setAttribute('aria-label', 'Steps');
+    for (const j of NUMBERED) {
+      const p = btn('', 'cr-pill');
+      p.dataset.go = j;
+      p.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
+      p.disabled = j === k;
+      p.append(make('i', '', stepState(j) === 'ok' && j !== k ? '✓' : String(STEP[j].n)), PILL[j]);
+      pills.append(p);
+    }
+    el.append(top, bars, pills);
     return el;
   }
+  const PILL = {
+    case: 'Case',
+    poster: 'Poster',
+    group: 'Group message',
+    donor: 'Donor message',
+    volunteers: 'Volunteers',
+  };
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
   const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : caseReady());
@@ -1254,7 +1272,7 @@
       }
       prepareSheet();
     };
-    for (const b of body.querySelectorAll('.cr-stepnav[data-go]'))
+    for (const b of body.querySelectorAll('.cr-stepnav[data-go], .cr-pill[data-go]'))
       b.onclick = () => {
         if (unsaved?.changed() && b.dataset.sure !== '1') {
           b.dataset.sure = '1';
@@ -1513,7 +1531,7 @@
     const vrow = make('div', 'cr-vrow cr-caprow');
     const vright = make('span', 'cr-vright cr-cap');
     regen.classList.add('cr-capb');
-    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">New</span>');
+    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">New versions</span>');
     editB.classList.add('cr-capb');
     saveB.classList.add('cr-capb');
     vright.append(copyB, editB, saveB, regen);
@@ -1872,6 +1890,10 @@
     void vrow;
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
+    /* laptop: ‹ 2 of 6 › (the wordings the app wrote) and New versions, right under the message. A phone hides it. */
+    const vbar = make('div', 'cr-vbar');
+    vbar.append(nav, regen);
+    body.append(vbar);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
        language), Style fix (the same words in the owner's structure) and Copy. A new text is not saved until Save
        (or Test / Looks right, which save first); the message dims while it is written and fades in when it lands. */
@@ -2112,12 +2134,19 @@
       buildB.querySelector('.cr-ico').innerHTML = svg('plus');
       buildB.setAttribute('aria-label', 'Build message');
     }
+    editT.classList.add('cr-t-edit');
+    testB?.classList.add('cr-t-test');
+    buildB?.classList.add('cr-t-build');
     for (const x of [undoB, editT, testB, pasteTool, buildB].filter(Boolean)) {
       x.classList.remove('cr-soft', 'cr-go', 'cr-tool', 'cr-ios-action');
       x.classList.add('cr-tool2');
       tools2.append(x);
     }
     body.append(tools2);
+    /* laptop: Save base and Copy are on screen too (a phone keeps them off: its row is full) */
+    saveB.classList.add('cr-lap', 'cr-t-save');
+    copyB.classList.add('cr-lap', 'cr-t-copy');
+    body.append(saveB, copyB);
     if (o.extra) (body.querySelector('.cr-tools') || tools2).before(o.extra.el); // the GIKI question above the rewrites
     newMain = ibtn('plus', 'Write a new one', 'cr-go');
     newMain.setAttribute('aria-label', 'Write a new one');
@@ -2190,7 +2219,11 @@
       const inner = read.firstElementChild;
       if (read.hidden || !inner || !read.clientHeight) return;
       const set = (px) => read.style.setProperty('font-size', px + 'px', 'important');
-      let px = matchMedia('(min-width: 900px)').matches ? 14 : 12.5;
+      let px = matchMedia('(min-width: 1180px)').matches
+        ? 16
+        : matchMedia('(min-width: 900px)').matches
+          ? 14
+          : 12.5;
       set(px);
       while (px > 11 && inner.offsetHeight + 24 > read.clientHeight)
         set((px = Math.max(11, px - 0.5)));
@@ -3224,6 +3257,11 @@
       // All steps on the poster screen: close it and the list comes back (its close does that)
       const all = dlg.querySelector('.cr-allsteps');
       if (all) all.onclick = () => dlg.close();
+      for (const b of dlg.querySelectorAll('.cr-pill[data-go]'))
+        b.onclick = () => {
+          onward = b.dataset.go; // close it, then that step opens (the close handler below)
+          dlg.close();
+        };
     }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(

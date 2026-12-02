@@ -10278,3 +10278,29 @@
     top: 84px;
   }
 }
+/* a selected line in the reading view: one button puts the copied text in its place */
+.UI2 dialog.case-sheet .cr-linebar {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #48484a;
+  border-radius: 12px;
+  background: #2c2c2e;
+}
+.UI2 dialog.case-sheet .cr-linebar[hidden] {
+  display: none;
+}
+.UI2 dialog.case-sheet .cr-linebar .cr-linebar-b {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.UI2 dialog.case-sheet .cr-cancel-edit {
+  flex: 0 1 auto;
+}

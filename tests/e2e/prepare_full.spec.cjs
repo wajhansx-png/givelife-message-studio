@@ -876,3 +876,56 @@ for (const [w, h] of [
     await expect(pill).toBeVisible();
   });
 }
+
+for (const [w, h] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  test(`step ${w}x${h}: select a line in the reading view, paste over just that line; Undo brings it back; Cancel leaves the editor without losing anything`, async ({
+    page,
+  }) => {
+    await quietWriter(page);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await open(page, w, h);
+    const sheet = page.locator('#caseSheet');
+    await sheet.locator('.cr-srow[data-k="volunteers"]').click();
+    await expect(pageOf(sheet).getByRole('button', { name: 'Edit message' })).toBeEnabled({
+      timeout: 20000,
+    });
+    // write three lines of our own
+    await pageOf(sheet).getByRole('button', { name: 'Edit message' }).click();
+    const ta = sheet.locator('textarea.cr-text');
+    await ta.fill('Line one here\nLine two here\nLine three here');
+    // Cancel: nothing typed here is kept, the editor closes
+    await expect(sheet.getByRole('button', { name: 'Cancel editing' })).toBeVisible();
+    await ta.fill('SOMETHING ELSE ENTIRELY');
+    await sheet.getByRole('button', { name: 'Cancel editing' }).click();
+    await expect(ta).toBeHidden();
+    await expect(sheet.locator('.cr-read')).not.toContainText('SOMETHING ELSE');
+    // write the three lines for real, then Done
+    await pageOf(sheet).getByRole('button', { name: 'Edit message' }).click();
+    await ta.fill('Line one here\nLine two here\nLine three here');
+    await sheet.getByRole('button', { name: 'Done editing' }).click();
+    await expect(sheet.locator('.cr-read')).toContainText('Line two here');
+    // select the second line (triple click): the editor stays shut, one button shows
+    await sheet.locator('.cr-read .wa-ln', { hasText: 'Line two' }).click({ clickCount: 3 });
+    await expect(ta).toBeHidden();
+    const bar = sheet.getByRole('button', { name: 'Paste over this line' });
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => navigator.clipboard.writeText('A BRAND NEW LINE'));
+    await bar.click();
+    const read = sheet.locator('.cr-read');
+    await expect(read).toContainText('A BRAND NEW LINE');
+    await expect(read).toContainText('Line one here');
+    await expect(read).toContainText('Line three here');
+    await expect(read).not.toContainText('Line two here');
+    await expect(bar).toBeHidden();
+    // Undo brings the old line back
+    await pageOf(sheet).getByRole('button', { name: 'Undo the last change' }).click();
+    await expect(read).toContainText('Line two here');
+    await expect(read).not.toContainText('A BRAND NEW LINE');
+    // a single click still edits
+    await read.click();
+    await expect(ta).toBeVisible();
+  });
+}

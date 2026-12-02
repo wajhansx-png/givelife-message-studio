@@ -1156,6 +1156,11 @@
       paintRow(k);
     }
     body.append(top, caseList, list);
+    /* laptop: Continue is the first thing in the right column; it opens the next step that is not done */
+    if (todo.length)
+      body.append(
+        btn(`Continue · ${STEP[todo[0]].title}`, 'cr-continue', () => void openStep(todo[0])),
+      );
     openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
     posterSummary()
       .then(() => paintRow('poster'))
@@ -3257,6 +3262,14 @@
       // All steps on the poster screen: close it and the list comes back (its close does that)
       const all = dlg.querySelector('.cr-allsteps');
       if (all) all.onclick = () => dlg.close();
+      /* laptop: Back in the corner goes to the step before (the case) */
+      dlg.querySelector('.cr-pback')?.remove();
+      const pback = ibtn('back', 'Back', 'cr-pback');
+      pback.onclick = () => {
+        onward = 'case';
+        dlg.close();
+      };
+      dlg.append(pback);
       for (const b of dlg.querySelectorAll('.cr-pill[data-go]'))
         b.onclick = () => {
           onward = b.dataset.go; // close it, then that step opens (the close handler below)
@@ -3268,6 +3281,7 @@
       'close',
       () => {
         dlg.querySelector('.cr-progress')?.remove();
+        dlg.querySelector('.cr-pback')?.remove();
         const sub = dlg.querySelector('.poster-sub');
         if (sub?.dataset.was) sub.textContent = sub.dataset.was;
         nextB?.remove();

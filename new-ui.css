@@ -9278,6 +9278,7 @@
    or into a corner (Back top-left, All steps top-right). Eyes: the five steps are centred on top, then one easy line,
    then the message. Nothing else on the page. */
 .UI2 dialog.case-sheet .cr-top,
+.UI2 dialog.case-sheet .cr-continue,
 .UI2 dialog.case-sheet .cr-vbar,
 .UI2 dialog.case-sheet .cr-lap,
 .UI2 dialog.poster-dialog .cr-top {
@@ -9292,10 +9293,10 @@
     --cr-top: 154px; /* where the message and the right column start */
   }
   /* the top bar: Back in the corner, the five steps in the middle, All steps in the other corner */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) > header {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > header {
     display: none;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page),
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]),
   .UI2 dialog.poster-dialog[data-return-route='case'][open] {
     padding: 98px calc((100% - var(--cr-c)) / 2) 24px !important;
     overflow: hidden auto;
@@ -9393,7 +9394,7 @@
     color: #fff !important;
   }
   /* Back: the top-left corner (rare, so it can be far) */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) #csFoot .cr-back {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csFoot .cr-back {
     position: fixed;
     top: 10px;
     left: 40px;
@@ -9407,7 +9408,7 @@
     font-weight: 600;
   }
   /* the main action (Next): the first thing in the right column, where the mouse goes without effort */
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) > footer {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > footer {
     position: absolute;
     top: var(--cr-top);
     right: calc((100% - var(--cr-c)) / 2);
@@ -9415,19 +9416,19 @@
     margin: 0 !important;
     padding: 0 !important;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) > footer > .cr-go {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) > footer > .cr-go {
     flex: 1 1 auto;
     min-height: 60px;
     border-radius: 16px;
     font-size: 18px;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) #csBody {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csBody {
     flex: 0 0 auto !important;
     width: 100%;
     padding: 0 !important;
     overflow: visible !important;
   }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-page) #csError {
+  .UI2 dialog.case-sheet.cr-full:has(.cr-page[data-k]) #csError {
     position: absolute;
     top: calc(var(--cr-top) + 66px);
     right: calc((100% - var(--cr-c)) / 2);
@@ -9435,19 +9436,19 @@
     margin: 0;
   }
   /* the message steps: the message on the left, the work on the right */
-  .UI2 dialog.case-sheet.cr-full .cr-page:is([data-k='group'], [data-k='donor'], [data-k='volunteers']) {
+  .UI2
+    dialog.case-sheet.cr-full
+    .cr-page:is([data-k='group'], [data-k='donor'], [data-k='volunteers']) {
     display: grid !important;
     flex: 0 0 auto !important;
-    grid-template-columns:
-      var(--cr-left) 8px calc((var(--cr-r) - 10px) / 2)
-      calc((var(--cr-r) - 10px) / 2);
+    grid-template-columns: var(--cr-left) 28px calc(var(--cr-r) / 2) calc(var(--cr-r) / 2);
     grid-template-rows: auto repeat(7, auto) 1fr;
-    column-gap: 10px;
+    column-gap: 0;
     row-gap: 0;
     align-content: start;
     align-items: start;
     width: 100%;
-    gap: 0 10px !important;
+    gap: 0 !important;
     padding: 0 !important;
   }
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-hrow {
@@ -9465,7 +9466,7 @@
     font-weight: 400;
     text-align: left;
   }
-  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-hint,
+  .UI2 dialog.case-sheet.cr-full .cr-page:not([data-k='case']) > .cr-hint,
   .UI2 dialog.case-sheet.cr-full .cr-page > .cr-path {
     display: none !important;
   }
@@ -9607,13 +9608,14 @@
     display: flex !important;
     align-items: center;
     justify-content: center;
-    min-height: 56px;
+    height: 52px !important;
+    min-height: 52px !important;
     padding: 10px 14px !important;
     border: 0 !important;
     border-radius: 14px !important;
     background: #1c1c1e !important;
     color: #fff !important;
-    font-size: 16px;
+    font-size: 16px !important;
     font-weight: 700;
     text-align: center;
   }
@@ -9661,4 +9663,342 @@
     justify-self: center;
     margin-top: 14px;
   }
+  /* Poster and files (step 2): the picture on the left, big enough to see; the work on the right, Next first.
+     Click the picture: it opens over the page (it never pushes the page, nothing scrolls). Esc or a click closes it. */
+  .UI2 dialog.poster-dialog[data-return-route='case'][open] {
+    display: grid !important;
+    grid-template-columns: var(--cr-left) 28px calc(var(--cr-r) / 2) calc(var(--cr-r) / 2);
+    grid-template-rows: 56px repeat(8, auto);
+    column-gap: 0;
+    row-gap: 0;
+    align-content: start;
+    align-items: start;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] > h2,
+  .UI2 dialog.poster-dialog[data-return-route='case'] #posterHeadMsg,
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-num {
+    display: none !important;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-sub {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    color: #c7c7cc;
+    font-size: 19px;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-first,
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-first-row {
+    display: contents !important;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-frame {
+    grid-column: 1;
+    grid-row: 2 / 10;
+    justify-self: center;
+    width: auto !important;
+    min-width: 240px;
+    height: clamp(320px, calc(var(--vvh, 100dvh) - 250px), 640px) !important;
+    border-radius: 14px !important;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-frame :is(img, video) {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-first-text {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    margin: 72px 0 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #1c1c1e;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-text-row {
+    grid-column: 3 / 5;
+    grid-row: 3;
+    margin: 10px 0 0;
+    border-radius: 14px;
+    background: #1c1c1e;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] #posterHeadFiles {
+    grid-column: 3 / 5;
+    grid-row: 4;
+    margin: 18px 4px 6px;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-extras {
+    grid-column: 3 / 5;
+    grid-row: 5;
+    background: #1c1c1e;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .poster-extras + .ios-foot {
+    grid-column: 3 / 5;
+    grid-row: 6;
+    margin: 8px 4px 0;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] :is(#posterNote, .poster-save-progress) {
+    grid-column: 3 / 5;
+    grid-row: 7;
+    margin: 8px 4px 0;
+  }
+  /* Next (and Done, Save photo): the first thing in the right column, as on the message steps */
+  .UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions {
+    position: absolute;
+    top: var(--cr-top);
+    right: calc((100% - var(--cr-c)) / 2);
+    width: var(--cr-r);
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .donor-form-actions > button {
+    min-height: 60px;
+    border-radius: 16px !important;
+    font-size: 18px;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] #posterClose {
+    flex: 0 0 auto;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  /* the picture opened big: over the page */
+  .UI2 dialog.poster-dialog[data-return-route='case'].poster-big .poster-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0;
+    border-radius: 0 !important;
+    background: rgba(0, 0, 0, 0.9) !important;
+    cursor: zoom-out;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'].poster-big .poster-frame :is(img, video) {
+    width: auto;
+    max-width: min(560px, 92vw);
+    height: auto;
+    max-height: calc(100dvh - 100px);
+    object-fit: contain;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'].poster-big .poster-frame::after {
+    content: 'Click anywhere or press Esc to close';
+    position: absolute;
+    bottom: 24px;
+    left: 0;
+    right: 0;
+    color: #a1a1a8;
+    font-size: 15px;
+    text-align: center;
+  }
+  /* the poster step has its own Back (top-left corner), like the other steps */
+  .UI2 dialog.poster-dialog[data-return-route='case'] .cr-pill {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .UI2 dialog.poster-dialog[data-return-route='case'] .cr-pback {
+    position: fixed;
+    top: 10px;
+    left: 40px;
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0 !important;
+    background: transparent !important;
+    color: #4da3ff !important;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* Case (step 1): the money left, big, on the left; Next first on the right, then the case and the payment */
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-template-columns: var(--cr-left) 28px calc(var(--cr-r) / 2) calc(var(--cr-r) / 2);
+    grid-template-rows: 56px auto auto auto 1fr;
+    column-gap: 0;
+    align-content: start;
+    align-items: start;
+    width: 100%;
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] > .cr-hint {
+    display: flex !important;
+    grid-column: 1;
+    grid-row: 1;
+    align-items: center;
+    height: 56px;
+    margin: 0;
+    color: #c7c7cc;
+    font-size: 19px;
+    font-weight: 400;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] > .cr-sec,
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] > .cr-sec > .cr-card {
+    display: contents;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] > .cr-sec > .cr-sec-head {
+    display: none;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2 {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    margin: 10px 0 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: #1c1c1e !important;
+    text-align: left;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2 / 5;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 300px;
+    margin: 0 !important;
+    padding: 28px !important;
+    border-radius: 20px !important;
+    outline: 2px solid #2f6fe4;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(2) .cr-li2-val {
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(2)::after {
+    content: 'Click the number to type a new amount';
+    color: #98989f;
+    font-size: 15px;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(1) {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    margin-top: 72px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2:nth-child(3) {
+    grid-column: 3 / 5;
+    grid-row: 3;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-sec-foot {
+    grid-column: 3 / 5;
+    grid-row: 4;
+    margin: 12px 4px 0;
+  }
+  /* All steps (the list): the steps on the left, Continue first on the right */
+  .UI2 dialog.case-sheet.cr-full:has(.cr-prepare:not(.cr-page)) {
+    padding: 20px calc((100% - var(--cr-c)) / 2) 24px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-prepare:not(.cr-page)) > header {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-prepare:not(.cr-page)) #csBody {
+    flex: 0 0 auto !important;
+    width: 100%;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-prepare:not(.cr-page) {
+    width: var(--cr-left);
+    max-width: none;
+    margin: 0;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-prepare:not(.cr-page) > .cr-continue {
+    position: absolute;
+    top: 100px;
+    right: calc((100% - var(--cr-c)) / 2);
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: var(--cr-r);
+    height: 60px;
+    border: 0;
+    border-radius: 16px;
+    background: #2f6fe4;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-prepare:not(.cr-page)) > footer {
+    position: absolute;
+    top: 100px;
+    right: calc((100% - var(--cr-c)) / 2);
+    width: var(--cr-r);
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-continue) > footer {
+    top: 172px;
+  }
+  .UI2 dialog.case-sheet.cr-full:has(.cr-continue) > footer > .cr-go {
+    min-height: 52px;
+    background: #1c1c1e !important;
+    color: #fff !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page[data-k='case'] .cr-li2::before {
+    display: none;
+  }
+  /* Apple style: small buttons that belong together are ONE box in a straight line, split by thin lines */
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-tools {
+    display: flex !important;
+    grid-template-columns: none !important;
+    gap: 0 !important;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 14px !important;
+    background: #1c1c1e !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-tools > .cr-tool {
+    flex: 1 1 0;
+    height: 48px !important;
+    min-height: 0 !important;
+    padding: 0 6px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-tools > .cr-tool + .cr-tool {
+    border-left: 1px solid #38383a !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-tool2 {
+    height: 48px !important;
+    border-radius: 0 !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-test, .cr-paste, .cr-t-save) {
+    border-radius: 14px 0 0 14px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > :is(.cr-t-edit, .cr-undo, .cr-t-build) {
+    border-radius: 0 14px 14px 0 !important;
+    border-left: 1px solid #38383a !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-t-save {
+    height: 48px !important;
+    border-radius: 14px 0 0 14px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-t-build {
+    grid-column: 4;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page .cr-tools2 > .cr-tool2.cr-tool2,
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-lap.cr-lap {
+    height: 48px !important;
+    min-height: 48px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-vbar .cr-nav,
+  .UI2 dialog.case-sheet.cr-full .cr-vbar .cr-regen {
+    height: 48px;
+  }
+}
+.UI2 dialog.poster-dialog .cr-pback {
+  display: none;
 }

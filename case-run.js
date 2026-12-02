@@ -1066,18 +1066,19 @@
   /* `hint` = the one line that says what to do on that step (easy words, short enough for one line on a phone) */
   const STEP = {
     /* the case (name, amount left) sits on top of the list, not as a numbered step: 4 steps, not 5 */
-    case: { n: 0, title: 'Case', hint: 'Check the amount left. Then tap Next.' },
-    poster: { n: 1, title: 'Poster and files', hint: 'Add the photo. Video and PDF are optional.' },
-    group: { n: 2, title: 'Group message', hint: 'Write it, test it, then tap Looks right.' },
-    donor: { n: 3, title: 'Donor message', hint: 'Write it, test it, then tap Looks right.' },
+    /* the final design (owner, 2026-12-02): 5 steps, one job each, the same layout, one big Next */
+    case: { n: 1, title: 'Case', hint: 'How much is still needed? Check it, then tap Next.' },
+    poster: { n: 2, title: 'Poster and files', hint: 'Add the case photo. A PDF is optional.' },
+    group: { n: 3, title: 'Group message', hint: 'Read it. Change it if you need to.' },
+    donor: { n: 4, title: 'Donor message', hint: 'Read it. Change it if you need to.' },
     volunteers: {
-      n: 4,
+      n: 5,
       title: 'Volunteer request',
       hint: 'Asks volunteers to share. Tap Done to save.',
     },
   };
   const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts
-  const NUMBERED = ['poster', 'group', 'donor', 'volunteers']; // the steps, in order
+  const NUMBERED = ['case', 'poster', 'group', 'donor', 'volunteers']; // the steps, in order
   const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
   let volText = null; // the volunteers' message, once read (the list says Optional or Saved)
   let posterWords = ''; // "Photo · PDF", once read
@@ -1168,48 +1169,61 @@
   /* the four steps as bars on top of every step page: done, this one, still to do (the case page has none) */
   function progress(k) {
     const el = make('div', 'cr-progress');
-    el.setAttribute('role', 'img');
-    if (!STEP[k].n) {
-      el.hidden = true; // the case page is not a numbered step
-      return el;
-    }
-    el.removeAttribute('role');
-    const mid = make('span', 'cr-pmid');
-    mid.setAttribute('role', 'img');
-    mid.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
+    const top = make('div', 'cr-ptop');
+    const all = btn('All steps', 'cr-allsteps', () => prepareSheet());
+    top.append(make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`), all);
     const bars = make('span', 'cr-bars');
+    bars.setAttribute('role', 'img');
+    bars.setAttribute('aria-label', `Step ${STEP[k].n} of ${NUMBERED.length}: ${STEP[k].title}`);
     for (const j of NUMBERED) {
       const d = make('span', 'cr-dot');
       d.dataset.s = j === k ? 'now' : stepState(j) === 'ok' ? 'ok' : 'todo';
       bars.append(d);
     }
-    mid.append(bars, make('small', '', `Step ${STEP[k].n} of ${NUMBERED.length}`));
-    /* ‹ the step before · the step after ›, named, so moving between steps is one tap (owner: "next and back steps") */
-    const i = NUMBERED.indexOf(k);
-    const nav = (j, dir) => {
-      const b = btn('', 'cr-stepnav cr-stepnav-' + dir);
-      if (!j) {
-        b.disabled = true;
-        b.setAttribute('aria-hidden', 'true');
-        return b;
-      }
-      const name = { poster: 'Poster', group: 'Group', donor: 'Donor', volunteers: 'Volunteers' }[
-        j
-      ];
-      b.textContent = dir === 'prev' ? '‹ ' + name : name + ' ›';
-      b.setAttribute(
-        'aria-label',
-        (dir === 'prev' ? 'Step before: ' : 'Next step: ') + STEP[j].title,
-      );
-      b.dataset.go = j;
-      return b;
-    };
-    el.append(nav(NUMBERED[i - 1], 'prev'), mid, nav(NUMBERED[i + 1], 'next'));
+    el.append(top, bars);
     return el;
   }
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
-  const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : prepareSheet());
+  const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : caseReady());
+  /* after the last step: the case is ready (each line opens its step), then choose where to send */
+  function caseReady() {
+    const body = make('div', 'cr-prepare cr-ready');
+    const todo = MUST.filter((k) => data.checks[k] !== 'ok');
+    body.append(
+      make('div', 'cr-ready-ok', todo.length ? '!' : '✓'),
+      make('h3', 'cr-ready-h', todo.length ? 'Almost ready' : 'The case is ready'),
+      make(
+        'p',
+        'cr-ready-p',
+        todo.length
+          ? `Still to do: ${todo.map((k) => STEP[k].title).join(', ')}.`
+          : 'Now choose where it goes. Tap a line to change it.',
+      ),
+    );
+    const list = make('div', 'cr-steps');
+    for (const k of NUMBERED) {
+      const r = btn('', 'cr-srow', () => openStep(k));
+      r.dataset.k = k;
+      r.dataset.s = stepState(k);
+      r.append(
+        make('span', 'cr-stepno', stepState(k) === 'ok' ? '✓' : String(STEP[k].n)),
+        make('span', 'cr-step-text', STEP[k].title),
+      );
+      list.append(r);
+    }
+    body.append(list);
+    openSheet(
+      todo.length ? 'Almost ready' : 'Case ready',
+      body,
+      [
+        todo.length
+          ? [`Go to ${STEP[todo[0]].title}`, 'cr-go', () => void openStep(todo[0]), true]
+          : ['Choose where to send', 'cr-go', null],
+      ],
+      true,
+    );
+  }
   /* A step's own page: the title, the content, and at the bottom ‹ Back (to the list) and the main action.
      Back saves a changed text first, so nothing typed is lost. */
   function stepSheet(k, body, primary, unsaved) {
@@ -1561,8 +1575,7 @@
           note.className = 'cr-sub';
           note.textContent = '';
         }
-        relabel(okB, done ? 'Checked' : warned !== null ? 'Looks right anyway' : 'Looks right');
-        okB.disabled = done || !text.value.trim(); // nothing written: nothing to check
+        okB.disabled = !text.value.trim(); // nothing written: nothing to check
         paintPath(done);
       }
     };
@@ -1591,7 +1604,8 @@
       pathItems[k] = li;
       path.append(li);
     }
-    let saveMain = null,
+    let newMain = null,
+      saveMain = null,
       nextB = null,
       buildB = null,
       testB = null,
@@ -1625,51 +1639,34 @@
         hint.textContent = !loaded
           ? 'Loading the message…'
           : !has
-            ? 'Tap Build message, or type the message.'
+            ? 'Write it: tap New, or Paste what you copied.'
             : ch
-              ? 'Not saved yet. Tap Save base to keep it.'
+              ? 'Changed. Undo, or Save & Next.'
+              : STEP[o.key].hint;
+      /* the big button: Next (it saves a change first and checks the message); an empty message starts with New */
+      const main = loaded && !has ? newMain : okB;
+      if (okB)
+        relabel(
+          okB,
+          ch
+            ? 'Save & Next'
+            : warned !== null
+              ? 'Next anyway'
               : done
-                ? `Done. Tap Next for the ${o.key === 'group' ? 'donor message' : 'volunteer request'}.`
-                : t
-                  ? 'Read the test. All good? Tap Looks right.'
-                  : o.key === 'group'
-                    ? 'Send a test. Read it in your Test group.'
-                    : 'Send a test. Read it on your WhatsApp.';
-      /* the big button = the next thing to do */
-      const main = !loaded
-        ? okB
-        : !has
-          ? buildB
-          : ch
-            ? saveMain // a changed text: Save base is the next thing (nothing is saved without it)
-            : done
-              ? nextB
-              : testB && !t && warned === null
-                ? testB
-                : okB;
-      /* the bottom row, as on the main message page (Generate · Test · Back): Build · the next step · Back.
-         Short words on the buttons; their full names stay for screen readers. */
-      const second = main === buildB ? null : buildB;
-      for (const x of [buildB, testB, okB, nextB, saveMain]) {
-        if (!x) continue;
-        x.classList.toggle('cr-go', x === main);
-        x.classList.toggle('cr-soft', x !== main);
-        x.classList.remove('cr-ios-action');
-      }
-      if (testB) relabel(testB, 'Test');
-      if (buildB) relabel(buildB, main === buildB ? 'Build message' : 'Build');
+                ? 'Next'
+                : 'Looks good · Next',
+        );
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
       if (!main || !back || !$('csBody').contains(body)) return;
       if (back.dataset.sure === '1' && !ch) {
-        delete back.dataset.sure; // saved: Back is Back again
+        delete back.dataset.sure;
         relabel(back, 'Back');
         $('csError').textContent = '';
       }
-      foot.classList.add('cr-foot3');
-      const want = [second, main, back].filter(Boolean);
-      if (want.some((x, i) => foot.children[i] !== x) || foot.children.length !== want.length)
-        foot.replaceChildren(...want);
+      foot.classList.remove('cr-foot3');
+      if (foot.children[0] !== main || foot.children[1] !== back || foot.children.length !== 2)
+        foot.replaceChildren(main, back);
     }
     o.repaint = paintText;
     const fetchIt = async (force = false) => {
@@ -1864,7 +1861,8 @@
     };
     const etools = make('div', 'cr-etools');
     etools.append(clearE, pasteE, doneEdit);
-    main.card.append(etools, vrow);
+    main.card.append(etools); // no capsule in the setup steps: versions and Copy live on the main message page
+    void vrow;
     main.box.classList.add('cr-msg'); // the message card (green, as on the main message page)
     body.append(main.box);
     /* the main screen's message tools, here too: English, Urdu + English, Trigger (much stronger, in its own
@@ -2046,8 +2044,8 @@
           paintText();
         }
       };
-      tools.lastElementChild.before(pasteB); // 4th of 5, as on the main page: English · Urdu+Eng · Trigger · Paste · Style fix
-      body.append(tools);
+      tools.append(pasteB); // moved into the row under it (Undo · Edit · Test · Paste · New) right after
+      body.append(tools); // English · Urdu+Eng · Trigger · Style fix
     }
     if (o.extra) body.append(o.extra.el);
     /* the step's other actions: tinted rows in one card (Apple's list buttons) */
@@ -2090,7 +2088,33 @@
       };
       actions.push(t);
     }
-    void actions; // Build and Test live in the bottom row now (see paintPath)
+    void actions;
+    /* the row under the rewrites, in thumb reach: Undo · Edit · Test · Paste · New (Test and Paste in the
+       comfortable middle-right) */
+    const editT = ibtn('pen', 'Edit', 'cr-tool2');
+    editT.setAttribute('aria-label', 'Edit message');
+    editT.onclick = () => startEdit(true);
+    undoB.classList.add('cr-tool2');
+    const tools2 = make('div', 'cr-tools2');
+    tools2.setAttribute('role', 'group');
+    tools2.setAttribute('aria-label', 'Message tools');
+    const pasteTool = body.querySelector('.cr-paste');
+    if (testB) relabel(testB, 'Test');
+    if (buildB) {
+      relabel(buildB, 'New');
+      buildB.querySelector('.cr-ico').innerHTML = svg('plus');
+      buildB.setAttribute('aria-label', 'Build message');
+    }
+    for (const x of [undoB, editT, testB, pasteTool, buildB].filter(Boolean)) {
+      x.classList.remove('cr-soft', 'cr-go', 'cr-tool', 'cr-ios-action');
+      x.classList.add('cr-tool2');
+      tools2.append(x);
+    }
+    body.append(tools2);
+    if (o.extra) (body.querySelector('.cr-tools') || tools2).before(o.extra.el); // the GIKI question above the rewrites
+    newMain = ibtn('plus', 'Write a new one', 'cr-go');
+    newMain.setAttribute('aria-label', 'Write a new one');
+    newMain.onclick = () => buildB?.onclick();
     body.append(note);
     if (o.check) {
       okB = ibtn('check', 'Looks right', 'cr-go');
@@ -2138,7 +2162,7 @@
     let doneB = null;
     if (!o.check) {
       /* a step with nothing to check (Volunteer request): Done saves and goes on */
-      doneB = ibtn('check', 'Done', 'cr-go');
+      doneB = ibtn('check', 'Finish', 'cr-go');
       doneB.onclick = async () => {
         doneB.disabled = true;
         try {
@@ -2149,6 +2173,9 @@
           doneB.disabled = false;
         }
       };
+      /* optional: Skip goes straight to "Case ready" */
+      const skip = btn('Skip this step', 'cr-skip', () => caseReady());
+      body.append(skip);
     }
     /* mini read (the main screen's rule: 12.5px on a phone, 14px on a computer, never under 11px): small, so the whole
        message is read in one look; a long one shrinks until it fits, and nothing scrolls */
@@ -2172,7 +2199,7 @@
     const hint = body.querySelector('.cr-hint');
     const hrow = make('div', 'cr-hrow');
     hint.replaceWith(hrow);
-    hrow.append(hint, undoB);
+    hrow.append(hint);
     paintText();
     fetchIt()
       .then(() => {
@@ -3187,11 +3214,9 @@
       };
       bar?.append(nextB);
       /* the step buttons on top: ‹ (none before the poster) and Group › go on, the same as Next */
-      for (const b of dlg.querySelectorAll('.cr-stepnav[data-go]'))
-        b.onclick = () => {
-          onward = b.dataset.go;
-          dlg.close();
-        };
+      // All steps on the poster screen: close it and the list comes back (its close does that)
+      const all = dlg.querySelector('.cr-allsteps');
+      if (all) all.onclick = () => dlg.close();
     }
     /* back to the list at once (never waiting for a slow answer), then it refreshes when the answer comes */
     dlg?.addEventListener(

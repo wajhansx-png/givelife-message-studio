@@ -9066,3 +9066,142 @@
     display: none;
   }
 }
+
+/* Final design (owner, 2026-12-02): "Step N of 5 · All steps" and one white bar on top; the message; the rewrite
+   row; Undo · Edit · Test · Paste · New; then Next (big, blue) and Back on the right */
+.UI2 dialog.case-sheet .cr-progress {
+  flex: none;
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+.UI2 dialog.case-sheet .cr-ptop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.UI2 dialog.case-sheet .cr-ptop small {
+  margin: 0 !important;
+  color: #98989f;
+  font-size: 15px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-allsteps,
+.UI2 dialog.poster-dialog .cr-allsteps {
+  min-height: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-bars,
+.UI2 dialog.poster-dialog .cr-bars {
+  display: flex;
+  gap: 4px;
+}
+.UI2 dialog.case-sheet .cr-bars .cr-dot,
+.UI2 dialog.poster-dialog .cr-bars .cr-dot {
+  flex: 1 1 0;
+  width: auto !important;
+  height: 6px;
+  border-radius: 3px;
+}
+.UI2 dialog.case-sheet .cr-tools {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.UI2 dialog.case-sheet .cr-tools2 {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.UI2 dialog.case-sheet .cr-tools2 > .cr-tool2 {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #1c1c1e !important;
+  box-shadow: none !important;
+  color: #f2f2f7 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.UI2 dialog.case-sheet .cr-tools2 > .cr-tool2 .cr-ico {
+  display: inline-flex !important;
+  color: #4da3ff;
+}
+.UI2 dialog.case-sheet .cr-tools2 > .cr-tool2:disabled,
+.UI2 dialog.case-sheet .cr-tools2 > .cr-tool2:disabled .cr-ico {
+  color: #636366 !important;
+}
+.UI2 dialog.case-sheet .cr-tools2 > .cr-tool2[data-done='1'] {
+  color: #30d158 !important;
+}
+.UI2 dialog.case-sheet .cr-skip {
+  align-self: center;
+  min-height: 44px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #4da3ff !important;
+  font-size: 16px !important;
+}
+.UI2 dialog.case-sheet .cr-ready {
+  align-items: center;
+  text-align: center;
+}
+.UI2 dialog.case-sheet .cr-ready-ok {
+  width: 72px;
+  height: 72px;
+  margin: 24px auto 0;
+  border-radius: 36px;
+  background: #1c1c1e;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-ready-h {
+  margin: 8px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+.UI2 dialog.case-sheet .cr-ready-p {
+  margin: 0 0 8px;
+  color: #98989f;
+  font-size: 16px;
+}
+.UI2 dialog.case-sheet .cr-ready .cr-steps {
+  width: 100%;
+  text-align: left;
+}
+.UI2 dialog.case-sheet .cr-page:is([data-k='group'], [data-k='donor']) .cr-hint {
+  color: #98989f;
+  font-weight: 400;
+  font-size: 16px;
+}
+/* the button rows sit low, in thumb reach, whatever the message's length */
+.UI2 dialog.case-sheet.cr-full .cr-page:is([data-k='group'], [data-k='donor']) .cr-msg {
+  margin-bottom: auto;
+}
+.UI2 dialog.case-sheet .cr-tools > .cr-paste {
+  display: none !important;
+}

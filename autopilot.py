@@ -408,7 +408,34 @@ class Engine:
             rule_group == "free" and key in ("community", "fiverr", "upwork", "uet", "toprated")
         )
 
+    def _start(self, keys, *a, **k):
+        """Every automatic group post (appeal, milestone, update, share) goes through here: a group never gets one
+        sooner than the Timer time the owner picked for it, counted from its last send (owner, 2026-12-02: 45m picked,
+        a post came 15 min later). Groups not yet due are left out; nothing is sent if none is due."""
+        last = self.h["last_sent"]() if "last_sent" in self.h else {}
+        ok = []
+        for key in keys:
+            try:
+                picked = int(self.h.get("timer_gap", lambda g: 0)(key) or 0)
+            except Exception:
+                picked = 0
+            if picked and last.get(key) and (now() - last[key]) / 60 < picked:
+                continue
+            ok.append(key)
+        if not ok:
+            return False
+        return self.h["start_job"](ok, *a, **k)
+
     def gap_for(self, key, default):
+        """The gap for a group, never shorter than the time the owner picked on its Timer button (45m means 45m)."""
+        gap = self._gap_base(key, default)
+        try:
+            picked = int(self.h.get("timer_gap", lambda k: 0)(key) or 0)
+        except Exception:
+            picked = 0
+        return max(gap, picked)
+
+    def _gap_base(self, key, default):
         for r in reversed(self.rules()):
             if r["kind"] == "gap" and self._matches(r["group"], key):
                 return r["minutes"]
@@ -607,7 +634,7 @@ class Engine:
         caption = self.h["caption_variant"](variant[1])
         if not self._plan_gate(caption):
             return
-        if self.h["start_job"](keys, caption):
+        if self._start(keys, caption):
             learning.record_post(
                 self.L, variant[0], text=caption if isinstance(caption, str) else None
             )
@@ -636,7 +663,7 @@ class Engine:
         if not reached or max(reached) in done:
             return
         top = max(reached)
-        if self.h["start_job"](["main"], self.h["milestone_text"](goal - left, left)):
+        if self._start(["main"], self.h["milestone_text"](goal - left, left)):
             self.s["milestones"] = sorted(done | set(reached))
             self.log(
                 f"Milestone: {int(top * 100)}% of the goal. Posted a progress update to the main group."
@@ -655,7 +682,7 @@ class Engine:
         last = self.h["last_sent"]().get("main")
         if last and (now() - last) / 60 < 15:
             return
-        if self.h["start_job"](["main"], self.h["update_text"](due["came"], left)):
+        if self._start(["main"], self.h["update_text"](due["came"], left)):
             self.s["update_due"] = None
             self.log(
                 f"Rs. {due['came']:,} came: posted the update (not enough yet, Rs. {left:,} left) to the main group."
@@ -672,7 +699,7 @@ class Engine:
         last = self.h["last_sent"]().get("main")
         if last and (now() - last) / 60 < 15:
             return
-        if self.h["start_job"](["main"], self.h["share_text"]()):
+        if self._start(["main"], self.h["share_text"]()):
             self.s["share_day"] = self.s["day"]
             self.log("Very slow: asked the main group to share the poster.")
 
@@ -1184,7 +1211,8 @@ class Engine:
         due = [
             k
             for k in self.h["groups"]()
-            if not last.get(k) or (now() - last[k]) / 60 >= (main_gap if k == "main" else free_gap)
+            if not last.get(k)
+            or (now() - last[k]) / 60 >= self.gap_for(k, main_gap if k == "main" else free_gap)
         ]
         if name != "L1" and due:
             out.append(
@@ -1276,7 +1304,7 @@ class Engine:
 
     def run_suggestion(self, action):
         if action == "share":
-            if self.h["start_job"](["main"], self.h["share_text"]()):
+            if self._start(["main"], self.h["share_text"]()):
                 self.s["share_day"] = self.s["day"]
                 self.save()
                 return "Asking the main group to share the poster now."

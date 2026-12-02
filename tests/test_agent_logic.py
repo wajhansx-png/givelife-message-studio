@@ -361,3 +361,24 @@ class Loop(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PickedTimerIsTheGap(Base):
+    def test_auto_never_posts_sooner_than_the_timer_the_owner_picked(self):
+        self.assertLess(self.e.gap_for("main", 20), 45)
+        self.h["timer_gap"] = lambda key: 45
+        self.assertEqual(self.e.gap_for("main", 20), 45)
+        self.assertEqual(self.e.gap_for("fiverr", 30), 45)
+        self.h["timer_gap"] = lambda key: 10  # a shorter pick never shortens Auto's own gap
+        self.assertEqual(self.e.gap_for("main", 20), self.e._gap_base("main", 20))
+
+
+class PickedTimerGuardsEveryAutoPost(Base):
+    def test_no_automatic_post_reaches_a_group_before_its_picked_time(self):
+        self.h["timer_gap"] = lambda key: 45 if key == "main" else 0
+        self.last.update(main=Clock.t - 15 * 60, fiverr=Clock.t - 15 * 60)
+        self.assertFalse(self.e._start(["main"], "milestone"))  # a milestone post waits too
+        self.e._start(["main", "fiverr"], "appeal")
+        self.assertNotIn("main", self.jobs[-1][0] if self.jobs else [])
+        Clock.t += 31 * 60
+        self.assertTrue(self.e._start(["main"], "appeal"))

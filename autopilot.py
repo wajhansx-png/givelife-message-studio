@@ -576,6 +576,15 @@ class Engine:
                     6 * 3600,
                 )
 
+    def _last_posts(self):
+        """When each group was last posted to, for the gap: the confirmed send, or Auto's own last try if later. A try
+        whose receipt never came back may have gone, so it counts: Auto never posts again before the owner's time."""
+        last = dict(self.h["last_sent"]() or {})
+        for key, stamp in (self.s.get("last_try") or {}).items():
+            if isinstance(stamp, (int, float)) and stamp > (last.get(key) or 0):
+                last[key] = stamp
+        return last
+
     def post_if_due(self):
         if not self.post_lock.acquire(blocking=False):
             return
@@ -591,7 +600,7 @@ class Engine:
             return
         self.check_post_results()
         name, main_gap, free_gap, _ = self.level()
-        last = self.h["last_sent"]()
+        last = self._last_posts()
         keys = []
         for key in self.h["groups"]():
             # A timer the owner set (e.g. 45m) is the only thing that sends to this group until its time.
@@ -612,6 +621,9 @@ class Engine:
                 self.L, variant[0], text=caption if isinstance(caption, str) else None
             )
             self.s["pending_post"] = now()
+            tried = self.s.setdefault("last_try", {})
+            for k in keys:
+                tried[k] = now()  # counts until the gap is over, whatever the receipt says
             self.s["posts_today"] += len(keys)
             by = self.s.setdefault("posts_by", {})
             for k in keys:
@@ -1325,7 +1337,7 @@ class Engine:
             )
         else:
             now_text = "Waiting for next reply check"
-        last, nxt = self.h["last_sent"](), []
+        last, nxt = self._last_posts(), []
         for key in self.h["groups"]():
             # A group with an owner timer waiting is not "next" for Auto: its timer sends it.
             if self.blocked(key) or self.h.get("timer_waiting", lambda k: False)(key):

@@ -371,3 +371,14 @@ class PickedTimerIsTheGap(Base):
         self.assertEqual(self.e.gap_for("fiverr", 30), 45)
         self.h["timer_gap"] = lambda key: 10  # a shorter pick never shortens Auto's own gap
         self.assertEqual(self.e.gap_for("main", 20), self.e._gap_base("main", 20))
+
+
+class PickedTimerGuardsEveryAutoPost(Base):
+    def test_no_automatic_post_reaches_a_group_before_its_picked_time(self):
+        self.h["timer_gap"] = lambda key: 45 if key == "main" else 0
+        self.last.update(main=Clock.t - 15 * 60, fiverr=Clock.t - 15 * 60)
+        self.assertFalse(self.h["start_job"](["main"], "milestone"))  # a milestone post waits too
+        self.h["start_job"](["main", "fiverr"], "appeal")
+        self.assertNotIn("main", self.jobs[-1][0] if self.jobs else [])
+        Clock.t += 31 * 60
+        self.assertTrue(self.h["start_job"](["main"], "appeal"))

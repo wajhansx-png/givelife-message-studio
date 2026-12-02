@@ -71,6 +71,8 @@ AUTO_DMS_ALLOWED = False
 class Engine:
     def __init__(self, h):
         self.h = h
+        if "start_job" in h and not getattr(h["start_job"], "timer_guarded", False):
+            h["start_job"] = self._guard_start(h["start_job"])
         self.f = h["DATA"] / "autopilot-state.json"
         self.lock = threading.RLock()
         self.post_lock = threading.Lock()
@@ -407,6 +409,29 @@ class Engine:
         return rule_group in ("all", key) or (
             rule_group == "free" and key in ("community", "fiverr", "upwork", "uet", "toprated")
         )
+
+    def _guard_start(self, start):
+        """Every automatic group post (appeal, milestone, update, share) passes here: a group never gets one sooner
+        than the Timer time the owner picked for it, counted from its last send (owner, 2026-12-02: 45m picked, a
+        post came 15 min later). Groups not yet due are left out; nothing is sent if none is due."""
+
+        def guarded(keys, *a, **k):
+            last = self.h["last_sent"]() if "last_sent" in self.h else {}
+            ok = []
+            for key in keys:
+                try:
+                    picked = int(self.h.get("timer_gap", lambda g: 0)(key) or 0)
+                except Exception:
+                    picked = 0
+                if picked and last.get(key) and (now() - last[key]) / 60 < picked:
+                    continue
+                ok.append(key)
+            if not ok:
+                return False
+            return start(ok, *a, **k)
+
+        guarded.timer_guarded = True
+        return guarded
 
     def gap_for(self, key, default):
         """The gap for a group, never shorter than the time the owner picked on its Timer button (45m means 45m)."""
@@ -1193,7 +1218,8 @@ class Engine:
         due = [
             k
             for k in self.h["groups"]()
-            if not last.get(k) or (now() - last[k]) / 60 >= (main_gap if k == "main" else free_gap)
+            if not last.get(k)
+            or (now() - last[k]) / 60 >= self.gap_for(k, main_gap if k == "main" else free_gap)
         ]
         if name != "L1" and due:
             out.append(

@@ -3635,13 +3635,7 @@
   ];
   function hoursSheet() {
     const body = make('div', 'cr-sum');
-    body.append(
-      make(
-        'p',
-        '',
-        'Automatic sends use these hours. Pakistan time.',
-      ),
-    );
+    body.append(make('p', '', 'Automatic sends use these hours. Pakistan time.'));
     const list = make('div', 'cr-menu cr-one');
     for (const [key, label, note] of HOURS) {
       const chosen = data.settings.hours === key;

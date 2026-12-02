@@ -122,7 +122,8 @@
   if (typeof document === 'undefined') return;
 
   /* ---- the tiny toolbar under the selection ---- */
-  const TARGETS = '#focusText, #baseMessageText, .bank-detail textarea, #volMessage';
+  const TARGETS =
+    '#focusText, #baseMessageText, .bank-detail textarea, #volMessage, textarea.cr-text, textarea.mb-manual';
   const bar = document.createElement('div');
   bar.id = 'waMarkBar';
   bar.setAttribute('role', 'toolbar');
@@ -130,7 +131,10 @@
   bar.hidden = true;
   bar.innerHTML =
     '<button type="button" data-wa-mark="*" aria-label="Bold selected text" title="Bold"><b>B</b></button>' +
-    '<button type="button" data-wa-mark="_" aria-label="Italic selected text" title="Italic"><i>I</i></button>';
+    '<button type="button" data-wa-mark="_" aria-label="Italic selected text" title="Italic"><i>I</i></button>' +
+    '<button type="button" data-wa-act="copy" aria-label="Copy selected text" title="Copy">Copy</button>' +
+    '<button type="button" data-wa-act="cut" aria-label="Cut selected text" title="Cut">Cut</button>' +
+    '<button type="button" data-wa-act="paste" aria-label="Paste over selected text" title="Paste">Paste</button>';
   let current = null,
     pointerDown = false,
     frame = 0;
@@ -172,7 +176,7 @@
     document.body.append(mirror);
     const box = ta.getBoundingClientRect(),
       m = mirror.getBoundingClientRect(),
-      s = mark.getBoundingClientRect(),
+      s = mark.getClientRects()[0] || mark.getBoundingClientRect(), // the first line piece: the whole box starts at the left edge when the rest wraps
       line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35;
     const point = {
       x: box.left + (s.left - m.left) - ta.scrollLeft,
@@ -284,9 +288,44 @@
   /* Pressing the buttons must not take the selection away from the text. */
   bar.addEventListener('pointerdown', (e) => e.preventDefault());
   bar.addEventListener('mousedown', (e) => e.preventDefault());
+  /* Copy, Cut and Paste work on the selected text only; Cut and Paste go through the normal input path, so saving,
+     Undo and dirty-tracking see them like typing. */
+  async function act(ta, name) {
+    const a = ta.selectionStart,
+      z = ta.selectionEnd,
+      picked = ta.value.slice(a, z);
+    if (!picked) return;
+    const put = (text) => {
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(a, z);
+      let ok = false;
+      try {
+        ok = !!document.execCommand && document.execCommand('insertText', false, text);
+      } catch (e) {
+        ok = false;
+      }
+      if (!ok) {
+        ta.setRangeText(text, a, z, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+    try {
+      if (name === 'copy' || name === 'cut') {
+        await navigator.clipboard.writeText(picked);
+        if (name === 'cut') put('');
+      } else if (name === 'paste') {
+        const text = await navigator.clipboard.readText();
+        if (text) put(text);
+      }
+    } catch (e) {
+      /* no clipboard permission: the keys (Ctrl+C / X / V) still work */
+    }
+  }
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('[data-wa-mark]');
-    if (b && current && apply(current, b.dataset.waMark)) schedule();
+    if (b && current && apply(current, b.dataset.waMark)) return schedule();
+    const x = e.target.closest('[data-wa-act]');
+    if (x && current) act(current, x.dataset.waAct).then(schedule);
   });
   document.body.append(bar);
 })(typeof window !== 'undefined' ? window : globalThis);

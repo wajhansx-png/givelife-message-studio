@@ -4346,7 +4346,8 @@
   }
   el('posterClose').onclick = closePoster;
   poster.addEventListener('cancel', (event) => {
-    if (posterSaving) event.preventDefault();
+    if (posterSaving || poster.dataset.returnRoute === 'case')
+      event.preventDefault(); // saving, or step 2 of Prepare case: Esc never closes it (the buttons do)
     else {
       posterData = null;
       if (posterUrl) URL.revokeObjectURL(posterUrl);

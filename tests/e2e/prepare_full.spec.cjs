@@ -457,6 +457,128 @@ test('message step (final design): the message, English · Urdu+Eng · Trigger �
   expect((await api(port, '/case-run')).checks.group).toBe('ok');
 });
 
+const pageOf = (sheet) => sheet.locator('.cr-page');
+
+test('a step never closes by accident: a click on the dark sides or the Esc key does nothing', async ({
+  page,
+}) => {
+  await quietWriter(page);
+  await open(page, 1440, 900);
+  const sheet = page.locator('#caseSheet');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  // the dark area beside the column (the dialog's own backdrop) and a click in the empty space
+  await page.mouse.click(10, 450);
+  await page.mouse.click(1430, 450);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); // Chrome closes a dialog on a repeated Esc unless the key is stopped
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(400);
+  expect(await sheet.evaluate((d) => d.open)).toBe(true);
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  expect(await page.locator('#casePage').evaluate((d) => d.open)).toBe(true);
+  // while typing too
+  const pen = pageOf(sheet).getByRole('button', { name: 'Edit message' });
+  await expect(pen).toBeEnabled({ timeout: 20000 });
+  await pen.click();
+  await page.mouse.click(10, 450);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  expect(await sheet.evaluate((d) => d.open)).toBe(true);
+  // the buttons on the screen still leave it
+  await sheet.getByRole('button', { name: 'Done editing' }).first().click();
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
+});
+
+test('selecting text in a step shows Bold, Italic, Copy, Cut and Paste right under the words; Bold wraps them', async ({
+  page,
+}) => {
+  await quietWriter(page);
+  await open(page, 1440, 900);
+  const sheet = page.locator('#caseSheet');
+  await sheet.locator('.cr-srow[data-k="group"]').click();
+  const pen = pageOf(sheet).getByRole('button', { name: 'Edit message' });
+  await expect(pen).toBeEnabled({ timeout: 20000 });
+  await pen.click();
+  const ta = pageOf(sheet).locator('textarea.cr-text').first();
+  const bar = page.locator('#waMarkBar');
+  // its own text (earlier tests change the saved message): a word in the middle of a long line
+  await ta.fill(
+    'Aon is only 8 months old and the doctors want a new scan every week, so every single day now counts for him and his family.',
+  );
+  await expect(async () => {
+    await ta.focus();
+    await ta.evaluate((t) => {
+      const i = t.value.indexOf('new scan');
+      t.setSelectionRange(i, i + 8);
+      t.dispatchEvent(new Event('select', { bubbles: true }));
+    });
+    await expect(bar).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
+  await expect(bar.locator('button')).toHaveText(['B', 'I', 'Copy', 'Cut', 'Paste']);
+  // right under the selected words, not off at the left edge of the box
+  const where = await page.evaluate(() => {
+    const t = document.querySelector('textarea.cr-text');
+    const b = document.querySelector('#waMarkBar').getBoundingClientRect();
+    return { barMid: b.left + b.width / 2, boxLeft: t.getBoundingClientRect().left };
+  });
+  expect(where.barMid, 'the bar is under the words, not at the box edge').toBeGreaterThan(
+    where.boxLeft + 250,
+  );
+  await bar.getByRole('button', { name: 'Bold selected text' }).click();
+  expect(await ta.inputValue()).toContain('*new scan*');
+});
+
+for (const [w, h] of [
+  [1920, 1080],
+  [1440, 900],
+  [1366, 768],
+]) {
+  test(`desktop ${w}x${h}: Clear, Paste and Done sit above the text; Back / Next and the tools sit right under the message`, async ({
+    page,
+  }) => {
+    await quietWriter(page);
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/new#/case');
+    await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+    await page.locator('#crPrepare').click();
+    const sheet = page.locator('#caseSheet');
+    await sheet.locator('.cr-srow[data-k="group"]').click();
+    const foot = sheet.locator('#csFoot');
+    // the big button's name depends on the saved message (Looks good, Send test, Build...): any button will do
+    await expect(foot.getByRole('button').first()).toBeVisible({ timeout: 20000 });
+    await expect(pageOf(sheet).getByRole('button', { name: 'Edit message' })).toBeEnabled({
+      timeout: 20000,
+    });
+    const m = await page.evaluate(() => {
+      const last = [...document.querySelector('.cr-page').children]
+        .filter((x) => x.offsetHeight)
+        .pop();
+      const f = [...document.querySelectorAll('#csFoot button')].find((x) => x.offsetWidth);
+      return { gap: f.getBoundingClientRect().top - last.getBoundingClientRect().bottom };
+    });
+    expect(m.gap, `${w}x${h}: Back / Next is right under the content`).toBeLessThan(80);
+    await pageOf(sheet).getByRole('button', { name: 'Edit message' }).click();
+    const t = await page.evaluate(() => {
+      const done = document.querySelector('.cr-etools .cr-done-edit').getBoundingClientRect();
+      const text = document.querySelector('textarea.cr-text').getBoundingClientRect();
+      const tools = document.querySelector('.cr-tools2').getBoundingClientRect();
+      return {
+        doneBottom: done.bottom,
+        textTop: text.top,
+        textBottom: text.bottom,
+        toolsTop: tools.top,
+      };
+    });
+    expect(t.doneBottom, `${w}x${h}: Done is above the text`).toBeLessThanOrEqual(t.textTop + 1);
+    expect(t.toolsTop - t.textBottom, `${w}x${h}: the tools are right under the text`).toBeLessThan(
+      80,
+    );
+  });
+}
+
 test('Next runs the owner rules first (a second tap keeps the message); empty starts with Write a new one; Back asks before dropping a change', async ({
   page,
 }) => {

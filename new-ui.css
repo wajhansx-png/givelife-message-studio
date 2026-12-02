@@ -8825,6 +8825,45 @@
   flex: 1.6 1 0;
   margin: 0 !important;
 }
+/* Computer (>=900px), typing: Clear · Paste · Done sit ABOVE the text, where the mouse already is (not at the bottom of
+   a tall empty box), and the box is only as tall as the message, so the Undo · Edit · Test · Paste · New row sits right
+   under the text. A phone keeps them low, above the keyboard, in thumb reach. */
+@media (min-width: 900px) {
+  .UI2 dialog.case-sheet.cr-typing .cr-msg {
+    flex: 0 1 auto !important;
+  }
+  .UI2 dialog.case-sheet.cr-typing .cr-msg > .cr-card {
+    flex: 0 1 auto !important;
+  }
+  .UI2 dialog.case-sheet.cr-typing .cr-msg textarea.cr-text {
+    flex: 0 1 auto !important;
+    field-sizing: content;
+    min-height: 200px !important;
+    max-height: calc(var(--vvh, 100dvh) - 340px) !important;
+    overflow-y: auto;
+  }
+  .UI2 dialog.case-sheet.cr-typing .cr-msg .cr-etools {
+    order: -1;
+    padding: 10px 10px 4px;
+  }
+}
+/* Computer (>=900px): a step is one compact group. The message, its tools and Back / Next sit together right under each
+   other at the top (owner: "buttons are far away"), instead of the buttons being pinned to the bottom of a big screen.
+   A phone keeps them low, in thumb reach. */
+@media (min-width: 900px) {
+  .UI2 dialog.case-sheet.cr-full #csBody:has(> .cr-prepare.cr-page) {
+    flex: 0 1 auto !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-prepare.cr-page {
+    flex: 0 1 auto !important;
+  }
+  .UI2 dialog.case-sheet.cr-full .cr-page > .cr-msg {
+    margin-bottom: 12px !important;
+  }
+  .UI2 dialog.case-sheet.cr-full footer {
+    margin-top: 8px;
+  }
+}
 .UI2 dialog.case-sheet.cr-full.cr-typing {
   height: var(--vvh, 100dvh) !important;
   max-height: var(--vvh, 100dvh) !important;

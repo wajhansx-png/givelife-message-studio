@@ -186,7 +186,10 @@
     page.classList.remove('cr-side');
     sheet.classList.remove('cr-full');
   });
-  sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
+  /* A step never closes by accident (owner: "if I click on the sides, or press a key, the screen backs out, it should
+     never happen"): no click on the dark side area closes it, and Esc (the dialog's native cancel) is ignored. Only the
+     buttons on the screen (Back, Close, Done, Finish) leave it. */
+  sheet.addEventListener('cancel', (e) => e.preventDefault());
 
   /* ---------------------------------------------------------------- painting */
   /* the top line says what is happening, in words */
@@ -3521,7 +3524,23 @@
     clearInterval(timer);
     if (page.returnValue !== 'route') Nav.leave('case');
   });
-  page.addEventListener('cancel', () => (page.returnValue = ''));
+  page.addEventListener('cancel', (e) => e.preventDefault()); // Esc never leaves the Case page: Close does
+  /* Chrome closes a dialog on a repeated Esc even when its cancel was blocked, so the key itself is stopped (only
+     when it is pressed inside the Case page, a step or the poster step of Prepare case; Esc still works elsewhere). */
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return;
+      const d = e.target?.closest?.('dialog') || document.activeElement?.closest?.('dialog');
+      const ours = [
+        page,
+        sheet,
+        $('posterDialog')?.dataset.returnRoute === 'case' && $('posterDialog'),
+      ];
+      if (d ? ours.includes(d) : page.open || sheet.open) e.preventDefault();
+    },
+    true,
+  );
   $('crBack').onclick = () => page.close();
   $('crPrepare').onclick = () => data && prepareSheet();
   /* Build message lives inside the Group and Donor steps (no second Build row on the Case page) */

@@ -28,6 +28,11 @@
   cursor: pointer;
   touch-action: manipulation;
 }
+#waMarkBar button[data-wa-act] {
+  min-width: 52px;
+  font-size: 14px;
+  font-weight: 600;
+}
 #waMarkBar button:hover {
   border-color: var(--ring, #0b7a5c);
 }

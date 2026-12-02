@@ -12441,11 +12441,3 @@ html
   .cr-hint {
   display: block !important;
 }
-
-/* Prepare case steps, narrow phones (<=359): the big next-step button shows only its words ("Looks right", "Send
-   test", "Next: Donor"), so they never touch the button's edge. */
-@media (max-width: 359px) {
-  html body dialog.case-sheet #csFoot > .cr-go .cr-ico {
-    display: none !important;
-  }
-}

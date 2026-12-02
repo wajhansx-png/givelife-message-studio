@@ -70,7 +70,6 @@ RANGE = {
     "batch_size": (1, 20),
     "rest_minutes": (1, 120),
 }
-JITTER = {"min": -15, "max": 15}
 RUNNING = ("Starting", "Sending", "Waiting")
 AGREE = re.compile(
     r"(?i)^\W*(yes|yeah|yep|yup|ok(?:ay)?|sure|haan|han|ji|jee|g|theek|thik|zaroor|bilkul|of course|will do)\b"
@@ -134,6 +133,18 @@ HINTS = {
 
 def _digest(text):
     return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()[:16]
+
+
+def sending_opens(hours, at):
+    """Return zero inside the Pakistan-time window, or the next opening timestamp."""
+    now = datetime.datetime.fromtimestamp(at, team_rules.PKT)
+    minute = now.hour * 60 + now.minute
+    windows = HOURS[hours]
+    if any(start <= minute < end for start, end in windows):
+        return 0
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    opening = next((start for start, _ in windows if start > minute), 1440 + windows[0][0])
+    return (midnight + datetime.timedelta(minutes=opening)).timestamp()
 
 
 def clock_text(minute):
@@ -869,7 +880,6 @@ class CaseRun:
             chunk=int(cfg["batch_size"]),
             gap_seconds=float(cfg["gap_minutes"]) * 60,
             rests=[float(cfg["rest_minutes"]) * 60],
-            jitter=dict(JITTER),
             skip_contacted=False,
             request_id=rid,
             owner="case_" + key,
@@ -1031,7 +1041,7 @@ class CaseRun:
     def _flow(self, checked=None):
         """At most one share message per tick (the DM guard keeps its own gap). Reserved before sending."""
         st = self._read()
-        if st["status"] != "running" or st["night"]:
+        if st["status"] != "running" or st["night"] or not self.in_hours():
             return
         for phone, f in st["giki"].items():
             if checked is not None and phone not in checked:
@@ -1611,7 +1621,7 @@ class CaseRun:
         """After the owner confirms money, the prepared thank-you goes by itself, once, in sending hours. A send that
         may have gone is never repeated: it waits for the owner."""
         st = self._read()
-        if st["night"]:
+        if st["night"] or not self.in_hours():
             return
         item = next(
             (
@@ -1763,8 +1773,7 @@ class CaseRun:
         return now.hour * 60 + now.minute
 
     def in_hours(self, hours=None):
-        minute = self._minute()
-        return any(a <= minute < b for a, b in HOURS[hours or self.settings()["hours"]])
+        return not sending_opens(hours or self.settings()["hours"], self.clock())
 
     def _opens(self, hours):
         """When sending starts again, as the owner reads it: '6:00 PM'."""

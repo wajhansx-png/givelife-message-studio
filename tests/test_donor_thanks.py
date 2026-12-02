@@ -115,6 +115,18 @@ class ThanksTests(unittest.TestCase):
         self.assertEqual(self.thanks.view()["sent"], 1)
         self.assertFalse(self.hub.book.resolve(self.first).get("dm_sent", False))
 
+    def test_thank_yous_wait_until_the_selected_sending_window(self):
+        self.save(message="Thank you {name}.")
+        self.start()
+        due = self.thanks.view()["next_at"]
+        self.app.sending_opens = lambda now: due + 60 if now < due + 60 else 0
+        self.thanks.tick(now=due)
+        self.assertEqual(self.sent, [])
+        self.assertTrue(self.thanks.active)
+        self.assertEqual(self.thanks.view()["next_at"], due + 60)
+        self.thanks.tick(now=due + 60)
+        self.assertEqual(len(self.sent), 1)
+
     def test_media_alone_has_an_empty_caption_and_text_alone_has_no_attachment(self):
         self.save(attachment=self.asset)
         self.start()

@@ -688,6 +688,86 @@ class Hours(Base):
         did = next(i for i in top if self.phone(i) in {m["phone"] for m in self.sent})
         self.reply(did, text, mid)
 
+    def test_windows_switch_at_exact_pakistan_time_boundaries(self):
+        for hours, now, opens in (
+            ("team", at(11, 59), at(12)),
+            ("team", at(12), None),
+            ("team", at(15, 30), at(18)),
+            ("team", at(18), None),
+            ("team", at(22, 30), at(12, day=1)),
+            ("day", at(8, 59), at(9)),
+            ("day", at(16), None),
+            ("any", at(2), None),
+        ):
+            with self.subTest(hours=hours, now=now()):
+                self.assertEqual(case_run.sending_opens(hours, now()), opens() if opens else 0)
+
+    def test_selected_dm_gap_and_saved_hours_reach_every_batch_engine(self):
+        self.cr.clock = at(15, 30)
+        for jobs in (self.h.jobs, self.h.volunteers.jobs, self.h.giki.jobs, self.h.giki2.jobs):
+            with self.subTest(engine=jobs.KEY):
+                self.assertEqual(jobs.sending_opens(), at(18)())
+                self.assertEqual(jobs._gap({"gap_seconds": 60}), 60)
+                self.assertEqual(jobs._gap({"gap_seconds": 300, "origin": "case_run"}), 300)
+        with patch("donor_delivery.random.uniform", return_value=12) as vary:
+            self.assertEqual(
+                self.h.jobs._gap({"gap_seconds": 300, "jitter": {"min": -15, "max": 15}}), 312
+            )
+            vary.assert_called_once_with(-15, 15)
+
+    def test_standalone_batch_waits_at_the_boundary_and_can_resume(self):
+        top, _ = self.people(1, 0)
+        self.cr.clock = at(15, 30)
+        self.h.jobs.start("selected", ids=top, gap_seconds=60, poster=True)
+        self.addCleanup(self.h.jobs.cancel)
+        self.assertTrue(
+            self.wait(lambda: self.h.jobs.status().get("current") == "Waiting for sending hours")
+        )
+        self.assertEqual(self.sent, [])
+        self.assertEqual(self.h.jobs.status()["next_at"], at(18)())
+        self.cr.clock = at(18)
+        self.assertTrue(self.wait(lambda: len(self.sent) == 1, 2))
+        self.assertEqual(self.sent[0]["phone"], self.phone(top[0]))
+
+    def test_automatic_and_scheduled_groups_recheck_hours_before_sending(self):
+        with patch.object(app, "sending_opens", return_value=at(18)()):
+            for manual, scheduled in ((False, False), (True, True)):
+                with self.subTest(scheduled=scheduled):
+                    job_id = app.start_send_job(
+                        ["main"],
+                        app.get_message("group")["text"],
+                        manual=manual,
+                        scheduled=scheduled,
+                    )
+                    self.assertTrue(self.wait(lambda: app.get_job(job_id).get("done")))
+                    self.assertEqual(app.get_job(job_id)["results"][0]["code"], "OUTSIDE_HOURS")
+                    self.assertEqual(self.sent, [])
+
+    def test_group_timer_never_fires_early_or_while_closed(self):
+        app.set_auto(True)
+        scheduler = app.timed_scheduler()
+        scheduler.clock = at(13)
+        scheduler.command("send to main in 2 minutes")
+        task = scheduler.tasks[0]
+        self.assertEqual(task["due"], at(13, 2)())
+        scheduler.clock = at(13, 1)
+        scheduler.tick()
+        self.assertEqual(task["state"], "pending")
+        self.assertEqual(self.sent, [])
+        scheduler.clock = at(13, 2)
+        with patch.object(app, "sending_opens", return_value=at(18)()):
+            scheduler.tick()
+        self.assertEqual(task["state"], "pending")
+        self.assertEqual(self.sent, [])
+        with patch.object(app, "sending_opens", return_value=0):
+            scheduler.tick()
+            self.assertTrue(self.wait(lambda: len(self.sent) == 1))
+            scheduler.tick()
+        self.assertTrue(self.wait(lambda: app.get_job(task["job_id"]).get("done")))
+        scheduler.tick()
+        self.assertEqual(task["state"], "completed")
+        self.assertEqual(len(self.sent), 1)
+
     def test_outside_the_hours_every_row_waits_and_starts_again_by_itself(self):
         self.start_top(3)
         self.cr.clock = at(16)  # 4 PM: the afternoon break

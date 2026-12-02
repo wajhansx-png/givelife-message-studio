@@ -317,6 +317,8 @@ class Engine:
                 86400,
             )
         self.s["d1_done"] = False
+        if self.h.get("sending_opens", lambda: None)():
+            return  # the reply scans can send messages as well
         for key, every, scan in (
             ("last_scan", 120, self.scan_group_replies),
             ("last_dm_scan", 120, self.scan_dm_replies),
@@ -455,7 +457,10 @@ class Engine:
         q = self.s.get("quiet")
         if q and rules.in_quiet(q[0], q[1], pkt().hour):
             return True
-        # Team rule: while a case plan is running, nothing goes out outside the working hours.
+        opens = self.h.get("sending_opens", lambda: None)()
+        if opens is not None:
+            return bool(opens)
+        # Keep the older case plan's default when no sending hours have been set.
         return self._plan_on() and not team_rules.in_work_hours()
 
     # ------------------------------------------------------------- case plan
@@ -524,6 +529,8 @@ class Engine:
         return False
 
     def run_scheduled(self):
+        if self.h.get("sending_opens", lambda: None)():
+            return
         for r in self.rules():
             if r["kind"] != "schedule" or r.get("done") or now() < r["next"]:
                 continue
@@ -551,6 +558,8 @@ class Engine:
         fn = self.h.get("last_results")
         fails = self.s.setdefault("post_fails", {})
         for key, code, msg in fn() if fn else []:
+            if code == "OUTSIDE_HOURS":
+                continue
             if code in ("SUCCESS", "COOLDOWN"):
                 fails[key] = 0
                 continue
@@ -1312,7 +1321,7 @@ class Engine:
             now_text = (
                 f"Quiet hours until {q[1]:02d}:00"
                 if q and rules.in_quiet(q[0], q[1], pkt().hour)
-                else "Outside sending hours (" + team_rules.WORK_HOURS_TEXT + ")"
+                else "Outside sending hours"
             )
         else:
             now_text = "Waiting for next reply check"

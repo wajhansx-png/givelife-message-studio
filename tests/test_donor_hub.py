@@ -444,18 +444,18 @@ class DeliveryTests(RegistryTests):
         self.assertTrue(900 <= t[40] - t[39] < 1000)
         self.assertTrue(900 <= t[60] - t[59] < 1000)
 
-    def test_random_gap_varies_inside_the_chosen_range_and_never_below_60s(self):
+    def test_configured_variation_respects_the_selected_gap_and_guard_floor(self):
         self._many(6)
         r = self.jobs.start("important", 180, jitter={"min": -300, "max": 15}, run=False)
         self.run_job(r)
         gaps = [round(self.sent[i + 1][1] - self.sent[i][1]) for i in range(5)]
-        self.assertTrue(all(180 <= g <= 436 for g in gaps), gaps)  # DM Guard floor is 3 min
+        self.assertTrue(all(180 <= g <= 195 for g in gaps), gaps)  # DM Guard floor is 3 min
 
     def test_random_gap_off_keeps_the_exact_gap(self):
         self._many(3)
         self.run_job(self.jobs.start("important", 180, run=False))
         gaps = [round(self.sent[i + 1][1] - self.sent[i][1]) for i in range(2)]
-        self.assertTrue(all(180 <= g <= 420 for g in gaps), gaps)
+        self.assertEqual(gaps, [180, 180])
 
     def test_bad_random_gap_is_refused(self):
         self._many(2)

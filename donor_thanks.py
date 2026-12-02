@@ -166,6 +166,10 @@ class DonorThanks:
                 (c["name"] for c in registry.get("cases", []) if c["id"] == data["case_id"]),
                 "Current case",
             )
+            if data["on"]:
+                opens = getattr(self.app, "sending_opens", lambda at: None)(time.time())
+                if opens:
+                    public["next_at"] = max(opens, data.get("next_at") or 0)
             public.update(
                 left=self.app.read_left(),
                 recipients=[
@@ -390,6 +394,9 @@ class DonorThanks:
                     error="The active case or its balance changed. Nothing further was sent.",
                 )
                 self._put(data)
+                return
+            opens = getattr(self.app, "sending_opens", lambda at: None)(now)
+            if opens:
                 return
             ident = next(
                 (

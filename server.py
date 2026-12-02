@@ -1672,7 +1672,9 @@ def get_job(ident):
     return job
 
 
-def start_send_job(keys, caption, manual=False, request_id=None, with_picture=True, first=None):
+def start_send_job(
+    keys, caption, manual=False, request_id=None, with_picture=True, first=None, scheduled=False
+):
     global ACTIVE
     check_hold()
     keys = list(dict.fromkeys(keys))
@@ -1747,6 +1749,7 @@ def start_send_job(keys, caption, manual=False, request_id=None, with_picture=Tr
             "results": [],
             "message": "Sending now…",
             "manual": bool(manual),
+            "scheduled": bool(scheduled),
             "keys": keys,
             "first": first,
             "caption": caption,
@@ -1816,6 +1819,15 @@ def _group_attempt(job, jid, outgoing):
         }
 
 
+def sending_opens(at=None):
+    """Use the saved Case sending hours for automated outreach across the studio."""
+    from case_run import HOURS, SETTINGS, sending_opens as next_open
+
+    settings = STORE.get(SETTINGS) if STORE else None
+    hours = settings.get("hours") if isinstance(settings, dict) else None
+    return next_open(hours, time.time() if at is None else at) if hours in HOURS else None
+
+
 def run_job(job_id, keys, caption, queue=False):
     global ACTIVE
     job = JOBS[job_id]
@@ -1846,6 +1858,12 @@ def run_job(job_id, keys, caption, queue=False):
                 with _send_lock():
                     if event.is_set() or on_hold():
                         stop_all = True
+                        break
+                    if (not job.get("manual") or job.get("scheduled")) and sending_opens():
+                        result = {
+                            "code": "OUTSIDE_HOURS",
+                            "message": "Outside sending hours. Nothing sent to this group.",
+                        }
                         break
                     job.update(message="Sending to " + name, next_send_at=None, next_target=key)
                     save_job(job_id)
@@ -2693,10 +2711,13 @@ def timed_scheduler():
                         caption,
                         manual=True,
                         request_id="schedule-" + task["id"] + "-" + str(int(task["due"])),
+                        scheduled=True,
                     )
                 return {"job_id": ident, "expected": len(keys)}
 
             def ready(task):
+                if task["action"] == "send" and sending_opens():
+                    return False
                 return timed_ready(
                     task["action"], on_hold(), auto_on(), bool(ACTIVE), lambda: wa_ok()
                 )
@@ -4343,6 +4364,7 @@ ENGINE = autopilot.Engine(
     {
         "DATA": DATA,
         "timer_waiting": group_timer_waiting,
+        "sending_opens": sending_opens,
         "store_get": lambda k: STORE.get(k) if STORE else None,
         "persist": persist_file,
         "log": auto_log,
@@ -7985,6 +8007,10 @@ class Handler(BaseHTTPRequestHandler):
                 due = time.time() + delay * 60
                 PKT = datetime.timezone(datetime.timedelta(hours=5))
                 when = datetime.datetime.fromtimestamp(due, PKT)
+                if sending_opens(due):
+                    raise ValueError(
+                        "That time is outside your sending hours (Pakistan time). Choose another time."
+                    )
                 # The saved message is read when the send is due, so a changed amount left is never sent stale.
                 task = {
                     "action": "send",

@@ -65,6 +65,7 @@ class DonorDelivery:
         self.book = book
         self.send = send
         self.chat_scope = nullcontext
+        self.sending_opens = lambda: None
         self.caption = caption
         self.connected = connected
         self.held = held
@@ -974,17 +975,26 @@ class DonorDelivery:
             self._save(copy.deepcopy(data))
 
     def _gap(self, j):
-        """The wait before the next DM. 3 min or more: random from the chosen gap up to 7 min (never a robotic rhythm).
-        Under 3 min (the owner chose seconds or a short gap): the chosen gap, varied up to 25% so it is not exact."""
+        """Use the selected gap and only the variation saved with the job."""
         base = float(j["gap_seconds"])
-        if j.get("origin") == "auto_toggle" and j.get("jitter"):
-            x, floor = base, 5.0  # Auto: exactly the chosen gap, varied only by the chosen seconds
-        elif base >= 180.0:
-            x, floor = random.uniform(base, max(base, 420.0)), 180.0
-        else:
-            x, floor = random.uniform(base, base * 1.25), 5.0
-        jit = j.get("jitter")
-        return max(floor, x + random.uniform(jit["min"], jit["max"])) if jit else x
+        variation = j.get("jitter") if j.get("origin") != "case_run" else None
+        if not variation:
+            return base
+        floor = 180.0 if base >= 180.0 and j.get("origin") != "auto_toggle" else 5.0
+        return max(floor, base + random.uniform(variation["min"], variation["max"]))
+
+    def _wait_for_sending_hours(self, j, opens):
+        self._update(j["id"], state="Waiting", next_at=opens, current="Waiting for sending hours")
+        while not self.stop.wait(1):
+            if self.held() or self.case_closed():
+                return True
+            current = self.sending_opens()
+            if not current:
+                return False
+            if current != opens:
+                opens = current
+                self._update(j["id"], next_at=opens)
+        return True
 
     def _rest(self, j, batch):
         rests = j.get("rests") or [j.get("rest_seconds", 1200)]
@@ -1577,6 +1587,16 @@ class DonorDelivery:
                 locked = True
                 if self.stop.is_set() or self.held():
                     return None
+            opens = None if finish else self.sending_opens()
+            if opens:
+                if locked:
+                    chat.close()
+                    locked = False
+                if self._wait_for_sending_hours(j, opens):
+                    return None
+                deadline = time.time() + 1800
+                self._update(j["id"], state="Sending", next_at=None)
+                continue
             mark = self._peek(body)  # the chat's newest message from just before this send
             if note:
                 note(mark)
@@ -1771,6 +1791,10 @@ class DonorDelivery:
                     if self.stop.is_set():
                         state = "Stopped"
                         break
+                opens = self.sending_opens()
+                if opens and self._wait_for_sending_hours(j, opens):
+                    state = "Stopped"
+                    break
                 # Recheck deletion, hold and receipt at dispatch, not just selection time.
                 try:
                     r = self.book.resolve(ident)

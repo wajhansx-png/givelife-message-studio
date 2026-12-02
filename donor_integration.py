@@ -81,6 +81,9 @@ class DonorIntegration:
         from case_run import CaseRun
 
         self.caserun = CaseRun(app, self)
+        if hasattr(app, "sending_opens"):
+            for jobs in (self.jobs, self.volunteers.jobs, self.giki.jobs, self.giki2.jobs):
+                jobs.sending_opens = lambda: app.sending_opens(self.caserun.clock())
         self.revision = 0
         self._resume_due = None
 

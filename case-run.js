@@ -3536,7 +3536,7 @@
       make(
         'p',
         '',
-        'Outside these hours nothing is sent. It starts again by itself. Pakistan time.',
+        'Automatic sends use these hours. Pakistan time.',
       ),
     );
     const list = make('div', 'cr-menu cr-one');

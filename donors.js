@@ -998,12 +998,14 @@
   /* Cached once and updated on resize: reading sizes during a DOM change forces a full page layout. */
   const narrow560 = { matches: false },
     narrow700 = { matches: false },
-    narrow900 = { matches: false };
+    narrow900 = { matches: false },
+    narrow1180 = { matches: false };
   const redesigned = document.body.classList.contains('ui2');
   for (const [flag, q] of [
     [narrow560, '(max-width:559.98px)'],
     [narrow700, '(max-width:699.98px)'],
     [narrow900, '(max-width:899.98px)'],
+    [narrow1180, '(max-width:1179.98px)'],
   ]) {
     const mq = matchMedia(q);
     flag.matches = mq.matches;
@@ -1042,7 +1044,7 @@
       donated: 'Donated',
       // matchMedia, not innerWidth: reading innerWidth right after a DOM change forces a full page layout.
       not_contacted: redesigned ? 'Not messaged' : narrow560.matches ? 'Not DMed' : 'Not contacted',
-      today: narrow560.matches ? 'Today' : 'To DM today',
+      today: narrow1180.matches ? 'Today' : 'To DM today',
       volunteers: redesigned || !narrow700.matches ? 'Volunteers' : 'Helpers',
       messages: redesigned && narrow900.matches ? 'Msgs' : 'Messages',
     };
@@ -1145,6 +1147,7 @@
   /* Sort = the server's sending order: Important first, not-yet-sent before sent, sent sink in the order sent; the top row is always next. */
   function applyFilters() {
     const switched = page.dataset.panel !== tab;
+    page.dataset.list = tab;
     showSelectedTab();
     const epoch = ++filterEpoch;
     updateCounts();
@@ -2975,7 +2978,24 @@
             });
           };
           more.append(summary);
-          row.append(star, ident, dm, status, amount, more);
+          /* Phone only (CSS hides it on a computer): one small icon on the row adds / takes off To DM today. */
+          const todayBtn = make('button', 'donor-today');
+          todayBtn.type = 'button';
+          {
+            const listed = waitingToday(d),
+              off = listed && tab === 'today';
+            todayBtn.dataset.on = String(listed);
+            todayBtn.innerHTML = off
+              ? '<span class="dt-tile dt-x" aria-hidden="true">✕</span>'
+              : '<span class="dt-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>' +
+                (listed ? '<path d="m9 15.5 2.2 2.2 4-4.4"/>' : '<path d="M12 13v5M9.5 15.5h5"/>') +
+                '</svg></span>';
+            const label = (listed ? 'Take off To DM today: ' : 'Add to To DM today: ') + d.name;
+            todayBtn.setAttribute('aria-label', label);
+            todayBtn.title = listed ? 'Take off To DM today' : 'Add to To DM today';
+            todayBtn.onclick = () => setToday([d.id], !listed);
+          }
+          row.append(star, ident, dm, status, amount, todayBtn, more);
           frag.append(row);
           paintDelivery(row, d.delivery || 'Not contacted');
         }

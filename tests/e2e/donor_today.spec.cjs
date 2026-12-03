@@ -21,8 +21,18 @@ for (const width of [390, 1280])
     page.on('dialog', (d) => d.accept());
     await page.goto('/new#/donors/all');
     const row = page.locator('.donor-row', { hasText: 'Today One' });
-    await row.locator('summary').click();
-    await row.getByRole('button', { name: 'Add to To DM today' }).click();
+    if (width < 900) {
+      // Phone: one icon on the row, no menu.
+      await expect(row.locator('.donor-today')).toBeVisible();
+      const box = await row.locator('.donor-today').boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await row.locator('.donor-today').click();
+    } else {
+      await expect(row.locator('.donor-today')).toBeHidden();
+      await row.locator('summary').click();
+      await row.getByRole('button', { name: 'Add to To DM today' }).click();
+    }
     await expect
       .poll(async () => (await api(port, '/donors?tab=today')).items.map((d) => d.name))
       .toEqual(['Today One']);
@@ -31,9 +41,9 @@ for (const width of [390, 1280])
     await expect(page.locator('#donorSendImportant')).toHaveText('DM 1 person');
     await expect(page.locator('#donorSendAll')).toHaveJSProperty('hidden', false); // like the other tabs
     if (width < 900) {
-      // Like Top: on a phone the chip is hidden and the ··· menu does it.
-      await page.locator('.donor-row summary').click();
-      await page.getByRole('button', { name: 'Take off To DM today' }).click();
+      // Phone: the icon on the row turns into ✕ in this tab.
+      await expect(page.locator('.donor-row .donor-today .dt-x')).toBeVisible();
+      await page.locator('.donor-row .donor-today').click();
     } else {
       await page.locator('.donor-row').hover();
       await page.locator('.donor-row .donor-top-chip').click();
@@ -68,5 +78,21 @@ test('DM N people sends the whole list as one selected batch', async ({ page }) 
   await expect.poll(() => posts.length).toBe(1);
   expect(posts[0].scope).toBe('selected');
   expect([...posts[0].ids].sort()).toEqual([...ids].sort());
+  await api(port, '/donors', { action: 'today_clear' });
+});
+
+test('To DM today: the DM button sits next to the name on a tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  const id = (
+    await api(port, '/donors', { action: 'add', name: 'Near Name', phone: '03001115001' })
+  ).donor.id;
+  await api(port, '/donors', { action: 'today_add', ids: [id] });
+  await page.goto('/new#/donors/today');
+  const row = page.locator('.donor-row', { hasText: 'Near Name' });
+  await expect(row).toBeVisible();
+  const name = await row.locator('.donor-name').boundingBox();
+  const dm = await row.locator('.donor-dm').boundingBox();
+  expect(dm.x - (name.x + name.width)).toBeLessThan(120);
   await api(port, '/donors', { action: 'today_clear' });
 });

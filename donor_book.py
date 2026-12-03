@@ -171,6 +171,7 @@ class DonorBook:
             "created_at",
             "updated_at",
             "last_sent_at",
+            "dm_today",
             "delivery",
             "deleted",
             "follow_up_state",
@@ -200,6 +201,11 @@ class DonorBook:
     def contacted(r):
         return bool(r.get("dm_sent") or r.get("delivery") == "Sent" or r.get("last_sent_at"))
 
+    @classmethod
+    def waiting_today(cls, r):
+        """On the To DM today list and not DMed for this case yet: a sent person leaves by itself."""
+        return bool(r.get("dm_today")) and not cls.contacted(r)
+
     @staticmethod
     def queue_key(r):
         """Default order for unranked audiences; Important and Top use their saved orders."""
@@ -214,7 +220,15 @@ class DonorBook:
         )  # Important in the order they were starred
 
     def list(self, tab="all", query=""):
-        if tab not in ("all", "important", "top", "donated", "not_donated", "not_contacted"):
+        if tab not in (
+            "all",
+            "important",
+            "top",
+            "donated",
+            "not_donated",
+            "not_contacted",
+            "today",
+        ):
             raise ValueError("Choose a donor tab.")
         with self.lock:
             records = [r for r in self._load()["records"] if not r.get("deleted")]
@@ -225,6 +239,7 @@ class DonorBook:
                 "donated": sum(bool(r["donated"]) for r in records),
             }
             counts["not_donated"] = counts["all"] - counts["donated"]
+            counts["today"] = sum(self.waiting_today(r) for r in records)
             counts["not_contacted"] = sum(
                 not r["donated"] and not self.contacted(r) for r in records
             )
@@ -285,6 +300,8 @@ class DonorBook:
                     or tab == "not_contacted"
                     and not r["donated"]
                     and not self.contacted(r)
+                    or tab == "today"
+                    and self.waiting_today(r)
                 )
                 and (
                     not q
@@ -661,6 +678,41 @@ class DonorBook:
             what = "Top donor" if flag == "top_donor" else "donor marked Donated"
             return {"cleared": n, "reply": f"Deselected {n} {what}" + ("" if n == 1 else "s") + "."}
 
+    def set_today(self, ids, on=True):
+        """Put people on (or take them off) the To DM today list. People already DMed for this case are skipped."""
+        ids = {str(i) for i in (ids or []) if str(i)}
+        if not ids or len(ids) > 2000:
+            raise ValueError("Choose people for To DM today.")
+        with self.lock:
+            data = self._load()
+            now = time.time()
+            n = skipped = 0
+            for r in data["records"]:
+                if r["id"] not in ids or r.get("deleted"):
+                    continue
+                if on and (self.contacted(r) or r.get("dm_today")):
+                    skipped += self.contacted(r)
+                    continue
+                if not on and not r.get("dm_today"):
+                    continue
+                r["dm_today"] = now if on else None
+                r["updated_at"] = max(now, math.nextafter(float(r.get("updated_at", 0)), math.inf))
+                n += 1
+            self._save(data)
+        people = f"{n} " + ("person" if n == 1 else "people")
+        reply = f"Moved {people} to To DM today." if on else f"Took {people} off To DM today."
+        if skipped:
+            reply += f" {skipped} already got this case's DM."
+        return {"changed": n, "skipped": skipped, "reply": reply}
+
+    def clear_today(self):
+        with self.lock:
+            data = self._load()
+            ids = [r["id"] for r in data["records"] if r.get("dm_today")]
+        if not ids:
+            return {"changed": 0, "skipped": 0, "reply": "To DM today is already empty."}
+        return self.set_today(ids, on=False)
+
     def restore(self, ident):
         with self.lock:
             data = self._load()
@@ -761,6 +813,7 @@ class DonorBook:
         "last_sent_at": None,
         "sent_count": 0,
         "dm_sent": False,
+        "dm_today": None,
     }
 
     def export_case_fields(self):

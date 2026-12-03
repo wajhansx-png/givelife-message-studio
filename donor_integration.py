@@ -838,6 +838,10 @@ class DonorIntegration:
             return self.book.clear_flag("top_donor")
         if action == "clear_donated":
             return self.book.clear_flag("donated")
+        if action in ("today_add", "today_remove"):
+            return self.book.set_today(body.get("ids"), on=action == "today_add")
+        if action == "today_clear":
+            return self.book.clear_today()
         raise ValueError("Unknown donor action.")
 
     NOT_A_NAME = r"(?!(?:send|dm|show|list|remove|delete|add|text|message|post|resend|stop|hold|resume|cancel|what|how|who|when|where|why|is|are|do|does|did|please|the|all|every|set|make|mark)\b)"

@@ -12441,3 +12441,14 @@ html
   .cr-hint {
   display: block !important;
 }
+
+/* To DM today sits in every donor's ··· menu at every width (Top has a chip on a computer; Today has the menu only). */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+  #donorsPage#donorsPage
+  .donor-row
+  .donor-more
+  .donor-menu-today {
+  display: block !important;
+  min-height: 44px;
+}

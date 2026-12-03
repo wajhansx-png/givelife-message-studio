@@ -12452,3 +12452,97 @@ html
   display: block !important;
   min-height: 44px;
 }
+
+/* To DM today icon on a phone row: hidden on a computer (the ··· menu and the Today chip do it there). */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+  #donorsPage#donorsPage
+  .donor-row
+  > .donor-today {
+  display: none !important;
+}
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 62px 44px 44px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-today {
+    display: grid !important;
+    grid-area: 1 / 5 !important;
+    place-items: center;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    color: #4da3ff;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-more {
+    grid-area: 1 / 6 !important;
+  }
+  #donorsPage .donor-today .dt-tile {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #1a2a44;
+    transition: background 0.2s;
+  }
+  #donorsPage .donor-today[data-on='true'] .dt-tile {
+    background: #0a84ff;
+    color: #fff;
+  }
+  #donorsPage .donor-today[data-on] .dt-tile.dt-x {
+    background: #3a1a1a;
+    color: #ff6961;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #donorsPage .donor-today:active .dt-tile {
+    transform: scale(0.92);
+  }
+}
+@media (max-width: 359px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row {
+    grid-template-columns: 44px minmax(0, 1fr) 62px 44px 44px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-identity {
+    grid-area: 1 / 2 / 2 / 5 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-today {
+    grid-area: 2 / 4 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-more {
+    grid-area: 1 / 5 / 3 / 6 !important;
+  }
+}

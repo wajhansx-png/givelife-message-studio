@@ -21,8 +21,18 @@ for (const width of [390, 1280])
     page.on('dialog', (d) => d.accept());
     await page.goto('/new#/donors/all');
     const row = page.locator('.donor-row', { hasText: 'Today One' });
-    await row.locator('summary').click();
-    await row.getByRole('button', { name: 'Add to To DM today' }).click();
+    if (width < 900) {
+      // Phone: one icon on the row, no menu.
+      await expect(row.locator('.donor-today')).toBeVisible();
+      const box = await row.locator('.donor-today').boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await row.locator('.donor-today').click();
+    } else {
+      await expect(row.locator('.donor-today')).toBeHidden();
+      await row.locator('summary').click();
+      await row.getByRole('button', { name: 'Add to To DM today' }).click();
+    }
     await expect
       .poll(async () => (await api(port, '/donors?tab=today')).items.map((d) => d.name))
       .toEqual(['Today One']);
@@ -31,9 +41,9 @@ for (const width of [390, 1280])
     await expect(page.locator('#donorSendImportant')).toHaveText('DM 1 person');
     await expect(page.locator('#donorSendAll')).toHaveJSProperty('hidden', false); // like the other tabs
     if (width < 900) {
-      // Like Top: on a phone the chip is hidden and the ··· menu does it.
-      await page.locator('.donor-row summary').click();
-      await page.getByRole('button', { name: 'Take off To DM today' }).click();
+      // Phone: the icon on the row turns into ✕ in this tab.
+      await expect(page.locator('.donor-row .donor-today .dt-x')).toBeVisible();
+      await page.locator('.donor-row .donor-today').click();
     } else {
       await page.locator('.donor-row').hover();
       await page.locator('.donor-row .donor-top-chip').click();

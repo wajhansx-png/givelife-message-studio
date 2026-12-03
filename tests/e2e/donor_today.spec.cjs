@@ -80,3 +80,19 @@ test('DM N people sends the whole list as one selected batch', async ({ page }) 
   expect([...posts[0].ids].sort()).toEqual([...ids].sort());
   await api(port, '/donors', { action: 'today_clear' });
 });
+
+test('To DM today: the DM button sits next to the name on a tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  const id = (
+    await api(port, '/donors', { action: 'add', name: 'Near Name', phone: '03001115001' })
+  ).donor.id;
+  await api(port, '/donors', { action: 'today_add', ids: [id] });
+  await page.goto('/new#/donors/today');
+  const row = page.locator('.donor-row', { hasText: 'Near Name' });
+  await expect(row).toBeVisible();
+  const name = await row.locator('.donor-name').boundingBox();
+  const dm = await row.locator('.donor-dm').boundingBox();
+  expect(dm.x - (name.x + name.width)).toBeLessThan(120);
+  await api(port, '/donors', { action: 'today_clear' });
+});

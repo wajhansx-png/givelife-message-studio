@@ -12546,3 +12546,13 @@ html
     grid-area: 1 / 5 / 3 / 6 !important;
   }
 }
+
+/* To DM today on a tablet / big phone: the DM button, circle and icons sit next to the name, as on a computer. */
+@media (min-width: 360px) and (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage[data-list='today']
+    .donor-row {
+    grid-template-columns: 44px minmax(0, 260px) 44px 62px 44px 44px minmax(0, 1fr) !important;
+  }
+}

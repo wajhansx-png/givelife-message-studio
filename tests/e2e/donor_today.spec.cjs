@@ -29,7 +29,7 @@ for (const width of [390, 1280])
     await page.goto('/new#/donors/today');
     await expect(page.locator('.donor-row')).toHaveCount(1);
     await expect(page.locator('#donorSendImportant')).toHaveText('DM 1 person');
-    await expect(page.locator('#donorSendAll')).toBeHidden();
+    await expect(page.locator('#donorSendAll')).toHaveJSProperty('hidden', false); // like the other tabs
     if (width < 900) {
       // Like Top: on a phone the chip is hidden and the ··· menu does it.
       await page.locator('.donor-row summary').click();
@@ -41,3 +41,32 @@ for (const width of [390, 1280])
     await expect(page.locator('.donor-row')).toHaveCount(0);
     await expect(page.locator('#donorSendImportant')).toBeDisabled();
   });
+
+test('DM N people sends the whole list as one selected batch', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  const ids = [];
+  for (const [name, phone] of [
+    ['Batch One', '03001117001'],
+    ['Batch Two', '03001117002'],
+  ])
+    ids.push((await api(port, '/donors', { action: 'add', name, phone })).donor.id);
+  await api(port, '/donors', { action: 'today_clear' });
+  await api(port, '/donors', { action: 'today_add', ids });
+  const posts = [];
+  await page.route('**/donor-delivery', (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    posts.push(r.request().postDataJSON());
+    return r.fulfill({ json: { reply: 'Stubbed: nothing was sent.' } });
+  });
+  await page.goto('/new#/donors/today');
+  await expect(page.locator('.donor-row')).toHaveCount(2);
+  await expect(page.locator('#donorSendImportant')).toHaveText('DM 2 people');
+  await page.locator('#donorSendImportant').click();
+  await expect(page.locator('#batchAudience')).toContainText('2 not contacted yet');
+  await page.locator('#batchStart').click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].scope).toBe('selected');
+  expect([...posts[0].ids].sort()).toEqual([...ids].sort());
+  await api(port, '/donors', { action: 'today_clear' });
+});

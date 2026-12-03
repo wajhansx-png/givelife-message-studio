@@ -1195,7 +1195,6 @@
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
       el('donorSendImportant').disabled = tab === 'today' && !data.counts.today;
-      el('donorSendAll').hidden = tab === 'today';
     }
     const q = el('donorSearch').value.trim().toLocaleLowerCase();
     data.items = allDonors
@@ -1289,7 +1288,9 @@
     if (!box) return;
     const n = allDonors.filter((d) => d.important && d.dm_sent).length;
     const flag = DESELECT[tab]?.flag;
-    const starred = flag ? allDonors.filter((d) => d[flag]).length : 0;
+    const starred = flag
+      ? allDonors.filter((d) => (tab === 'today' ? waitingToday(d) : d[flag])).length
+      : 0;
     box.hidden = !starred;
     if (box.hidden) return;
     el('donorHideSent').hidden = tab !== 'important' || !n;
@@ -1591,7 +1592,7 @@
   el('donorDeselectAll').onclick = async () => {
     const d = DESELECT[tab];
     if (!d) return;
-    const starred = allDonors.filter((x) => x[d.flag]).length;
+    const starred = allDonors.filter((x) => (tab === 'today' ? waitingToday(x) : x[d.flag])).length;
     if (!starred || !confirm(d.ask(starred))) return;
     el('donorDeselectAll').disabled = true;
     try {

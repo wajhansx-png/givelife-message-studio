@@ -10418,3 +10418,45 @@
     display: none;
   }
 }
+/* two small icons in the corner of the green message box (phone, tablet): Copy and Edit; the box keeps its size */
+.UI2 dialog.case-sheet .cr-msg > .cr-card {
+  position: relative;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  display: inline-flex;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner-b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  box-shadow: none;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner-b svg {
+  width: 17px;
+  height: 17px;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-corner,
+.UI2 dialog.case-sheet.cr-full:is([data-wide], .x) .cr-corner {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .UI2 dialog.case-sheet .cr-msg .cr-corner {
+    display: none;
+  }
+}
+.UI2 dialog.case-sheet .cr-page button.cr-off.cr-off.cr-off.cr-off {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner .cr-corner-b {
+  background: transparent !important;
+  min-height: 0 !important;
+  border-radius: 12px !important;
+}

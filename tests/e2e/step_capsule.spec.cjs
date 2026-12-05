@@ -11,12 +11,7 @@ test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'serial' });
 
 const VERSIONS = ['Version one of the message.', 'Version two of the message.', 'Version three.'];
-const NAMES = [
-  'Copy the message',
-  'Save base',
-  'Generate versions',
-  'More: the files sent with this message',
-];
+const NAMES = ['Save base', 'Generate versions', 'More: the files sent with this message'];
 
 async function openGroup(page, width, height) {
   await page.setViewportSize({ width, height });
@@ -70,6 +65,11 @@ for (const [width, height] of [
     /* one of each, never two */
     for (const n of ['Copy the message', 'Save base', 'Generate versions'])
       await expect(sheet.getByRole('button', { name: n })).toHaveCount(1);
+    /* Copy and Edit are small icons inside the green box */
+    for (const n of ['Copy the message', 'Edit message'])
+      await expect(
+        sheet.locator('.cr-msg .cr-corner').getByRole('button', { name: n }),
+      ).toBeVisible();
     /* the screen does not scroll sideways, and the footer is on screen */
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(over).toBeLessThanOrEqual(0);
@@ -130,8 +130,11 @@ test('a wide screen keeps its own right column and moves the tools when the widt
   /* a phone width: the same buttons come under the message */
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sheet.locator('.cr-page > .cr-caprow')).toHaveCount(1);
-  for (const n of ['Copy the message', 'Save base', 'Generate versions'])
+  for (const n of ['Save base', 'Generate versions'])
     await expect(sheet.locator('.cr-caprow').getByRole('button', { name: n })).toBeVisible();
+  await expect(
+    sheet.locator('.cr-corner').getByRole('button', { name: 'Copy the message' }),
+  ).toBeVisible();
   /* and back */
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(sheet.locator('.cr-page > .cr-caprow')).toHaveCount(0);

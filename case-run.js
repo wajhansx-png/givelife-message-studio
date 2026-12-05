@@ -1795,7 +1795,37 @@
       paintText();
       regen.classList.add('cr-busy');
       note.textContent = 'Making new versions from it…';
+      /* live count (owner, 2026-12-05): the app saves each accepted version at once, so ask how many are ready */
+      let live = o.key === 'group';
+      const shortEl = regen.querySelector('.cr-ib-t');
+      const word = shortEl?.dataset.short;
+      const watch = async () => {
+        let before = null;
+        while (live) {
+          await new Promise((r) => setTimeout(r, 1500));
+          if (!live) break;
+          try {
+            const d = await call('/focus-bank?kind=group');
+            const n = (d.items || []).length;
+            const goal = Number(d.batch?.goal) || n;
+            if (before === null) before = Math.min(n, Math.max(0, goal - 5));
+            const got = Math.max(0, n - before);
+            const all = Math.max(got, goal - before);
+            if (d.state === 'Generating' && live) {
+              note.textContent = `Writing versions: ${got} of ${all} ready…`;
+              if (shortEl) shortEl.dataset.short = `${got}/${all}`;
+            } else break;
+          } catch {
+            break;
+          }
+        }
+      };
+      void watch();
       o.versions()
+        .finally(() => {
+          live = false;
+          if (shortEl && word) shortEl.dataset.short = word;
+        })
         .then(() => fetchIt())
         .then(
           () =>
@@ -2289,16 +2319,42 @@
       el.before(mark);
       homes.set(el, mark);
     }
+    /* two small icons in the corner of the green box (phone, tablet): Copy and Edit. They press the real buttons. */
+    if (o.key === 'group') {
+      const corner = make('span', 'cr-corner');
+      for (const [name, label, real] of [
+        ['copy', 'Copy the message', () => copyB],
+        ['pen', 'Edit message', () => editT],
+      ]) {
+        const b = btn('', 'cr-corner-b');
+        b.innerHTML = svg(name);
+        b.setAttribute('aria-label', label);
+        b.title = label;
+        b.onclick = () => {
+          real().onclick?.();
+          if (name !== 'copy') return;
+          b.innerHTML = svg('check'); // the answer shows where the finger is
+          clearTimeout(b._t);
+          b._t = setTimeout(() => (b.innerHTML = svg('copy')), 1400);
+        };
+        corner.append(b);
+      }
+      main.card.append(corner);
+    }
     const wide = matchMedia('(min-width: 1180px)');
     const placeTools = () => {
-      if (o.key === 'group')
-        for (const el of [saveB, copyB]) el.classList.toggle('cr-lap', wide.matches);
+      if (o.key === 'group') {
+        saveB.classList.toggle('cr-lap', wide.matches);
+        /* phone: the two small icons in the green box copy and edit, so these two stay out of sight (no twins) */
+        copyB.classList.toggle('cr-off', !wide.matches);
+        editT.classList.toggle('cr-off', !wide.matches);
+      }
       if (wide.matches) {
         vrow.remove();
         vbar.append(nav, regen);
-        for (const el of [saveB, copyB]) homes.get(el).after(el);
+        homes.get(saveB).after(saveB);
       } else if (o.key === 'group') {
-        vright.replaceChildren(copyB, saveB, regen, moreB);
+        vright.replaceChildren(saveB, regen, moreB);
         vrow.replaceChildren(vright, nav);
         main.box.after(vrow); // under the message box, which keeps its own size
       }

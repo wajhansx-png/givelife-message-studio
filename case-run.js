@@ -3823,7 +3823,34 @@
     }
     if (data) prepareSheet();
   };
-  window.CaseRun = { open: () => Nav.go('case'), load, prepare };
+  /* the Group message step on its own (owner, 2026-12-05: tapping the main screen's message opens this page, not the
+     old message page) */
+  const groupStep = async () => {
+    Nav.go('case');
+    try {
+      if (!data) await load();
+    } catch (e) {
+      /* the page below still opens with what the phone last saw */
+    }
+    if (data) openStep('group');
+  };
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (typeof Nav === 'undefined' || Nav.path() !== '') return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (
+        !t?.closest('#card') ||
+        t.closest('button, a, input, textarea, select, [contenteditable]')
+      )
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      void groupStep();
+    },
+    true,
+  );
+  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

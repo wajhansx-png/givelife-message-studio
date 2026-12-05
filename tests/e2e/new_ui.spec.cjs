@@ -810,7 +810,8 @@ test('/new on-screen Back leaves no stale history entry, so the phone Back never
     ['donors', '#donorMainBottom'],
     ['card', '#focusBack'],
   ]) {
-    if (tab === 'card') await page.locator('#card').click();
+    // the message itself opens the Group message step now; Rewrite still opens the message page
+    if (tab === 'card') await page.locator('.ui2-rewrite:visible').first().click();
     else await page.locator(`.ui2-tab[data-tab="${tab}"]`).click();
     await page.waitForTimeout(400);
     await page

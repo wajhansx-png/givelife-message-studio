@@ -145,3 +145,12 @@ test('a wide screen keeps its own right column and moves the tools when the widt
   for (const n of ['Copy the message', 'Save base', 'Generate versions'])
     await expect(sheet.getByRole('button', { name: n })).toBeVisible();
 });
+
+test('tapping the message on the main screen opens the Group message step', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  await page.locator('#card').click();
+  await expect(page.locator('#caseSheet #csTitle')).toHaveText('Group message');
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/case');
+});

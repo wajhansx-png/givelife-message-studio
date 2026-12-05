@@ -18,9 +18,13 @@ async function openGroup(page, width, height) {
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   /* the saved wordings are given here, so the ‹ Base › shows without an AI */
   await page.route(/\/focus-bank\?kind=group/, async (route) => {
-    const res = await route.fetch();
-    const d = await res.json();
-    await route.fulfill({ response: res, json: { ...d, items: VERSIONS } });
+    try {
+      const res = await route.fetch();
+      const d = await res.json();
+      await route.fulfill({ response: res, json: { ...d, items: VERSIONS } });
+    } catch {
+      await route.continue().catch(() => {}); // the page moved on: nothing to give
+    }
   });
   await page.goto('/new#/case');
   await page.locator('#crPrepare').click();

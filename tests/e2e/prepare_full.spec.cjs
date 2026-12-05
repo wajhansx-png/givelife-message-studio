@@ -425,7 +425,6 @@ test('message step (final design): the message, English · Urdu+Eng · Trigger �
     .evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
   expect(names).toEqual([
     'Undo the last change',
-    'Edit message',
     'Send 3 tests to the Test group',
     'Paste the message you copied',
     'Build message',
@@ -456,7 +455,7 @@ test('message step (final design): the message, English · Urdu+Eng · Trigger �
     timeout: 20000,
   });
   // Edit → Done keeps it unsaved → Save & Next saves it and goes on
-  await tools.getByRole('button', { name: 'Edit message' }).click();
+  await sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' }).click(); // the small pen in the green box
   const box = sheet.locator('.cr-page textarea').first();
   await box.fill((await box.inputValue()) + ' Thank you.');
   await sheet.getByRole('button', { name: 'Done editing' }).click();
@@ -698,9 +697,7 @@ test('Next runs the owner rules first (a second tap keeps the message); empty st
   const sheet = page.locator('#caseSheet');
   const foot = sheet.locator('#csFoot');
   await sheet.locator('.cr-srow[data-k="group"]').click();
-  const edit = sheet
-    .getByRole('group', { name: 'Message tools' })
-    .getByRole('button', { name: 'Edit message' });
+  const edit = sheet.locator('.cr-page').getByRole('button', { name: 'Edit message' });
   await expect(edit).toBeEnabled({ timeout: 20000 });
   await edit.click();
   const box = sheet.locator('.cr-page textarea').first();

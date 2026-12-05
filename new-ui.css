@@ -10304,3 +10304,159 @@
 .UI2 dialog.case-sheet .cr-cancel-edit {
   flex: 0 1 auto;
 }
+/* Phone and tablet (owner, 2026-12-05): the message box stays as it was, and under it come the tools the main message
+   page has: Copy · Save base · Generate · More, then ‹ Base ›. The wide screen keeps them in its right column. */
+.UI2 dialog.case-sheet .cr-page > .cr-caprow {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-cap,
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-nav {
+  display: inline-flex;
+  align-items: stretch;
+  height: 50px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 26px;
+  background: #1c1c1e;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-cap {
+  gap: 0;
+  margin-left: 0;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-nav {
+  align-items: center;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb {
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 46px !important;
+  min-width: 46px !important;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb svg {
+  width: 19px;
+  height: 19px;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb:disabled {
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb[data-draft='1'] {
+  background: #fff !important;
+  color: #000 !important;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-save {
+  width: 54px !important;
+  min-width: 54px !important;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-save .cr-ib-t {
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-regen {
+  width: 56px !important;
+  min-width: 56px !important;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-regen svg {
+  color: #fff;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-regen .cr-ib-t {
+  font-size: 0;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb.cr-regen .cr-ib-t::after {
+  content: attr(data-short);
+  font-size: 11px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-capb[hidden],
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-nav[hidden] {
+  display: none !important;
+}
+/* ‹ Base › : "Base" is your own message, as on the main message page */
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-nav .cr-nav-b {
+  width: 44px;
+  min-width: 44px;
+  height: 50px;
+  color: #fff !important;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-nav .cr-nav-b + .cr-nav-b {
+  border-left: 0;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-count {
+  display: grid;
+  min-width: 40px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-count:empty::before {
+  content: 'Base';
+}
+/* a narrow phone: ‹ › stay on the same line as the buttons (the word Base waits) */
+@media (max-width: 380px) {
+  .UI2 dialog.case-sheet .cr-page > .cr-caprow .cr-count:empty {
+    display: none;
+  }
+}
+/* two small icons in the corner of the green message box (phone, tablet): Copy and Edit; the box keeps its size */
+.UI2 dialog.case-sheet .cr-msg > .cr-card {
+  position: relative;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  display: inline-flex;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner-b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  box-shadow: none;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner-b svg {
+  width: 17px;
+  height: 17px;
+}
+.UI2 dialog.case-sheet.cr-typing .cr-corner,
+.UI2 dialog.case-sheet.cr-full:is([data-wide], .x) .cr-corner {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .UI2 dialog.case-sheet .cr-msg .cr-corner {
+    display: none;
+  }
+}
+.UI2 dialog.case-sheet .cr-page button.cr-off.cr-off.cr-off.cr-off {
+  display: none !important;
+}
+.UI2 dialog.case-sheet .cr-msg .cr-corner .cr-corner-b {
+  background: transparent !important;
+  min-height: 0 !important;
+  border-radius: 12px !important;
+}

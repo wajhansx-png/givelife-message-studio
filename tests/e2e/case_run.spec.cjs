@@ -392,7 +392,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
     timeout: 20000,
   });
   // Edit: a change makes the big button Save & Next; Undo takes the typing back
-  await tools.getByRole('button', { name: 'Edit message' }).click();
+  await step.getByRole('button', { name: 'Edit message' }).click(); // the small pen in the green box
   const saved = await text.inputValue();
   await text.fill(saved + ' Thank you.');
   await step.getByRole('button', { name: 'Done editing' }).click();

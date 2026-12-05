@@ -1011,6 +1011,7 @@
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
     paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
@@ -1538,7 +1539,10 @@
     const vrow = make('div', 'cr-vrow cr-caprow');
     const vright = make('span', 'cr-vright cr-cap');
     regen.classList.add('cr-capb');
-    regen.insertAdjacentHTML('beforeend', '<span class="cr-ib-t">Generate versions</span>');
+    regen.insertAdjacentHTML(
+      'beforeend',
+      '<span class="cr-ib-t" data-short="Generate">Generate versions</span>',
+    );
     editB.classList.add('cr-capb');
     saveB.classList.add('cr-capb');
     vright.append(copyB, editB, saveB, regen);
@@ -2262,6 +2266,49 @@
     saveB.classList.add('cr-lap', 'cr-t-save');
     copyB.classList.add('cr-lap', 'cr-t-copy');
     body.append(saveB, copyB);
+    /* Phone and tablet (under 1180px), owner 2026-12-05 ("there is no copy, generate and save base here"; "keep the
+       message box we had"): under the message box, the tools the main message page has: Copy · Save base · Generate ·
+       More, then ‹ Base ›. These are the same buttons the wide screen shows in its right column, so each keeps its own
+       state; they move with the width. */
+    const moreB = ibtn('more', 'More', 'cr-capb cr-more');
+    moreB.setAttribute('aria-label', 'More: the files sent with this message');
+    moreB.title = 'More: the poster, video and PDF sent with it, in order';
+
+    moreB.onclick = () => {
+      if ((changed() || o.extra?.changed()) && moreB.dataset.sure !== '1') {
+        moreB.dataset.sure = '1';
+        note.textContent = 'Not saved. Tap Save to keep it, or More again to go without it.';
+        setTimeout(() => delete moreB.dataset.sure, 5000);
+        return;
+      }
+      editPoster();
+    };
+    const homes = new Map(); // where each one lives on a wide screen (marked before it moves)
+    for (const el of [saveB, copyB]) {
+      const mark = document.createComment('');
+      el.before(mark);
+      homes.set(el, mark);
+    }
+    const wide = matchMedia('(min-width: 1180px)');
+    const placeTools = () => {
+      if (o.key === 'group')
+        for (const el of [saveB, copyB]) el.classList.toggle('cr-lap', wide.matches);
+      if (wide.matches) {
+        vrow.remove();
+        vbar.append(nav, regen);
+        for (const el of [saveB, copyB]) homes.get(el).after(el);
+      } else if (o.key === 'group') {
+        vright.replaceChildren(copyB, saveB, regen, moreB);
+        vrow.replaceChildren(vright, nav);
+        main.box.after(vrow); // under the message box, which keeps its own size
+      }
+    };
+    const onWide = () => {
+      if (!body.isConnected) return void wide.removeEventListener('change', onWide); // another page replaced this one
+      placeTools();
+    };
+    wide.addEventListener('change', onWide);
+    placeTools();
     if (o.extra) (body.querySelector('.cr-tools') || tools2).before(o.extra.el); // the GIKI question above the rewrites
     newMain = ibtn('plus', 'Write a new one', 'cr-go');
     newMain.setAttribute('aria-label', 'Write a new one');

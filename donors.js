@@ -1381,7 +1381,10 @@
   function sendToday(per, fresh) {
     const ids = allDonors.filter((d) => waitingToday(d) && d.has_number !== false).map((d) => d.id);
     if (!ids.length)
-      return notice("Can't send. These people have no phone number. Tap Add # next to each name to add it.", true);
+      return notice(
+        "Can't send. These people have no phone number. Tap Add # next to each name to add it.",
+        true,
+      );
     return send('selected', ids, per, fresh);
   }
   const inScope = (d, scope) =>

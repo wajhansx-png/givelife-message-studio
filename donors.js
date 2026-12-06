@@ -2626,17 +2626,25 @@
   }
   /* Phone: a long name shrinks (13px down to 11px, never smaller) so the whole name fits on one line. */
   function fitNames(names) {
-    if (!matchMedia('(max-width: 899px)').matches) return;
-    for (const n of names) {
-      n.style.removeProperty('font-size');
-      const box = n.closest('.donor-identity') || n;
-      const over = () => n.scrollWidth > n.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1;
-      let size = parseFloat(getComputedStyle(n).fontSize) || 13;
-      while (over() && size > 11) {
-        size = Math.max(11, size - 0.5);
-        n.style.setProperty('font-size', size + 'px', 'important');
-      }
-    }
+    if (!names.length || !matchMedia('(max-width: 899px)').matches) return;
+    // All reads first, then all writes: two layouts for the whole batch, never one per name (that was the lag).
+    const ratio = (n) => {
+      const box = n.parentElement || n;
+      return Math.max(
+        n.scrollWidth / (n.clientWidth || 1),
+        box.scrollWidth / (box.clientWidth || 1),
+      );
+    };
+    const base = parseFloat(getComputedStyle(names[0]).fontSize) || 14;
+    const long = names.map((n) => [n, ratio(n)]).filter(([, r]) => r > 1.005);
+    for (const [n, r] of long)
+      n.style.setProperty(
+        'font-size',
+        Math.max(11, Math.floor((base / r) * 2) / 2 - 0.5) + 'px',
+        'important',
+      );
+    const still = long.filter(([n]) => ratio(n) > 1.005);
+    for (const [n] of still) n.style.setProperty('font-size', '11px', 'important');
   }
   function draw() {
     const normalTotal = allDonors.reduce((s, d) => s + (Number(d.normal_amount) || 0), 0);

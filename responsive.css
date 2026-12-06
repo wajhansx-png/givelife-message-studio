@@ -12616,3 +12616,37 @@ html
     min-height: 44px !important;
   }
 }
+
+/* Donors phone: the row number is small and close to the star, so more of the name shows (owner, 2026-12-06). */
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-identity {
+    margin-left: -8px !important;
+    width: calc(100% + 8px) !important;
+    max-width: none !important;
+    padding-right: 4px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name::before {
+    content: counter(donor) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.2px !important;
+    margin-right: 5px !important;
+    color: #7c7c80 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name[data-rank]:not([data-rank=''])::before {
+    content: attr(data-rank) !important;
+    color: #c9a85a !important;
+  }
+}

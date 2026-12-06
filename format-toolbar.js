@@ -188,7 +188,7 @@
   }
 
   function hide() {
-    bar.hidden = true;
+    if (!bar.hidden) bar.hidden = true; // only a real change: a same-value write still wakes every page watcher
     current = null;
   }
 
@@ -253,7 +253,7 @@
     if (bar.contains(e.target)) return;
     pointerDown = !!e.target.closest?.(TARGETS);
     if (!pointerDown) hide();
-    else bar.hidden = true;
+    else if (!bar.hidden) bar.hidden = true;
   });
   document.addEventListener('pointerup', () => {
     if (pointerDown) {

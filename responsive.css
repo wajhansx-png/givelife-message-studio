@@ -12556,3 +12556,16 @@ html
     grid-template-columns: 44px minmax(0, 260px) 44px 62px 44px 44px minmax(0, 1fr) !important;
   }
 }
+
+/* Donors: a sent DM is blue (owner, 2026-12-06), every width. #0066e0 + white passes contrast. */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #donorsPage#donorsPage
+  .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+  .donor-dm {
+  background: #0066e0 !important;
+  color: #fff !important;
+  border-color: #0066e0 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}

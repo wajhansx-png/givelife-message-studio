@@ -113,3 +113,22 @@ test('To DM today: the DM button sits next to the name on a tablet', async ({ pa
   expect(dm.x - (name.x + name.width)).toBeLessThan(120);
   await api(port, '/donors', { action: 'today_clear' });
 });
+
+for (const width of [390, 768, 1280])
+  test(`a sent DM button is blue at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await api(port, '/donors', { action: 'add', name: 'Blue Sent', phone: '03001114001' });
+    await page.goto('/new#/donors/all');
+    const row = page.locator('.donor-row', { hasText: 'Blue Sent' });
+    await expect(row).toBeVisible();
+    const dm = row.locator('.donor-dm');
+    expect(await dm.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(
+      'rgb(0, 102, 224)',
+    );
+    await row.evaluate((r) => (r.dataset.delivery = 'Sent'));
+    await expect
+      .poll(() => dm.evaluate((b) => getComputedStyle(b).backgroundColor))
+      .toBe('rgb(0, 102, 224)');
+    expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe('rgb(255, 255, 255)');
+  });

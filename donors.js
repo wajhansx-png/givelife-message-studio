@@ -1190,7 +1190,10 @@
     }
     {
       // Only people with a saved number can be sent to.
-      const ready = allDonors.filter((d) => waitingToday(d) && d.has_number !== false).length;
+      const ready =
+        tab === 'today'
+          ? allDonors.filter((d) => waitingToday(d) && d.has_number !== false).length
+          : 0;
       const label =
         tab === 'today'
           ? 'DM ' + ready + (ready === 1 ? ' person' : ' people')

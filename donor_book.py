@@ -687,6 +687,7 @@ class DonorBook:
             data = self._load()
             now = time.time()
             n = skipped = 0
+            rows = {}
             for r in data["records"]:
                 if r["id"] not in ids or r.get("deleted"):
                     continue
@@ -697,13 +698,15 @@ class DonorBook:
                     continue
                 r["dm_today"] = now if on else None
                 r["updated_at"] = max(now, math.nextafter(float(r.get("updated_at", 0)), math.inf))
+                rows[r["id"]] = {"dm_today": r["dm_today"], "updated_at": r["updated_at"]}
                 n += 1
             self._save(data)
         people = f"{n} " + ("person" if n == 1 else "people")
         reply = f"Moved {people} to To DM today." if on else f"Took {people} off To DM today."
         if skipped:
             reply += f" {skipped} already got this case's DM."
-        return {"changed": n, "skipped": skipped, "reply": reply}
+        # The new version stamps go back to the page, so the next edit of these people is not refused as stale.
+        return {"changed": n, "skipped": skipped, "reply": reply, "rows": rows}
 
     def clear_today(self):
         with self.lock:

@@ -12569,3 +12569,40 @@ html
   box-shadow: none !important;
   opacity: 1 !important;
 }
+
+/* Donors: the whole name on one line (owner, 2026-12-06): tighter columns, smaller text; donors.js fitNames shrinks a long name down to 11px. */
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row {
+    column-gap: 0 !important;
+  }
+}
+@media (min-width: 360px) and (max-width: 599px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px 44px 44px !important;
+  }
+}
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    > .donor-status {
+    width: 44px !important;
+    min-width: 44px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name {
+    font-size: 13px;
+    letter-spacing: -0.1px !important;
+    white-space: nowrap !important;
+  }
+}

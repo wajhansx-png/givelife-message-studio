@@ -132,3 +132,37 @@ for (const width of [390, 768, 1280])
       .toBe('rgb(0, 102, 224)');
     expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe('rgb(255, 255, 255)');
   });
+
+test('phone: a today tap changes only its icon (no redraw, no scroll), and Donated still saves after it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  for (let i = 0; i < 30; i++)
+    await api(port, '/donors', {
+      action: 'add',
+      name: 'Still ' + i,
+      phone: '0300555' + (4100 + i),
+    });
+  await api(port, '/donors', { action: 'today_clear' });
+  await page.goto('/new#/donors/all');
+  await page.locator('.donor-row').nth(20).waitFor();
+  await page.evaluate(() => (document.getElementById('donorTable').scrollTop = 600));
+  const row = page.locator('.donor-row').nth(15);
+  await row.evaluate((r) => (window.__row = r));
+  const y = (await row.boundingBox()).y;
+  const today = row.locator('.donor-today');
+  for (const label of ['Take off', 'Add to', 'Take off']) {
+    await today.click();
+    await expect(today).toHaveAttribute('aria-label', new RegExp('^' + label));
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__row.isConnected)).toBe(true); // same row, not redrawn
+    expect(await page.evaluate(() => document.getElementById('donorTable').scrollTop)).toBe(600);
+    expect(Math.round((await row.boundingBox()).y)).toBe(Math.round(y));
+  }
+  // The next edit of this person is not refused as stale.
+  await row.locator('.donor-status').click();
+  await expect(row.locator('.donor-status')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.donor-notice')).not.toContainText('changed since');
+  await api(port, '/donors', { action: 'today_clear' });
+});

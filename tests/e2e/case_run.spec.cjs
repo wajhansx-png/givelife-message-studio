@@ -383,9 +383,10 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await expect(text).toBeHidden();
   const tools = sheet.getByRole('group', { name: 'Message tools' });
   const foot2 = foot;
-  // nothing changed: the big button is Looks good · Next, and Undo has nothing to undo
-  await expect(foot2.getByRole('button', { name: 'Looks good · Next' })).toBeVisible();
-  await expect(tools.getByRole('button', { name: 'Undo the last change' })).toBeDisabled();
+  // nothing changed: the big button is Next, and Undo has nothing to undo (it waits out of sight)
+  await expect(foot2.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+  await expect(step.locator('.cr-corner .cr-undo')).toBeDisabled();
+  await expect(step.locator('.cr-corner .cr-undo')).toBeHidden();
   // Test sits in the row of tools
   await tools.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
@@ -397,11 +398,11 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await text.fill(saved + ' Thank you.');
   await step.getByRole('button', { name: 'Done editing' }).click();
   await expect(foot2.getByRole('button', { name: 'Save & Next' })).toBeVisible();
-  await tools.getByRole('button', { name: 'Undo the last change' }).click();
-  await expect(foot2.getByRole('button', { name: 'Looks good · Next' })).toBeVisible();
+  await step.locator('.cr-corner').getByRole('button', { name: 'Undo the last change' }).click();
+  await expect(foot2.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
   // Next: the owner's rules may speak first; a second tap keeps the message; then the Donor message
   await expect(async () => {
-    const b = foot2.getByRole('button', { name: /^(Looks good · Next|Next anyway)$/ });
+    const b = foot2.getByRole('button', { name: /^(Next|Next anyway)$/ });
     if (await b.isVisible()) await b.click();
     await expect(sheet.locator('#csTitle')).toHaveText('Donor message', { timeout: 1500 });
   }).toPass({ timeout: 20000 });
@@ -670,7 +671,8 @@ test('Case step is one row each; the share question and Build message are inside
   );
   // the empty facts box became Build message (short questions, it builds itself): one tinted row in More
   await expect(donor.locator('.cr-fold')).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'Build message' }).click(); // in the bottom row: Build · Test · Back
+  await sheet.getByRole('button', { name: 'More', exact: true }).click(); // Build new message waits in ···
+  await sheet.getByRole('menuitem', { name: 'Build message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
   await expect(sheet.locator('.mb-line[data-key="amount"]')).toContainText('💰'); // the donor message format
   await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();

@@ -153,7 +153,7 @@
     const foot = $('csFoot');
     foot.replaceChildren();
     foot.classList.remove('cr-foot3'); // a message step's three-button row is set again by that step
-    sheet.classList.remove('cr-typing');
+    sheet.classList.remove('cr-typing', 'cr-mstep');
     /* every sheet closes from the bottom, in thumb reach: add Close when nothing else dismisses it */
     if (!buttons.some((b) => !b[2])) buttons = [...buttons, ['Close', 'cr-soft', null]];
     for (const [label, cls, run, keep] of buttons) {
@@ -182,7 +182,7 @@
       sheet.style.setProperty('--vvh', Math.round(visualViewport.height) + 'px'),
     );
   sheet.addEventListener('close', () => {
-    sheet.classList.remove('cr-typing');
+    sheet.classList.remove('cr-typing', 'cr-mstep');
     page.classList.remove('cr-side');
     sheet.classList.remove('cr-full');
   });
@@ -1269,7 +1269,7 @@
         back.dataset.sure = '1';
         relabel(back, 'Leave');
         $('csError').textContent =
-          'Not saved. Tap Save base to keep it, or Leave to go back without it.';
+          'Not saved. Tap Save to keep it, or Leave to go back without it.';
         setTimeout(() => {
           delete back.dataset.sure;
           relabel(back, 'Back');
@@ -1283,7 +1283,7 @@
         if (unsaved?.changed() && b.dataset.sure !== '1') {
           b.dataset.sure = '1';
           $('csError').textContent =
-            'Not saved. Tap Save base to keep it, or tap again to go without it.';
+            'Not saved. Tap Save to keep it, or tap again to go without it.';
           setTimeout(() => delete b.dataset.sure, 5000);
           return;
         }
@@ -1671,27 +1671,23 @@
         );
       });
       const hint = body.querySelector('.cr-hint');
-      if (hint)
+      if (hint) {
         hint.textContent = !loaded
           ? 'Loading the message…'
           : !has
-            ? 'Write it: tap New, or Paste what you copied.'
+            ? 'Write it: Paste what you copied, or tap Write a new one.'
             : ch
               ? 'Changed. Undo, or Save & Next.'
               : STEP[o.key].hint;
+        /* owner, 2026-12-06 ("reduce text so much"): the line shows only when it says something to do now */
+        const quiet = hint.textContent === STEP[o.key].hint;
+        hint.classList.toggle('cr-quiet', quiet);
+        if (hint.parentElement?.classList.contains('cr-hrow'))
+          hint.parentElement.classList.toggle('cr-quiet', quiet);
+      }
       /* the big button: Next (it saves a change first and checks the message); an empty message starts with New */
       const main = loaded && !has ? newMain : okB;
-      if (okB)
-        relabel(
-          okB,
-          ch
-            ? 'Save & Next'
-            : warned !== null
-              ? 'Next anyway'
-              : done
-                ? 'Next'
-                : 'Looks good · Next',
-        );
+      if (okB) relabel(okB, ch ? 'Save & Next' : warned !== null ? 'Next anyway' : 'Next');
       const foot = $('csFoot');
       const back = foot.querySelector('.cr-back');
       if (!main || !back || !$('csBody').contains(body)) return;
@@ -1747,7 +1743,7 @@
       read.classList.add('cr-new');
       note.className = 'cr-sub';
       note.textContent = changed()
-        ? 'Undone. Tap Save base to keep it.'
+        ? 'Undone. Tap Save to keep it.'
         : 'Undone. This is your saved message.';
     };
     copyB.onclick = async () => {
@@ -1942,7 +1938,7 @@
       void read.offsetWidth;
       read.classList.add('cr-new');
       note.className = 'cr-sub';
-      note.textContent = 'Line exchanged. Tap Save base to keep it, or Undo.';
+      note.textContent = 'Line exchanged. Tap Save to keep it, or Undo.';
     };
     let editTimer = 0;
     const selecting = () => {
@@ -1987,7 +1983,7 @@
       if (editStart !== text.value) remember(editStart); // all the typing is one step back
       editStart = null;
       editing = false;
-      paintText(); // the line on top says "Not saved yet. Tap Save base to keep it." when it changed
+      paintText(); // the line on top says "Not saved yet. Tap Save to keep it." when it changed
     };
     /* while editing, beside Done: Clear (start again) and Paste (put in what you copied); nothing is saved here */
     const clearE = ibtn('x', 'Clear', 'cr-etool');
@@ -2093,7 +2089,7 @@
         ],
         [
           'spark',
-          'Style fix',
+          'Style',
           'Style fix: the same words in your structure',
           async (start) => {
             const d = await call('/style-fix', { text: start, kind });
@@ -2110,7 +2106,7 @@
         b.setAttribute('aria-label', name);
         b.title = name;
         if (word === 'Urdu+Eng')
-          b.querySelector('.cr-ib-t').innerHTML = 'Urdu<span class="cr-sm">+Eng</span>';
+          b.querySelector('.cr-ib-t').innerHTML = 'Urdu<span class="cr-sm">+En</span>';
         b.onclick = async () => {
           if (busy || !loaded) return;
           const start = shownNow();
@@ -2126,7 +2122,7 @@
             const land = await react(
               b,
               copy ? 'Copying…' : 'Writing…',
-              copy ? 'Copied' : word === 'Style fix' ? 'Fixed' : 'Written',
+              copy ? 'Copied' : word === 'Style' ? 'Fixed' : 'Written',
               () => run(start),
             );
             // typed or changed while it was writing: a late answer never replaces it
@@ -2203,7 +2199,7 @@
           relabel(pasteB, 'Pasted ✓');
           pasteB.dataset.done = '1';
           note.className = 'cr-sub';
-          note.textContent = 'Pasted. Tap Save base to keep it, or Undo.';
+          note.textContent = 'Pasted. Tap Save to keep it, or Undo.';
           undoT = setTimeout(rest, 1800);
         } catch (e) {
           rest();
@@ -2320,7 +2316,8 @@
       homes.set(el, mark);
     }
     /* two small icons in the corner of the green box (phone, tablet): Copy and Edit. They press the real buttons. */
-    if (o.key === 'group') {
+    const ms = !!o.check; // Group / Donor message: one layout at every width (owner, 2026-12-06)
+    if (o.key === 'group' || ms) {
       const corner = make('span', 'cr-corner');
       for (const [name, label, real] of [
         ['copy', 'Copy the message', () => copyB],
@@ -2341,8 +2338,68 @@
       }
       main.card.append(corner);
     }
+    if (ms) {
+      /* owner, 2026-12-06 ("make the buttons better", "reduce text so much"): the same layout at every width.
+         The card's bottom row: ‹ n of N › on the left; Undo and Save only when there is something to undo or save;
+         then Copy and Edit. Under the card: English · Urdu+En · Trigger · Style, then Test · Paste · Generate · ···
+         (··· holds Build new message and, for the group message, the poster and files). */
+      const corner = main.card.querySelector('.cr-corner');
+      saveB.setAttribute('aria-label', 'Save base');
+      saveB.title = 'Save: keep this text as the message';
+      relabel(saveB, 'Save');
+      saveB.classList.remove('cr-lap', 'cr-capb');
+      undoB.classList.remove('cr-tool2');
+      corner.prepend(nav, undoB, saveB);
+      copyB.classList.remove('cr-lap');
+      copyB.classList.add('cr-off');
+      editT.classList.add('cr-off');
+      vrow.remove();
+      vbar.remove();
+      regen.classList.remove('cr-capb', 'cr-nav-b');
+      regen.classList.add('cr-tool2', 'cr-ib');
+      relabel(regen, 'Generate');
+      const menu = make('div', 'cr-menu');
+      menu.setAttribute('role', 'menu');
+      menu.hidden = true;
+      const dots = ibtn('more', 'More', 'cr-tool2 cr-dots');
+      dots.setAttribute('aria-label', 'More');
+      dots.setAttribute('aria-haspopup', 'menu');
+      dots.setAttribute('aria-expanded', 'false');
+      const shut = (e) => {
+        if (e?.target && (menu.contains(e.target) || dots.contains(e.target))) return;
+        menu.hidden = true;
+        dots.setAttribute('aria-expanded', 'false');
+        removeEventListener('pointerdown', shut, true);
+      };
+      dots.onclick = () => {
+        if (!menu.hidden) return shut();
+        menu.hidden = false;
+        dots.setAttribute('aria-expanded', 'true');
+        addEventListener('pointerdown', shut, true);
+      };
+      if (buildB) {
+        relabel(buildB, 'Build new message');
+        buildB.querySelector('.cr-ico').innerHTML = svg('pen');
+        menu.append(buildB);
+      }
+      if (o.key === 'group') {
+        relabel(moreB, 'Poster and files');
+        moreB.setAttribute('aria-label', 'Poster and files');
+        moreB.classList.remove('cr-capb');
+        moreB.querySelector('.cr-ico').innerHTML = svg('photo');
+        menu.append(moreB);
+      }
+      for (const x of menu.children) {
+        x.classList.remove('cr-tool2', 'cr-off');
+        x.setAttribute('role', 'menuitem');
+        x.addEventListener('click', () => shut());
+      }
+      if (!menu.children.length) dots.hidden = true;
+      tools2.replaceChildren(...[testB, pasteTool, regen, dots, editT, menu].filter(Boolean));
+    }
     const wide = matchMedia('(min-width: 1180px)');
     const placeTools = () => {
+      if (ms) return;
       if (o.key === 'group') {
         saveB.classList.toggle('cr-lap', wide.matches);
         /* phone: the two small icons in the green box copy and edit, so these two stay out of sight (no twins) */
@@ -2453,6 +2510,17 @@
       save: saveAll,
     });
     if (o.check) body.querySelector('.cr-hint').before(path);
+    if (ms) {
+      /* the step's name and 3/5 on one line (tap 3/5 = all steps); the sheet's own title row is not shown */
+      sheet.classList.add('cr-mstep');
+      const pt = body.querySelector('.cr-ptop');
+      pt?.querySelector('small')?.replaceWith(make('h3', 'cr-ptitle', STEP[o.key].title));
+      const all = pt?.querySelector('.cr-allsteps');
+      if (all) {
+        all.textContent = `${STEP[o.key].n}/${NUMBERED.length}`;
+        all.setAttribute('aria-label', `All steps (step ${STEP[o.key].n} of ${NUMBERED.length})`);
+      }
+    }
     /* one line says what to do now, with Undo at its end (no second label line over the message) */
     const hint = body.querySelector('.cr-hint');
     const hrow = make('div', 'cr-hrow');

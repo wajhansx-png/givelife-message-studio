@@ -15,10 +15,9 @@ async function openBuild(page, step = 'group') {
   const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
   if (title !== 'Prepare case') await page.locator('#crPrepare').click();
   await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
-  await sheet
-    .getByRole('group', { name: 'Message tools' })
-    .getByRole('button', { name: 'Build message' })
-    .click();
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
+  await tools.getByRole('button', { name: 'More', exact: true }).click(); // Build new message waits in ···
+  await tools.getByRole('menuitem', { name: 'Build message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
 }
 
@@ -331,11 +330,13 @@ test('inside Group message: Build message, Back returns to it, Use saves the gro
   const s = sheetOf(page);
   await s.locator('.cr-srow[data-k="group"]').click();
   await expect(s.getByLabel('Group message', { exact: true })).toHaveValue(/Old group message/);
-  await s.getByRole('button', { name: 'Build message' }).click();
+  await s.getByRole('button', { name: 'More', exact: true }).click();
+  await s.getByRole('menuitem', { name: 'Build message' }).click();
   await expect(s.locator('#csTitle')).toHaveText('Build message');
   await foot(page).getByRole('button', { name: 'Back' }).click();
   await expect(s.locator('#csTitle')).toHaveText('Group message');
-  await s.getByRole('button', { name: 'Build message' }).click();
+  await s.getByRole('button', { name: 'More', exact: true }).click();
+  await s.getByRole('menuitem', { name: 'Build message' }).click();
   await answer(page, { name: 'Amina', who: 'Mother', age: '', ill: ['Heart'] });
   await expect(line(page, 'verse')).toBeVisible(); // a group message carries a verse (tap for another)
   await expect(line(page, 'pay')).toContainText('JazzCash ONLY'); // the owner payment, exactly

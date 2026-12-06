@@ -12606,3 +12606,144 @@ html
     color: #c9a85a !important;
   }
 }
+
+/* Donors phone / tablet: less work for the eyes (owner, 2026-12-06). Names are the brightest thing; the icons are
+   grey; the only solid blue is the main DM button (Sent, Today and the chosen tab are soft blue); a sent person's
+   name dims so who is left stands out. Same sizes, same 44px taps. */
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row {
+    border-bottom-color: #1a1a1c !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name {
+    color: #e8e8ea !important;
+    font-weight: 500 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    .donor-name {
+    color: #9a9aa0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-star {
+    color: #6e6e73 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-star[aria-pressed='true'] {
+    color: #d6b25e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-status:not([aria-pressed='true'])::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-more
+    > summary {
+    color: #6e6e73 !important;
+  }
+  /* DM: a quiet 34px pill; the clear top and bottom border keeps the 44px tap. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-dm {
+    background: #1c1c1e !important;
+    background-clip: padding-box !important;
+    color: #8e8e93 !important;
+    border: 0 solid transparent !important;
+    border-width: 5px 0 !important;
+    border-radius: 22px / 22px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    .donor-dm {
+    background: rgba(10, 132, 255, 0.15) !important;
+    background-clip: padding-box !important;
+    color: #4da3ff !important;
+    border-color: transparent !important;
+  }
+  /* To DM today: no tile, a grey icon; blue when the person is on the list. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-today
+    .dt-tile {
+    background: none !important;
+    color: #6e6e73 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-today[data-on='true']
+    .dt-tile {
+    color: #4da3ff !important;
+  }
+  /* Tabs: the chosen one soft blue, the others a quiet line; the row fades out at the right edge. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs
+    > button {
+    background: transparent !important;
+    border-color: #2c2c2e !important;
+    color: #aeaeb2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs
+    > button[aria-selected='true'] {
+    background: rgba(10, 132, 255, 0.15) !important;
+    border-color: rgba(10, 132, 255, 0.33) !important;
+    color: #6cb4ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    :is(#ui2DonorSearch, #donorNavMore > summary, #donorMainBottom, .ui2-msgs-bottom) {
+    border-color: #2c2c2e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    #donorTable {
+    scrollbar-width: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    #donorTable::-webkit-scrollbar {
+    display: none !important;
+  }
+}

@@ -184,10 +184,8 @@ function ui2Observe(run, options) {
     const gap = gapBtn?.dataset.gap;
     for (const b of document.querySelectorAll('.ui2-speed-btn')) {
       const p = PRESETS.find((x) => x[0] === b.dataset.speed);
-      b.setAttribute(
-        'aria-pressed',
-        String(String(p[2]) === gap && p[3] === per && p[4] === rest?.value),
-      );
+      const on = String(String(p[2]) === gap && p[3] === per && p[4] === rest?.value);
+      if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
     }
     const sum = $('ui2SpeedSum');
     if (sum && rest) {
@@ -454,7 +452,8 @@ function ui2Observe(run, options) {
   /* "Rs. 25,000 left ✎" once, whether or not the app already wrote "left". */
   function markChip() {
     const chip = $('leftChip');
-    if (chip) chip.dataset.ui2Left = /left/i.test(chip.textContent) ? '1' : '0';
+    const v = chip && (/left/i.test(chip.textContent) ? '1' : '0');
+    if (chip && chip.dataset.ui2Left !== v) chip.dataset.ui2Left = v;
   }
 
   /* Phone and tablet bottom bar. */
@@ -1711,8 +1710,10 @@ function ui2Observe(run, options) {
       hide = $('donorHideRow');
     /* Phone: the menu is one "More" button at the end of the tabs row; computer: the "+ Add" button in the header. */
     setText(sum, phone ? 'More' : '+ Add');
-    sum.setAttribute('aria-label', phone ? 'More: add donors and list options' : 'Add donors');
-    nav.classList.add('ui2-add-menu');
+    const label = phone ? 'More: add donors and list options' : 'Add donors';
+    // Write only real changes: this runs on every page change, and a same-value write wakes every watcher again.
+    if (sum.getAttribute('aria-label') !== label) sum.setAttribute('aria-label', label);
+    if (!nav.classList.contains('ui2-add-menu')) nav.classList.add('ui2-add-menu');
     const numbers = $('donorNumbers'),
       bulk = $('donorBulk');
     if (panel && numbers && panel.firstElementChild !== numbers) panel.prepend(numbers);
@@ -2007,7 +2008,7 @@ function ui2Observe(run, options) {
     const done = $('setCloseBottom');
     if (done) {
       setText(done, 'Done');
-      done.classList.add('ui2-done');
+      if (!done.classList.contains('ui2-done')) done.classList.add('ui2-done');
     }
   }
 
@@ -2097,7 +2098,7 @@ function ui2Observe(run, options) {
   /* Chat: the old bottom Back goes (the top Back stays), chips sit above the box. */
   function chat() {
     const ret = document.querySelector('#hist .chat-return');
-    if (ret) ret.classList.add('ui2-chat-return');
+    if (ret && !ret.classList.contains('ui2-chat-return')) ret.classList.add('ui2-chat-return');
   }
 
   /* Group finder: Back returns to /new, and the main actions sit in a bottom bar. */
@@ -3461,7 +3462,7 @@ document.addEventListener(
       const top = card.getBoundingClientRect().top;
       free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
     }
-    b.hidden = !(main && free);
+    if (b.hidden !== !(main && free)) b.hidden = !(main && free);
   };
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);

@@ -4576,9 +4576,7 @@
   line-height: 1.45;
   resize: vertical;
 }
-.UI2 dialog.case-sheet .cr-label {
-  font-size: 14px;
-}
+
 .UI2 dialog.case-sheet .cr-quote {
   margin: 2px 0;
   padding: 8px 10px;
@@ -7209,31 +7207,13 @@
   border-radius: 16px;
   background: #0b141a;
 }
-.UI2 dialog.case-sheet .mb-ptop,
-.UI2 dialog.case-sheet .mb-pfoot {
+.UI2 dialog.case-sheet .mb-ptop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.UI2 dialog.case-sheet .mb-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  color: var(--ios-mut);
-  font-size: 12.5px;
-}
-.UI2 dialog.case-sheet .mb-live::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #30d158;
-}
+
 .UI2 dialog.case-sheet .mb-vnav {
   display: inline-flex;
   flex: none;
@@ -7334,9 +7314,7 @@
     opacity: 0;
   }
 }
-.UI2 dialog.case-sheet .mb-pfoot {
-  margin-top: 7px;
-}
+
 .UI2 dialog.case-sheet .mb-pill {
   min-width: 0;
   padding: 3px 9px;
@@ -7354,14 +7332,7 @@
 .UI2 dialog.case-sheet .mb-pill[data-ok='0'] {
   color: #ff9f0a;
 }
-.UI2 dialog.case-sheet .mb-pfoot:has(.mb-pill[data-ok='0']) .mb-hint {
-  display: none; /* the reason to fix comes first */
-}
-.UI2 dialog.case-sheet .mb-hint {
-  flex: none;
-  color: var(--ios-mut);
-  font-size: 12px;
-}
+
 /* the 4 steps: a short bar each (44px tall to tap) */
 .UI2 dialog.case-sheet .mb-dots {
   display: flex;
@@ -7548,9 +7519,6 @@
   font-weight: 700;
 }
 /* Case page: Build message sits right under Prepare case, in the same card */
-.UI2 dialog.case-page .cr-prep-row .cr-build-row {
-  position: relative;
-}
 
 /* Donors header: Messages is a place to go, not the main action, so it is a quiet tinted button (unslop review) */
 .UI2 #donorsPage .donor-head #donorMessagesTab {
@@ -7869,9 +7837,7 @@
   outline: 2px solid #0a84ff;
   outline-offset: -2px;
 }
-.UI2 dialog.case-sheet .cr-read[hidden] {
-  display: none;
-}
+
 .UI2 dialog.case-sheet .cr-card > .cr-read::before {
   display: none;
 }
@@ -8046,9 +8012,6 @@
   min-height: 44px !important;
   padding: 6px 12px;
   font-size: 15px;
-}
-.UI2 dialog.case-sheet.cr-full .cr-build .mb-hint {
-  display: none;
 }
 
 /* Tools, Settings and Sending hours: the whole screen too, and the list sits low, in thumb reach (Case page only) */
@@ -8328,9 +8291,7 @@
 .UI2 dialog.case-page .cr-prep-row .cr-prep-sub {
   color: #8e8e93;
 }
-.UI2 dialog.case-page .cr-prep-row .cr-build-row .cr-prep-sub {
-  margin-left: 0;
-}
+
 .UI2 dialog.case-page .cr-plan-foot {
   margin: 6px 16px 0;
   color: #8e8e93;
@@ -8705,9 +8666,6 @@
   color: #fff !important;
 }
 @media (max-width: 380px) {
-  .UI2 dialog.case-sheet .cr-tools .cr-tool {
-    font-size: 11.5px !important;
-  }
   .UI2 dialog.case-sheet.cr-full #csFoot.cr-foot3 {
     gap: 8px;
   }
@@ -8882,22 +8840,12 @@
   gap: 6px;
   margin: 0 !important;
 }
-.UI2 dialog.case-sheet .cr-pmid {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
+
 .UI2 dialog.case-sheet .cr-bars {
   display: flex;
   gap: 6px;
 }
-.UI2 dialog.case-sheet .cr-pmid small {
-  margin: 0 !important;
-  font-size: 12.5px;
-}
+
 .UI2 dialog.case-sheet .cr-stepnav {
   flex: none;
   min-width: 44px;
@@ -9008,13 +8956,7 @@
   justify-content: space-between;
   gap: 6px;
 }
-.UI2 dialog.poster-dialog[data-return-route='case'] .cr-pmid {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
+
 .UI2 dialog.poster-dialog[data-return-route='case'] .cr-bars {
   display: flex;
   gap: 6px;
@@ -9025,11 +8967,7 @@
   height: 6px;
   border-radius: 3px;
 }
-.UI2 dialog.poster-dialog[data-return-route='case'] .cr-pmid small {
-  margin: 0 !important;
-  color: #98989f;
-  font-size: 12.5px;
-}
+
 .UI2 dialog.poster-dialog[data-return-route='case'] .cr-stepnav {
   flex: none;
   min-width: 44px;

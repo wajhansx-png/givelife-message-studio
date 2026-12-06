@@ -15,10 +15,9 @@ async function openBuild(page, step = 'group') {
   const title = (await sheet.isVisible()) ? await sheet.locator('#csTitle').innerText() : '';
   if (title !== 'Prepare case') await page.locator('#crPrepare').click();
   await sheet.locator(`.cr-srow[data-k="${step}"]`).click();
-  await sheet
-    .getByRole('group', { name: 'Message tools' })
-    .getByRole('button', { name: 'Build message' })
-    .click();
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
+  await tools.getByRole('button', { name: 'More', exact: true }).click(); // Build new message waits in ···
+  await tools.getByRole('menuitem', { name: 'Build message' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Build message');
 }
 
@@ -52,7 +51,7 @@ async function looksRight(sheet, nextTitle) {
   if (await doneEdit.isVisible()) await doneEdit.click();
   await expect(async () => {
     const main = foot.getByRole('button', {
-      name: /^(Looks good · Next|Save & Next|Next anyway|Next)$/,
+      name: /^(Save & Next|Next anyway|Next)$/,
     });
     if (await main.isVisible()) await main.click();
     await expect(sheet.locator('#csTitle')).toHaveText(nextTitle, { timeout: 1500 });
@@ -90,7 +89,10 @@ for (const [width, height] of [
       });
       expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
       expect(m.footBottom, name + ' footer on screen').toBeLessThanOrEqual(height + 1);
-      if (width >= 1180) {
+      if (width >= 1180 && ['group', 'donor'].includes(name)) {
+        // a laptop, Group / Donor message (owner, 2026-12-06): one 640px column in the middle
+        expect(Math.abs(m.colMid - width / 2), name + ' centred').toBeLessThanOrEqual(2);
+      } else if (width >= 1180) {
         // a laptop: the workspace (the message left, the work right) is centred, 1040px wide at most
         const wide = Math.min(1040, width - 80);
         expect(Math.abs(m.colLeft - (width - wide) / 2), name + ' workspace').toBeLessThanOrEqual(
@@ -133,8 +135,16 @@ test('every step says what to do in one easy line, and shows which step it is', 
   const stepNo = { case: 1, group: 3, donor: 4, volunteers: 5 };
   for (const [k, line] of Object.entries(lines)) {
     await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
-    await expect(sheet.locator('.cr-hint')).toHaveText(line);
-    await expect(sheet.locator('.cr-progress small')).toHaveText(`Step ${stepNo[k]} of 5`);
+    if (k === 'group' || k === 'donor') {
+      // fewer words (owner, 2026-12-06): the step's name and 3/5 on one line; the usual hint is not shown
+      await expect(sheet.locator('.cr-hint')).toHaveText(line);
+      await expect(sheet.locator('.cr-hint')).toBeHidden();
+      await expect(sheet.locator('.cr-ptitle')).toBeVisible();
+      await expect(sheet.locator('.cr-allsteps')).toHaveText(`${stepNo[k]}/5`);
+    } else {
+      await expect(sheet.locator('.cr-hint')).toHaveText(line);
+      await expect(sheet.locator('.cr-progress small')).toHaveText(`Step ${stepNo[k]} of 5`);
+    }
     await expect(sheet.locator('.cr-dot')).toHaveCount(5);
     await expect(sheet.locator('.cr-dot[data-s="now"]')).toHaveCount(1);
     await expect(sheet.getByRole('button', { name: 'All steps' })).toBeVisible();
@@ -178,8 +188,8 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
   const foot = sheet.locator('#csFoot');
   for (const [k, main] of [
     ['case', 'Next'],
-    ['group', /^(Looks good · Next|Save & Next|Next)$/],
-    ['donor', /^(Looks good · Next|Save & Next|Next)$/],
+    ['group', /^(Save & Next|Next)$/],
+    ['donor', /^(Save & Next|Next)$/],
     ['volunteers', 'Finish'],
   ]) {
     await sheet.locator(`.cr-srow[data-k="${k}"]`).click();
@@ -398,7 +408,7 @@ test('Style fix on a message that already follows your structure keeps it as it 
 
 /* These start the app's version writer (Save, ↻, Use); the versions test reads the donor's saved versions, and Write myself
    replaces the donor message, so Write myself runs last. */
-test('message step (final design): the message, English · Urdu+Eng · Trigger · Style fix, Undo · Edit · Test · Paste · New, one big Next', async ({
+test('message step (final design): the message with its own Undo · Save · Copy · Edit row, English · Urdu+En · Trigger · Style, Test · Paste · Generate · ···, one big Next', async ({
   page,
 }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -417,20 +427,23 @@ test('message step (final design): the message, English · Urdu+Eng · Trigger �
     'English',
     /Urdu/,
     'Trigger',
-    'Style fix',
+    'Style',
   ]);
   const tools = sheet.getByRole('group', { name: 'Message tools' });
   const names = await tools
     .getByRole('button')
     .evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
   expect(names).toEqual([
-    'Undo the last change',
     'Send 3 tests to the Test group',
     'Paste the message you copied',
-    'Build message',
+    'Generate versions',
+    'More',
   ]);
-  await expect(tools.getByRole('button', { name: 'Undo the last change' })).toBeDisabled();
-  await expect(foot.getByRole('button')).toHaveText([/Looks good · Next/, /Back/]);
+  const corner = sheet.locator('.cr-msg .cr-corner');
+  await expect(corner.locator('.cr-undo')).toBeDisabled();
+  await expect(corner.locator('.cr-undo')).toBeHidden(); // nothing to undo: not shown
+  await expect(corner.locator('.cr-save')).toBeHidden(); // nothing to save: not shown
+  await expect(foot.getByRole('button')).toHaveText([/^Next$/, /Back/]);
   // the buttons sit low, in thumb reach
   const t = await tools.boundingBox();
   expect(t.y + t.height / 2).toBeGreaterThan(844 * 0.66);
@@ -445,10 +458,17 @@ test('message step (final design): the message, English · Urdu+Eng · Trigger �
   await expect(sheet.locator('.cr-read')).toContainText('Help Sara now.');
   await expect(sheet.locator('.cr-hint')).toHaveText('Changed. Undo, or Save & Next.');
   await expect(foot.getByRole('button', { name: 'Save & Next' })).toBeVisible();
+  await expect(corner.getByRole('button', { name: 'Save base' })).toBeVisible();
   expect((await api(port, '/focus-bank?kind=group')).source).toBe(before);
-  await tools.getByRole('button', { name: 'Undo the last change' }).click();
+  await corner.getByRole('button', { name: 'Undo the last change' }).click();
   await expect(sheet.locator('.cr-read')).not.toContainText('Help Sara now.');
-  await expect(foot.getByRole('button', { name: 'Looks good · Next' })).toBeVisible();
+  await expect(foot.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+  await expect(sheet.locator('.cr-hint')).toBeHidden();
+  // ···: Build new message and the poster and files
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(sheet.getByRole('menuitem')).toHaveText(['Build new message', 'Poster and files']);
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(sheet.locator('.cr-menu')).toBeHidden();
   // Test, from the row
   await tools.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
   await expect(sheet.locator('.cr-sub')).toContainText(/Sent 3 to your Test group/, {
@@ -543,7 +563,7 @@ for (const [w, h] of [
   [1440, 900],
   [1366, 768],
 ]) {
-  test(`laptop ${w}x${h}: Next is first in the right column, the work sits under it most used first, nothing scrolls`, async ({
+  test(`laptop ${w}x${h}: one centred column, the tools on one centred line, Next centred under them, nothing scrolls`, async ({
     page,
   }) => {
     await quietWriter(page);
@@ -563,84 +583,46 @@ for (const [w, h] of [
         const b = el.getBoundingClientRect();
         return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
       };
-      const find = (name) =>
-        [...document.querySelectorAll('#caseSheet .cr-page button')].find(
-          (x) => x.offsetWidth && x.textContent.trim().startsWith(name),
-        );
-      const names = [
-        'Test',
-        'Generate versions',
-        'Save base',
-        'English',
-        'New',
-        'Edit',
-        'Copy',
-        'Paste',
-        'Undo',
-      ];
-      const tops = {};
-      const boxes = {};
-      for (const n of names) {
-        tops[n] = find(n) ? r(find(n)).top : null;
-        boxes[n] = find(n) ? r(find(n)) : null;
-      }
       const sheet = document.querySelector('#caseSheet');
-      const back = document.querySelector('#csFoot .cr-back');
+      const shown = [...document.querySelectorAll('#caseSheet button')].filter(
+        (x) => x.offsetWidth,
+      );
       return {
         card: r(document.querySelector('.cr-msg .cr-card')),
         next: r(document.querySelector('#csFoot .cr-go')),
-        back: r(back),
-        tops,
-        boxes,
-        bottoms: names.map((n) => (find(n) ? r(find(n)).bottom : 9999)),
+        back: r(document.querySelector('#csFoot .cr-back')),
+        rewrite: r(document.querySelector('.cr-tools')),
+        tools: r(document.querySelector('.cr-tools2')),
+        bottoms: shown.map((x) => r(x).bottom),
+        small: shown
+          .filter((x) => r(x).bottom - r(x).top < 32)
+          .map((x) => x.getAttribute('aria-label') || x.textContent),
         scroll: sheet.scrollHeight - sheet.clientHeight,
-        pills: document.querySelectorAll('.cr-pill').length,
       };
     });
-    expect(m.next.left, `${w}x${h}: Next is right of the message`).toBeGreaterThan(m.card.right);
-    // the button column is centred on the green box (the mouse rests in the middle of the screen)
-    const colTop = m.next.top;
-    const colBottom = Math.max(m.boxes.English.bottom, m.boxes.New.bottom);
-    expect(
-      Math.abs((colTop + colBottom) / 2 - (m.card.top + m.card.bottom) / 2),
-      `${w}x${h}: the buttons are centred on the green box`,
-    ).toBeLessThan(30);
-    const iconMid = (m.boxes.Edit.top + m.boxes.Undo.bottom) / 2;
-    expect(
-      Math.abs(iconMid - (m.card.top + m.card.bottom) / 2),
-      `${w}x${h}: the icons are centred on the green box`,
-    ).toBeLessThan(30);
-    const order = ['Test', 'Generate versions', 'Save base', 'English'].map((n) => m.tops[n]);
-    expect(
-      order.every((t) => t !== null),
-      `${w}x${h}: all the tools are on screen`,
-    ).toBe(true);
-    for (let i = 0; i < order.length; i++) {
-      expect(order[i], `${w}x${h}: tool ${i} is under Next`).toBeGreaterThan(m.next.bottom - 1);
-      if (i) expect(order[i], `${w}x${h}: most used first`).toBeGreaterThan(order[i - 1]);
-    }
-    // Test is the big coloured button right under Next
-    expect(m.boxes.Test.bottom - m.boxes.Test.top, `${w}x${h}: Test is big`).toBeGreaterThanOrEqual(
-      52,
+    const mid = (m.card.left + m.card.right) / 2;
+    expect(Math.abs(mid - w / 2), `${w}x${h}: the column is in the middle`).toBeLessThanOrEqual(2);
+    expect(m.card.right - m.card.left, `${w}x${h}: one 640px column`).toBeLessThanOrEqual(641);
+    // the rewrite words and the tools on one line under the message, centred on it
+    expect(Math.abs(m.rewrite.top - m.tools.top), `${w}x${h}: one tool line`).toBeLessThanOrEqual(
+      1,
     );
-    // Edit, Copy, Paste and Undo are icons inside the green message box, on its right side
-    for (const n of ['Edit', 'Copy', 'Paste', 'Undo']) {
-      const x = m.boxes[n];
-      expect(x, `${w}x${h}: ${n} is on screen`).not.toBeNull();
-      expect(x.left, `${w}x${h}: ${n} is inside the message box`).toBeGreaterThan(m.card.left);
-      expect(x.right).toBeLessThanOrEqual(m.card.right);
-      expect(x.top).toBeGreaterThanOrEqual(m.card.top);
-      expect(x.bottom).toBeLessThanOrEqual(m.card.bottom);
-      expect(x.left, `${w}x${h}: ${n} is on the right side`).toBeGreaterThan(
-        m.card.left + (m.card.right - m.card.left) * 0.8,
-      );
-      expect(x.right - x.left, `${w}x${h}: ${n} is easy to hit`).toBeGreaterThanOrEqual(44);
-    }
+    expect(m.rewrite.top, `${w}x${h}: tools under the message`).toBeGreaterThan(m.card.bottom - 1);
+    expect(
+      Math.abs((m.rewrite.left + m.tools.right) / 2 - mid),
+      `${w}x${h}: tools centred`,
+    ).toBeLessThanOrEqual(2);
+    // Next centred under the tools, Back just left of it
+    expect(m.next.top, `${w}x${h}: Next under the tools`).toBeGreaterThan(m.tools.bottom - 1);
+    expect(
+      Math.abs((m.next.left + m.next.right) / 2 - mid),
+      `${w}x${h}: Next centred`,
+    ).toBeLessThanOrEqual(2);
+    expect(m.back.right, `${w}x${h}: Back left of Next`).toBeLessThanOrEqual(m.next.left);
+    expect(Math.abs(m.back.top - m.next.top), `${w}x${h}: Back beside Next`).toBeLessThanOrEqual(2);
+    expect(m.small, `${w}x${h}: every button is easy to hit`).toEqual([]);
     expect(Math.max(...m.bottoms), `${w}x${h}: everything fits the screen`).toBeLessThanOrEqual(h);
     expect(m.scroll, `${w}x${h}: nothing scrolls`).toBeLessThanOrEqual(1);
-    expect(m.back.left, `${w}x${h}: Back is the top-left corner`).toBeLessThan(120);
-    expect(m.back.top).toBeLessThan(70);
-    expect(m.pills, `${w}x${h}: the five steps are on top`).toBe(5);
     await pageOf(sheet).getByRole('button', { name: 'Edit message' }).click();
     const t = await page.evaluate(() => {
       const done = document.querySelector('.cr-etools .cr-done-edit').getBoundingClientRect();

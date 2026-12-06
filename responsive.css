@@ -12747,3 +12747,795 @@ html
     display: none !important;
   }
 }
+
+/* ===== Group / Donor message step, fewer words and two kinds of button (owner, 2026-12-06: "make the buttons
+   better", "reduce text so much", computer "minimal" with the buttons centred). The same pieces at every width:
+   the step name and 3/5 (tap = all steps) on one line, the message card with its own bottom row (‹ n of N ›, Undo
+   and Save only when there is something to undo or save, Copy, Edit), one joined bar English · Urdu+En · Trigger ·
+   Style, one joined bar Test · Paste · Generate · ··· (Build new message and the files sit in ···), then Next and ‹.
+   A phone keeps the thumb layout; a computer centres one 640px column and the buttons. `cr-mstep` is set by
+   case-run.js on these two steps only. ===== */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  > header {
+  display: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-ptop {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 44px !important;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-ptitle {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-allsteps {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 0 0 12px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #8e8e93 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  text-align: right;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  :is(.cr-hrow.cr-quiet, .cr-hint.cr-quiet) {
+  display: none !important;
+}
+/* the card: the message, then its own row of small buttons (never on top of the words) */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-msg
+  .cr-card {
+  flex-direction: column !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-msg
+  .cr-corner {
+  position: static !important;
+  inset: auto !important;
+  display: flex !important;
+  flex: none !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 10px 10px !important;
+  background: transparent !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep.cr-typing
+  .cr-msg
+  .cr-corner {
+  display: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > :is(.cr-corner-b, .cr-undo, .cr-save) {
+  display: inline-flex !important;
+  flex: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  min-width: 44px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(0, 0, 0, 0.22) !important;
+  color: #fff !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  background-clip: padding-box !important;
+  border-top: 4px solid transparent !important;
+  border-bottom: 4px solid transparent !important;
+  box-sizing: content-box !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > .cr-corner-b {
+  padding: 0 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > .cr-save {
+  background: #fff !important;
+  color: #005c4b !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > :is(.cr-undo, .cr-save):disabled {
+  display: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  :is(.cr-ico, svg) {
+  width: 16px !important;
+  height: 16px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > .cr-nav:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 0 auto 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  .cr-nav-b {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-size: 20px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  .cr-nav-b:disabled {
+  opacity: 0.35 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  .cr-count {
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 12.5px !important;
+}
+/* Rewrite: one joined bar of four words */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools {
+  display: flex !important;
+  gap: 0 !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #1c1c1e !important;
+  overflow: hidden !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools
+  > button {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #e5e5ea !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools
+  > button
+  + button::before,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > button:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: #38383a;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools
+  > button:disabled {
+  color: #6e6e73 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools
+  .cr-sm {
+  display: inline !important;
+}
+/* Tools: one joined bar, a blue icon over a short word */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2 {
+  position: relative !important;
+  display: flex !important;
+  gap: 0 !important;
+  height: 58px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #1c1c1e !important;
+  overflow: visible !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > button:not([hidden], .cr-off) {
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #e5e5ea !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > button
+  :is(.cr-ico, svg) {
+  color: #0a84ff !important;
+  opacity: 1 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > button:disabled {
+  color: #6e6e73 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > button:disabled
+  :is(.cr-ico, svg) {
+  color: #6e6e73 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-tools2
+  > .cr-dots
+  .cr-ib-t {
+  font-size: 0 !important;
+}
+/* ···: a small list above the bar */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-menu {
+  position: absolute !important;
+  right: 0 !important;
+  bottom: calc(100% + 8px) !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 230px !important;
+  padding: 6px !important;
+  border-radius: 14px !important;
+  background: #2c2c2e !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-menu[hidden] {
+  display: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-menu
+  > button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-menu
+  > button
+  + button {
+  border-top: 1px solid #38383a !important;
+  border-radius: 0 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-menu
+  :is(.cr-ico, svg) {
+  color: #0a84ff !important;
+}
+/* Back: the ‹ alone on a phone (it shows Leave when it asks) */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  #csFoot
+  .cr-back:not([data-sure='1']) {
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  padding: 0 !important;
+  border: 1px solid #38383a !important;
+  border-radius: 26px !important;
+  background: transparent !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  #csFoot
+  .cr-back:not([data-sure='1'])
+  .cr-ib-t {
+  position: absolute !important; /* hidden from the eye only: it stays the button's name */
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  :is(.cr-tools, .cr-tools2, .cr-menu)
+  .cr-ib-t {
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: 1.2 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-msg
+  > .cr-sec-foot {
+  display: none !important; /* fewer words: the step's name already says where it goes */
+}
+/* typing: the text box and Done only; everything else waits until Done (as before) */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep.cr-typing
+  :is(.cr-progress, .cr-hrow, .cr-tools, .cr-tools2, #csFoot) {
+  display: none !important;
+}
+/* the old Undo's wider tap area would lie over Save in this row: the row's buttons are 44px tall already */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  > .cr-undo::after {
+  content: none !important;
+}
+/* the base message: ‹ Base › (a version: ‹ 2 of 3 ›) */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  .cr-count:empty {
+  display: inline !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  dialog.case-sheet.cr-full.cr-mstep
+  .cr-corner
+  .cr-count:empty::before {
+  content: 'Base';
+}
+/* computer: one 640px column in the middle of the screen; the tools on one centred line; Next in the middle with
+   Back to its left. Nothing has a box but the message and Next. */
+@media (min-width: 1180px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csBody {
+    position: static !important;
+    inset: auto !important;
+    flex: none !important;
+    width: 640px !important;
+    max-width: calc(100vw - 80px) !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page {
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto auto 1fr !important; /* the two bars in the middle, the rest full width */
+    grid-template-rows: none !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > * {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-progress {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    :is(.cr-top, .cr-path) {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-ptop {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-ptitle {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-allsteps {
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #6e6e73 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-bars {
+    display: flex !important;
+    gap: 4px !important;
+    height: 3px !important;
+    margin: 4px 0 22px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-bars
+    .cr-dot {
+    height: 3px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-hrow {
+    margin: -10px 0 10px !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-msg {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-msg
+    :is(.cr-card, .cr-read) {
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-msg
+    .cr-read {
+    max-height: calc(100vh - 330px) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-corner
+    > :is(.cr-corner-b, .cr-undo, .cr-save) {
+    height: 32px !important;
+    min-height: 32px !important;
+    background: rgba(0, 0, 0, 0.16) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-corner
+    > .cr-save {
+    background: #fff !important;
+  }
+  /* the tool line: plain grey words · a thin line · Test, Paste, then ↻ and ··· (their name shows on mouse-over) */
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > :is(.cr-tools, .cr-tools2) {
+    height: 44px !important;
+    margin: 14px 0 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > .cr-tools {
+    grid-column: 2 !important;
+    overflow: visible !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > .cr-tools2 {
+    grid-column: 3 !important;
+    margin-left: 14px !important;
+    padding-left: 14px !important;
+    border-left: 1px solid #38383a !important;
+    border-radius: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    :is(.cr-tools, .cr-tools2)
+    > button:not([hidden], .cr-off) {
+    flex: none !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+    width: auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    color: #aeaeb2 !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-tools2
+    > button:not([hidden], .cr-off) {
+    color: #e5e5ea !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    :is(.cr-tools, .cr-tools2)
+    > button:not([hidden], .cr-off):hover:not(:disabled) {
+    background: #1c1c1e !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    :is(.cr-tools, .cr-tools2)
+    > button::before {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-tools2
+    > :is(.cr-regen, .cr-dots)
+    .cr-ib-t {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-tools2
+    > :is(.cr-regen, .cr-dots):not([hidden], .cr-off) {
+    width: 44px !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > .cr-sub {
+    text-align: center !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    flex: none !important;
+    justify-content: center !important;
+    width: 640px !important;
+    max-width: calc(100vw - 80px) !important;
+    height: auto !important;
+    margin: 26px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot
+    .cr-go {
+    flex: none !important;
+    width: 220px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    border-radius: 22px !important;
+    font-size: 15px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot
+    .cr-back {
+    position: absolute !important;
+    inset: 0 calc(50% + 126px) auto auto !important;
+    flex: none !important;
+    width: auto !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #8e8e93 !important;
+    font-size: 14px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot
+    .cr-back
+    .cr-ib-t {
+    display: inline !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot
+    .cr-back:not([data-sure='1']) {
+    flex: none !important;
+    width: auto !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    #csFoot
+    .cr-back:not([data-sure='1'])
+    .cr-ib-t {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip-path: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    dialog.case-sheet.cr-full.cr-mstep
+    .cr-page
+    > :is(.cr-tools, .cr-tools2) {
+    width: auto !important;
+  }
+}

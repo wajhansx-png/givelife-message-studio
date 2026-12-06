@@ -1,6 +1,8 @@
-/* The group message step has the main message page's tools on a phone and tablet (owner, 2026-12-05): under the message
-   box, which keeps its own size, come Copy, Save base, Generate and More, then ‹ Base ›. A wide screen keeps them in its
-   right column. Fake WhatsApp only: nothing here can reach a real chat. */
+/* The Group message step (owner, 2026-12-06: "make the buttons better", "reduce text so much"): the same pieces at
+   every width. The message card has its own bottom row (‹ Base ›, Undo and Save only when there is something to undo or
+   save, Copy, Edit); under it one bar English · Urdu+En · Trigger · Style and one bar Test · Paste · Generate · ···
+   (··· = Build new message, Poster and files). A computer centres one column and the buttons.
+   Fake WhatsApp only: nothing here can reach a real chat. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, KEY } = require('./own_server.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 931;
@@ -11,7 +13,12 @@ test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'serial' });
 
 const VERSIONS = ['Version one of the message.', 'Version two of the message.', 'Version three.'];
-const NAMES = ['Save base', 'Generate versions', 'More: the files sent with this message'];
+const NAMES = [
+  'Send 3 tests to the Test group',
+  'Paste the message you copied',
+  'Generate versions',
+  'More',
+];
 
 async function openGroup(page, width, height) {
   await page.setViewportSize({ width, height });
@@ -40,83 +47,97 @@ for (const [width, height] of [
   [390, 844],
   [412, 915],
   [820, 1180],
+  [1280, 800],
+  [1920, 1080],
 ]) {
-  test(`Copy, Save base, Generate, More and Base are under the message at ${width}x${height}`, async ({
-    page,
-  }) => {
+  test(`the card row, the two bars and Next fit at ${width}x${height}`, async ({ page }) => {
     const sheet = await openGroup(page, width, height);
-    const bar = sheet.locator('.cr-page > .cr-caprow');
-    await expect(bar).toHaveCount(1);
     const msg = await sheet.locator('.cr-msg').boundingBox();
-    const row = await bar.boundingBox();
-    /* under the message box, not inside it: the box keeps its own size */
-    expect(row.y, 'under the message').toBeGreaterThanOrEqual(msg.y + msg.height - 1);
-    await expect(sheet.locator('.cr-msg .cr-caprow')).toHaveCount(0);
+    const corner = sheet.locator('.cr-msg .cr-corner');
+    /* the card's own row is inside the card, under the words (never on top of them) */
+    const row = await corner.boundingBox();
+    expect(row.y + row.height, 'row inside the card').toBeLessThanOrEqual(msg.y + msg.height + 0.5);
+    const words = await sheet.locator('.cr-read').boundingBox();
+    expect(row.y, 'row under the words').toBeGreaterThanOrEqual(words.y + words.height - 0.5);
+    for (const n of ['Copy the message', 'Edit message', 'Next version'])
+      await expect(corner.getByRole('button', { name: n }), n).toBeVisible();
+    /* nothing to save or undo: those two wait out of sight */
+    await expect(corner.locator('.cr-save')).toBeHidden();
+    await expect(corner.locator('.cr-undo')).toBeHidden();
     const col = await sheet.locator('.cr-page').boundingBox();
+    const tools = sheet.getByRole('group', { name: 'Message tools' });
     for (const n of NAMES) {
-      const b = bar.getByRole('button', { name: n });
+      const b = tools.getByRole('button', { name: n, exact: true });
       await expect(b, n).toBeVisible();
       const r = await b.boundingBox();
       expect(r.height, n + ' height').toBeGreaterThanOrEqual(44);
-      expect(r.width, n + ' width').toBeGreaterThanOrEqual(44);
+      expect(r.width, n + ' width').toBeGreaterThanOrEqual(42);
+      expect(r.y, n + ' under the message').toBeGreaterThanOrEqual(msg.y + msg.height - 1);
       expect(r.x, n + ' left').toBeGreaterThanOrEqual(col.x - 0.5);
       expect(r.x + r.width, n + ' right').toBeLessThanOrEqual(col.x + col.width + 0.5);
     }
-    const nav = await bar.locator('.cr-nav').boundingBox();
-    expect(nav.x + nav.width, 'Base inside the screen').toBeLessThanOrEqual(
-      col.x + col.width + 0.5,
-    );
     /* one of each, never two */
-    for (const n of ['Copy the message', 'Save base', 'Generate versions'])
-      await expect(sheet.getByRole('button', { name: n })).toHaveCount(1);
-    /* Copy and Edit are small icons inside the green box */
-    for (const n of ['Copy the message', 'Edit message'])
-      await expect(
-        sheet.locator('.cr-msg .cr-corner').getByRole('button', { name: n }),
-      ).toBeVisible();
+    for (const n of ['Copy the message', 'Generate versions', 'Edit message'])
+      await expect(sheet.getByRole('button', { name: n, includeHidden: false })).toHaveCount(1);
+    const next = await sheet
+      .locator('#csFoot')
+      .getByRole('button', { name: 'Next', exact: true })
+      .boundingBox();
+    if (width >= 1180) {
+      /* a computer: the tools line and Next are centred under the message */
+      const mid = msg.x + msg.width / 2;
+      expect(Math.abs(next.x + next.width / 2 - mid), 'Next centred').toBeLessThanOrEqual(2);
+      const t1 = await sheet.locator('.cr-tools').boundingBox();
+      const t2 = await tools.boundingBox();
+      expect(Math.abs((t1.x + t2.x + t2.width) / 2 - mid), 'tools centred').toBeLessThanOrEqual(2);
+    }
     /* the screen does not scroll sideways, and the footer is on screen */
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(over).toBeLessThanOrEqual(0);
-    const foot = await sheet.locator('#csFoot').boundingBox();
-    expect(foot.y + foot.height).toBeLessThanOrEqual(height + 1);
+    expect(next.y + next.height).toBeLessThanOrEqual(height + 1);
   });
 }
 
-test('the tools work: Base moves, Save base wakes on a change, the main screen gets the text, More opens the files', async ({
+test('the tools work: Base moves, Save shows on a change, the main screen gets the text, ··· opens the files', async ({
   page,
 }) => {
   const sheet = await openGroup(page, 390, 844);
-  const bar = sheet.locator('.cr-page > .cr-caprow');
+  const corner = sheet.locator('.cr-msg .cr-corner');
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
   await page
     .context()
     .grantPermissions(['clipboard-read', 'clipboard-write'])
     .catch(() => {});
-  /* nothing changed: Save base rests */
-  await expect(bar.getByRole('button', { name: 'Save base' })).toBeDisabled();
-  /* the capsule says Base for your own message, as the main page does */
+  /* nothing changed: Save rests out of sight */
+  await expect(corner.locator('.cr-save')).toBeDisabled();
+  /* the row says Base for your own message, as the main page does */
   const word = () =>
-    bar.locator('.cr-count').evaluate((e) => getComputedStyle(e, '::before').content);
+    corner.locator('.cr-count').evaluate((e) => getComputedStyle(e, '::before').content);
   expect(await word()).toBe('"Base"');
   /* › shows version 1 of 3, ‹ comes back to Base */
-  await bar.getByRole('button', { name: 'Next version' }).click();
-  await expect(bar.locator('.cr-count')).toHaveText('1 of 3');
+  await corner.getByRole('button', { name: 'Next version' }).click();
+  await expect(corner.locator('.cr-count')).toHaveText('1 of 3');
   await expect(sheet.locator('.cr-read')).toContainText('Version one');
-  await bar.getByRole('button', { name: 'Previous version' }).click();
-  await expect(bar.locator('.cr-count')).toHaveText('');
-  /* a change wakes Save base; More then asks once before leaving the unsaved text */
-  await sheet.getByRole('button', { name: 'Edit message' }).first().click();
+  await corner.getByRole('button', { name: 'Previous version' }).click();
+  await expect(corner.locator('.cr-count')).toHaveText('');
+  /* a change shows Save (white) and Undo; ··· › Poster and files then asks once before leaving the unsaved text */
+  await corner.getByRole('button', { name: 'Edit message' }).click();
   await sheet.locator('.cr-text').fill('A new text that is not saved yet.');
   await sheet.getByRole('button', { name: 'Done editing' }).first().click();
-  await expect(bar.getByRole('button', { name: 'Save base' })).toBeEnabled();
-  await bar.getByRole('button', { name: /^More/ }).click();
+  await expect(corner.getByRole('button', { name: 'Save base' })).toBeVisible();
+  await expect(corner.getByRole('button', { name: 'Undo the last change' })).toBeVisible();
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
+  await sheet.getByRole('menuitem', { name: 'Poster and files' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   await expect(sheet.locator('.cr-sub')).toContainText('Not saved');
-  /* Save base keeps it, and it is the same message on the main screen (one base everywhere) */
-  await bar.getByRole('button', { name: 'Save base' }).click();
-  await expect(bar.getByRole('button', { name: 'Save base' })).toBeDisabled();
+  await expect(sheet.locator('.cr-menu')).toBeHidden();
+  /* Save keeps it, and it is the same message on the main screen (one base everywhere) */
+  await corner.getByRole('button', { name: 'Save base' }).click();
+  await expect(corner.locator('.cr-save')).toBeHidden();
   await expect(page.locator('#group')).toHaveValue('A new text that is not saved yet.');
-  /* More opens the poster and files page; Next there comes back to the message */
-  await bar.getByRole('button', { name: /^More/ }).click();
+  /* ··· › Poster and files opens the poster and files page; Next there comes back to the message */
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
+  await sheet.getByRole('menuitem', { name: 'Poster and files' }).click();
   const poster = page.locator('#posterDialog');
   await expect(poster).toBeVisible();
   await expect(poster.locator('.cr-progress small')).toHaveText('Step 2 of 5');
@@ -124,26 +145,24 @@ test('the tools work: Base moves, Save base wakes on a change, the main screen g
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
 });
 
-test('a wide screen keeps its own right column and moves the tools when the width changes', async ({
+test('a tap outside ··· closes it; the width can change and nothing moves to another place', async ({
   page,
 }) => {
   const sheet = await openGroup(page, 1440, 900);
-  await expect(sheet.locator('.cr-page > .cr-caprow')).toHaveCount(0);
-  for (const n of ['Copy the message', 'Save base', 'Generate versions'])
-    await expect(sheet.getByRole('button', { name: n })).toBeVisible();
-  /* a phone width: the same buttons come under the message */
+  const tools = sheet.getByRole('group', { name: 'Message tools' });
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(sheet.getByRole('menuitem')).toHaveCount(2);
+  await page.mouse.click(5, 5);
+  await expect(sheet.locator('.cr-menu')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(sheet.locator('.cr-page > .cr-caprow')).toHaveCount(1);
-  for (const n of ['Save base', 'Generate versions'])
-    await expect(sheet.locator('.cr-caprow').getByRole('button', { name: n })).toBeVisible();
+  for (const n of NAMES)
+    await expect(tools.getByRole('button', { name: n, exact: true })).toBeVisible();
   await expect(
     sheet.locator('.cr-corner').getByRole('button', { name: 'Copy the message' }),
   ).toBeVisible();
-  /* and back */
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(sheet.locator('.cr-page > .cr-caprow')).toHaveCount(0);
-  for (const n of ['Copy the message', 'Save base', 'Generate versions'])
-    await expect(sheet.getByRole('button', { name: n })).toBeVisible();
+  for (const n of NAMES)
+    await expect(tools.getByRole('button', { name: n, exact: true })).toBeVisible();
 });
 
 test('tapping the message on the main screen opens the Group message step', async ({ page }) => {

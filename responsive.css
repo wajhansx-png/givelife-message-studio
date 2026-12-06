@@ -12606,3 +12606,13 @@ html
     white-space: nowrap !important;
   }
 }
+
+/* Donors phone: 44px tap height for the Thank-you Test and the Volunteers Save message buttons. */
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage
+    :is(#thanksTabTest, .vol-save) {
+    min-height: 44px !important;
+  }
+}

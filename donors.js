@@ -1422,7 +1422,8 @@
         const seen = confirmedRows.get(d.id);
         if (seen) confirmedRows.set(d.id, { ...seen, ...fresh });
       }
-      notice(r.reply || '');
+      // The icon already changed under the finger: a note only when someone was skipped.
+      if (r.skipped) notice(r.reply || '');
     } catch (e) {
       for (const d of allDonors) if (before.has(d.id)) d.dm_today = before.get(d.id);
       showToday(ids);
@@ -3940,7 +3941,7 @@
     const hint = make('p', 'vol-message-hint', 'Use {name} for their first name.');
     hint.id = 'volMessageHint';
     ta.setAttribute('aria-describedby', hint.id);
-    const save = make('button', 'tool', 'Save message');
+    const save = make('button', 'tool vol-save', 'Save message');
     save.type = 'button';
     save.disabled = ta.value.trim() === (vols.message || '').trim();
     save.onclick = () => volAct({ action: 'message', text: ta.value }, 'Message saved.');

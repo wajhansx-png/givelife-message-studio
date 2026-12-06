@@ -952,6 +952,8 @@
   let drawEpoch = 0;
   const FIRST_CHUNK = 14; // one screenful: painted in the same frame as the tap
   const DRAW_CHUNK = 10;
+  let quietDraw = false; // set while only a row's own icons change: keep the drawn rows
+  let drawView = ''; // tab + search of the list on screen
   let drawSig = ''; // what the list on screen is drawn from (or being drawn from): the same list is never drawn twice
   let tab = 'all',
     data = { items: [], counts: {} },
@@ -1369,15 +1371,62 @@
     lastJob = null,
     seenSent = null;
   const waitingToday = (d) => !!d.dm_today && !d.dm_sent;
+  /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
+  function paintToday(btn, d) {
+    const listed = waitingToday(d),
+      off = listed && tab === 'today';
+    btn.dataset.on = String(listed);
+    btn.innerHTML = off
+      ? '<span class="dt-tile dt-x" aria-hidden="true">✕</span>'
+      : '<span class="dt-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>' +
+        (listed ? '<path d="m9 15.5 2.2 2.2 4-4.4"/>' : '<path d="M12 13v5M9.5 15.5h5"/>') +
+        '</svg></span>';
+    btn.setAttribute(
+      'aria-label',
+      (listed ? 'Take off To DM today: ' : 'Add to To DM today: ') + d.name,
+    );
+    btn.title = listed ? 'Take off To DM today' : 'Add to To DM today';
+    btn.onclick = () => {
+      const now = allDonors.find((x) => x.id === d.id) || d;
+      setToday([now.id], !waitingToday(now));
+    };
+  }
+  /* Only the tapped icons change: outside the To DM today tab the list is not redrawn, so nothing moves or scrolls. */
+  function showToday(ids) {
+    if (tab === 'today') return applyFilters(); // taking someone off this list removes their row
+    quietDraw = true;
+    applyFilters();
+    quietDraw = false;
+    for (const row of el('donorRows').querySelectorAll('.donor-row')) {
+      if (!ids.includes(row.dataset.donorId)) continue;
+      const d = allDonors.find((x) => x.id === row.dataset.donorId),
+        btn = row.querySelector('.donor-today');
+      if (d && btn) paintToday(btn, d);
+    }
+  }
   async function setToday(ids, on) {
+    const before = new Map(
+      allDonors.filter((d) => ids.includes(d.id)).map((d) => [d.id, d.dm_today]),
+    );
+    const now = Date.now() / 1000;
+    for (const d of allDonors) if (before.has(d.id)) d.dm_today = on ? now : null;
+    showToday(ids); // the icon changes at once, under the finger
     try {
       const r = await api('/donors', { action: on ? 'today_add' : 'today_remove', ids });
-      const now = Date.now() / 1000;
-      for (const d of allDonors) if (ids.includes(d.id)) d.dm_today = on ? now : null;
-      updateCounts();
-      applyFilters();
-      notice(r.reply || '');
+      for (const d of allDonors) {
+        // Keep the server's new version stamp: without it the next Donated / amount edit is refused as stale.
+        const fresh = r.rows?.[d.id];
+        if (!fresh) continue;
+        d.dm_today = fresh.dm_today;
+        d.updated_at = fresh.updated_at;
+        const seen = confirmedRows.get(d.id);
+        if (seen) confirmedRows.set(d.id, { ...seen, ...fresh });
+      }
+      // The icon already changed under the finger: a note only when someone was skipped.
+      if (r.skipped) notice(r.reply || '');
     } catch (e) {
+      for (const d of allDonors) if (before.has(d.id)) d.dm_today = before.get(d.id);
+      showToday(ids);
       notice(e.message, true);
     }
   }
@@ -2575,6 +2624,20 @@
         (confirmed && !pending ? '. Tap to send again' : ''),
     );
   }
+  /* Phone: a long name shrinks (13px down to 11px, never smaller) so the whole name fits on one line. */
+  function fitNames(names) {
+    if (!matchMedia('(max-width: 899px)').matches) return;
+    for (const n of names) {
+      n.style.removeProperty('font-size');
+      const box = n.closest('.donor-identity') || n;
+      const over = () => n.scrollWidth > n.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1;
+      let size = parseFloat(getComputedStyle(n).fontSize) || 13;
+      while (over() && size > 11) {
+        size = Math.max(11, size - 0.5);
+        n.style.setProperty('font-size', size + 'px', 'important');
+      }
+    }
+  }
   function draw() {
     const normalTotal = allDonors.reduce((s, d) => s + (Number(d.normal_amount) || 0), 0);
     const nt = el('donorNormalTotal');
@@ -2585,7 +2648,19 @@
     const rows = el('donorRows');
     const sig = tab + '|' + el('donorSearch').value + '|' + JSON.stringify(data.items);
     if (rows.children.length && sig === drawSig) return; // identical list (drawn or still being drawn): nothing flickers
+    if (quietDraw && rows.children.length) {
+      drawSig = sig;
+      return;
+    }
+    // Same tab and search (e.g. a row tapped onto To DM today): redraw in place, never jump to the top.
+    const view = tab + '|' + el('donorSearch').value,
+      box = el('donorTable'),
+      keep =
+        view === drawView && rows.children.length && box
+          ? { top: box.scrollTop, count: rows.querySelectorAll('.donor-row').length }
+          : null;
     dropRows();
+    drawView = view;
     drawSig = sig;
     if (!data.items.length) {
       const empty = make('div', 'donor-empty');
@@ -2622,7 +2697,10 @@
         if (epoch !== drawEpoch) return;
         const frag = document.createDocumentFragment();
         for (
-          const end = Math.min(next + (next ? DRAW_CHUNK : FIRST_CHUNK), items.length);
+          const end = Math.min(
+            next + (next ? DRAW_CHUNK : Math.max(FIRST_CHUNK, keep?.count || 0)),
+            items.length,
+          );
           next < end;
           next++
         ) {
@@ -2998,28 +3076,18 @@
           /* Phone only (CSS hides it on a computer): one small icon on the row adds / takes off To DM today. */
           const todayBtn = make('button', 'donor-today');
           todayBtn.type = 'button';
-          {
-            const listed = waitingToday(d),
-              off = listed && tab === 'today';
-            todayBtn.dataset.on = String(listed);
-            todayBtn.innerHTML = off
-              ? '<span class="dt-tile dt-x" aria-hidden="true">✕</span>'
-              : '<span class="dt-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>' +
-                (listed ? '<path d="m9 15.5 2.2 2.2 4-4.4"/>' : '<path d="M12 13v5M9.5 15.5h5"/>') +
-                '</svg></span>';
-            const label = (listed ? 'Take off To DM today: ' : 'Add to To DM today: ') + d.name;
-            todayBtn.setAttribute('aria-label', label);
-            todayBtn.title = listed ? 'Take off To DM today' : 'Add to To DM today';
-            todayBtn.onclick = () => setToday([d.id], !listed);
-          }
+          paintToday(todayBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, more);
           frag.append(row);
           paintDelivery(row, d.delivery || 'Not contacted');
         }
+        const added = [...frag.querySelectorAll('.donor-name')];
         rows.append(frag);
+        fitNames(added);
         if (next < items.length && page.open) moreOnScroll(rows, paintChunk);
       };
     paintChunk();
+    if (keep) box.scrollTop = keep.top;
   }
   async function refresh(force = false) {
     try {
@@ -3873,7 +3941,7 @@
     const hint = make('p', 'vol-message-hint', 'Use {name} for their first name.');
     hint.id = 'volMessageHint';
     ta.setAttribute('aria-describedby', hint.id);
-    const save = make('button', 'tool', 'Save message');
+    const save = make('button', 'tool vol-save', 'Save message');
     save.type = 'button';
     save.disabled = ta.value.trim() === (vols.message || '').trim();
     save.onclick = () => volAct({ action: 'message', text: ta.value }, 'Message saved.');

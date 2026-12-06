@@ -114,7 +114,12 @@ test('To DM today: the DM button sits next to the name on a tablet', async ({ pa
   await api(port, '/donors', { action: 'today_clear' });
 });
 
-for (const width of [390, 768, 1280])
+// Computer: solid blue. Phone / tablet: soft blue, so the main DM button stays the only solid blue (eye comfort).
+for (const [width, bg, fg] of [
+  [390, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
+  [768, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
+  [1280, 'rgb(0, 102, 224)', 'rgb(255, 255, 255)'],
+])
   test(`a sent DM button is blue at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
@@ -123,14 +128,11 @@ for (const width of [390, 768, 1280])
     const row = page.locator('.donor-row', { hasText: 'Blue Sent' });
     await expect(row).toBeVisible();
     const dm = row.locator('.donor-dm');
-    expect(await dm.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(
-      'rgb(0, 102, 224)',
-    );
+    expect(await dm.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(bg);
     await row.evaluate((r) => (r.dataset.delivery = 'Sent'));
-    await expect
-      .poll(() => dm.evaluate((b) => getComputedStyle(b).backgroundColor))
-      .toBe('rgb(0, 102, 224)');
-    expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe('rgb(255, 255, 255)');
+    await expect.poll(() => dm.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(bg);
+    expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe(fg);
+    if (width < 900) expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(44); // the tap stays 44px
   });
 
 test('phone: a today tap changes only its icon (no redraw, no scroll), and Donated still saves after it', async ({

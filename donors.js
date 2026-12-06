@@ -1189,15 +1189,20 @@
       }
     }
     {
+      // Only people with a saved number can be sent to.
+      const ready =
+        tab === 'today'
+          ? allDonors.filter((d) => waitingToday(d) && d.has_number !== false).length
+          : 0;
       const label =
         tab === 'today'
-          ? 'DM ' + data.counts.today + (data.counts.today === 1 ? ' person' : ' people')
+          ? 'DM ' + ready + (ready === 1 ? ' person' : ' people')
           : tab === 'top'
             ? 'DM Top donors'
             : 'DM ★ Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
-      el('donorSendImportant').disabled = tab === 'today' && !data.counts.today;
+      el('donorSendImportant').disabled = tab === 'today' && !ready;
     }
     const q = el('donorSearch').value.trim().toLocaleLowerCase();
     data.items = allDonors
@@ -1378,7 +1383,11 @@
   }
   function sendToday(per, fresh) {
     const ids = allDonors.filter((d) => waitingToday(d) && d.has_number !== false).map((d) => d.id);
-    if (!ids.length) return notice('Nobody on To DM today has a number yet.', true);
+    if (!ids.length)
+      return notice(
+        "Can't send. These people have no phone number. Tap Add # next to each name to add it.",
+        true,
+      );
     return send('selected', ids, per, fresh);
   }
   const inScope = (d, scope) =>
@@ -2517,6 +2526,13 @@
     if (confirmed) row.dataset.sent = 'true';
     const button = row.querySelector('.donor-dm');
     if (!button) return;
+    if (row.dataset.noNumber === 'true' && !confirmed && !pending) {
+      // No number yet: the button stays "Add #" (it opens the number box), never "DM".
+      button.textContent = 'Add #';
+      button.setAttribute('data-mobile-label', 'Add #');
+      button.disabled = false;
+      return;
+    }
     const times = count > 1 ? ' ×' + count : '';
     button.textContent = pending
       ? '…'
@@ -2619,6 +2635,7 @@
           row.dataset.donated = !!d.donated;
           row.dataset.sent = !!d.dm_sent;
           row.dataset.count = d.sent_count || 0;
+          row.dataset.noNumber = d.has_number === false;
           const star = make('button', 'donor-star', d.important ? '★' : '☆');
           star.type = 'button';
           star.setAttribute('aria-pressed', !!d.important);

@@ -637,12 +637,7 @@ html body #donorsPage#donorsPage .vol-progress {
     .poster-text-on {
     width: 100%;
   } /* Build message: the preview's top line keeps one line; the hint gives its room to the check */
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    dialog.case-sheet
-    .mb-hint {
-    display: none;
-  }
+
   html
     body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
     dialog.case-sheet
@@ -3769,10 +3764,6 @@ html
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i)
   #messageFocus
-  .ui2-more-head,
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i)
-  #messageFocus
   #ui2ReaderExtras
   .ui2-rx-label {
   margin: 2px 2px 0 !important;
@@ -3789,13 +3780,7 @@ html
   gap: 6px;
   min-height: 0 !important;
 }
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i)
-  #messageFocus
-  .ui2-rewrite
-  .ui2-more-head {
-  flex: 0 0 100%;
-}
+
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i)
   #messageFocus
@@ -8408,36 +8393,7 @@ html
   #ui2Swipe {
   display: none !important; /* while editing or loading */
 }
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #messageFocus
-  .focus-paper
-  > .ui2-new-tag {
-  position: absolute;
-  top: -11px;
-  left: 14px;
-  z-index: 3;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #f0c24b;
-  color: #2a1d00;
-  font-size: 11.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  pointer-events: none;
-}
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #messageFocus
-  .focus-paper
-  > .ui2-new-tag[hidden],
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #messageFocus:has(#focusFormatted[hidden])
-  .focus-paper
-  > .ui2-new-tag {
-  display: none !important;
-}
+
 /* the four rewrites: one quiet bar, no boxes */
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)

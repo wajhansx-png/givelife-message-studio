@@ -81,6 +81,23 @@ test('DM N people sends the whole list as one selected batch', async ({ page }) 
   await api(port, '/donors', { action: 'today_clear' });
 });
 
+test('To DM today: a person with no number shows Add #, and is not counted in DM N people', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await api(port, '/donors', { action: 'today_clear' });
+  const id = (await api(port, '/donors', { action: 'add', name: 'No Number Yet' })).donor.id;
+  await api(port, '/donors', { action: 'today_add', ids: [id] });
+  await page.goto('/new#/donors/today');
+  const row = page.locator('.donor-row', { hasText: 'No Number Yet' });
+  await expect(row.locator('.donor-dm')).toHaveText('Add #');
+  await expect(row.locator('.donor-dm')).toHaveAttribute('data-mobile-label', 'Add #');
+  await expect(page.locator('#donorSendImportant')).toHaveText('DM 0 people');
+  await expect(page.locator('#donorSendImportant')).toBeDisabled();
+  await api(port, '/donors', { action: 'today_clear' });
+});
+
 test('To DM today: the DM button sits next to the name on a tablet', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 800 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);

@@ -114,3 +114,18 @@ class CaptionFactsTests(unittest.TestCase):
             ("Rs. 1000 by 50 people", "Rs. 1000 by 48 people"),
         ]:
             self.assertEqual(draft_workflow.update_amount(old, 50000, 48000), expected)
+
+    def test_1500_options_round_up_and_keep_the_gift_amount(self):
+        for wrong, corrected in (
+            ("20 people donating Rs. 1,500", "17 people donating Rs. 1,500"),
+            ("20 × Rs. 1500", "17 × Rs. 1500"),
+            ("1500 rs by 20 people", "1500 rs by 17 people"),
+            ("Rs. 1,500 by 20 donors", "Rs. 1,500 by 17 donors"),
+            ("Rs. 1,500 from 20 people", "Rs. 1,500 from 17 people"),
+        ):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(draft_workflow.update_amount(wrong, 30000, 25000), corrected)
+                self.assertEqual(
+                    caption_facts.current(app, "Rs. 25,000 left. " + wrong),
+                    "Rs. 25,000 left. " + corrected,
+                )

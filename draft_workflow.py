@@ -1,7 +1,7 @@
 """Persistent draft task and server-issued next actions; never model-issued sends."""
 
 from persist import atomic_write
-import hashlib, json, re, threading, time, uuid, math
+import hashlib, json, re, threading, time, uuid
 from state_shapes import mapping
 import manual_commands
 
@@ -111,43 +111,50 @@ def update_amount(text, old, left):
         text,
     )
 
-    def each_of(unit):
-        # what one person gives (Rs. 500 to Rs. 50,000): 1,000, 1,500, 2,000, 5,000 ...
-        value = int(unit.replace(",", "").replace(" ", ""))
-        return value if 500 <= value <= 50000 else 0
+    return refresh_donor_counts(text, left)
 
-    def option(m):
-        unit = each_of(m["unit"])
-        if not unit:
-            return m[0]
-        return str(math.ceil(left / unit)) + m["body"] + m["unit"]
+
+_GIFT = r"(?:2[ ,]?000|1[ ,]?500|1[ ,]?000)"
+
+
+def refresh_donor_counts(text, left):
+    """Refresh giving options while preserving the selected gift and message formatting."""
+
+    def count(match):
+        unit = int(match["unit"].replace(",", "").replace(" ", ""))
+        return str(-(-left // unit))
+
+    def option(match):
+        return count(match) + match["body"] + match["unit"]
 
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing|contributing at|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})(?![\d,]*\s*(?:left|needed|required|remaining))",
+        r"(?i)(?<![\d,.])\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing at|contributing|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
         option,
         text,
     )
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})",
+        r"(?i)(?<![\d,.])\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
         option,
         text,
     )
-
     # "39 giving Rs. 1,000" (no word people after the count)
     text = re.sub(
-        r"(?i)(?<![\d,])\d+(?P<body>\s+(?:giving|donating|contributing)\s+(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})(?![\d,]*\s*(?:left|needed|required|remaining))",
+        r"(?i)(?<![\d,.])\d+(?P<body>\s+(?:giving|donating|contributing)\s+(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
         option,
         text,
     )
-
-    def reverse(m):
-        unit = each_of(m[2])
-        return m[1] + str(math.ceil(left / unit)) + m[3] if unit else m[0]
-
-    # "Rs. 2,000 or 1500 by 49 can save": the count after "by" follows the amount (the word people is optional)
+    # "Rs. 2,000 or 1500 by 49 can save": the word people after the count is optional
     return re.sub(
-        r"(?i)((?:Rs\.?\s*)?(\d{1,2}[ ,]?\d{3}|\d{3,5})\s+by\s+)\d+((?:\s+people|\s+donors)?(?=\s|$|[.,*_]))",
-        reverse,
+        r"(?i)(?<![\d,.])((?:Rs\.?\s*)?(?P<unit>"
+        + _GIFT
+        + r")(?:\s+Rs\.?)?\s+(?:by|from)\s+)\d+((?:\s+(?:people|donors)\b)?(?=[\s.,*_]|$))",
+        lambda match: match[1] + count(match) + match[3],
         text,
     )
 

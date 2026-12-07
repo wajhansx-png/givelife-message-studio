@@ -63,8 +63,13 @@ def current(app, text):
     match = TOTAL.search(text)
     if old_balance is None and match:
         old_balance = int(match[1].replace(",", ""))
-    if old_balance is not None and old_balance != app.read_left():
-        text = draft_workflow.update_amount(text, old_balance, app.read_left())
+    if old_balance is not None:
+        left = app.read_left()
+        text = (
+            draft_workflow.update_amount(text, old_balance, left)
+            if old_balance != left
+            else draft_workflow.refresh_donor_counts(text, left)
+        )
     value = facts(app).get("janazah_time")
     if value and ("janaz" in text.lower() or old_balance is not None):
         text = update_time(text, value)

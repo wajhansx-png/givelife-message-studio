@@ -1,7 +1,7 @@
 """Persistent draft task and server-issued next actions; never model-issued sends."""
 
 from persist import atomic_write
-import hashlib, json, re, threading, time, uuid, math
+import hashlib, json, re, threading, time, uuid
 from state_shapes import mapping
 import manual_commands
 
@@ -111,28 +111,43 @@ def update_amount(text, old, left):
         text,
     )
 
-    def option(m):
-        return (
-            str(math.ceil(left / int(m["unit"].replace(",", "").replace(" ", ""))))
-            + m["body"]
-            + m["unit"]
-        )
+    return refresh_donor_counts(text, left)
+
+
+_GIFT = r"(?:2[ ,]?000|1[ ,]?500|1[ ,]?000)"
+
+
+def refresh_donor_counts(text, left):
+    """Refresh giving options while preserving the selected gift and message formatting."""
+
+    def count(match):
+        unit = int(match["unit"].replace(",", "").replace(" ", ""))
+        return str(-(-left // unit))
+
+    def option(match):
+        return count(match) + match["body"] + match["unit"]
 
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing|contributing at|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>2[ ,]?000|1[ ,]?000)",
+        r"(?i)(?<![\d,.])\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing at|contributing|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
         option,
         text,
     )
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>2[ ,]?000|1[ ,]?000)",
+        r"(?i)(?<![\d,.])\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
         option,
         text,
     )
-
-    def reverse(m):
-        return m[1] + str(math.ceil(left / int(m[2].replace(",", "").replace(" ", "")))) + m[3]
-
-    return re.sub(r"(?i)((?:Rs\.?\s*)?(2[ ,]?000|1[ ,]?000)\s+by\s+)\d+(\s+people)", reverse, text)
+    return re.sub(
+        r"(?i)(?<![\d,.])((?:Rs\.?\s*)?(?P<unit>"
+        + _GIFT
+        + r")(?:\s+Rs\.?)?\s+(?:by|from)\s+)\d+(\s+(?:people|donors)\b)",
+        lambda match: match[1] + count(match) + match[3],
+        text,
+    )
 
 
 def requirements(prompt):

@@ -116,6 +116,30 @@ class BalanceSynchronisation(unittest.TestCase):
         text = "Medical bills: Rs. 2,000. Doctor visited 4 times."
         self.assertEqual(draft_workflow.update_amount(text, 2000, 1500), text)
 
+    def test_other_donation_amounts_follow_the_balance_too(self):
+        """Owner, 2026-12-07: '26 people giving Rs. 2,000 or 1500 by 49' on Rs. 52,000 was wrong (it is 35)."""
+        text = (
+            "🔴 Rs. 52,000 REQUIRED\n• Only 26 people giving Rs. 2,000 or 1500 by 49 can save Aon"
+        )
+        fixed = draft_workflow.update_amount(text, 52000, 52000)
+        self.assertIn("26 people giving Rs. 2,000 or 1500 by 35 can", fixed)
+        again = draft_workflow.update_amount(
+            "Only 26 people giving Rs. 2,000 or 35 people giving Rs. 1,500 can help. Rs. 52,000 LEFT",
+            52000,
+            30000,
+        )
+        self.assertIn("15 people giving Rs. 2,000 or 20 people giving Rs. 1,500", again)
+        self.assertIn("Rs. 30,000 LEFT", again)
+
+    def test_a_count_without_the_word_people_follows_the_balance(self):
+        text = "Rs. 25,000 LEFT\nJust 13 people giving Rs. 2,000 or 39 giving Rs. 1,000"
+        fixed = draft_workflow.update_amount(text, 25000, 25000)
+        self.assertIn("13 people giving Rs. 2,000 or 25 giving Rs. 1,000", fixed)
+
+    def test_a_standalone_amount_that_is_not_a_donation_option_is_left_alone(self):
+        text = "Rs. 1500 only for the bus. Rs. 52,000 LEFT"
+        self.assertEqual(draft_workflow.update_amount(text, 52000, 52000), text)
+
 
 if __name__ == "__main__":
     unittest.main()

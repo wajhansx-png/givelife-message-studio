@@ -111,28 +111,45 @@ def update_amount(text, old, left):
         text,
     )
 
+    def each_of(unit):
+        # what one person gives (Rs. 500 to Rs. 50,000): 1,000, 1,500, 2,000, 5,000 ...
+        value = int(unit.replace(",", "").replace(" ", ""))
+        return value if 500 <= value <= 50000 else 0
+
     def option(m):
-        return (
-            str(math.ceil(left / int(m["unit"].replace(",", "").replace(" ", ""))))
-            + m["body"]
-            + m["unit"]
-        )
+        unit = each_of(m["unit"])
+        if not unit:
+            return m[0]
+        return str(math.ceil(left / unit)) + m["body"] + m["unit"]
 
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing|contributing at|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>2[ ,]?000|1[ ,]?000)",
+        r"(?i)(?<!\d)\d+(?P<body>\s+(?:more\s+)?(?:kind\s+)?(?:people|donors)\s+(?:(?:donating|giving|contributing|contributing at|at|of|or)\s+)?(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})(?![\d,]*\s*(?:left|needed|required|remaining))",
         option,
         text,
     )
     text = re.sub(
-        r"(?i)(?<!\d)\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>2[ ,]?000|1[ ,]?000)",
+        r"(?i)(?<!\d)\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})",
+        option,
+        text,
+    )
+
+    # "39 giving Rs. 1,000" (no word people after the count)
+    text = re.sub(
+        r"(?i)(?<![\d,])\d+(?P<body>\s+(?:giving|donating|contributing)\s+(?:Rs\.?\s*)?)(?P<unit>\d{1,2}[ ,]?\d{3}|\d{3,5})(?![\d,]*\s*(?:left|needed|required|remaining))",
         option,
         text,
     )
 
     def reverse(m):
-        return m[1] + str(math.ceil(left / int(m[2].replace(",", "").replace(" ", "")))) + m[3]
+        unit = each_of(m[2])
+        return m[1] + str(math.ceil(left / unit)) + m[3] if unit else m[0]
 
-    return re.sub(r"(?i)((?:Rs\.?\s*)?(2[ ,]?000|1[ ,]?000)\s+by\s+)\d+(\s+people)", reverse, text)
+    # "Rs. 2,000 or 1500 by 49 can save": the count after "by" follows the amount (the word people is optional)
+    return re.sub(
+        r"(?i)((?:Rs\.?\s*)?(\d{1,2}[ ,]?\d{3}|\d{3,5})\s+by\s+)\d+((?:\s+people|\s+donors)?(?=\s|$|[.,*_]))",
+        reverse,
+        text,
+    )
 
 
 def requirements(prompt):

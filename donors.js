@@ -468,7 +468,14 @@
   document.body.append(add);
   /* Drag to reorder, one helper for every order list (Apple's reorder control): hold ≡ and move, the others make
      room, and the new order is saved when you let go. A light buzz on a phone. Keyboard: focus ≡, then ↑ / ↓. */
-  function sortable(list, items, onDrop) {
+  function sortable(list, items, onDrop, axis = 'y') {
+    /* axis 'x': a row of tiles (the posters), left and right; 'y': a list, up and down */
+    const X = axis === 'x';
+    const at0 = (r) => (X ? r.left : r.top);
+    const at1 = (r) => (X ? r.right : r.bottom);
+    const len = (r) => (X ? r.width : r.height);
+    const pos = (e) => (X ? e.clientX : e.clientY);
+    const move = (px) => (X ? `translateX(${px}px)` : `translateY(${px}px)`);
     let drag = null;
     const shown = () => items().filter((x) => !x.hidden);
     const settle = (save) => {
@@ -502,9 +509,9 @@
         rects,
         from,
         at: from,
-        y: e.clientY,
+        y: pos(e),
         id: e.pointerId,
-        room: rects[from].height + Math.max(0, rects[1].top - rects[0].bottom),
+        room: len(rects[from]) + Math.max(0, at0(rects[1]) - at1(rects[0])),
       };
       grip.setPointerCapture?.(e.pointerId);
       item.classList.add('gl-dragging');
@@ -518,14 +525,14 @@
       const r0 = d.rects[d.from];
       const last = d.rects[d.rects.length - 1];
       const dy = Math.max(
-        d.rects[0].top - r0.top,
-        Math.min(last.bottom - r0.bottom, e.clientY - d.y),
+        at0(d.rects[0]) - at0(r0),
+        Math.min(at1(last) - at1(r0), pos(e) - d.y),
       );
-      d.item.style.transform = `translateY(${dy}px)`;
-      const mid = r0.top + r0.height / 2 + dy;
+      d.item.style.transform = move(dy);
+      const mid = at0(r0) + len(r0) / 2 + dy;
       let at = d.from;
       d.rects.forEach((r, i) => {
-        const m = r.top + r.height / 2;
+        const m = at0(r) + len(r) / 2;
         if (i < d.from && mid <= m && at === d.from) at = i;
         if (i > d.from && mid >= m) at = i;
       });
@@ -539,18 +546,20 @@
         x.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'none'
           : 'transform 0.2s ease';
-        x.style.transform = up ? `translateY(${-d.room}px)` : down ? `translateY(${d.room}px)` : '';
+        x.style.transform = up ? move(-d.room) : down ? move(d.room) : '';
       });
     });
     list.addEventListener('pointerup', (e) => drag && e.pointerId === drag.id && settle(true));
     list.addEventListener('pointercancel', () => settle(false));
     list.addEventListener('keydown', (e) => {
       const grip = e.target.closest?.('.gl-grip');
-      if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      const back = X ? 'ArrowLeft' : 'ArrowUp';
+      const fwd = X ? 'ArrowRight' : 'ArrowDown';
+      if (!grip || (e.key !== back && e.key !== fwd)) return;
       const all = shown();
       const item = all.find((x) => x.contains(grip));
       const from = all.indexOf(item);
-      const at = from + (e.key === 'ArrowUp' ? -1 : 1);
+      const at = from + (e.key === back ? -1 : 1);
       e.preventDefault();
       if (from < 0 || at < 0 || at >= all.length) return;
       all.splice(from, 1);
@@ -665,6 +674,7 @@
   const extraRows = {};
   let extrasBusy = false;
   let lastView = null; // the newest answer: a drag paints from it at once, then the server's answer
+  let setHook = () => {}; // repaints the posters row (poster 1 follows the photo / video choice)
   const extrasMsg = make('p', 'poster-extras-msg', '');
   extrasMsg.id = 'posterExtrasMsg';
   extrasMsg.setAttribute('role', 'status');
@@ -727,6 +737,7 @@
     }
     const many = Object.values(extraRows).filter((r) => !r.row.hidden).length > 1;
     for (const r of Object.values(extraRows)) r.grip.hidden = !many;
+    setHook();
   };
   const extrasCall = async (body, done) => {
     if (extrasBusy) return;
@@ -881,6 +892,270 @@
     },
   );
   poster.querySelector('.donor-form-actions').before(extrasHead, extrasBox, extrasFoot, extrasMsg);
+  /* Posters take turns (poster_set.py): each group post sends the next poster, never the same one twice in a row.
+     Poster 1 is the photo above (or, when the video carries the text, the photo sent after it). ＋ adds more (up to
+     10 in all); tap one: Send next / Replace / Remove; hold ≡ and drag left or right to change the order. */
+  const setWrap = make('div', 'poster-set-wrap');
+  setWrap.id = 'posterSetWrap';
+  const setHead = make('p', 'ios-head', 'Posters take turns');
+  setHead.id = 'posterSetHead';
+  const setBox = make('div', 'poster-set');
+  setBox.id = 'posterSet';
+  setBox.setAttribute('role', 'list');
+  setBox.setAttribute('aria-labelledby', 'posterSetHead');
+  const setFoot = make(
+    'p',
+    'ios-foot',
+    'Each group post sends the next one. Tap a poster to change it, hold ≡ to move it.',
+  );
+  setFoot.id = 'posterSetFoot';
+  const setMsg = make('p', 'poster-extras-msg', '');
+  setMsg.id = 'posterSetMsg';
+  setMsg.setAttribute('role', 'status');
+  const setFile = make('input');
+  setFile.type = 'file';
+  setFile.accept = 'image/jpeg,image/png,image/webp';
+  setFile.multiple = true;
+  setFile.hidden = true;
+  setFile.id = 'posterSetFile';
+  /* a new case: Remove all takes the old case's posters away in one go (poster 1 stays); it asks first */
+  const setClear = make('button', 'pt-clear', 'Remove all');
+  setClear.type = 'button';
+  setClear.id = 'posterSetClear';
+  setClear.hidden = true;
+  setClear.onclick = async () => {
+    const n = setView?.items?.length || 0;
+    if (setBusy || !n) return;
+    const what = await chooseAction(
+      'Remove posters 2' + (n > 1 ? '–' + (n + 1) : '') + '? Poster 1 stays.',
+      [['Remove all', 'clear', true]],
+    );
+    if (what === 'clear') setCall({ action: 'clear' }, 'Posters removed. Only poster 1 is sent now.');
+  };
+  /* See bigger: the whole poster on the screen; tap anywhere (or Esc) closes it */
+  const bigView = make('dialog', 'poster-big');
+  bigView.id = 'posterBig';
+  bigView.innerHTML = '<img alt=""><button type="button" class="poster-big-done">Done</button>';
+  bigView.onclick = () => bigView.close();
+  document.body.append(bigView);
+  const seeBig = (src, name) => {
+    const img = bigView.querySelector('img');
+    img.src = src;
+    img.alt = name;
+    bigView.showModal();
+  };
+  setWrap.append(setHead, setBox, setFoot, setClear, setMsg, setFile);
+  poster.querySelector('.poster-first').after(setWrap);
+  const FIRST = 'first';
+  let setView = null;
+  let setBusy = false;
+  let replacing = null; // the poster a Replace is for
+  let setStamp = Date.now(); // a changed poster 1 shows fresh, not from the browser's copy
+  /* poster 1: the message photo, or the photo after the video when the video carries the text */
+  const firstSrc = () => {
+    if (!leadOf(lastView)) return '/poster-preview?v=' + setStamp;
+    return lastView?.poster?.has ? '/group-extras-media/poster?v=' + setStamp : '';
+  };
+  /* the pictures need the access key, so they are fetched (not an <img src>) and kept while the page is open: an added
+     poster never changes (a replaced one gets a new id), poster 1's address carries the time it last changed */
+  const tilePics = new Map();
+  const tilePicture = (src) => {
+    if (!tilePics.has(src)) {
+      if (tilePics.size > 24) {
+        for (const p of tilePics.values()) p.then((u) => URL.revokeObjectURL(u)).catch(() => {});
+        tilePics.clear();
+      }
+      const p = fetch(src.split('?')[0], { cache: 'no-cache' }).then((r) => {
+        if (!r.ok) throw Error('no picture');
+        return r.blob().then((blob) => URL.createObjectURL(blob));
+      });
+      p.catch(() => tilePics.delete(src));
+      tilePics.set(src, p);
+    }
+    return tilePics.get(src);
+  };
+  const posterTile = (id, src, n, next) => {
+    const t = make('div', 'poster-tile');
+    t.dataset.id = id;
+    t.setAttribute('role', 'listitem');
+    if (next) t.classList.add('is-next');
+    const b = make('button', 'poster-tile-main');
+    b.type = 'button';
+    b.id = 'posterTile-' + n;
+    b.dataset.empty = 'No photo';
+    b.setAttribute(
+      'aria-label',
+      'Poster ' + n + (next ? ', goes next' : '') + '. Tap to change it.',
+    );
+    if (src) {
+      const img = make('img');
+      img.alt = '';
+      b.append(img);
+      tilePicture(src)
+        .then((url) => (img.src = url))
+        .catch(() => {
+          img.remove();
+          t.classList.add('no-pic');
+        });
+    } else t.classList.add('no-pic');
+    b.append(make('span', 'pt-num', String(n)));
+    if (next) b.append(make('span', 'pt-next', 'Next'));
+    b.onclick = () => tileMenu(id, n);
+    t.append(b);
+    if (id !== FIRST) {
+      const grip = make('button', 'gl-grip pt-grip');
+      grip.type = 'button';
+      grip.title = 'Drag to change the order';
+      grip.setAttribute('aria-label', 'Move poster ' + n + ' (drag, or the arrow keys)');
+      grip.append(icon('grip'));
+      t.append(grip);
+    }
+    return t;
+  };
+  const paintSet = (v) => {
+    if (v) setView = v;
+    const items = setView?.items || [];
+    const next = setView?.next || FIRST;
+    const tiles = [posterTile(FIRST, firstSrc(), 1, next === FIRST && items.length > 0)];
+    items.forEach((p, i) => tiles.push(posterTile(p.id, '/poster-set-media/' + p.id, i + 2, next === p.id)));
+    if (items.length + 1 < (setView?.max || 10)) {
+      const add = make('button', 'poster-tile pt-add');
+      add.type = 'button';
+      add.id = 'posterSetAdd';
+      add.setAttribute('aria-label', 'Add posters');
+      add.innerHTML = '<span aria-hidden="true">＋</span>';
+      add.onclick = () => !setBusy && setFile.click();
+      tiles.push(add);
+    }
+    setBox.replaceChildren(...tiles);
+    const lead = leadOf(lastView);
+    tiles[0].querySelector('.poster-tile-main').dataset.empty = lead ? 'Add photo' : 'No photo';
+    setFoot.textContent = lead
+      ? 'The video carries the text; the photo sent after it takes turns. Tap a poster to change it, hold ≡ to move it.'
+      : 'Each group post sends the next one. Tap a poster to change it, hold ≡ to move it.';
+    setClear.hidden = !items.length;
+    setWrap.dataset.count = String(items.length + 1);
+    setWrap.dataset.state = setView ? 'ready' : 'loading';
+  };
+  async function setCall(body, done) {
+    if (setBusy) return false;
+    setBusy = true;
+    setWrap.setAttribute('aria-busy', 'true');
+    setMsg.textContent = '';
+    try {
+      paintSet(await api('/poster-set', body));
+      if (done) setMsg.textContent = done;
+      return true;
+    } catch (e) {
+      setMsg.textContent = e.message;
+      try {
+        paintSet(await api('/poster-set'));
+      } catch (x) {}
+      return false;
+    } finally {
+      setBusy = false;
+      setWrap.removeAttribute('aria-busy');
+    }
+  }
+  async function loadSet() {
+    setStamp = Date.now();
+    paintSet(null);
+    try {
+      paintSet(await api('/poster-set'));
+    } catch (e) {
+      setMsg.textContent = e.message;
+    }
+  }
+  /* each picture goes as JPEG at most 1600 px (the size WhatsApp sends), one after another */
+  async function addPosters(files) {
+    const list = [...files].filter((f) => /^image\//.test(f.type));
+    if (!list.length) return void (setMsg.textContent = 'Choose a picture (JPEG, PNG or WebP).');
+    const room = (setView?.max || 10) - 1 - (setView?.items?.length || 0);
+    if (!replacing && list.length > room)
+      setMsg.textContent = 'Only ' + room + ' more fit (10 posters in all).';
+    let added = 0;
+    for (const f of replacing ? list.slice(0, 1) : list.slice(0, room)) {
+      setMsg.textContent = replacing ? 'Saving…' : 'Adding ' + (added + 1) + ' of ' + Math.min(list.length, room) + '…';
+      let data;
+      try {
+        data = await shrink(f, 1600);
+      } catch (e) {
+        setMsg.textContent = 'This picture could not be read. Choose another one.';
+        break;
+      }
+      const ok = await setCall(
+        replacing
+          ? { action: 'replace', id: replacing, data, name: f.name }
+          : { action: 'add', data, name: f.name },
+      );
+      if (!ok) break;
+      added++;
+    }
+    if (added) setMsg.textContent = replacing ? 'Poster replaced ✓' : added + (added > 1 ? ' posters' : ' poster') + ' added ✓';
+    replacing = null;
+  }
+  setFile.onchange = () => {
+    const files = [...setFile.files];
+    setFile.value = '';
+    if (files.length) addPosters(files);
+    else replacing = null;
+  };
+  async function tileMenu(id, n) {
+    if (setBusy) return;
+    const isNext = (setView?.next || FIRST) === id;
+    const choices = [];
+    const pic = setBox.querySelector('.poster-tile[data-id="' + id + '"] img');
+    if (pic?.src) choices.push(['See bigger', 'see']);
+    if (!isNext && (setView?.items?.length || 0) > 0) choices.push(['Send next', 'next']);
+    if (id === FIRST) choices.push(['Change poster 1', 'change']);
+    else choices.push(['Replace', 'replace'], ['Remove', 'remove', true]);
+    const what = await chooseAction('Poster ' + n, choices);
+    if (what === 'see') seeBig(pic.src, 'Poster ' + n);
+    if (what === 'next') setCall({ action: 'next', id }, 'Poster ' + n + ' goes next in every group.');
+    if (what === 'remove') setCall({ action: 'remove', id }, 'Poster ' + n + ' removed.');
+    if (what === 'replace') {
+      replacing = id;
+      setFile.click();
+    }
+    if (what === 'change') {
+      if (!leadOf(lastView)) el('posterFile').click();
+      else extraRows.poster.row.querySelector('.poster-extra-main').click();
+    }
+  }
+  sortable(
+    setBox,
+    () => [...setBox.querySelectorAll('.poster-tile[data-id]')].filter((t) => t.dataset.id !== FIRST),
+    (tiles, moved) => {
+      if (setBusy || !setView) return undefined;
+      const order = tiles.map((t) => t.dataset.id);
+      paintSet({ ...setView, items: order.map((id) => setView.items.find((p) => p.id === id)) });
+      return setCall({ action: 'order', order }, 'Poster moved. They take turns in this order.');
+    },
+    'x',
+  );
+  setHook = () => paintSet(null);
+  for (const ev of ['group-extras-changed', 'poster-changed'])
+    addEventListener(ev, () => {
+      setStamp = Date.now();
+      paintSet(null);
+    });
+  /* a computer: drop pictures on the row to add them */
+  setBox.addEventListener('dragover', (e) => {
+    if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setWrap.dataset.drop = '1';
+  });
+  setBox.addEventListener('dragleave', (e) => {
+    if (!setBox.contains(e.relatedTarget)) delete setWrap.dataset.drop;
+  });
+  setBox.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    delete setWrap.dataset.drop;
+    delete poster.dataset.drop;
+    if (e.dataTransfer?.files?.length) addPosters(e.dataTransfer.files);
+  });
   /* On a slow connection the last list shows at once (its buttons rest until the fresh one arrives); the very first
      time, the rows show by name. A failed answer is asked once more. */
   async function loadExtras() {
@@ -4526,6 +4801,7 @@
     delete el('posterFrame').dataset.full;
     poster.showModal();
     loadExtras();
+    loadSet();
     try {
       await loadSavedPoster();
     } catch (e) {

@@ -1375,6 +1375,7 @@ def post_media(jid, cap, path):
             "The saved poster is missing or is a video. The Poster must be a picture: upload one in Poster before sending."
         )
     video = str(path).endswith(".mp4")
+    picture = {".png": "image/png", ".webp": "image/webp"}.get(Path(path).suffix.lower(), "image/jpeg")
     return subprocess.run(
         [
             "curl",
@@ -1389,7 +1390,7 @@ def post_media(jid, cap, path):
             "-F",
             f"phone={jid}",
             "-F",
-            (f"video=@{path};type=video/mp4" if video else f"image=@{path};type=image/jpeg"),
+            (f"video=@{path};type=video/mp4" if video else f"image=@{path};type={picture}"),
             "-F",
             f"caption=<{cap}",
             "-F",
@@ -1397,6 +1398,13 @@ def post_media(jid, cap, path):
         ],
         capture_output=True,
     )
+
+
+def batch_media_path(ident):
+    """The file of a saved attachment (an added poster), ready to send. ValueError when it is gone."""
+    import batch_media
+
+    return batch_media.load(STORE, ident, ATT)[0]
 
 
 @serialized_send
@@ -1597,14 +1605,26 @@ def send_image(jid, caption, check_gap=False, _retry=True):
                 }
     check_stop()
     import group_extras
+    import poster_set
 
     to_group = (
         str(jid).endswith("@g.us") and not _DM_TO_GROUP.get()
     )  # a test person's DM keeps the DM rules
     profile = "group" if to_group else "giki" if _LINE.get().startswith("giki") else "dm"
+    turn = None  # the poster whose turn it is in this group (poster_set); it moves on only after a confirmed send
     if to_group:
         lead, group_items = group_extras.group_sequence(STORE)
         follow = []
+        if STORE and len(poster_set.pool(STORE)) > 1:
+            if not lead:
+                turn = poster_set.pick(STORE, jid)
+            else:  # the video carries the text: the photo sent after it takes turns
+                for i, (kind, ident) in enumerate(group_items):
+                    if kind == "poster":
+                        turn = poster_set.pick(STORE, jid)
+                        if turn != poster_set.FIRST:
+                            group_items[i] = (kind, turn)
+                        break
     else:
         lead = group_extras.lead(STORE, profile) if STORE else None
         follow = (
@@ -1618,6 +1638,11 @@ def send_image(jid, caption, check_gap=False, _retry=True):
             result = mapping(send_batch_attachment(jid, caption, lead))
         else:
             poster = poster_media("group" if to_group else "dm")
+            if turn and turn != poster_set.FIRST:
+                try:
+                    poster = batch_media_path(turn)
+                except ValueError:  # the added poster is gone: poster 1 goes, and its turn is counted
+                    turn = poster_set.FIRST
             cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
             atomic_write(cap, caption)
             check_hold()
@@ -1660,6 +1685,8 @@ def send_image(jid, caption, check_gap=False, _retry=True):
         STORE.put("receipt_" + uuid.uuid4().hex, receipt)
         if result.get("code") == "SUCCESS":
             _record_last_sent(jid)
+            if turn and not lead:
+                poster_set.sent(STORE, jid, turn)
     if result.get("code") == "SUCCESS":
         LAST_LOCAL[jid] = time.time()
         record_delivery(jid, caption, result)
@@ -1679,6 +1706,9 @@ def send_image(jid, caption, check_gap=False, _retry=True):
         extras = send_group_extras(jid, group_items)
         if extras:
             result["extras"] = extras
+        if turn and lead and STORE:
+            if any(e.get("kind") == "poster" and e.get("code") == "SUCCESS" for e in extras):
+                poster_set.sent(STORE, jid, turn)
     with (DATA / "group-send-log.jsonl").open("a", encoding="utf-8") as f:
         f.write(
             json.dumps(
@@ -3357,6 +3387,7 @@ def send_dm(phone, text, digest):
 ATT = DATA / "attachments"
 ATT.mkdir(exist_ok=True)
 __import__("group_extras").MEDIA_FOLDER = ATT  # case files are made smaller once after upload
+__import__("poster_set").MEDIA_FOLDER = ATT  # the added posters too
 if STORE:
     _p = STORE.get("poster_b64")
     if _p:
@@ -6918,6 +6949,24 @@ class Handler(BaseHTTPRequestHandler):
             import group_extras
 
             return self.reply({**group_extras.view(STORE), "poster_kind": poster_file_kind()})
+        if self.path == "/poster-set":
+            import poster_set
+
+            return self.reply(poster_set.view(STORE, GROUPS["main"][1]))
+        if self.path.startswith("/poster-set-media/"):
+            # an added poster, for its tile on the page
+            try:
+                import poster_set
+
+                ident = poster_set.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
+                if not ident:
+                    return self.reply({}, status=404)
+                import batch_media
+
+                path, mime = batch_media.load(STORE, ident, ATT)
+                return self.reply(path.read_bytes(), mime)
+            except ValueError:
+                return self.reply({}, status=404)
         if self.path == "/cases":
             try:
                 return self.reply(donors().cases.view())
@@ -7286,7 +7335,11 @@ class Handler(BaseHTTPRequestHandler):
             if (
                 not 0
                 < length
-                <= (22_000_000 if self.path in ("/upload-image", "/group-extras") else 12_000_000)
+                <= (
+                    22_000_000
+                    if self.path in ("/upload-image", "/group-extras", "/poster-set")
+                    else 12_000_000
+                )
             ):
                 return self.reply({"error": "Request is empty or too large."}, status=400)
             body = json.loads(self.rfile.read(length))
@@ -7644,6 +7697,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(
                     {**group_extras.act(STORE, body), "poster_kind": poster_file_kind()}
                 )
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
+        if self.path == "/poster-set":
+            import poster_set
+
+            try:
+                return self.reply(poster_set.act(STORE, body, GROUPS["main"][1]))
             except ValueError as e:
                 return self.reply({"error": str(e)[:300]}, status=400)
         if self.path == "/style-fix":

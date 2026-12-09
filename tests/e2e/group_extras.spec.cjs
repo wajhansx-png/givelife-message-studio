@@ -31,6 +31,7 @@ test('the poster dialog lists the PDF and the video, empty at first, with the se
   // Apple's grouped list: a small header over each section
   await expect(page.locator('#posterDialog .ios-head')).toHaveText([
     'Message',
+    'Posters take turns',
     'Then, in this order',
   ]);
   // the files are numbered in send order after 1 (the message); each has ≡ to drag

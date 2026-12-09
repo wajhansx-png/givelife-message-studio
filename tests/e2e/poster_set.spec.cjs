@@ -18,8 +18,8 @@ async function open(page, width = 390) {
   await page.setViewportSize({ width, height: 844 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new');
-  await page.waitForFunction(() => window.DonorHub && window.DonorHub.openPoster);
-  await page.evaluate(() => window.DonorHub.openPoster());
+  await page.waitForFunction(() => window.GLMoneyProof && window.GLLoadPosterSet);
+  await page.evaluate(() => window.GLMoneyProof.open());
   await expect(page.locator('#posterSetWrap')).toHaveAttribute('data-state', 'ready');
 }
 const tiles = (page) => page.locator('#posterSet .poster-tile[data-id]');
@@ -31,7 +31,7 @@ async function sheet(page, label) {
 
 test('one poster: only poster 1 and ＋, nothing marked next', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#posterSetHead')).toHaveText('Posters take turns');
+  await expect(page.locator('#posterSetHead')).toHaveText('Posterstake turns');
   await expect(tiles(page)).toHaveCount(1);
   await expect(page.locator('#posterSetAdd')).toBeVisible();
   await expect(page.locator('#posterSet .is-next')).toHaveCount(0);
@@ -110,7 +110,7 @@ test('phone and computer: the row fits, nothing scrolls, 44px+ targets', async (
   for (const w of [320, 390, 768, 1440]) {
     await open(page, w);
     const box = await page.locator('#posterSet').boundingBox();
-    const dlg = await page.locator('#posterDialog').boundingBox();
+    const dlg = await page.locator('#picturesPage').boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(dlg.x);
     expect(box.x + box.width).toBeLessThanOrEqual(dlg.x + dlg.width + 1);
     const add = await page.locator('#posterSetAdd').boundingBox();

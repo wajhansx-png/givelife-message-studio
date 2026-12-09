@@ -1407,6 +1407,49 @@ def batch_media_path(ident):
     return batch_media.load(STORE, ident, ATT)[0]
 
 
+def _send_proof(jid, mark=True):
+    """Send the money proof this group gets next (money_proof.due), if any. Marked sent only when WhatsApp confirms;
+    an unclear answer is never sent twice. Never stops the post it rides on. Returns the code, or None."""
+    import money_proof
+
+    if not STORE:
+        return None
+    try:
+        proof = money_proof.due(STORE, jid, read_left())
+    except Exception:
+        return None
+    if not proof:
+        return None
+    cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
+    try:
+        path = batch_media_path(proof["id"])
+    except ValueError:
+        return None
+    try:
+        atomic_write(cap, proof["caption"])
+        try:
+            code = mapping(json.loads(post_media(jid, cap, path).stdout)).get("code") or "UNCERTAIN"
+        except Exception:
+            code = "UNCERTAIN"
+    finally:
+        cap.unlink(missing_ok=True)
+    if mark:
+        money_proof.sent(STORE, jid, proof, "ERROR" if code not in ("SUCCESS", "UNCERTAIN") else code)
+    return code
+
+
+@serialized_send
+def send_proof_test():
+    """Test: the next money proof and its caption go to the test group only."""
+    import money_proof
+
+    proof = money_proof.due(STORE, TEST_GROUP_JID, read_left()) if STORE else None
+    if not proof:
+        return {"code": "ERROR", "message": "No proof to test now."}
+    code = _send_proof(TEST_GROUP_JID, mark=False)  # a test can be sent again
+    return {"code": code, "message": "" if code == "SUCCESS" else "Not confirmed. Check the test group."}
+
+
 @serialized_send
 def send_batch_attachment(jid, caption, ident):
     import batch_media
@@ -1634,6 +1677,8 @@ def send_image(jid, caption, check_gap=False, _retry=True):
     try:
         check_hold()
         check_stop()
+        if to_group:
+            _send_proof(jid)  # a money proof rides just before the post, so the post does not push it up
         if lead:
             result = mapping(send_batch_attachment(jid, caption, lead))
         else:
@@ -6561,7 +6606,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             return html.replace(
                 "</body>",
-                '<script src="/new-ui.js"></script><script src="/case-run.js"></script></body>',
+                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/money-proof.js"></script></body>',
                 1,
             )
 
@@ -6710,6 +6755,7 @@ class Handler(BaseHTTPRequestHandler):
             "/responsive.css",
             "/new-ui.js",
             "/case-run.js",
+            "/money-proof.js",
             "/new-ui.css",
             "/giki.js",
             "/giki.css",
@@ -6810,6 +6856,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_file("new-ui.js", "application/javascript")
         if self.path.split("?")[0] == "/case-run.js":
             return self.reply_file("case-run.js", "application/javascript")
+        if self.path.split("?")[0] == "/money-proof.js":
+            return self.reply_file("money-proof.js", "application/javascript")
         if self.path in (
             "/app.js",
             "/format.js",
@@ -6953,6 +7001,22 @@ class Handler(BaseHTTPRequestHandler):
             import poster_set
 
             return self.reply(poster_set.view(STORE, GROUPS["main"][1]))
+        if self.path == "/money-proof":
+            import money_proof
+
+            return self.reply(money_proof.view(STORE, GROUPS["main"][1], read_left()))
+        if self.path.startswith("/money-proof-media/"):
+            try:
+                import batch_media
+                import money_proof
+
+                ident = money_proof.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
+                if not ident:
+                    return self.reply({}, status=404)
+                path, mime = batch_media.load(STORE, ident, ATT)
+                return self.reply(path.read_bytes(), mime)
+            except ValueError:
+                return self.reply({}, status=404)
         if self.path.startswith("/poster-set-media/"):
             # an added poster, for its tile on the page
             try:
@@ -7337,7 +7401,7 @@ class Handler(BaseHTTPRequestHandler):
                 < length
                 <= (
                     22_000_000
-                    if self.path in ("/upload-image", "/group-extras", "/poster-set")
+                    if self.path in ("/upload-image", "/group-extras", "/poster-set", "/money-proof")
                     else 12_000_000
                 )
             ):
@@ -7704,6 +7768,15 @@ class Handler(BaseHTTPRequestHandler):
 
             try:
                 return self.reply(poster_set.act(STORE, body, GROUPS["main"][1]))
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
+        if self.path == "/money-proof":
+            import money_proof
+
+            try:
+                if body.get("action") == "test":
+                    return self.reply(send_proof_test())
+                return self.reply(money_proof.act(STORE, body, GROUPS["main"][1], read_left()))
             except ValueError as e:
                 return self.reply({"error": str(e)[:300]}, status=400)
         if self.path == "/style-fix":

@@ -568,6 +568,7 @@
     });
   }
   window.GLDrag = sortable;
+  window.GLChoose = (title, choices) => chooseAction(title, choices);
   /* Apple's action sheet: the choices for one thing (Remove in red), then Cancel; from the bottom on a phone. */
   const actionSheet = make('dialog', 'ios-actions');
   actionSheet.id = 'iosActions';
@@ -897,7 +898,8 @@
      10 in all); tap one: Send next / Replace / Remove; hold ≡ and drag left or right to change the order. */
   const setWrap = make('div', 'poster-set-wrap');
   setWrap.id = 'posterSetWrap';
-  const setHead = make('p', 'ios-head', 'Posters take turns');
+  const setHead = make('p', 'ios-head pic-head', 'Posters');
+  setHead.append(make('span', 'pic-note', 'take turns'));
   setHead.id = 'posterSetHead';
   const setBox = make('div', 'poster-set');
   setBox.id = 'posterSet';
@@ -944,6 +946,8 @@
     img.alt = name;
     bigView.showModal();
   };
+  window.GLSeeBig = seeBig;
+  window.GLLoadPosterSet = () => loadSet();
   setWrap.append(setHead, setBox, setFoot, setClear, setMsg, setFile);
   poster.querySelector('.poster-first').after(setWrap);
   const FIRST = 'first';

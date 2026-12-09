@@ -102,8 +102,9 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
     await tabs.locator('[data-tab="more"]').click();
     const sheet = page.locator('#ui2Sheet');
     await expect(sheet).toBeVisible();
-    // one list: Settings · Report · Reply, then amount · New case · Case · Case page, then Giki 1 · Giki 2 (Notes is a tab)
-    await expect(sheet.locator('.ui2-tile')).toHaveCount(9);
+    // one list: Settings · Report · Reply, then amount · New case · Case · Case page · Pictures, then Giki 1 · Giki 2 (Notes is a tab)
+    await expect(sheet.locator('.ui2-tile')).toHaveCount(10);
+    await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
     await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
     // the Giki tile: its own colour, and it opens /giki
     const giki = sheet.locator('#ui2GikiTile');

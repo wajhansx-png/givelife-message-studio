@@ -13539,3 +13539,124 @@ html
     width: auto !important;
   }
 }
+/* Main screen: Pictures (posters + money proof) beside Rewrite, same look: icon + word, 44px */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #ui2GnavMain
+  #ui2PicturesMain {
+  display: flex !important;
+  align-items: center;
+  width: auto !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 14px !important;
+  gap: 7px !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: rgba(120, 120, 128, 0.24) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #ui2GnavMain
+  #ui2PicturesMain
+  > span {
+  display: inline !important;
+}
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2GnavMain
+    #ui2PicturesMain {
+    background: rgba(0, 0, 0, 0.32) !important;
+  }
+}
+@media (max-width: 599px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2GnavMain
+    #ui2PicturesMain {
+    width: 44px !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2GnavMain
+    #ui2PicturesMain
+    > span {
+    display: none !important;
+  }
+}
+@media (max-width: 599px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2GnavMain
+    #ui2PicturesMain {
+    display: none !important;
+  }
+}
+/* Phone: Pictures beside Prepare case at the top (the pair stays centred) */
+@media (max-width: 599px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2SetupCase:not([hidden]) {
+    left: calc(50% - 30px) !important;
+  }
+}
+@media (min-width: 375px) and (max-width: 599px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2SetupCase:not([hidden]) {
+    left: calc(50% - 58px) !important;
+  }
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #ui2PicturesTop {
+  position: fixed;
+  z-index: 4;
+  top: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #1c1c1e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #ui2PicturesTop[hidden] {
+  display: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #ui2PicturesTop
+  span {
+  display: none;
+}
+@media (min-width: 375px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2PicturesTop {
+    width: auto;
+    padding: 0 14px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #ui2PicturesTop
+    span {
+    display: inline;
+  }
+}

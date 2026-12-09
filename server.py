@@ -1375,6 +1375,9 @@ def post_media(jid, cap, path):
             "The saved poster is missing or is a video. The Poster must be a picture: upload one in Poster before sending."
         )
     video = str(path).endswith(".mp4")
+    picture = {".png": "image/png", ".webp": "image/webp"}.get(
+        Path(path).suffix.lower(), "image/jpeg"
+    )
     return subprocess.run(
         [
             "curl",
@@ -1389,7 +1392,7 @@ def post_media(jid, cap, path):
             "-F",
             f"phone={jid}",
             "-F",
-            (f"video=@{path};type=video/mp4" if video else f"image=@{path};type=image/jpeg"),
+            (f"video=@{path};type=video/mp4" if video else f"image=@{path};type={picture}"),
             "-F",
             f"caption=<{cap}",
             "-F",
@@ -1397,6 +1400,61 @@ def post_media(jid, cap, path):
         ],
         capture_output=True,
     )
+
+
+def batch_media_path(ident):
+    """The file of a saved attachment (an added poster), ready to send. ValueError when it is gone."""
+    import batch_media
+
+    return batch_media.load(STORE, ident, ATT)[0]
+
+
+def _send_proof(jid, mark=True):
+    """Send the money proof this group gets next (money_proof.due), if any. Marked sent only when WhatsApp confirms;
+    an unclear answer is never sent twice. Never stops the post it rides on. Returns the code, or None."""
+    import money_proof
+
+    if not STORE:
+        return None
+    try:
+        proof = money_proof.due(STORE, jid, read_left())
+    except Exception:
+        return None
+    if not proof:
+        return None
+    cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
+    try:
+        path = batch_media_path(proof["id"])
+    except ValueError:
+        return None
+    try:
+        atomic_write(cap, proof["caption"])
+        try:
+            code = mapping(json.loads(post_media(jid, cap, path).stdout)).get("code") or "UNCERTAIN"
+        except Exception:
+            code = "UNCERTAIN"
+    finally:
+        cap.unlink(missing_ok=True)
+    if mark:
+        money_proof.sent(
+            STORE, jid, proof, "ERROR" if code not in ("SUCCESS", "UNCERTAIN") else code
+        )
+    return code
+
+
+@serialized_send
+def send_proof_test():
+    """Test: the next money proof and its caption go to the test group only."""
+    import money_proof
+
+    proof = money_proof.due(STORE, TEST_GROUP_JID, read_left()) if STORE else None
+    if not proof:
+        return {"code": "ERROR", "message": "No proof to test now."}
+    code = _send_proof(TEST_GROUP_JID, mark=False)  # a test can be sent again
+    return {
+        "code": code,
+        "message": "" if code == "SUCCESS" else "Not confirmed. Check the test group.",
+    }
 
 
 @serialized_send
@@ -1597,14 +1655,26 @@ def send_image(jid, caption, check_gap=False, _retry=True):
                 }
     check_stop()
     import group_extras
+    import poster_set
 
     to_group = (
         str(jid).endswith("@g.us") and not _DM_TO_GROUP.get()
     )  # a test person's DM keeps the DM rules
     profile = "group" if to_group else "giki" if _LINE.get().startswith("giki") else "dm"
+    turn = None  # the poster whose turn it is in this group (poster_set); it moves on only after a confirmed send
     if to_group:
         lead, group_items = group_extras.group_sequence(STORE)
         follow = []
+        if STORE and len(poster_set.pool(STORE)) > 1:
+            if not lead:
+                turn = poster_set.pick(STORE, jid)
+            else:  # the video carries the text: the photo sent after it takes turns
+                for i, (kind, ident) in enumerate(group_items):
+                    if kind == "poster":
+                        turn = poster_set.pick(STORE, jid)
+                        if turn != poster_set.FIRST:
+                            group_items[i] = (kind, turn)
+                        break
     else:
         lead = group_extras.lead(STORE, profile) if STORE else None
         follow = (
@@ -1614,10 +1684,21 @@ def send_image(jid, caption, check_gap=False, _retry=True):
     try:
         check_hold()
         check_stop()
+        if to_group:
+            _send_proof(
+                jid
+            )  # a money proof rides just before the post, so the post does not push it up
         if lead:
             result = mapping(send_batch_attachment(jid, caption, lead))
         else:
             poster = poster_media("group" if to_group else "dm")
+            if turn and turn != poster_set.FIRST:
+                try:
+                    poster = batch_media_path(turn)
+                except (
+                    ValueError
+                ):  # the added poster is gone: poster 1 goes, and its turn is counted
+                    turn = poster_set.FIRST
             cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
             atomic_write(cap, caption)
             check_hold()
@@ -1660,6 +1741,8 @@ def send_image(jid, caption, check_gap=False, _retry=True):
         STORE.put("receipt_" + uuid.uuid4().hex, receipt)
         if result.get("code") == "SUCCESS":
             _record_last_sent(jid)
+            if turn and not lead:
+                poster_set.sent(STORE, jid, turn)
     if result.get("code") == "SUCCESS":
         LAST_LOCAL[jid] = time.time()
         record_delivery(jid, caption, result)
@@ -1679,6 +1762,9 @@ def send_image(jid, caption, check_gap=False, _retry=True):
         extras = send_group_extras(jid, group_items)
         if extras:
             result["extras"] = extras
+        if turn and lead and STORE:
+            if any(e.get("kind") == "poster" and e.get("code") == "SUCCESS" for e in extras):
+                poster_set.sent(STORE, jid, turn)
     with (DATA / "group-send-log.jsonl").open("a", encoding="utf-8") as f:
         f.write(
             json.dumps(
@@ -3357,6 +3443,7 @@ def send_dm(phone, text, digest):
 ATT = DATA / "attachments"
 ATT.mkdir(exist_ok=True)
 __import__("group_extras").MEDIA_FOLDER = ATT  # case files are made smaller once after upload
+__import__("poster_set").MEDIA_FOLDER = ATT  # the added posters too
 if STORE:
     _p = STORE.get("poster_b64")
     if _p:
@@ -6530,7 +6617,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             return html.replace(
                 "</body>",
-                '<script src="/new-ui.js"></script><script src="/case-run.js"></script></body>',
+                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/money-proof.js"></script></body>',
                 1,
             )
 
@@ -6679,6 +6766,7 @@ class Handler(BaseHTTPRequestHandler):
             "/responsive.css",
             "/new-ui.js",
             "/case-run.js",
+            "/money-proof.js",
             "/new-ui.css",
             "/giki.js",
             "/giki.css",
@@ -6779,6 +6867,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_file("new-ui.js", "application/javascript")
         if self.path.split("?")[0] == "/case-run.js":
             return self.reply_file("case-run.js", "application/javascript")
+        if self.path.split("?")[0] == "/money-proof.js":
+            return self.reply_file("money-proof.js", "application/javascript")
         if self.path in (
             "/app.js",
             "/format.js",
@@ -6918,6 +7008,40 @@ class Handler(BaseHTTPRequestHandler):
             import group_extras
 
             return self.reply({**group_extras.view(STORE), "poster_kind": poster_file_kind()})
+        if self.path == "/poster-set":
+            import poster_set
+
+            return self.reply(poster_set.view(STORE, GROUPS["main"][1]))
+        if self.path == "/money-proof":
+            import money_proof
+
+            return self.reply(money_proof.view(STORE, GROUPS["main"][1], read_left()))
+        if self.path.startswith("/money-proof-media/"):
+            try:
+                import batch_media
+                import money_proof
+
+                ident = money_proof.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
+                if not ident:
+                    return self.reply({}, status=404)
+                path, mime = batch_media.load(STORE, ident, ATT)
+                return self.reply(path.read_bytes(), mime)
+            except ValueError:
+                return self.reply({}, status=404)
+        if self.path.startswith("/poster-set-media/"):
+            # an added poster, for its tile on the page
+            try:
+                import poster_set
+
+                ident = poster_set.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
+                if not ident:
+                    return self.reply({}, status=404)
+                import batch_media
+
+                path, mime = batch_media.load(STORE, ident, ATT)
+                return self.reply(path.read_bytes(), mime)
+            except ValueError:
+                return self.reply({}, status=404)
         if self.path == "/cases":
             try:
                 return self.reply(donors().cases.view())
@@ -7286,7 +7410,12 @@ class Handler(BaseHTTPRequestHandler):
             if (
                 not 0
                 < length
-                <= (22_000_000 if self.path in ("/upload-image", "/group-extras") else 12_000_000)
+                <= (
+                    22_000_000
+                    if self.path
+                    in ("/upload-image", "/group-extras", "/poster-set", "/money-proof")
+                    else 12_000_000
+                )
             ):
                 return self.reply({"error": "Request is empty or too large."}, status=400)
             body = json.loads(self.rfile.read(length))
@@ -7644,6 +7773,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(
                     {**group_extras.act(STORE, body), "poster_kind": poster_file_kind()}
                 )
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
+        if self.path == "/poster-set":
+            import poster_set
+
+            try:
+                return self.reply(poster_set.act(STORE, body, GROUPS["main"][1]))
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
+        if self.path == "/money-proof":
+            import money_proof
+
+            try:
+                if body.get("action") == "test":
+                    return self.reply(send_proof_test())
+                return self.reply(money_proof.act(STORE, body, GROUPS["main"][1], read_left()))
             except ValueError as e:
                 return self.reply({"error": str(e)[:300]}, status=400)
         if self.path == "/style-fix":

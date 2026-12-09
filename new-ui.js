@@ -771,6 +771,9 @@ function ui2Observe(run, options) {
       grid.append(t);
     }
     tile('Case page', 'run the whole case', () => Nav.go('case'));
+    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
+    tile('Pictures', 'posters · money proof', () => window.GLMoneyProof?.open()).id =
+      'ui2PicturesTile';
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
     const giki = tile('Giki 1', 'own list and WhatsApp', () => (location.href = '/giki'));
     giki.id = 'ui2GikiTile';
@@ -2202,7 +2205,14 @@ document.addEventListener('click', (e) => {
       if (typeof Nav !== 'undefined') Nav.go('preview');
     });
     rw.title = 'Rewrite: English, Urdu + English, Trigger, Style fix, Generate, Copy, Edit';
-    r.append(rw);
+    /* Pictures (money-proof.js): posters that take turns and money proof, one tap from the main screen */
+    const PIC =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
+    const pics = mk('ui2-gbtn ui2-pics', 'Pictures', PIC, () => window.GLMoneyProof?.open());
+    pics.id = 'ui2PicturesMain';
+    pics.title = 'Pictures: posters that take turns, money proof';
+    pics.setAttribute('aria-label', 'Pictures: posters and money proof');
+    r.append(pics, rw);
     const ver = $('ui2VerNav');
     if (ver) r.append(ver);
     $('groupPreview')?.after(r);
@@ -3454,6 +3464,16 @@ document.addEventListener(
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><span>Prepare case</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
   b.onclick = () => window.CaseRun?.prepare?.();
   document.body.append(b);
+  /* Phone: Pictures (posters + money proof) sits right beside it; tablet and computer have it beside Rewrite */
+  const pic = document.createElement('button');
+  pic.type = 'button';
+  pic.id = 'ui2PicturesTop';
+  pic.hidden = true;
+  pic.setAttribute('aria-label', 'Pictures: posters and money proof');
+  pic.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Pictures</span>';
+  pic.onclick = () => window.GLMoneyProof?.open();
+  document.body.append(pic);
   const sync = () => {
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
     const card = $('focusFormatted');
@@ -3463,6 +3483,9 @@ document.addEventListener(
       free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
     }
     if (b.hidden !== !(main && free)) b.hidden = !(main && free);
+    const phone = innerWidth < 600;
+    pic.hidden = b.hidden || !phone;
+    if (!pic.hidden) pic.style.left = Math.round(b.getBoundingClientRect().right + 8) + 'px';
   };
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);

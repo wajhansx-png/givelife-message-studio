@@ -134,6 +134,14 @@ def refresh_donor_counts(text, left):
         option,
         text,
     )
+    # "... or 39 giving Rs. 1,000": a count with no word "people" before the gift.
+    text = re.sub(
+        r"(?i)(?<![\d,.])\d+(?P<body>\s+(?:more\s+)?(?:donating|giving|contributing)\s+(?:at\s+)?(?:Rs\.?\s*)?)(?P<unit>"
+        + _GIFT
+        + r")(?![\d,]|\.\d)",
+        option,
+        text,
+    )
     text = re.sub(
         r"(?i)(?<![\d,.])\d+(?P<body>\s*[×x]\s*(?:Rs\.?\s*)?)(?P<unit>"
         + _GIFT

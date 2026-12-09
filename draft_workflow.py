@@ -141,11 +141,19 @@ def refresh_donor_counts(text, left):
         option,
         text,
     )
-    return re.sub(
+    text = re.sub(
         r"(?i)(?<![\d,.])((?:Rs\.?\s*)?(?P<unit>"
         + _GIFT
         + r")(?:\s+Rs\.?)?\s+(?:by|from)\s+)\d+(\s+(?:people|donors)\b)",
         lambda match: match[1] + count(match) + match[3],
+        text,
+    )
+    # "... Rs. 2,000 or 1000 by 48 can save him": the other gift, no word "people".
+    return re.sub(
+        r"(?i)(?<![\d,.])((?:or|and|/)\s+(?:Rs\.?\s*)?(?P<unit>"
+        + _GIFT
+        + r")\s+(?:by|from)\s+)\d+\b(?!\s*(?:hours?|hrs?|h\b|days?|minutes?|mins?|am\b|pm\b|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|:))",
+        lambda match: match[1] + count(match),
         text,
     )
 

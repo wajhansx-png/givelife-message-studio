@@ -129,3 +129,16 @@ class CaptionFactsTests(unittest.TestCase):
                     caption_facts.current(app, "Rs. 25,000 left. " + wrong),
                     "Rs. 25,000 left. " + corrected,
                 )
+
+    def test_other_gift_without_the_word_people_is_refreshed(self):
+        old = "• Only 15 people giving Rs. 2,000 or 1000 by 48 can save Aon"
+        self.assertEqual(
+            draft_workflow.refresh_donor_counts(old, 29500),
+            "• Only 15 people giving Rs. 2,000 or 1000 by 30 can save Aon",
+        )
+        self.assertEqual(
+            draft_workflow.refresh_donor_counts("Rs. 2,000 or Rs. 1,500 by 48 can save him", 29500),
+            "Rs. 2,000 or Rs. 1,500 by 20 can save him",
+        )
+        for keep in ("Rs. 1000 by 48 hours", "or 1000 by 5 PM", "or 1,000 by 12 January"):
+            self.assertEqual(draft_workflow.refresh_donor_counts(keep, 29500), keep)

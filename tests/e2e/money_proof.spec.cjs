@@ -59,6 +59,18 @@ test('easy to reach: More › Pictures and the row in Poster and files open it; 
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new');
   await page.waitForFunction(() => window.GLMoneyProof && window.DonorHub?.openPoster);
+  // main screen, phone: Pictures beside Prepare case at the top (44px, inside the screen)
+  const main = page.locator('#ui2PicturesTop');
+  await expect(main).toBeVisible();
+  const mb = await main.boundingBox();
+  expect(mb.height).toBeGreaterThanOrEqual(44);
+  expect(mb.x).toBeGreaterThanOrEqual(0);
+  expect(mb.x + mb.width).toBeLessThanOrEqual(390);
+  const prep = await page.locator('#ui2SetupCase').boundingBox();
+  expect(mb.x).toBeGreaterThanOrEqual(prep.x + prep.width); // never on top of Prepare case
+  await main.click();
+  await expect(page.locator('#picturesPage')).toBeVisible();
+  await page.locator('#picturesBack').click();
   await page.locator('.ui2-tab[data-tab="more"]').click();
   await page.locator('#ui2PicturesTile').click();
   await expect(page.locator('#picturesPage')).toBeVisible();
@@ -264,4 +276,17 @@ test('phone and computer: fits, nothing past the edge, 44px targets', async ({ p
     if (sw) for (const b of await page.locator('#proofMode button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(40);
     await page.keyboard.press('Escape');
   }
+});
+
+test('computer: Pictures sits beside Rewrite on the main screen and opens the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  const b = page.locator('#ui2PicturesMain');
+  await expect(b).toBeVisible();
+  await expect(b).toContainText('Pictures');
+  await expect(page.locator('#ui2PicturesTop')).toBeHidden();
+  expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await b.click();
+  await expect(page.locator('#picturesPage')).toBeVisible();
 });

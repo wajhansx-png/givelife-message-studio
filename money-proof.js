@@ -31,7 +31,11 @@
       const r = await fetch(path, {
         ...(body === undefined
           ? {}
-          : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+          : {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
         signal: ctl.signal,
       });
       const d = await r.json().catch(() => {
@@ -74,7 +78,8 @@
   const entry = make('button', 'pictures-row');
   entry.type = 'button';
   entry.id = 'picturesOpen';
-  entry.innerHTML = '<span class="pictures-row-ico" aria-hidden="true">🖼</span><span class="pictures-row-text"><b>Pictures</b><small id="picturesSub">Posters take turns · Money proof</small></span><span class="pictures-row-go" aria-hidden="true">›</span>';
+  entry.innerHTML =
+    '<span class="pictures-row-ico" aria-hidden="true">🖼</span><span class="pictures-row-text"><b>Pictures</b><small id="picturesSub">Posters take turns · Money proof</small></span><span class="pictures-row-go" aria-hidden="true">›</span>';
   anchor.before(entry);
   $('picturesBody').append(anchor, wrap);
   const closePage = () => page.open && page.close();
@@ -126,14 +131,23 @@
     const b = make('button', 'poster-tile-main');
     b.type = 'button';
     b.id = 'proofTile-' + n;
-    b.setAttribute('aria-label', 'Proof ' + n + ', ' + rs(s.amount) + (s.sent ? ', sent to the group' : ', waiting') + '. Tap to change it.');
+    b.setAttribute(
+      'aria-label',
+      'Proof ' +
+        n +
+        ', ' +
+        rs(s.amount) +
+        (s.sent ? ', sent to the group' : ', waiting') +
+        '. Tap to change it.',
+    );
     const img = make('img');
     img.alt = '';
     b.append(img);
     setImg(img, s.id);
     b.append(make('span', 'proof-amt', rs(s.amount)));
     if (s.sent) b.append(make('span', 'proof-sent', '✓ Sent'));
-    else if (s.age_h >= 24) b.append(make('span', 'proof-sent proof-old', Math.floor(s.age_h / 24) + 'd'));
+    else if (s.age_h >= 24)
+      b.append(make('span', 'proof-sent proof-old', Math.floor(s.age_h / 24) + 'd'));
     b.onclick = () => tileMenu(s, n, img);
     t.append(b);
     return t;
@@ -187,7 +201,10 @@
           img.alt = '';
           setImg(img, s.id);
           const t = make('span', 'proof-row-text');
-          t.append(make('b', '', rs(s.amount) + ' came in.' + (s.line ? ' ✎' : '')), make('small', '', rs(view.left) + ' LEFT.'));
+          t.append(
+            make('b', '', rs(s.amount) + ' came in.' + (s.line ? ' ✎' : '')),
+            make('small', '', rs(view.left) + ' LEFT.'),
+          );
           b.append(img, t, make('span', 'proof-row-when' + (i ? '' : ' is-next'), nth(i)));
           b.onclick = () => tileMenu(s, shots.indexOf(s) + 1, img, i === 0);
           return b;
@@ -206,7 +223,13 @@
     const sub = $('picturesSub');
     if (sub) {
       const pn = document.querySelectorAll('#posterSet .poster-tile[data-id]').length || 1;
-      sub.textContent = pn + (pn > 1 ? ' posters take turns' : ' poster') + ' · ' + (waiting ? waiting + ' money proof' + (waiting > 1 ? 's' : '') + ' waiting' : 'Money proof');
+      sub.textContent =
+        pn +
+        (pn > 1 ? ' posters take turns' : ' poster') +
+        ' · ' +
+        (waiting
+          ? waiting + ' money proof' + (waiting > 1 ? 's' : '') + ' waiting'
+          : 'Money proof');
     }
     wrap.dataset.state = view ? 'ready' : 'loading';
     wrap.dataset.count = String(shots.length);
@@ -278,15 +301,21 @@
     if ((view?.mode || 'collage') === 'single' && !s.sent) choices.push(['Your line', 'line']);
     if (isNext) choices.push(['Test', 'test']);
     choices.push(['Remove', 'remove', true]);
-    const what = await choose('Proof ' + n + ' · ' + rs(s.amount) + (s.sent ? ' · sent' : ''), choices);
+    const what = await choose(
+      'Proof ' + n + ' · ' + rs(s.amount) + (s.sent ? ' · sent' : ''),
+      choices,
+    );
     if (what === 'see') window.GLSeeBig(img.src, 'Proof ' + n);
     if (what === 'amount') {
       const v = await askText('Amount (Rs.)', String(s.amount), { numeric: true, max: 12 });
       if (v !== null) call({ action: 'amount', id: s.id, amount: v }, 'Amount saved ✓');
     }
     if (what === 'line') {
-      const v = await askText('Your line under this proof', s.line, { hint: 'Example: From a student in Lahore.' });
-      if (v !== null) call({ action: 'line', id: s.id, text: v }, v.trim() ? 'Line saved ✓' : 'Line removed.');
+      const v = await askText('Your line under this proof', s.line, {
+        hint: 'Example: From a student in Lahore.',
+      });
+      if (v !== null)
+        call({ action: 'line', id: s.id, text: v }, v.trim() ? 'Line saved ✓' : 'Line removed.');
     }
     if (what === 'test') $('proofTest').onclick();
     if (what === 'remove') call({ action: 'remove', id: s.id }, 'Proof ' + n + ' removed.');
@@ -298,7 +327,9 @@
       b.getAttribute('aria-pressed') !== 'true' &&
       call(
         { action: 'mode', value: b.dataset.v },
-        b.dataset.v === 'collage' ? 'Collage: 2 to 4 proofs go as one picture.' : 'One by one: one proof with each post.',
+        b.dataset.v === 'collage'
+          ? 'Collage: 2 to 4 proofs go as one picture.'
+          : 'One by one: one proof with each post.',
       );
   $('proofNextPic').onclick = () => {
     const src = $('proofNextPic').querySelector('img').src;
@@ -309,10 +340,18 @@
     if (!next || busy) return;
     const many = next.of.length > 1;
     const shot = many ? null : (view.shots || []).find((s) => s.id === next.of[0]);
-    const v = await askText(many ? 'Your line under the collage' : 'Your line under this proof', many ? view.line : shot?.line, {
-      hint: 'Example: JazakAllah, every share counts.',
-    });
-    if (v !== null) call({ action: 'line', id: many ? '' : next.of[0], text: v }, v.trim() ? 'Line saved ✓' : 'Line removed.');
+    const v = await askText(
+      many ? 'Your line under the collage' : 'Your line under this proof',
+      many ? view.line : shot?.line,
+      {
+        hint: 'Example: JazakAllah, every share counts.',
+      },
+    );
+    if (v !== null)
+      call(
+        { action: 'line', id: many ? '' : next.of[0], text: v },
+        v.trim() ? 'Line saved ✓' : 'Line removed.',
+      );
   };
   $('proofTest').onclick = async () => {
     const b = $('proofTest');
@@ -321,7 +360,10 @@
     b.textContent = 'Sending…';
     try {
       const r = await api('/money-proof', { action: 'test' });
-      msg.textContent = r.code === 'SUCCESS' ? 'Sent to the test group ✓' : r.message || 'Not confirmed. Check the test group.';
+      msg.textContent =
+        r.code === 'SUCCESS'
+          ? 'Sent to the test group ✓'
+          : r.message || 'Not confirmed. Check the test group.';
     } catch (e) {
       msg.textContent = e.message;
     } finally {
@@ -335,16 +377,31 @@
   async function buildCollage() {
     const need = view?.collage_needs || [];
     const key = need.join(',');
-    if (view?.mode !== 'collage' || need.length < 2 || key === (view?.collage?.of || []).join(',') || building === key) return;
+    if (
+      view?.mode !== 'collage' ||
+      need.length < 2 ||
+      key === (view?.collage?.of || []).join(',') ||
+      building === key
+    )
+      return;
     building = key;
     try {
       const bmps = await Promise.all(
-        need.map((id) => fetch('/money-proof-media/' + id).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => createImageBitmap(b))),
+        need.map((id) =>
+          fetch('/money-proof-media/' + id)
+            .then((r) => (r.ok ? r.blob() : Promise.reject()))
+            .then((b) => createImageBitmap(b)),
+        ),
       );
-      const total = need.reduce((sum, id) => sum + ((view.shots || []).find((s) => s.id === id)?.amount || 0), 0);
+      const total = need.reduce(
+        (sum, id) => sum + ((view.shots || []).find((s) => s.id === id)?.amount || 0),
+        0,
+      );
       const cols = need.length === 4 ? 2 : need.length;
       const rows = Math.ceil(need.length / cols);
-      const W = 1600, gap = 12, band = 150;
+      const W = 1600,
+        gap = 12,
+        band = 150;
       const cw = (W - gap * (cols + 1)) / cols;
       const ratio = Math.max(...bmps.map((b) => b.height / b.width));
       const ch = Math.min(cw * ratio, 2000 / rows);
@@ -356,7 +413,8 @@
       x.fillRect(0, 0, c.width, c.height);
       bmps.forEach((b, i) => {
         const k = Math.min(cw / b.width, ch / b.height);
-        const w = b.width * k, h = b.height * k;
+        const w = b.width * k,
+          h = b.height * k;
         const cx = gap + (i % cols) * (cw + gap) + (cw - w) / 2;
         const cy = gap + Math.floor(i / cols) * (ch + gap) + (ch - h) / 2;
         x.drawImage(b, cx, cy, w, h);
@@ -386,21 +444,33 @@
     const n = m ? Math.floor(Number(m[1].replace(/,/g, ''))) : 0;
     return n > 0 && n <= 10000000 ? n : 0;
   };
-  const RECV = /\b(received\s*by|receiver|beneficiary|paid\s*to|sent\s*to|to\s*account|recipient)\b/i;
+  const RECV =
+    /\b(received\s*by|receiver|beneficiary|paid\s*to|sent\s*to|to\s*account|recipient)\b/i;
   const SENT = /\b(sent\s*by|sender|paid\s*by|from\s*account|from)\b/i;
-  const LABEL = /\b(received|receiver|beneficiary|total|amount|fee|charges|date|time|transaction|trx|tid|reference|ref|status|sent\s*to|paid\s*to|recipient)\b/i;
+  const LABEL =
+    /\b(received|receiver|beneficiary|total|amount|fee|charges|date|time|transaction|trx|tid|reference|ref|status|sent\s*to|paid\s*to|recipient)\b/i;
   /* lines: [{text, bbox:{x0,y0,x1,y1}}] -> {amount, sure, tid, receiver, hide:[{x,y,w,h}], found} */
   function readReceipt(lines, W, H) {
-    const L = lines.filter((l) => l && l.text && l.bbox).map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() }));
+    const L = lines
+      .filter((l) => l && l.text && l.bbox)
+      .map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() }));
     const out = { amount: 0, sure: false, tid: '', receiver: '', hide: [], found: false };
-    const after = (l, re) => l.text.replace(re, '').replace(/^[\s:.\-#]+/, '').trim();
+    const after = (l, re) =>
+      l.text
+        .replace(re, '')
+        .replace(/^[\s:.\-#]+/, '')
+        .trim();
     const pad = (b, from) => {
       const x = Math.max(0, (from ?? b.x0) - 12);
       const y = Math.max(0, b.y0 - 8);
       return { x, y, w: Math.min(W, b.x1 + 12) - x, h: Math.min(H, b.y1 + 8) - y };
     };
     // amount: Total Amount first, then Amount, then any Rs.
-    for (const [re, sure] of [[/total\s*amount/i, true], [/\bamount\b/i, true], [/\b(rs\.?|pkr)\s*[0-9]/i, false]]) {
+    for (const [re, sure] of [
+      [/total\s*amount/i, true],
+      [/\bamount\b/i, true],
+      [/\b(rs\.?|pkr)\s*[0-9]/i, false],
+    ]) {
       const i = L.findIndex((l) => re.test(l.text) && !/fee|charge/i.test(l.text));
       if (i < 0) continue;
       const here = toAmount(after(L[i], sure ? re : /^$/));
@@ -412,7 +482,8 @@
       }
     }
     // transaction ID
-    const TID = /(transaction\s*(id|no\.?|#)|trx\s*id|trans\s*id|\btid\b|reference\s*(no\.?|#)?|ref\s*no\.?)/i;
+    const TID =
+      /(transaction\s*(id|no\.?|#)|trx\s*id|trans\s*id|\btid\b|reference\s*(no\.?|#)?|ref\s*no\.?)/i;
     const ti = L.findIndex((l) => TID.test(l.text));
     if (ti >= 0) {
       const m = (after(L[ti], TID) || L[ti + 1]?.text || '').match(/[A-Z0-9][A-Z0-9-]{5,}/i);
@@ -422,7 +493,12 @@
     const ri = L.findIndex((l) => RECV.test(l.text));
     if (ri >= 0) {
       const name = after(L[ri], RECV) || L[ri + 1]?.text || '';
-      if (/[a-z]{3}/i.test(name)) out.receiver = name.replace(/[^a-z .]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (/[a-z]{3}/i.test(name))
+        out.receiver = name
+          .replace(/[^a-z .]/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 80);
     }
     // sender: the label's own value (same row) and up to 3 rows under it, until the next label or a big gap
     const si = L.findIndex((l) => SENT.test(l.text) && !RECV.test(l.text));
@@ -431,7 +507,9 @@
       out.found = true;
       const rest = after(lab, SENT);
       if (rest.replace(/[^a-z0-9]/gi, '').length >= 3) {
-        const cut = lab.bbox.x0 + ((lab.bbox.x1 - lab.bbox.x0) * (lab.text.length - rest.length)) / lab.text.length;
+        const cut =
+          lab.bbox.x0 +
+          ((lab.bbox.x1 - lab.bbox.x0) * (lab.text.length - rest.length)) / lab.text.length;
         out.hide.push(pad(lab.bbox, cut));
       }
       let prev = lab;
@@ -464,7 +542,8 @@
     const r = await worker.recognize(canvas);
     return r.data.lines || [];
   }
-  const withTime = (p, ms) => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(Error('slow')), ms))]);
+  const withTime = (p, ms) =>
+    Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(Error('slow')), ms))]);
 
   /* ---------- the check sheet: one screenshot at a time ---------- */
   const rev = make('dialog', 'proof-review');
@@ -501,7 +580,8 @@
         rev.close();
         resolve(v);
       };
-      $('proofRevTitle').textContent = total > 1 ? 'Screenshot ' + n + ' of ' + total : 'Check the screenshot';
+      $('proofRevTitle').textContent =
+        total > 1 ? 'Screenshot ' + n + ' of ' + total : 'Check the screenshot';
       $('proofRevAmount').value = '';
       $('proofRevRecv').hidden = true;
       $('proofRevNote').textContent = '';
@@ -536,7 +616,8 @@
         state.answer = 'no';
         $('proofRevNo').setAttribute('aria-pressed', 'true');
         $('proofRevYes').setAttribute('aria-pressed', 'false');
-        $('proofRevNote').textContent = 'Not our account: this screenshot will not be added. Tap Skip.';
+        $('proofRevNote').textContent =
+          'Not our account: this screenshot will not be added. Tap Skip.';
         ok();
       };
       $('proofRevUndo').onclick = () => {
@@ -563,9 +644,17 @@
       let start = null;
       const at = (e) => {
         const r = cv.getBoundingClientRect();
-        return { x: ((e.clientX - r.left) * cv.width) / r.width, y: ((e.clientY - r.top) * cv.height) / r.height };
+        return {
+          x: ((e.clientX - r.left) * cv.width) / r.width,
+          y: ((e.clientY - r.top) * cv.height) / r.height,
+        };
       };
-      const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+      const rect = (a, b) => ({
+        x: Math.min(a.x, b.x),
+        y: Math.min(a.y, b.y),
+        w: Math.abs(a.x - b.x),
+        h: Math.abs(a.y - b.y),
+      });
       cv.onpointerdown = (e) => {
         if (!state.orig) return;
         start = at(e);
@@ -598,7 +687,8 @@
         draw();
       } catch (e) {
         $('proofRevReading').hidden = true;
-        $('proofRevNote').textContent = 'This picture could not be opened. Tap Skip and choose another.';
+        $('proofRevNote').textContent =
+          'This picture could not be opened. Tap Skip and choose another.';
         return;
       }
       let read = null;
@@ -614,7 +704,14 @@
         state.boxes.push(...read.hide);
         state.tid = read.tid;
         if (read.amount) $('proofRevAmount').value = String(read.amount);
-        if (read.receiver && !(view?.ours || []).some((o) => o.toLowerCase().replace(/[^a-z]/g, '') === read.receiver.toLowerCase().replace(/[^a-z]/g, ''))) {
+        if (
+          read.receiver &&
+          !(view?.ours || []).some(
+            (o) =>
+              o.toLowerCase().replace(/[^a-z]/g, '') ===
+              read.receiver.toLowerCase().replace(/[^a-z]/g, ''),
+          )
+        ) {
           state.recv = read.receiver;
           $('proofRevName').textContent = read.receiver;
           $('proofRevRecv').hidden = false;
@@ -622,9 +719,16 @@
       }
       draw();
       const notes = [];
-      if (!read) notes.push('Could not read it. Drag over the sender’s name and number to hide them, and type the amount.');
+      if (!read)
+        notes.push(
+          'Could not read it. Drag over the sender’s name and number to hide them, and type the amount.',
+        );
       else {
-        notes.push(read.hide.length ? 'Sender hidden ✓ Drag to hide more.' : 'Sender not found: drag over their name and number to hide them.');
+        notes.push(
+          read.hide.length
+            ? 'Sender hidden ✓ Drag to hide more.'
+            : 'Sender not found: drag over their name and number to hide them.',
+        );
         if (!read.amount) notes.push('Type the amount.');
         else if (!read.sure) notes.push('Check the amount.');
       }
@@ -642,9 +746,16 @@
       const r = await review(list[i], i + 1, list.length);
       if (!r) continue;
       if (r.ours && !(await call({ action: 'ours', name: r.receiver }))) continue;
-      const ok = await call({ action: 'add', data: r.data, amount: r.amount, tid: r.tid, receiver: r.receiver });
+      const ok = await call({
+        action: 'add',
+        data: r.data,
+        amount: r.amount,
+        tid: r.tid,
+        receiver: r.receiver,
+      });
       if (ok) added++;
-      else if (/already added/i.test(msg.textContent)) msg.textContent = 'Screenshot ' + (i + 1) + ' is already added.';
+      else if (/already added/i.test(msg.textContent))
+        msg.textContent = 'Screenshot ' + (i + 1) + ' is already added.';
     }
     if (added) msg.textContent = added + (added > 1 ? ' proofs added ✓' : ' proof added ✓');
   }
@@ -659,7 +770,10 @@
     e.stopPropagation();
     wrap.dataset.drop = '1';
   });
-  box.addEventListener('dragleave', (e) => !box.contains(e.relatedTarget) && delete wrap.dataset.drop);
+  box.addEventListener(
+    'dragleave',
+    (e) => !box.contains(e.relatedTarget) && delete wrap.dataset.drop,
+  );
   box.addEventListener('drop', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -670,7 +784,10 @@
 
   // opens with the Poster and files page
   // the row in Poster and files shows the counts
-  new MutationObserver(() => poster.open && load()).observe(poster, { attributes: true, attributeFilter: ['open'] });
+  new MutationObserver(() => poster.open && load()).observe(poster, {
+    attributes: true,
+    attributeFilter: ['open'],
+  });
   if (poster.open) load();
   window.GLMoneyProof = { load, readReceipt, open: openPage };
 })();

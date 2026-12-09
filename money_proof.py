@@ -62,7 +62,11 @@ def shots(store, now=None):
     now = now or time.time()
     out = []
     for s in _raw(store).get("shots") or []:
-        if isinstance(s, dict) and _ID.fullmatch(str(s.get("id") or "")) and now - float(s.get("at") or 0) < STOP_AFTER:
+        if (
+            isinstance(s, dict)
+            and _ID.fullmatch(str(s.get("id") or ""))
+            and now - float(s.get("at") or 0) < STOP_AFTER
+        ):
             out.append(s)
     return out[-MAX:]
 
@@ -93,18 +97,34 @@ def add(store, data_url, amount, tid="", now=None):
     """Save one blurred screenshot with its amount. Refuses the same payment twice."""
     now = now or time.time()
     amount = _amount(amount)
-    if not isinstance(data_url, str) or not any(data_url.startswith("data:" + m + ";base64,") for m in IMAGES):
+    if not isinstance(data_url, str) or not any(
+        data_url.startswith("data:" + m + ";base64,") for m in IMAGES
+    ):
         raise ValueError("Choose a screenshot (JPEG, PNG or WebP).")
     rows = shots(store, now)
     if len(rows) >= MAX:
         raise ValueError("You have 20 proofs. Remove one to add another.")
-    tid_key = hashlib.sha256(re.sub(r"\W", "", str(tid)).upper().encode()).hexdigest()[:24] if _clean(tid) else ""
+    tid_key = (
+        hashlib.sha256(re.sub(r"\W", "", str(tid)).upper().encode()).hexdigest()[:24]
+        if _clean(tid)
+        else ""
+    )
     pic_key = hashlib.sha256(data_url.encode()).hexdigest()[:24]
     for s in _raw(store).get("shots") or []:
-        if isinstance(s, dict) and ((tid_key and s.get("tid") == tid_key) or s.get("pic") == pic_key):
+        if isinstance(s, dict) and (
+            (tid_key and s.get("tid") == tid_key) or s.get("pic") == pic_key
+        ):
             raise ValueError("This payment is already added.")
     ident = batch_media.save(store, data_url)
-    row = {"id": ident, "amount": amount, "at": now, "tid": tid_key, "pic": pic_key, "line": "", "sent": {}}
+    row = {
+        "id": ident,
+        "amount": amount,
+        "at": now,
+        "tid": tid_key,
+        "pic": pic_key,
+        "line": "",
+        "sent": {},
+    }
     _save(store, shots=rows + [row], collage=None)
     return ident
 
@@ -163,7 +183,9 @@ def _caption(rows, left, line, count, now):
     total = sum(s["amount"] for s in rows)
     today = " today" if all(now - float(s["at"]) < DAY for s in rows) else ""
     words = COLLAGE if len(rows) > 1 else SINGLE
-    text = words[count % len(words)].format(amount=money(total), left=money(left), n=len(rows), today=today)
+    text = words[count % len(words)].format(
+        amount=money(total), left=money(left), n=len(rows), today=today
+    )
     return text + ("\n" + line if line else "")
 
 
@@ -179,11 +201,24 @@ def due(store, jid, left, now=None):
     count = int(raw.get("count") or 0)
     collage = raw.get("collage") if isinstance(raw.get("collage"), dict) else None
     by = {s["id"]: s for s in rows}
-    if mode(store) == "collage" and collage and collage.get("of") and all(i in by for i in collage["of"]):
+    if (
+        mode(store) == "collage"
+        and collage
+        and collage.get("of")
+        and all(i in by for i in collage["of"])
+    ):
         picked = [by[i] for i in collage["of"]]
-        return {"id": collage["id"], "of": collage["of"], "caption": _caption(picked, left, raw.get("line") or "", count, now)}
+        return {
+            "id": collage["id"],
+            "of": collage["of"],
+            "caption": _caption(picked, left, raw.get("line") or "", count, now),
+        }
     first = rows[0]
-    return {"id": first["id"], "of": [first["id"]], "caption": _caption([first], left, first.get("line") or "", count, now)}
+    return {
+        "id": first["id"],
+        "of": [first["id"]],
+        "caption": _caption([first], left, first.get("line") or "", count, now),
+    }
 
 
 def sent(store, jid, proof, code):
@@ -194,7 +229,13 @@ def sent(store, jid, proof, code):
     rows = []
     for s in raw.get("shots") or []:
         if isinstance(s, dict) and s.get("id") in proof["of"]:
-            s = {**s, "sent": {**(s.get("sent") or {}), str(jid): "ok" if code == "SUCCESS" else "unsure"}}
+            s = {
+                **s,
+                "sent": {
+                    **(s.get("sent") or {}),
+                    str(jid): "ok" if code == "SUCCESS" else "unsure",
+                },
+            }
         rows.append(s)
     store.put(KEY, {**raw, "shots": rows, "count": int(raw.get("count") or 0) + 1})
 

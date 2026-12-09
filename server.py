@@ -1375,7 +1375,9 @@ def post_media(jid, cap, path):
             "The saved poster is missing or is a video. The Poster must be a picture: upload one in Poster before sending."
         )
     video = str(path).endswith(".mp4")
-    picture = {".png": "image/png", ".webp": "image/webp"}.get(Path(path).suffix.lower(), "image/jpeg")
+    picture = {".png": "image/png", ".webp": "image/webp"}.get(
+        Path(path).suffix.lower(), "image/jpeg"
+    )
     return subprocess.run(
         [
             "curl",
@@ -1434,7 +1436,9 @@ def _send_proof(jid, mark=True):
     finally:
         cap.unlink(missing_ok=True)
     if mark:
-        money_proof.sent(STORE, jid, proof, "ERROR" if code not in ("SUCCESS", "UNCERTAIN") else code)
+        money_proof.sent(
+            STORE, jid, proof, "ERROR" if code not in ("SUCCESS", "UNCERTAIN") else code
+        )
     return code
 
 
@@ -1447,7 +1451,10 @@ def send_proof_test():
     if not proof:
         return {"code": "ERROR", "message": "No proof to test now."}
     code = _send_proof(TEST_GROUP_JID, mark=False)  # a test can be sent again
-    return {"code": code, "message": "" if code == "SUCCESS" else "Not confirmed. Check the test group."}
+    return {
+        "code": code,
+        "message": "" if code == "SUCCESS" else "Not confirmed. Check the test group.",
+    }
 
 
 @serialized_send
@@ -1678,7 +1685,9 @@ def send_image(jid, caption, check_gap=False, _retry=True):
         check_hold()
         check_stop()
         if to_group:
-            _send_proof(jid)  # a money proof rides just before the post, so the post does not push it up
+            _send_proof(
+                jid
+            )  # a money proof rides just before the post, so the post does not push it up
         if lead:
             result = mapping(send_batch_attachment(jid, caption, lead))
         else:
@@ -1686,7 +1695,9 @@ def send_image(jid, caption, check_gap=False, _retry=True):
             if turn and turn != poster_set.FIRST:
                 try:
                     poster = batch_media_path(turn)
-                except ValueError:  # the added poster is gone: poster 1 goes, and its turn is counted
+                except (
+                    ValueError
+                ):  # the added poster is gone: poster 1 goes, and its turn is counted
                     turn = poster_set.FIRST
             cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
             atomic_write(cap, caption)
@@ -7401,7 +7412,8 @@ class Handler(BaseHTTPRequestHandler):
                 < length
                 <= (
                     22_000_000
-                    if self.path in ("/upload-image", "/group-extras", "/poster-set", "/money-proof")
+                    if self.path
+                    in ("/upload-image", "/group-extras", "/poster-set", "/money-proof")
                     else 12_000_000
                 )
             ):

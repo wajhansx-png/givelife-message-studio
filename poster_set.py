@@ -27,7 +27,11 @@ def items(store):
     """[{id, name}] the added posters, in the owner's order."""
     out, seen = [], set()
     for row in _raw(store).get("items") or []:
-        if isinstance(row, dict) and _ID.fullmatch(str(row.get("id") or "")) and row["id"] not in seen:
+        if (
+            isinstance(row, dict)
+            and _ID.fullmatch(str(row.get("id") or ""))
+            and row["id"] not in seen
+        ):
             seen.add(row["id"])
             out.append({"id": row["id"], "name": str(row.get("name") or "Poster")[:120]})
     return out[:MAX]
@@ -98,11 +102,15 @@ def add(store, data_url, name=""):
     """Save one more poster (a picture). It goes last."""
     if len(items(store)) >= MAX:
         raise ValueError("You have 10 posters. Remove one to add another.")
-    if not isinstance(data_url, str) or not any(data_url.startswith("data:" + m + ";base64,") for m in IMAGES):
+    if not isinstance(data_url, str) or not any(
+        data_url.startswith("data:" + m + ";base64,") for m in IMAGES
+    ):
         raise ValueError("Choose a picture (JPEG, PNG or WebP).")
     ident = batch_media.save(store, data_url)  # checks the real file type and the 15 MB limit
     if MEDIA_FOLDER is not None:
-        batch_media.shrink_later(store, ident, MEDIA_FOLDER)  # sent on many posts: make it smaller once
+        batch_media.shrink_later(
+            store, ident, MEDIA_FOLDER
+        )  # sent on many posts: make it smaller once
     clean = re.sub(r"[\r\n\t]+", " ", str(name or "Poster")).strip()[:120] or "Poster"
     _save_items(store, items(store) + [{"id": ident, "name": clean}])
     return ident
@@ -114,12 +122,17 @@ def replace(store, ident, data_url, name=""):
     at = next((i for i, r in enumerate(rows) if r["id"] == ident), None)
     if at is None:
         raise ValueError("That poster is gone. Open the page again.")
-    if not isinstance(data_url, str) or not any(data_url.startswith("data:" + m + ";base64,") for m in IMAGES):
+    if not isinstance(data_url, str) or not any(
+        data_url.startswith("data:" + m + ";base64,") for m in IMAGES
+    ):
         raise ValueError("Choose a picture (JPEG, PNG or WebP).")
     new = batch_media.save(store, data_url)
     if MEDIA_FOLDER is not None:
         batch_media.shrink_later(store, new, MEDIA_FOLDER)
-    rows[at] = {"id": new, "name": re.sub(r"[\r\n\t]+", " ", str(name or rows[at]["name"])).strip()[:120] or "Poster"}
+    rows[at] = {
+        "id": new,
+        "name": re.sub(r"[\r\n\t]+", " ", str(name or rows[at]["name"])).strip()[:120] or "Poster",
+    }
     _save_items(store, rows)
     return new
 

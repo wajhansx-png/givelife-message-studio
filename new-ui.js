@@ -772,7 +772,8 @@ function ui2Observe(run, options) {
     }
     tile('Case page', 'run the whole case', () => Nav.go('case'));
     /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
-    tile('Pictures', 'posters · money proof', () => window.GLMoneyProof?.open()).id = 'ui2PicturesTile';
+    tile('Pictures', 'posters · money proof', () => window.GLMoneyProof?.open()).id =
+      'ui2PicturesTile';
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
     const giki = tile('Giki 1', 'own list and WhatsApp', () => (location.href = '/giki'));
     giki.id = 'ui2GikiTile';

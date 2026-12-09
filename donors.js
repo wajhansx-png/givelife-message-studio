@@ -524,10 +524,7 @@
       e.preventDefault();
       const r0 = d.rects[d.from];
       const last = d.rects[d.rects.length - 1];
-      const dy = Math.max(
-        at0(d.rects[0]) - at0(r0),
-        Math.min(at1(last) - at1(r0), pos(e) - d.y),
-      );
+      const dy = Math.max(at0(d.rects[0]) - at0(r0), Math.min(at1(last) - at1(r0), pos(e) - d.y));
       d.item.style.transform = move(dy);
       const mid = at0(r0) + len(r0) / 2 + dy;
       let at = d.from;
@@ -932,7 +929,8 @@
       'Remove posters 2' + (n > 1 ? '–' + (n + 1) : '') + '? Poster 1 stays.',
       [['Remove all', 'clear', true]],
     );
-    if (what === 'clear') setCall({ action: 'clear' }, 'Posters removed. Only poster 1 is sent now.');
+    if (what === 'clear')
+      setCall({ action: 'clear' }, 'Posters removed. Only poster 1 is sent now.');
   };
   /* See bigger: the whole poster on the screen; tap anywhere (or Esc) closes it */
   const bigView = make('dialog', 'poster-big');
@@ -1021,7 +1019,9 @@
     const items = setView?.items || [];
     const next = setView?.next || FIRST;
     const tiles = [posterTile(FIRST, firstSrc(), 1, next === FIRST && items.length > 0)];
-    items.forEach((p, i) => tiles.push(posterTile(p.id, '/poster-set-media/' + p.id, i + 2, next === p.id)));
+    items.forEach((p, i) =>
+      tiles.push(posterTile(p.id, '/poster-set-media/' + p.id, i + 2, next === p.id)),
+    );
     if (items.length + 1 < (setView?.max || 10)) {
       const add = make('button', 'poster-tile pt-add');
       add.type = 'button';
@@ -1079,7 +1079,9 @@
       setMsg.textContent = 'Only ' + room + ' more fit (10 posters in all).';
     let added = 0;
     for (const f of replacing ? list.slice(0, 1) : list.slice(0, room)) {
-      setMsg.textContent = replacing ? 'Saving…' : 'Adding ' + (added + 1) + ' of ' + Math.min(list.length, room) + '…';
+      setMsg.textContent = replacing
+        ? 'Saving…'
+        : 'Adding ' + (added + 1) + ' of ' + Math.min(list.length, room) + '…';
       let data;
       try {
         data = await shrink(f, 1600);
@@ -1095,7 +1097,10 @@
       if (!ok) break;
       added++;
     }
-    if (added) setMsg.textContent = replacing ? 'Poster replaced ✓' : added + (added > 1 ? ' posters' : ' poster') + ' added ✓';
+    if (added)
+      setMsg.textContent = replacing
+        ? 'Poster replaced ✓'
+        : added + (added > 1 ? ' posters' : ' poster') + ' added ✓';
     replacing = null;
   }
   setFile.onchange = () => {
@@ -1115,7 +1120,8 @@
     else choices.push(['Replace', 'replace'], ['Remove', 'remove', true]);
     const what = await chooseAction('Poster ' + n, choices);
     if (what === 'see') seeBig(pic.src, 'Poster ' + n);
-    if (what === 'next') setCall({ action: 'next', id }, 'Poster ' + n + ' goes next in every group.');
+    if (what === 'next')
+      setCall({ action: 'next', id }, 'Poster ' + n + ' goes next in every group.');
     if (what === 'remove') setCall({ action: 'remove', id }, 'Poster ' + n + ' removed.');
     if (what === 'replace') {
       replacing = id;
@@ -1128,7 +1134,8 @@
   }
   sortable(
     setBox,
-    () => [...setBox.querySelectorAll('.poster-tile[data-id]')].filter((t) => t.dataset.id !== FIRST),
+    () =>
+      [...setBox.querySelectorAll('.poster-tile[data-id]')].filter((t) => t.dataset.id !== FIRST),
     (tiles, moved) => {
       if (setBusy || !setView) return undefined;
       const order = tiles.map((t) => t.dataset.id);

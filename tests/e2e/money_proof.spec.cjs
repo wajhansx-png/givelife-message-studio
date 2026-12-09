@@ -3,7 +3,10 @@ const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
-const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 1271 + Number(process.env.TEST_WORKER_INDEX || 0);
+const port =
+  Number(process.env.GIVELIFE_TEST_PORT || 3011) +
+  1271 +
+  Number(process.env.TEST_WORKER_INDEX || 0);
 let server;
 test.use({ baseURL: `http://127.0.0.1:${port}` });
 test.beforeAll(async () => (server = await startOwnServer(port)));
@@ -18,10 +21,15 @@ const NOW = Date.now();
 const LINES = (tid, amount) => {
   const d = (Number(tid.replace(/\D/g, '')) % 7) * 23; // a different receipt, a different picture
   return [
-  ['Total Amount', 40, 100], [`Rs. ${amount}`, 40, 140],
-  ['Sent by', 40, 220 + d], ['Ali Raza', 40, 250 + d], ['0300 1234567', 40, 280 + d],
-  ['Received by', 40, 360], ['Muhammad Hassan Azmat', 40, 390],
-  ['Transaction ID', 40, 470], [tid, 40, 500],
+    ['Total Amount', 40, 100],
+    [`Rs. ${amount}`, 40, 140],
+    ['Sent by', 40, 220 + d],
+    ['Ali Raza', 40, 250 + d],
+    ['0300 1234567', 40, 280 + d],
+    ['Received by', 40, 360],
+    ['Muhammad Hassan Azmat', 40, 390],
+    ['Transaction ID', 40, 470],
+    [tid, 40, 500],
   ].map(([text, x, y]) => ({ text, bbox: { x0: x, y0: y, x1: x + 300, y1: y + 24 } }));
 };
 
@@ -54,7 +62,9 @@ async function add(page, tid, amount, { ours = false, expectMsg } = {}) {
   await expect(page.locator('#proofReview')).toBeHidden();
 }
 
-test('easy to reach: More › Pictures and the row in Poster and files open it; Back and Done close it', async ({ page }) => {
+test('easy to reach: More › Pictures and the row in Poster and files open it; Back and Done close it', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new');
@@ -93,12 +103,19 @@ test('empty: only ＋, no switch, no preview, easy footer', async ({ page }) => 
   await expect(page.locator('#proofAdd')).toBeVisible();
   await expect(page.locator('#proofMode')).toBeHidden();
   await expect(page.locator('#proofNext')).toBeHidden();
-  await expect(page.locator('#proofFoot')).toHaveText('Add payment screenshots. The sender’s name and number are hidden.');
+  await expect(page.locator('#proofFoot')).toHaveText(
+    'Add payment screenshots. The sender’s name and number are hidden.',
+  );
 });
 
-test('reader: amount from Total Amount, receiver, transaction ID and the Sent by rows to hide', async ({ page }) => {
+test('reader: amount from Total Amount, receiver, transaction ID and the Sent by rows to hide', async ({
+  page,
+}) => {
   await open(page);
-  const r = await page.evaluate((l) => window.GLReadReceipt(l, 800, 900), LINES('TID88123', '5,000'));
+  const r = await page.evaluate(
+    (l) => window.GLReadReceipt(l, 800, 900),
+    LINES('TID88123', '5,000'),
+  );
   expect(r.amount).toBe(5000);
   expect(r.sure).toBe(true);
   expect(r.tid).toBe('TID88123');
@@ -110,7 +127,9 @@ test('reader: amount from Total Amount, receiver, transaction ID and the Sent by
   expect(none.hide).toEqual([]);
 });
 
-test('＋ asks "Is this our account?" once; Add needs the amount; Skip adds nothing', async ({ page }) => {
+test('＋ asks "Is this our account?" once; Add needs the amount; Skip adds nothing', async ({
+  page,
+}) => {
   await open(page);
   await lines(page, 'TID1001', '5,000');
   await page.locator('#proofFile').setInputFiles([shot('a.jpg')]);
@@ -185,14 +204,20 @@ test('nothing read: type the amount, hide by hand (still works)', async ({ page 
   await expect(tiles(page)).toHaveCount(3);
 });
 
-test('Collage | One by one; the group sees the exact caption; ✎ Your line; Test', async ({ page }) => {
+test('Collage | One by one; the group sees the exact caption; ✎ Your line; Test', async ({
+  page,
+}) => {
   await open(page);
   await expect(page.locator('#proofMode')).toBeVisible();
   await expect(page.locator('#proofMode-collage')).toHaveAttribute('aria-pressed', 'true');
   // the collage is made by the page from the 3 waiting proofs
-  await expect.poll(async () => (await api(port, '/money-proof')).collage?.of?.length, { timeout: 15000 }).toBe(3);
+  await expect
+    .poll(async () => (await api(port, '/money-proof')).collage?.of?.length, { timeout: 15000 })
+    .toBe(3);
   await expect(page.locator('#proofNext')).toBeVisible();
-  await expect(page.locator('#proofFoot')).toHaveText('Next post: this collage, then poster 1 with the text.');
+  await expect(page.locator('#proofFoot')).toHaveText(
+    'Next post: this collage, then poster 1 with the text.',
+  );
   await expect(page.locator('#proofCaption')).toContainText('3 donors sent Rs. 8,500');
   await expect(page.locator('#proofCaption')).toContainText('LEFT');
   await page.locator('#proofLine').click();
@@ -208,16 +233,27 @@ test('Collage | One by one; the group sees the exact caption; ✎ Your line; Tes
   await expect(page.locator('#proofRow-1')).toContainText('Rs. 5,000 came in.');
   await expect(page.locator('#proofRow-1 .proof-row-when')).toHaveText('Next post');
   await expect(page.locator('#proofRow-2 .proof-row-when')).toHaveText('Post after');
-  await expect(page.locator('#proofFoot')).toHaveText('1 screenshot with each post. Tap one to edit its caption.');
+  await expect(page.locator('#proofFoot')).toHaveText(
+    '1 screenshot with each post. Tap one to edit its caption.',
+  );
   // tap the next one: its sheet has Test; Test goes to the test group only and does not use up the proof
   await page.locator('#proofRow-1').click();
-  await expect(page.locator('#iosActions button')).toHaveText(['See bigger', 'Change amount', 'Your line', 'Test', 'Remove', 'Cancel']);
+  await expect(page.locator('#iosActions button')).toHaveText([
+    'See bigger',
+    'Change amount',
+    'Your line',
+    'Test',
+    'Remove',
+    'Cancel',
+  ]);
   await sheet(page, 'Test');
   await expect(page.locator('#proofMsg')).toHaveText('Sent to the test group ✓');
   await expect(tiles(page).first()).not.toHaveClass(/is-sent/);
 });
 
-test('tap a proof: See bigger · Change amount · Your line · Remove (red) · Cancel', async ({ page }) => {
+test('tap a proof: See bigger · Change amount · Your line · Remove (red) · Cancel', async ({
+  page,
+}) => {
   await open(page);
   await tiles(page).first().locator('.poster-tile-main').click();
   const labels = await page.locator('#iosActions button').allTextContents();
@@ -249,14 +285,22 @@ test('tap a proof: See bigger · Change amount · Your line · Remove (red) · C
   await expect(tiles(page)).toHaveCount(2);
 });
 
-test('a real group post sends the proof just before it, once; Rs 0 stops proofs', async ({ page }) => {
+test('a real group post sends the proof just before it, once; Rs 0 stops proofs', async ({
+  page,
+}) => {
   await open(page);
   await api(port, '/group-extras', { action: 'text_on', value: 'poster' });
   const before = (await api(port, '/money-proof')).shots.filter((s) => s.sent).length;
-  const r = await api(port, '/send-group', { group: 'main', message: 'Proof test', request_id: 'proof-turn-1' });
+  const r = await api(port, '/send-group', {
+    group: 'main',
+    message: 'Proof test',
+    request_id: 'proof-turn-1',
+  });
   expect(r.error || '').toBe('');
   await expect
-    .poll(async () => (await api(port, '/money-proof')).shots.filter((s) => s.sent).length, { timeout: 20000 })
+    .poll(async () => (await api(port, '/money-proof')).shots.filter((s) => s.sent).length, {
+      timeout: 20000,
+    })
     .toBeGreaterThan(before);
   await expect(page.locator('#proofSet')).toBeVisible();
 });
@@ -270,15 +314,20 @@ test('phone and computer: fits, nothing past the edge, 44px targets', async ({ p
     expect(set.x).toBeGreaterThanOrEqual(dlg.x);
     expect(set.x + set.width).toBeLessThanOrEqual(dlg.x + dlg.width + 1);
     for (const sel of ['#proofLine', '#proofTest', '#picturesBack', '#picturesDone']) {
-      if (await page.locator(sel).isVisible()) expect((await page.locator(sel).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      if (await page.locator(sel).isVisible())
+        expect((await page.locator(sel).boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
     const sw = await page.locator('#proofMode').isVisible();
-    if (sw) for (const b of await page.locator('#proofMode button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(40);
+    if (sw)
+      for (const b of await page.locator('#proofMode button').all())
+        expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(40);
     await page.keyboard.press('Escape');
   }
 });
 
-test('computer: Pictures sits beside Rewrite on the main screen and opens the page', async ({ page }) => {
+test('computer: Pictures sits beside Rewrite on the main screen and opens the page', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new');

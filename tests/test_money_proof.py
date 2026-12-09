@@ -44,7 +44,9 @@ class Rules(unittest.TestCase):
         self.assertEqual(d["of"], ids[1:])
         self.assertIn("4 donors sent Rs. 14,000 today", d["caption"])
         mp.sent(self.s, G2, d, "SUCCESS")
-        self.assertEqual(mp.due(self.s, G2, 9000, T0 + 20)["of"], [ids[0]])  # the one left goes alone
+        self.assertEqual(
+            mp.due(self.s, G2, 9000, T0 + 20)["of"], [ids[0]]
+        )  # the one left goes alone
         # another group that already had one of them gets them one by one, never twice
         mp.sent(self.s, G1, {"of": [ids[2]]}, "SUCCESS")
         self.assertEqual(mp.due(self.s, G1, 9000, T0 + 20)["of"], [ids[0]])
@@ -74,10 +76,22 @@ class Rules(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "amount"):
             mp.add(self.s, jpg(3), "", now=T0)
         with self.assertRaisesRegex(ValueError, "ours"):
-            mp.act(self.s, {"action": "add", "data": jpg(4), "amount": 1, "receiver": "Ali Raza"}, G1, 10, T0)
+            mp.act(
+                self.s,
+                {"action": "add", "data": jpg(4), "amount": 1, "receiver": "Ali Raza"},
+                G1,
+                10,
+                T0,
+            )
         mp.act(self.s, {"action": "ours", "name": "Muhammad Hassan Azmat"}, G1, 10, T0)
         self.assertTrue(mp.is_ours(self.s, "MUHAMMAD HASSAN  AZMAT"))
-        mp.act(self.s, {"action": "add", "data": jpg(4), "amount": 1, "receiver": "Muhammad Hassan Azmat"}, G1, 10, T0)
+        mp.act(
+            self.s,
+            {"action": "add", "data": jpg(4), "amount": 1, "receiver": "Muhammad Hassan Azmat"},
+            G1,
+            10,
+            T0,
+        )
 
     def test_lines_amount_remove(self):
         a = mp.add(self.s, jpg(1), 3000, now=T0)
@@ -104,7 +118,9 @@ class Sending(unittest.TestCase):
             patch.object(app, "post_media", post),
             patch.object(app, "send_batch_attachment", lambda *a: {"code": "SUCCESS"}),
             patch.object(app, "poster_media", lambda *a, **k: Path("/x/poster.jpg")),
-            patch.object(app, "api_result", lambda *a, **k: {"is_connected": True, "is_logged_in": True}),
+            patch.object(
+                app, "api_result", lambda *a, **k: {"is_connected": True, "is_logged_in": True}
+            ),
             patch.object(app, "record_delivery", lambda *a, **k: None),
             patch.object(app, "check_stop", lambda: None),
             patch.object(app, "check_hold", lambda: None),

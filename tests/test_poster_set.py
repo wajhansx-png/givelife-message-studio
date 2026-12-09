@@ -47,7 +47,9 @@ class Turns(unittest.TestCase):
 
     def test_no_added_posters_means_poster_1_every_time(self):
         self.assertEqual(run(self.s, G1, 5), [FIRST] * 5)
-        self.assertEqual(self.s.get(poster_set.KEY, {}).get("turns", {}).get(G1, {}).get("last"), FIRST)
+        self.assertEqual(
+            self.s.get(poster_set.KEY, {}).get("turns", {}).get(G1, {}).get("last"), FIRST
+        )
 
     def test_every_poster_once_per_round_in_order_then_again(self):
         a, b = self.add(2)
@@ -103,7 +105,9 @@ class Turns(unittest.TestCase):
 
     def test_a_wrong_file_is_refused(self):
         with self.assertRaises(ValueError):
-            poster_set.add(self.s, "data:image/jpeg;base64," + base64.b64encode(b"%PDF-1.4 x").decode())
+            poster_set.add(
+                self.s, "data:image/jpeg;base64," + base64.b64encode(b"%PDF-1.4 x").decode()
+            )
         with self.assertRaises(ValueError):
             poster_set.add(self.s, "data:video/mp4;base64," + base64.b64encode(MP4).decode())
 
@@ -138,7 +142,9 @@ class Sending(unittest.TestCase):
             patch.object(app, "post_media", post),
             patch.object(app, "send_batch_attachment", batch),
             patch.object(app, "poster_media", lambda *a, **k: Path("/x/poster.jpg")),
-            patch.object(app, "api_result", lambda *a, **k: {"is_connected": True, "is_logged_in": True}),
+            patch.object(
+                app, "api_result", lambda *a, **k: {"is_connected": True, "is_logged_in": True}
+            ),
             patch.object(app, "record_delivery", lambda *a, **k: None),
             patch.object(app, "check_stop", lambda: None),
             patch.object(app, "check_hold", lambda: None),
@@ -174,16 +180,23 @@ class Sending(unittest.TestCase):
         self.assertEqual(self.media[0][2], "/x/poster.jpg")
 
     def test_with_the_video_carrying_the_text_the_photo_after_it_takes_turns(self):
-        group_extras.add(app.STORE, "video", "data:video/mp4;base64," + base64.b64encode(MP4).decode(), "v.mp4")
+        group_extras.add(
+            app.STORE, "video", "data:video/mp4;base64," + base64.b64encode(MP4).decode(), "v.mp4"
+        )
         group_extras.set_text_on(app.STORE, "video")
         group_extras.add(app.STORE, "poster", jpg(7), "after.jpg")
-        video, after = group_extras.saved(app.STORE, "video"), group_extras.saved(app.STORE, "poster")
+        video, after = (
+            group_extras.saved(app.STORE, "video"),
+            group_extras.saved(app.STORE, "poster"),
+        )
         a = poster_set.add(app.STORE, jpg(1), "a.jpg")
         for _ in range(3):
             app.send_image(G1, "text")
         photos = [c[2] for c in self.calls if c[2] != video]
         self.assertEqual(photos, [after, a, after])
-        self.assertEqual(self.media, [])  # the main poster is not sent when the video carries the text
+        self.assertEqual(
+            self.media, []
+        )  # the main poster is not sent when the video carries the text
 
     def test_two_groups_at_once_each_get_their_own_turn(self):
         a = poster_set.add(app.STORE, jpg(1), "a.jpg")

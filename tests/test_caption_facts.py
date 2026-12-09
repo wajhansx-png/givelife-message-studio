@@ -161,3 +161,9 @@ class CaptionFactsTests(unittest.TestCase):
         revision = row["revision"]
         app.get_message("group")
         self.assertEqual(app.STORE.get("focus_wording")["group"]["revision"], revision)
+
+    def test_text_with_another_balance_is_left_exactly_as_it_is(self):
+        pasted = "🔴 *Rs. 90,000 LEFT*\n\n• *_Just 45 people donating Rs. 2,000 can help Aon._*"
+        app.write_left(25000)
+        app.save_draft("group", pasted)
+        self.assertEqual(app.get_message("group")["text"], pasted)

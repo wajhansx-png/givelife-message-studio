@@ -1112,11 +1112,21 @@ def refresh_saved_counts():
 
     The counts only moved when the amount changed; a line copied or written with a
     wrong count (e.g. 'or 1000 by 48' with Rs. 29,500 left) stayed wrong for ever.
-    Cheap and idempotent: nothing is written unless a text really changes."""
+    Cheap and idempotent: nothing is written unless a text really changes. Only texts
+    whose own balance is today's amount are touched (a pasted text stays exactly as pasted)."""
     left = read_left()
     if left <= 0 or not DRAFT.exists():
         return
-    fix = lambda text: draft_workflow.refresh_donor_counts(text, left)
+
+    def fix(text):
+        # Only a text that already states today's amount: a text with another balance
+        # (just pasted, or an old case) is left exactly as it is; sending refreshes it.
+        stated = draft_workflow.remaining_amount(text)
+        match = caption_facts.TOTAL.search(text)
+        if stated is None and match:
+            stated = int(match[1].replace(",", ""))
+        return draft_workflow.refresh_donor_counts(text, left) if stated == left else text
+
     with LOCK:
         drafts = read_drafts()
         changed = False

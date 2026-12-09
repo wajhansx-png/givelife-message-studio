@@ -3085,6 +3085,60 @@ async function renderNav() {
     delete document.documentElement.dataset.uiBoot;
   }
 }
+/* Phone gallery: opening the picker, and closing it, must never act as Back. From the tap on a file box until the
+   page is back (plus 1.5 s), a Back / cancel / close from the system is undone; the first tap on the page ends it. */
+const Pick = { until: 0, at: 0, open: [] };
+const picking = () => Pick.until > Date.now();
+const pickReturned = () => picking() && (Pick.until = Math.min(Pick.until, Date.now() + 1500));
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!(e.target instanceof HTMLInputElement) || e.target.type !== 'file') return;
+    Pick.at = Date.now();
+    Pick.until = Pick.at + 120000;
+    Pick.open = [...document.querySelectorAll('dialog[open]')];
+  },
+  true,
+);
+document.addEventListener(
+  'pointerdown',
+  () => picking() && Date.now() - Pick.at > 400 && (Pick.until = 0),
+  true,
+);
+for (const ev of ['change', 'cancel'])
+  document.addEventListener(ev, (e) => e.target?.type === 'file' && pickReturned(), true);
+addEventListener('focus', pickReturned);
+document.addEventListener('visibilitychange', () => document.hidden || pickReturned());
+document.addEventListener(
+  'cancel',
+  (e) => {
+    if (!picking() || e.target?.tagName !== 'DIALOG') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
+document.addEventListener(
+  'close',
+  (e) => {
+    const d = e.target;
+    if (!picking() || d?.tagName !== 'DIALOG' || !Pick.open.includes(d)) return;
+    e.stopImmediatePropagation();
+    queueMicrotask(() => d.open || d.showModal());
+  },
+  true,
+);
+addEventListener(
+  'popstate',
+  (e) => {
+    if (!picking()) return;
+    e.stopImmediatePropagation();
+    window.history.forward();
+  },
+  true,
+);
+addEventListener('hashchange', (e) => picking() && e.stopImmediatePropagation(), true);
+window.GLPicking = picking;
 // Both popstate and hashchange can fire for the same navigation. Coalesce them.
 let navigationFrame = 0;
 function scheduleNavigation() {

@@ -8,6 +8,9 @@ const MAX_EDITS = 1;
 const MAX_REWRITES = 1;
 const shown = (c) => (c.view === 'v1' ? 'V' : c.cur);
 const changed = (c) => c.cur !== c.saved;
+/* the page keeps the text as it was before each change (not twice in a row), the last two */
+const remember = (hist, text) =>
+  (hist[hist.length - 1] === text ? hist : [...hist, text]).slice(-2);
 
 const machine = createMachine({
   id: 'groupStep',
@@ -22,16 +25,17 @@ const machine = createMachine({
     gen: false, // wordings are being written
     versions: false, // wordings are ready
     view: 'base', // base | v1
+    hist: [], // what Undo goes back to (last 2)
   },
   states: {
     on: {
       on: {
         EDIT: {
-          guard: ({ context: c }) => c.edits < MAX_EDITS,
+          guard: ({ context: c }) => c.edits < MAX_EDITS && c.view === 'base',
           actions: assign(({ context: c }) => ({
             cur: 'E' + c.edits,
             edits: c.edits + 1,
-            view: 'base',
+            hist: remember(c.hist, c.cur),
           })),
         },
         SAVE: {
@@ -58,9 +62,23 @@ const machine = createMachine({
           // a late answer never replaces what is on the screen now
           actions: assign(({ context: c }) =>
             c.rw === shown(c)
-              ? { cur: 'R' + c.rn, rn: c.rn + 1, rw: null, view: 'base' }
+              ? {
+                  cur: 'R' + c.rn,
+                  rn: c.rn + 1,
+                  rw: null,
+                  view: 'base',
+                  hist: remember(c.hist, c.cur),
+                }
               : { rn: c.rn + 1, rw: null },
           ),
+        },
+        UNDO: {
+          guard: ({ context: c }) => c.hist.length > 0,
+          actions: assign(({ context: c }) => ({
+            cur: c.hist[c.hist.length - 1],
+            hist: c.hist.slice(0, -1),
+            view: 'base',
+          })),
         },
         GENERATE: {
           guard: ({ context: c }) =>
@@ -86,6 +104,7 @@ const machine = createMachine({
 
 const EVENTS = [
   'EDIT',
+  'UNDO',
   'SAVE',
   'SAVE_DONE',
   'REWRITE',

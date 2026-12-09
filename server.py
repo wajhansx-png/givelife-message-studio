@@ -1107,6 +1107,50 @@ def ensure_completed_drafts():
             persist_file("drafts", DRAFT)
 
 
+def refresh_saved_counts():
+    """Saved Group / DM drafts and versions never keep a stale 'N people' count.
+
+    The counts only moved when the amount changed; a line copied or written with a
+    wrong count (e.g. 'or 1000 by 48' with Rs. 29,500 left) stayed wrong for ever.
+    Cheap and idempotent: nothing is written unless a text really changes."""
+    left = read_left()
+    if left <= 0 or not DRAFT.exists():
+        return
+    fix = lambda text: draft_workflow.refresh_donor_counts(text, left)
+    with LOCK:
+        drafts = read_drafts()
+        changed = False
+        for kind in ("group", "dm"):
+            text = drafts.get(kind)
+            if isinstance(text, str) and fix(text) != text:
+                drafts[kind] = fix(text)
+                changed = True
+        if changed:
+            atomic_write(DRAFT, json.dumps(drafts, ensure_ascii=False))
+            persist_file("drafts", DRAFT)
+        if not STORE:
+            return
+        texts = [
+            t
+            for row in STORE.get("focus_wording", {}).values()
+            if isinstance(row, dict)
+            for key in ("source", "items", "manual", "avoid")
+            for t in ([row.get(key)] if key == "source" else row.get(key, []))
+            if isinstance(t, str)
+        ]
+        bank = STORE.get("donor_messages")
+        if isinstance(bank, dict):
+            texts += [
+                e["text"]
+                for field in ("items", "previous_items")
+                for e in bank.get(field, [])
+                if isinstance(e, dict) and isinstance(e.get("text"), str)
+            ]
+            texts += [bank[f] for f in ("origin", "base") if isinstance(bank.get(f), str)]
+        if any(fix(t) != t for t in texts):
+            caption_facts.transform_banks(sys.modules[__name__], fix)
+
+
 def save_draft(key, text):
     with LOCK:
         revision = getattr(OWNER_GUARD, "revision", None)
@@ -1150,6 +1194,7 @@ def get_message(kind):
         raise ValueError("Choose group or DM.")
     with LOCK:
         ensure_completed_drafts()
+        refresh_saved_counts()
         return {"kind": kind, "text": read_drafts()[kind]}
 
 
@@ -6926,6 +6971,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
         if self.path == "/drafts":
             ensure_completed_drafts()
+            refresh_saved_counts()
             self.reply(
                 read_drafts()
             )  # a damaged file is repaired first, never passed to the browser

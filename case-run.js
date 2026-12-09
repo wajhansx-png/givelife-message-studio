@@ -1558,11 +1558,12 @@
       editing = false, // reading (false) or typing in the box (true)
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
+    let saving = null; // the Save on its way (one at a time)
     const changed = () => saved !== null && text.value !== saved;
     const paintText = () => {
       const ch = changed();
       saveB.hidden = false; // always in its place (nothing moves): grey when there is nothing to save
-      saveB.disabled = !ch;
+      saveB.disabled = !ch || !!saving;
       saveB.dataset.draft = ch ? '1' : '';
       regen.hidden = !o.versions;
       regen.disabled = ch || editing;
@@ -1718,11 +1719,24 @@
       }
       paintText();
     };
+    /* One Save at a time (a model test found that a late answer, repainting while a save was on its way, made Save
+       tappable again). What is kept as saved is the text that was SENT: a word typed while it was sending is still
+       unsaved. */
     const saveText = async () => {
+      while (saving) await saving.catch(() => {});
       if (!changed()) return false;
-      await o.save(text.value);
-      saved = text.value;
-      spread(o.key, saved);
+      const sent = text.value;
+      saving = (async () => {
+        await o.save(sent);
+        saved = sent;
+        spread(o.key, sent);
+      })();
+      paintText();
+      try {
+        await saving;
+      } finally {
+        saving = null;
+      }
       return true;
     };
     /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */

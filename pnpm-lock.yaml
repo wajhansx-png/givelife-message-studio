@@ -14,6 +14,9 @@ importers:
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
+      '@xstate/graph':
+        specifier: ^3.0.4
+        version: 3.0.4(xstate@5.33.5)
       acorn:
         specifier: ^8.19.0
         version: 8.19.0
@@ -26,6 +29,9 @@ importers:
       vitest:
         specifier: ^5.0.5
         version: 5.0.5(vite@8.3.5)
+      xstate:
+        specifier: ^5.33.5
+        version: 5.33.5
 
 packages:
 
@@ -174,6 +180,11 @@ packages:
 
   '@vitest/spy@5.0.5':
     resolution: {integrity: sha512-lwJRExuH417257Q5wv9QYugN9IMJkoxcrKrYxGPQkBzl7wlNpTUxD/5yNX4ESKVUIShKPgkGchYPFMWOOk0wzw==}
+
+  '@xstate/graph@3.0.4':
+    resolution: {integrity: sha512-b12RA7E//+7FJVrD09Td+BhHRJbeKZnK+98xXBd+JmccG360xVP1lyzVhUZPgBgwPdmIGBJqhKzmWYJQ9c8ojQ==}
+    peerDependencies:
+      xstate: ^5.19.4
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -452,6 +463,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
+  xstate@5.33.5:
+    resolution: {integrity: sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg==}
+
 snapshots:
 
   '@axe-core/playwright@4.14.0(playwright-core@1.64.1)':
@@ -540,6 +554,10 @@ snapshots:
       vite: 8.3.5
 
   '@vitest/spy@5.0.5': {}
+
+  '@xstate/graph@3.0.4(xstate@5.33.5)':
+    dependencies:
+      xstate: 5.33.5
 
   acorn@8.19.0: {}
 
@@ -711,3 +729,5 @@ snapshots:
       - msw
 
   why-is-node-running@3.2.1: {}
+
+  xstate@5.33.5: {}

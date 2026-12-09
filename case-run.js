@@ -1576,7 +1576,7 @@
       saveB.disabled = !ch || !!saving;
       saveB.dataset.draft = ch ? '1' : '';
       regen.hidden = !o.versions;
-      regen.disabled = ch || editing;
+      regen.disabled = ch || editing || !!saving; // not while a save is on its way (it would write twice)
       nav.hidden = ch || editing || !items.length;
       count.textContent = at < 0 ? '' : `${at + 1} of ${items.length}`; // the label above says Version N
       prev.disabled = at < 0;

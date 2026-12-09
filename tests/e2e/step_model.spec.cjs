@@ -157,3 +157,37 @@ for (const p of paths) {
     expect(errors, 'no script errors').toEqual([]);
   });
 }
+
+/* The owner's screen (a slow phone): Save said "Saved", then "Save" again with "Changed" and a grey Generate until the
+   page had reloaded. The screen must settle the moment the save is done, however slow the reload is. */
+test('after Save the screen settles at once, even when the reload is slow', async ({ page }) => {
+  const b = {
+    saved: 'S',
+    items: [],
+    genHeld: false,
+    rn: 0,
+    held: { save: [], style: [], gen: [] },
+  };
+  const sheet = await open(page, b);
+  let slow = false;
+  await page.route(/\/case-run$/, async (route) => {
+    if (slow) await new Promise((r) => setTimeout(r, 4000));
+    await route.continue().catch(() => {});
+  });
+  await sheet.locator('.cr-corner-b[aria-label="Edit message"]').click();
+  await sheet.locator('textarea.cr-text').fill('E0');
+  await sheet.locator('.cr-etools .cr-done-edit').click();
+  slow = true;
+  await sheet.locator('.cr-corner .cr-save').click();
+  await b.held.save.shift()();
+  await page.waitForTimeout(700);
+  let ui = await look(sheet);
+  expect(ui.saveOff, 'Save rests (nothing to save)').toBe(true);
+  expect(/^Changed/.test(ui.hint), 'no "Changed" line').toBe(false);
+  expect(ui.text).toBe('E0');
+  await b.held.gen.shift()(); // the wordings arrive
+  await page.waitForTimeout(500);
+  ui = await look(sheet);
+  expect(ui.navHidden, '‹ › shows').toBe(false);
+  expect(ui.genOff, 'Generate can be tapped again').toBe(false);
+});

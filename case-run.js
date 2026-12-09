@@ -1045,21 +1045,31 @@
     if (b.disabled) return undefined;
     const t = b.querySelector('.cr-ib-t');
     const ic = b.querySelector('.cr-ico');
-    const was = t.textContent;
-    const icon = ic.innerHTML;
+    /* The resting face is kept from the first tap until it is put back: a second tap while "Saved" still shows must
+       never take "Saved" for the resting word (the step model walk found Save stuck on "Saved"). */
+    clearTimeout(b._restT);
+    if (b._was === undefined) {
+      b._was = t.textContent;
+      b._icon = ic.innerHTML;
+    }
+    const rest = () => {
+      // only if nothing else has re-labelled the button meanwhile
+      if (t.textContent === doing || t.textContent === done) {
+        t.textContent = b._was;
+        ic.innerHTML = b._icon;
+      }
+      b._was = undefined;
+    };
     b.disabled = true;
     t.textContent = doing;
     try {
       const out = await fn();
       t.textContent = done;
       ic.innerHTML = svg('check');
-      setTimeout(() => {
-        t.textContent = was;
-        ic.innerHTML = icon;
-      }, 1800);
+      b._restT = setTimeout(rest, 1800);
       return out;
     } catch (e) {
-      t.textContent = was;
+      rest();
       throw e;
     } finally {
       b.disabled = false;
@@ -1784,14 +1794,17 @@
     saveB.onclick = async () => {
       try {
         await react(saveB, 'Saving…', 'Saved', saveText);
-        await load();
+        /* at once, before the slow reload: Save rests, Generate and ‹ › come back, "Changed" goes (owner: it showed
+           Saved, then Save again, with Generate grey, until the page had reloaded) */
         flash = '✓ Saved';
         setTimeout(() => {
           flash = '';
           paintText();
         }, 1800);
         note.textContent = '';
+        paintText();
         writeVersions();
+        await load();
       } catch (e) {
         note.textContent = e.message;
       }

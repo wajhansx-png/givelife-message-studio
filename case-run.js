@@ -1045,21 +1045,31 @@
     if (b.disabled) return undefined;
     const t = b.querySelector('.cr-ib-t');
     const ic = b.querySelector('.cr-ico');
-    const was = t.textContent;
-    const icon = ic.innerHTML;
+    /* The resting face is kept from the first tap until it is put back: a second tap while "Saved" still shows must
+       never take "Saved" for the resting word (the step model walk found Save stuck on "Saved"). */
+    clearTimeout(b._restT);
+    if (b._was === undefined) {
+      b._was = t.textContent;
+      b._icon = ic.innerHTML;
+    }
+    const rest = () => {
+      // only if nothing else has re-labelled the button meanwhile
+      if (t.textContent === doing || t.textContent === done) {
+        t.textContent = b._was;
+        ic.innerHTML = b._icon;
+      }
+      b._was = undefined;
+    };
     b.disabled = true;
     t.textContent = doing;
     try {
       const out = await fn();
       t.textContent = done;
       ic.innerHTML = svg('check');
-      setTimeout(() => {
-        t.textContent = was;
-        ic.innerHTML = icon;
-      }, 1800);
+      b._restT = setTimeout(rest, 1800);
       return out;
     } catch (e) {
-      t.textContent = was;
+      rest();
       throw e;
     } finally {
       b.disabled = false;
@@ -1558,11 +1568,12 @@
       editing = false, // reading (false) or typing in the box (true)
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
+    let saving = null; // the Save on its way (one at a time)
     const changed = () => saved !== null && text.value !== saved;
     const paintText = () => {
       const ch = changed();
       saveB.hidden = false; // always in its place (nothing moves): grey when there is nothing to save
-      saveB.disabled = !ch;
+      saveB.disabled = !ch || !!saving;
       saveB.dataset.draft = ch ? '1' : '';
       regen.hidden = !o.versions;
       regen.disabled = ch || editing;
@@ -1718,11 +1729,24 @@
       }
       paintText();
     };
+    /* One Save at a time (a model test found that a late answer, repainting while a save was on its way, made Save
+       tappable again). What is kept as saved is the text that was SENT: a word typed while it was sending is still
+       unsaved. */
     const saveText = async () => {
+      while (saving) await saving.catch(() => {});
       if (!changed()) return false;
-      await o.save(text.value);
-      saved = text.value;
-      spread(o.key, saved);
+      const sent = text.value;
+      saving = (async () => {
+        await o.save(sent);
+        saved = sent;
+        spread(o.key, sent);
+      })();
+      paintText();
+      try {
+        await saving;
+      } finally {
+        saving = null;
+      }
       return true;
     };
     /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */
@@ -1770,14 +1794,17 @@
     saveB.onclick = async () => {
       try {
         await react(saveB, 'Saving…', 'Saved', saveText);
-        await load();
+        /* at once, before the slow reload: Save rests, Generate and ‹ › come back, "Changed" goes (owner: it showed
+           Saved, then Save again, with Generate grey, until the page had reloaded) */
         flash = '✓ Saved';
         setTimeout(() => {
           flash = '';
           paintText();
         }, 1800);
         note.textContent = '';
+        paintText();
         writeVersions();
+        await load();
       } catch (e) {
         note.textContent = e.message;
       }

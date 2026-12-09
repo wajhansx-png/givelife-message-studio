@@ -15,22 +15,27 @@ test.afterAll(() => server?.kill());
 test.describe.configure({ mode: 'parallel' }); // each worker has its own private server (port + worker number)
 
 /* Every reachable state is on some path; the walk takes the longest ones (a path that is the start of another is
-   walked as part of it), and checks the screen after each click. */
+   walked as part of it), and checks the screen after each click. The Group step is walked in full; the Donor step
+   shares the same page code, so it walks the paths up to 5 clicks (its own loaders and server calls). */
 const all = getShortestPaths(machine, { events: EVENTS }).filter((p) => p.steps.length > 1);
 const key = (p) =>
   p.steps
     .slice(1)
     .map((s) => s.event.type)
     .join(' > ');
-const keys = all.map(key);
-const paths = all
-  .filter((p) => !keys.some((k) => k !== key(p) && k.startsWith(key(p) + ' > ')))
-  .sort((a, b) => a.steps.length - b.steps.length);
-const name = key;
+const pathsUpTo = (depth) => {
+  const part = all.filter((p) => p.steps.length - 1 <= depth);
+  const keys = part.map(key);
+  return part
+    .filter((p) => !keys.some((k) => k !== key(p) && k.startsWith(key(p) + ' > ')))
+    .sort((a, b) => a.steps.length - b.steps.length);
+};
+const KINDS = [
+  { name: 'group', title: 'Group message', depth: 99 },
+  { name: 'donor', title: 'Donor message', depth: 5 },
+];
 
-async function open(page, b) {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+async function routeGroup(page, b) {
   await page.route(/\/focus-bank/, async (route) => {
     const req = route.request();
     const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
@@ -57,15 +62,57 @@ async function open(page, b) {
       return route.fulfill({ json: row() });
     });
   });
+}
+
+/* The Donor message step talks to /donor-messages: the base, the wordings ("regenerate"), the share question. */
+async function routeDonor(page, b) {
+  await page.route(/\/donor-messages/, async (route) => {
+    const req = route.request();
+    const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
+    const row = (d = {}) => ({
+      ...d,
+      base: b.saved,
+      origin: b.saved,
+      items: b.items.map((text) => ({ text })),
+      generation: { state: b.genHeld ? 'Generating' : 'Ready' },
+    });
+    if (req.method() === 'GET') {
+      const res = await route.fetch();
+      return route.fulfill({ response: res, json: row(await res.json()) });
+    }
+    if (body.action === 'regenerate') {
+      b.genHeld = true;
+      return b.held.gen.push(() => {
+        b.items = ['V'];
+        b.genHeld = false;
+        return route.fulfill({ json: row() });
+      });
+    }
+    if (body.action === 'base') {
+      return b.held.save.push(() => {
+        b.saved = body.text;
+        b.items = [];
+        return route.fulfill({ json: row() });
+      });
+    }
+    return route.continue();
+  });
+}
+
+async function open(page, b, kind = KINDS[0]) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  if (kind.name === 'group') await routeGroup(page, b);
+  else await routeDonor(page, b);
   await page.route(/\/message-style/, (route) =>
     b.held.style.push(() => route.fulfill({ json: { text: 'R' + b.rn++ } })),
   );
   await page.goto('/new#/case');
   await page.locator('#crPrepare').click();
   const sheet = page.locator('#caseSheet');
-  await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
-  await expect(sheet.locator('textarea.cr-text')).toHaveValue('S');
+  await sheet.locator(`.cr-srow[data-k="${kind.name}"]`).click();
+  await expect(sheet.locator('#csTitle')).toHaveText(kind.title);
+  await expect(sheet.locator('.cr-msg textarea.cr-text')).toHaveValue('S');
   return sheet;
 }
 
@@ -77,7 +124,7 @@ const look = (sheet) =>
     const nav = q('.cr-corner .cr-nav');
     const undo = q('.cr-corner .cr-undo');
     return {
-      text: q('textarea.cr-text').value,
+      text: q('.cr-msg textarea.cr-text').value,
       read: (q('.cr-read-in')?.textContent || '').trim(),
       saveOff: save.disabled,
       saveWord: save.textContent.trim(),
@@ -112,7 +159,7 @@ async function act(page, sheet, b, type, after) {
   };
   if (type === 'EDIT') {
     await sheet.locator('.cr-corner-b[aria-label="Edit message"]').click();
-    await sheet.locator('textarea.cr-text').fill(after.cur);
+    await sheet.locator('.cr-msg textarea.cr-text').fill(after.cur);
     await sheet.locator('.cr-etools .cr-done-edit').click();
   } else if (type === 'SAVE') await sheet.locator('.cr-corner .cr-save').click();
   else if (type === 'UNDO') await sheet.locator('.cr-corner .cr-undo').click();
@@ -127,41 +174,42 @@ async function act(page, sheet, b, type, after) {
   await page.waitForTimeout(type.endsWith('DONE') ? 450 : 220);
 }
 
-for (const p of paths) {
-  test(name(p), async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    const b = {
-      saved: 'S',
-      items: [],
-      genHeld: false,
-      rn: 0,
-      held: { save: [], style: [], gen: [] },
-    };
-    const sheet = await open(page, b);
-    let c = machine.getInitialSnapshot().context;
-    expectScreen(await look(sheet), c, 'start');
-    let said = '';
-    for (const step of p.steps.slice(1)) {
-      said += (said ? ' > ' : '') + step.event.type;
-      c = step.state.context;
-      await act(page, sheet, b, step.event.type, c);
-      expectScreen(await look(sheet), c, said);
-    }
-    /* everything still in flight arrives: the screen settles and nothing is left half done */
-    for (const kind of ['save', 'style', 'gen', 'save', 'gen']) {
-      while (b.held[kind].length) await b.held[kind].shift()();
-      await page.waitForTimeout(500);
-    }
-    await expect
-      .poll(async () => (await look(sheet)).saveWord, {
-        message: 'Save says Save when it rests',
-        timeout: 4000,
-      })
-      .toBe('Save');
-    expect(errors, 'no script errors').toEqual([]);
-  });
-}
+for (const kind of KINDS)
+  for (const p of pathsUpTo(kind.depth)) {
+    test(`${kind.name}: ${key(p)}`, async ({ page }) => {
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      const b = {
+        saved: 'S',
+        items: [],
+        genHeld: false,
+        rn: 0,
+        held: { save: [], style: [], gen: [] },
+      };
+      const sheet = await open(page, b, kind);
+      let c = machine.getInitialSnapshot().context;
+      expectScreen(await look(sheet), c, 'start');
+      let said = '';
+      for (const step of p.steps.slice(1)) {
+        said += (said ? ' > ' : '') + step.event.type;
+        c = step.state.context;
+        await act(page, sheet, b, step.event.type, c);
+        expectScreen(await look(sheet), c, said);
+      }
+      /* everything still in flight arrives: the screen settles and nothing is left half done */
+      for (const kind of ['save', 'style', 'gen', 'save', 'gen']) {
+        while (b.held[kind].length) await b.held[kind].shift()();
+        await page.waitForTimeout(500);
+      }
+      await expect
+        .poll(async () => (await look(sheet)).saveWord, {
+          message: 'Save says Save when it rests',
+          timeout: 4000,
+        })
+        .toBe('Save');
+      expect(errors, 'no script errors').toEqual([]);
+    });
+  }
 
 /* The owner's screen (a slow phone): Save said "Saved", then "Save" again with "Changed" and a grey Generate until the
    page had reloaded. The screen must settle the moment the save is done, however slow the reload is. */
@@ -180,7 +228,7 @@ test('after Save the screen settles at once, even when the reload is slow', asyn
     await route.continue().catch(() => {});
   });
   await sheet.locator('.cr-corner-b[aria-label="Edit message"]').click();
-  await sheet.locator('textarea.cr-text').fill('E0');
+  await sheet.locator('.cr-msg textarea.cr-text').fill('E0');
   await sheet.locator('.cr-etools .cr-done-edit').click();
   slow = true;
   await sheet.locator('.cr-corner .cr-save').click();

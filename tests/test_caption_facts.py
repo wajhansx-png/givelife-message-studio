@@ -142,3 +142,28 @@ class CaptionFactsTests(unittest.TestCase):
         )
         for keep in ("Rs. 1000 by 48 hours", "or 1000 by 5 PM", "or 1,000 by 12 January"):
             self.assertEqual(draft_workflow.refresh_donor_counts(keep, 29500), keep)
+
+    def test_saved_draft_and_versions_lose_a_stale_count_when_read(self):
+        stale = (
+            "Rs. 29,500 REQUIRED\n\n• Only 15 people giving Rs. 2,000 or 1000 by 48 can save Aon"
+        )
+        fixed = stale.replace("by 48", "by 30")
+        app.write_left(29500)
+        app.save_draft("group", stale)
+        app.STORE.put(
+            "focus_wording",
+            {"group": {"source": stale, "items": [stale], "revision": "old", "state": "Ready"}},
+        )
+        self.assertEqual(app.get_message("group")["text"], fixed)
+        row = app.STORE.get("focus_wording")["group"]
+        self.assertEqual(row["items"], [fixed])
+        # a second read changes nothing (the version is not rewritten again)
+        revision = row["revision"]
+        app.get_message("group")
+        self.assertEqual(app.STORE.get("focus_wording")["group"]["revision"], revision)
+
+    def test_text_with_another_balance_is_left_exactly_as_it_is(self):
+        pasted = "🔴 *Rs. 90,000 LEFT*\n\n• *_Just 45 people donating Rs. 2,000 can help Aon._*"
+        app.write_left(25000)
+        app.save_draft("group", pasted)
+        self.assertEqual(app.get_message("group")["text"], pasted)

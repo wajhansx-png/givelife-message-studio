@@ -76,7 +76,7 @@
     dirtyBefore = dirty;
     baseDone = false;
     // a version shown with ‹ › is a different text from the base: saving makes THAT version the base
-    if (row && $('focusText').value !== row.source) dirty = true;
+    if (row && $('focusText').value !== row.source && $('focusText').value !== saving) dirty = true;
     const hasVersions = (row?.items?.length || 0) > 0;
     baseRewrite = dirty && hasVersions;
     $('focusBaseNote').textContent = !dirty
@@ -187,9 +187,24 @@
      the 5 versions are written from it. */
   function shownBecomesBase() {
     const text = $('focusText').value;
-    if (text.trim() && row && text !== row.source) dirty = true;
+    if (text.trim() && row && text !== row.source && text !== saving) dirty = true;
   }
-  regen.onclick = async () => {
+  let saving = ''; // the text a Save in flight carries (a second tap on it must not save it again)
+  let writing = false; // a Generate tap is on its way (the save, then the request): a second tap must not start again
+  /* The first tap makes Generate rest at once. A second tap while the save or the request is on its way used to run
+     "replace" again, which drops the 5 that were being written and starts them over (twice the cost). */
+  const oneWrite = (run) => async () => {
+    if (writing) return;
+    writing = true;
+    genButton();
+    try {
+      await run();
+    } finally {
+      writing = false;
+      genButton();
+    }
+  };
+  regen.onclick = oneWrite(async () => {
     try {
       if (editing) edit(false);
       shownBecomesBase();
@@ -206,7 +221,7 @@
       status(e.message);
       note(e.message, true);
     }
-  };
+  });
   const groupTab = document.querySelector('[data-view-button="group"]');
   if (groupTab) {
     const original = groupTab.onclick;
@@ -287,9 +302,9 @@
   function genButton() {
     const b = $('focusRetry'),
       busy = row?.state === 'Generating';
-    b.disabled = busy;
+    b.disabled = busy || writing;
     b.textContent = busy ? 'Writing 5…' : 'Generate 5 Versions';
-    if ($('focusRegenerate')) $('focusRegenerate').disabled = busy;
+    if ($('focusRegenerate')) $('focusRegenerate').disabled = busy || writing;
   }
   /* One short line. A long generation message shows as "1 of 5 ready ⓘ"; tap it for the full reason. */
   /* Writing versions shows calm progress only (1/5, 2/5 ...), never an error: the app keeps trying by itself. */
@@ -511,15 +526,16 @@
   }
   async function save() {
     if (!dirty) return saveChain;
-    const text = $('focusText').value,
-      rev = row?.revision;
+    const text = $('focusText').value;
     dirty = false;
+    saving = text;
     status('Saving…');
     saveChain = saveChain
       .catch(() => {})
       .then(async () => {
         try {
-          row = await api({ action: 'save', text, revision: rev });
+          // the revision of the latest save (a save queued behind another one carries the newer revision)
+          row = await api({ action: 'save', text, revision: row?.revision });
           syncSavedDrafts(row);
           if ($('focusText').value === text) sessionStorage.removeItem('focus-draft-' + kind);
           index = -1;
@@ -531,6 +547,8 @@
           dirty = true;
           status(e.message);
           throw e;
+        } finally {
+          if (saving === text) saving = '';
         }
       });
     return saveChain;
@@ -770,7 +788,7 @@
     $('posterDialog').dataset.returnRoute = 'preview';
     window.DonorHub.openPoster();
   };
-  $('focusRetry').onclick = async () => {
+  $('focusRetry').onclick = oneWrite(async () => {
     try {
       if (editing) edit(false);
       shownBecomesBase();
@@ -782,7 +800,7 @@
     } catch (e) {
       status(e.message);
     }
-  };
+  });
   screen.querySelectorAll('[data-mark],[data-emoji]').forEach((b) => {
     b.onmousedown = (e) => e.preventDefault();
     b.onclick = () => {
@@ -871,7 +889,7 @@
         throw Error(d.error || 'Could not write a message. Your text is unchanged.');
       if (kind !== startKind) return; /* the owner switched screens while it was writing */
       // the owner changed or saved the message while it was writing: a late answer never replaces it
-      if (editing || $('focusText').value !== startText)
+      if (editing || baseDialog.open || writing || $('focusText').value !== startText)
         return void note(
           'Your message changed while ' + label + ' was writing, so it was not used.',
         );
@@ -926,7 +944,7 @@
       if (!r.ok || typeof d.text !== 'string')
         throw Error(d.error || 'Could not fix the style. Your text is unchanged.');
       if (kind !== startKind) return; /* the owner switched screens meanwhile */
-      if (editing || t.value !== startText)
+      if (editing || baseDialog.open || writing || t.value !== startText)
         return void note('Your message changed while Style fix was working, so it was not used.');
       if (!d.changed) {
         fixSays('Already in your style ✓');

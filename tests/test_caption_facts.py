@@ -143,6 +143,16 @@ class CaptionFactsTests(unittest.TestCase):
         for keep in ("Rs. 1000 by 48 hours", "or 1000 by 5 PM", "or 1,000 by 12 January"):
             self.assertEqual(draft_workflow.refresh_donor_counts(keep, 29500), keep)
 
+    def test_count_with_giving_but_no_word_people_is_refreshed(self):
+        self.assertEqual(
+            draft_workflow.refresh_donor_counts(
+                "Only 13 people giving Rs. 2,000 or 39 giving Rs. 1,000 can save him", 25000
+            ),
+            "Only 13 people giving Rs. 2,000 or 25 giving Rs. 1,000 can save him",
+        )
+        for keep in ("5 giving Rs. 5,000 today", "39 giving Rs. 1,000,000"):
+            self.assertEqual(draft_workflow.refresh_donor_counts(keep, 25000), keep)
+
     def test_saved_draft_and_versions_lose_a_stale_count_when_read(self):
         stale = (
             "Rs. 29,500 REQUIRED\n\n• Only 15 people giving Rs. 2,000 or 1000 by 48 can save Aon"

@@ -168,3 +168,63 @@ test('See bigger shows the whole poster; Remove all (asks first) leaves poster 1
   await expect(page.locator('#posterSet .poster-tile[data-id]')).toHaveCount(1);
   await expect(clear).toBeHidden();
 });
+
+test('several at once: a tile with a bar for each at once; ＋ still works while they go', async ({
+  page,
+}) => {
+  await open(page);
+  const before = (await api(port, '/poster-set')).items.length;
+  // slow answers, so the tiles and the words can be seen
+  await page.route('**/poster-set', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 900));
+    await route.continue();
+  });
+  await page.locator('#posterSetFile').setInputFiles([pic('p1.jpg'), pic('p2.jpg'), pic('p3.jpg')]);
+  await expect(page.locator('#posterSet .pt-pending')).toHaveCount(3); // all three at once
+  await expect(page.locator('#posterSetMsg')).toHaveText(/^Adding \d of 3…$/);
+  await expect(page.locator('#posterSet .pt-pending').first()).toContainText(/Sending|Saving/);
+  await expect(page.locator('#posterSet .pt-pending .pt-bar')).toHaveCount(3);
+  // ＋ is still there and opens the picker while the others go up
+  const plus = page.locator('#posterSetAdd');
+  await expect(plus).toBeVisible();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), plus.click()]);
+  await chooser.setFiles([pic('p4.jpg')]);
+  await expect(page.locator('#posterSetMsg')).toHaveText('4 posters added ✓', { timeout: 20000 });
+  await expect(page.locator('#posterSet .pt-pending')).toHaveCount(0);
+  await expect(tiles(page)).toHaveCount(before + 1 + 4);
+  expect((await api(port, '/poster-set')).items.length).toBe(before + 4);
+  // the tile numbers follow each other and the page never scrolls sideways past the picture row
+  await expect(page.locator('#posterSet .pt-num').last()).toHaveText(String(before + 5));
+});
+
+test('a cancelled Replace never turns ＋ into a Replace; a bad file says so in red', async ({
+  page,
+}) => {
+  await open(page);
+  const before = (await api(port, '/poster-set')).items.map((p) => p.id);
+  expect(before.length).toBeGreaterThan(0);
+  // Replace on poster 2, then the picker is closed without a file
+  await tiles(page).nth(1).locator('.poster-tile-main').click();
+  const [closed] = await Promise.all([page.waitForEvent('filechooser'), sheet(page, 'Replace')]);
+  expect(closed).toBeTruthy();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#posterSetAdd').click(),
+  ]);
+  await chooser.setFiles([pic('new.jpg')]);
+  await expect(page.locator('#posterSetMsg')).toHaveText('1 poster added ✓');
+  const after = (await api(port, '/poster-set')).items;
+  expect(after.length).toBe(before.length + 1);
+  expect(after.slice(0, before.length).map((p) => p.id)).toEqual(before); // nothing was replaced
+  // a file that is not a picture: plain words, in red, nothing added
+  await page
+    .locator('#posterSetFile')
+    .setInputFiles([
+      { name: 'bad.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+    ]);
+  await expect(page.locator('#posterSetMsg')).toContainText('could not be read');
+  await expect(page.locator('#posterSetMsg')).toHaveAttribute('data-kind', 'err');
+  await expect(page.locator('#posterSetMsg')).toHaveCSS('color', 'rgb(255, 69, 58)');
+  expect((await api(port, '/poster-set')).items.length).toBe(after.length);
+  await expect(page.locator('#posterSet .pt-pending')).toHaveCount(0);
+});

@@ -913,7 +913,7 @@
   setMsg.setAttribute('role', 'status');
   const setFile = make('input');
   setFile.type = 'file';
-  setFile.accept = 'image/jpeg,image/png,image/webp';
+  setFile.accept = 'image/*';
   setFile.multiple = true;
   setFile.hidden = true;
   setFile.id = 'posterSetFile';
@@ -946,12 +946,105 @@
   };
   window.GLSeeBig = seeBig;
   window.GLLoadPosterSet = () => loadSet();
+  /* Pictures page uploads (posters, money proof): every chosen picture gets a tile at once with its own bar, and the
+     bytes sent are counted for real, so a slow connection never looks like "nothing happened". */
+  const PIC_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
+  const isPicture = (f) => /^image\//.test(f.type) || (!f.type && PIC_EXT.test(f.name || ''));
+  const pendingTile = (file, n) => {
+    const t = make('div', 'poster-tile pt-pending');
+    t.setAttribute('role', 'listitem');
+    const label = make('span', 'pt-state');
+    const bar = make('span', 'pt-bar');
+    const fill = make('i');
+    bar.append(fill);
+    t.append(label, bar);
+    t.setState = (state, text, pct) => {
+      t.dataset.state = state;
+      label.textContent = text;
+      if (pct !== undefined) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      t.setAttribute('aria-label', (file.name || 'Picture ' + n) + ': ' + text);
+    };
+    t.setState('wait', 'Waiting', 0);
+    return t;
+  };
+  /* a JSON post that reports how much has gone up (0-100, then saving = true); the key and the plain messages are
+     those of api() */
+  function postJson(path, body, onProgress) {
+    const once = () =>
+      new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', (window.GIVELIFE_API || '') + path);
+        xhr.timeout = 120000;
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        const key = localStorage.getItem('givelife-cloud-key');
+        if (key) xhr.setRequestHeader('Authorization', 'Bearer ' + key);
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && e.total > 0)
+            onProgress?.(Math.min(99, Math.floor((e.loaded / e.total) * 100)), false);
+        };
+        xhr.upload.onload = () => onProgress?.(100, true);
+        xhr.onload = () => {
+          let d;
+          try {
+            d = JSON.parse(xhr.responseText);
+          } catch (e) {
+            return reject(
+              Error('The app is restarting after an update. Wait a minute, then tap again.'),
+            );
+          }
+          if (xhr.status === 401)
+            return reject(Object.assign(Error('Session expired.'), { s: 401 }));
+          if (xhr.status < 200 || xhr.status >= 300)
+            return reject(Error(d.error || 'The request could not complete.'));
+          resolve(d);
+        };
+        xhr.onerror = () =>
+          reject(Error('Could not reach the cloud. Check your internet and try again.'));
+        xhr.ontimeout = () => reject(Error('No answer. Check your connection and try again.'));
+        try {
+          xhr.send(JSON.stringify(body));
+        } catch (e) {
+          reject(Error('Could not start the upload. ' + e.message));
+        }
+      });
+    return (async () => {
+      if (!localStorage.getItem('givelife-cloud-key')) await fetch(path).catch(() => {}); // the wrapper unlocks the studio
+      try {
+        return await once();
+      } catch (e) {
+        if (e.s !== 401) throw e;
+        try {
+          localStorage.removeItem('givelife-cloud-key');
+        } catch (x) {}
+        await fetch(path).catch(() => {});
+        return once();
+      }
+    })();
+  }
+  /* a row that scrolls sideways: it fades at the edge while there is more to see, and a new tile is brought into view */
+  const fade = (row) => {
+    const upd = () =>
+      row.toggleAttribute('data-more', row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
+    row.addEventListener('scroll', upd, { passive: true });
+    new MutationObserver(upd).observe(row, { childList: true });
+    if (window.ResizeObserver) new ResizeObserver(upd).observe(row);
+    upd();
+  };
+  const reveal = (el) =>
+    el?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  fade(setBox);
+  window.GLPending = { isPicture, tile: pendingTile, post: postJson, fade, reveal };
   setWrap.append(setHead, setBox, setFoot, setClear, setMsg, setFile);
   poster.querySelector('.poster-first').after(setWrap);
   const FIRST = 'first';
   let setView = null;
   let setBusy = false;
   let replacing = null; // the poster a Replace is for
+  const queue = []; // pictures chosen with ＋ and still going up: {file, tile}
   let setStamp = Date.now(); // a changed poster 1 shows fresh, not from the browser's copy
   /* poster 1: the message photo, or the photo after the video when the video carries the text */
   const firstSrc = () => {
@@ -1022,13 +1115,17 @@
     items.forEach((p, i) =>
       tiles.push(posterTile(p.id, '/poster-set-media/' + p.id, i + 2, next === p.id)),
     );
-    if (items.length + 1 < (setView?.max || 10)) {
+    for (const q of queue) tiles.push(q.tile); // pictures on their way up
+    if (items.length + 1 + queue.length < (setView?.max || 10)) {
       const add = make('button', 'poster-tile pt-add');
       add.type = 'button';
       add.id = 'posterSetAdd';
       add.setAttribute('aria-label', 'Add posters');
       add.innerHTML = '<span aria-hidden="true">＋</span>';
-      add.onclick = () => !setBusy && setFile.click();
+      add.onclick = () => {
+        replacing = null; // a cancelled Replace must never turn this ＋ into a Replace
+        setFile.click();
+      };
       tiles.push(add);
     }
     setBox.replaceChildren(...tiles);
@@ -1041,17 +1138,28 @@
     setWrap.dataset.count = String(items.length + 1);
     setWrap.dataset.state = setView ? 'ready' : 'loading';
   };
-  async function setCall(body, done) {
+  const setNote = (text, bad) => {
+    setMsg.textContent = text;
+    if (bad) setMsg.dataset.kind = 'err';
+    else delete setMsg.dataset.kind;
+  };
+  /* up = { progress(pct, saving), before() }: an upload with live progress; before() runs just ahead of the repaint */
+  async function setCall(body, done, up) {
     if (setBusy) return false;
     setBusy = true;
     setWrap.setAttribute('aria-busy', 'true');
-    setMsg.textContent = '';
+    if (!up) setNote('');
     try {
-      paintSet(await api('/poster-set', body));
-      if (done) setMsg.textContent = done;
+      const v = up
+        ? await postJson('/poster-set', body, up.progress)
+        : await api('/poster-set', body);
+      up?.before?.();
+      paintSet(v);
+      if (done) setNote(done);
       return true;
     } catch (e) {
-      setMsg.textContent = e.message;
+      up?.before?.();
+      setNote(e.message, true);
       try {
         paintSet(await api('/poster-set'));
       } catch (x) {}
@@ -1070,38 +1178,91 @@
       setMsg.textContent = e.message;
     }
   }
-  /* each picture goes as JPEG at most 1600 px (the size WhatsApp sends), one after another */
+  /* each picture goes as JPEG at most 1600 px (the size WhatsApp sends), one after another. Every chosen picture has
+     its tile at once (Waiting, Preparing, Sending 40%, Saving…); more can be chosen while others are still going. */
+  let run = { total: 0, done: 0, added: 0, bad: [] };
+  let pumping = false;
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      while (queue.length) {
+        const q = queue[0];
+        run.done++;
+        setNote('Adding ' + run.done + ' of ' + run.total + '…');
+        q.tile.setState('run', 'Preparing…', 4);
+        let data;
+        try {
+          data = await shrink(q.file, 1600);
+        } catch (e) {
+          run.bad.push((q.file.name || 'A picture') + ' could not be read. Choose a JPEG or PNG.');
+          queue.shift();
+          paintSet(null);
+          continue;
+        }
+        while (setBusy) await nap(60); // a Remove or a move in between goes first
+        q.tile.setState('run', 'Sending 0%', 8);
+        const gone = () => {
+          if (queue[0] === q) queue.shift();
+        };
+        const ok = await setCall({ action: 'add', data, name: q.file.name }, '', {
+          progress: (pct, saving) =>
+            q.tile.setState(
+              'run',
+              saving ? 'Saving…' : 'Sending ' + pct + '%',
+              saving ? 100 : 8 + pct * 0.9,
+            ),
+          before: gone,
+        });
+        if (ok) run.added++;
+        else {
+          run.bad.push(setMsg.textContent || 'It was not added.');
+          if (/Remove one to add another/.test(setMsg.textContent)) queue.length = 0;
+        }
+      }
+    } finally {
+      pumping = false;
+      const { added, bad } = run;
+      run = { total: 0, done: 0, added: 0, bad: [] };
+      if (bad.length)
+        setNote((added ? added + ' added. ' : '') + bad.length + ' not added: ' + bad[0], true);
+      else if (added) setNote(added + (added > 1 ? ' posters' : ' poster') + ' added ✓');
+      paintSet(null);
+      reveal(setBox.querySelector('.pt-add') || setBox.lastElementChild);
+    }
+  }
   async function addPosters(files) {
-    const list = [...files].filter((f) => /^image\//.test(f.type));
-    if (!list.length) return void (setMsg.textContent = 'Choose a picture (JPEG, PNG or WebP).');
-    const room = (setView?.max || 10) - 1 - (setView?.items?.length || 0);
-    if (!replacing && list.length > room)
-      setMsg.textContent = 'Only ' + room + ' more fit (10 posters in all).';
-    let added = 0;
-    for (const f of replacing ? list.slice(0, 1) : list.slice(0, room)) {
-      setMsg.textContent = replacing
-        ? 'Saving…'
-        : 'Adding ' + (added + 1) + ' of ' + Math.min(list.length, room) + '…';
+    const list = [...files].filter(isPicture);
+    if (!list.length) return void setNote('Choose a picture (JPEG, PNG or WebP).', true);
+    if (replacing) {
+      const id = replacing;
+      replacing = null;
+      const f = list[0];
+      setNote('Saving…');
       let data;
       try {
         data = await shrink(f, 1600);
       } catch (e) {
-        setMsg.textContent = 'This picture could not be read. Choose another one.';
-        break;
+        return void setNote('This picture could not be read. Choose a JPEG or PNG.', true);
       }
-      const ok = await setCall(
-        replacing
-          ? { action: 'replace', id: replacing, data, name: f.name }
-          : { action: 'add', data, name: f.name },
-      );
-      if (!ok) break;
-      added++;
+      while (setBusy) await nap(60);
+      const ok = await setCall({ action: 'replace', id, data, name: f.name }, '', {
+        progress: (pct, saving) => setNote(saving ? 'Saving…' : 'Sending ' + pct + '%'),
+      });
+      if (ok) setNote('Poster replaced ✓');
+      return;
     }
-    if (added)
-      setMsg.textContent = replacing
-        ? 'Poster replaced ✓'
-        : added + (added > 1 ? ' posters' : ' poster') + ' added ✓';
-    replacing = null;
+    const room = (setView?.max || 10) - 1 - (setView?.items?.length || 0) - queue.length;
+    if (room < 1) return void setNote('You have 10 posters. Remove one to add another.', true);
+    const take = list.slice(0, room);
+    take.forEach((f, i) => queue.push({ file: f, tile: pendingTile(f, queue.length + i + 1) }));
+    run.total += take.length;
+    paintSet(null);
+    reveal(queue[queue.length - 1].tile);
+    if (list.length > take.length)
+      run.bad.push('Only ' + take.length + ' more fit (10 posters in all).');
+    pump();
   }
   setFile.onchange = () => {
     const files = [...setFile.files];

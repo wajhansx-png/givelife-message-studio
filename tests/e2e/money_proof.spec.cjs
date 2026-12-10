@@ -295,7 +295,7 @@ test('Collage | One by one; the group sees the exact caption; ✎ Edit text; Tes
   await expect(page.locator('#proofRow-1 .proof-row-when')).toHaveText('Next post');
   await expect(page.locator('#proofRow-2 .proof-row-when')).toHaveText('Post after');
   await expect(page.locator('#proofFoot')).toHaveText(
-    '1 screenshot with each post. Tap one to edit its caption.',
+    '1 screenshot with each post. Tap one to change it.',
   );
   // tap the next one: its sheet has Test; Test goes to the test group only and does not use up the proof
   await page.locator('#proofRow-1').click();

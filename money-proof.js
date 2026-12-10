@@ -118,10 +118,15 @@
   let view = null;
   let busy = false;
   const pend = []; // chosen screenshots still being read or sent: {file, tile}
+  let noteTimer = 0;
   const note = (text, bad) => {
     msg.textContent = text;
     if (bad) msg.dataset.kind = 'err';
     else delete msg.dataset.kind;
+    /* a done note goes after a few seconds; an error or a "…" still working note stays */
+    clearTimeout(noteTimer);
+    if (text && !bad && !/…$/.test(text))
+      noteTimer = setTimeout(() => msg.textContent === text && note(''), 6000);
   };
   const FOOT = 'Add payment screenshots. The sender’s name and number are hidden.';
   const nth = (i) => ['Next post', 'Post after', '3rd post'][i] || i + 1 + 'th post';
@@ -239,7 +244,7 @@
       (!next
         ? FOOT
         : single
-          ? '1 screenshot with each post. Tap one to edit its caption.'
+          ? '1 screenshot with each post. Tap one to change it.'
           : next.of.length > 1
             ? 'Next post: this collage, then poster ' + posterNo() + ' with the text.'
             : 'Next post: this proof, then poster ' + posterNo() + ' with the text.');

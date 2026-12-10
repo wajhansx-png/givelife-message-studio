@@ -1085,6 +1085,7 @@
     if (src) {
       const img = make('img');
       img.alt = '';
+      img.onerror = () => (img.remove(), t.classList.add('no-pic'));
       b.append(img);
       tilePicture(src)
         .then((url) => (img.src = url))
@@ -1138,10 +1139,15 @@
     setWrap.dataset.count = String(items.length + 1);
     setWrap.dataset.state = setView ? 'ready' : 'loading';
   };
+  let setNoteTimer = 0;
   const setNote = (text, bad) => {
     setMsg.textContent = text;
     if (bad) setMsg.dataset.kind = 'err';
     else delete setMsg.dataset.kind;
+    /* a done note goes after a few seconds; an error or a "…" still working note stays */
+    clearTimeout(setNoteTimer);
+    if (text && !bad && !/…$/.test(text))
+      setNoteTimer = setTimeout(() => setMsg.textContent === text && setNote(''), 6000);
   };
   /* up = { progress(pct, saving), before() }: an upload with live progress; before() runs just ahead of the repaint */
   async function setCall(body, done, up) {

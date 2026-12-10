@@ -11586,3 +11586,27 @@ html
     display: none;
   }
 }
+
+/* Pictures (check, 2026-12-10): See bigger is solid black over the whole screen (the general dialog look made it
+   see-through and short); the amount on a proof sits on a dark band so it reads on any photo; the collage card is dark */
+html body:not(#a):not(#b):not(#c):not(#d) dialog.poster-big {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  background: #000 !important;
+  animation: none;
+}
+html body:not(#a):not(#b):not(#c):not(#d) dialog.poster-big::backdrop {
+  background: #000;
+}
+html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-amt {
+  padding: 3px 2px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #30d158;
+}
+html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
+  background: #1c1c1e !important;
+}

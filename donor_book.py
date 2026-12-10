@@ -148,6 +148,19 @@ class DonorBook:
         w = cls.worth(r)
         return (-(w["known_total"] or 0), -w["activity"], r.get("top_order") or 10**9, r["id"])
 
+    # Owner's school tabs (Giki, Fast): a donor belongs when the WORD is in the saved name (or the group name), in any
+    # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
+    SCHOOLS = (
+        ("giki", re.compile(r"(?<![^\W\d_])giki(?:ans?|i)?(?![^\W\d_])", re.I)),
+        ("fast", re.compile(r"(?<![^\W\d_])fast(?:ians?)?(?![^\W\d_])", re.I)),
+    )
+
+    @classmethod
+    def school(cls, r):
+        """ "giki", "fast" or "" for a donor record (the first school named wins)."""
+        text = f"{r.get('name') or ''} {r.get('group') or ''}"
+        return next((key for key, rx in cls.SCHOOLS if rx.search(text)), "")
+
     @staticmethod
     def group_key(r):
         return (str(r.get("group") or ""), r.get("group_order") or 10**9, r["id"])
@@ -193,6 +206,7 @@ class DonorBook:
             "notes": hide_numbers(r.get("notes", "")),
             "number_hidden": True,
             "has_number": bool(r.get("phone")),
+            "school": self.school(r),
             "dm_sent": sent,
             "sent_count": int(r.get("sent_count") or (1 if sent else 0)),
         }
@@ -228,6 +242,8 @@ class DonorBook:
             "not_donated",
             "not_contacted",
             "today",
+            "giki",
+            "fast",
         ):
             raise ValueError("Choose a donor tab.")
         with self.lock:
@@ -240,6 +256,8 @@ class DonorBook:
             }
             counts["not_donated"] = counts["all"] - counts["donated"]
             counts["today"] = sum(self.waiting_today(r) for r in records)
+            counts["giki"] = sum(self.school(r) == "giki" for r in records)
+            counts["fast"] = sum(self.school(r) == "fast" for r in records)
             counts["not_contacted"] = sum(
                 not r["donated"] and not self.contacted(r) for r in records
             )
@@ -302,6 +320,8 @@ class DonorBook:
                     and not self.contacted(r)
                     or tab == "today"
                     and self.waiting_today(r)
+                    or tab in ("giki", "fast")
+                    and self.school(r) == tab
                 )
                 and (
                     not q

@@ -96,6 +96,42 @@ test('easy to reach: More › Pictures and the row in Poster and files open it; 
   await expect(page.locator('#posterDialog')).toBeVisible(); // back where it was opened
 });
 
+test('gallery open or closed: a system Back never closes Pictures; a reload opens it again', async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => window.history.pushState(window.history.state, '', location.href));
+  const hash = await page.evaluate(() => location.hash);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#proofAdd').click();
+  await chooser;
+  /* what a phone does while the gallery is open or as it closes */
+  await page.evaluate(() => {
+    const d = document.getElementById('picturesPage');
+    d.dispatchEvent(new Event('cancel', { cancelable: true }));
+    d.dispatchEvent(new Event('cancel', { cancelable: false }));
+    d.close();
+    window.history.back();
+    dispatchEvent(new Event('focus'));
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator('#picturesPage')).toBeVisible();
+  expect(await page.evaluate(() => location.hash)).toBe(hash);
+  /* back on the page: Back works as always */
+  await page.waitForTimeout(1600);
+  await page.locator('#picturesBack').click();
+  await expect(page.locator('#picturesPage')).toBeHidden();
+  /* the phone reloads the app while the gallery is open */
+  await page.evaluate(() => window.GLMoneyProof.open());
+  await page.reload();
+  await expect(page.locator('#picturesPage')).toBeVisible();
+  await page.locator('#picturesDone').click();
+  await page.reload();
+  await page.waitForFunction(() => window.GLMoneyProof);
+  await page.waitForTimeout(700);
+  await expect(page.locator('#picturesPage')).toBeHidden();
+});
+
 test('empty: only ＋, no switch, no preview, easy footer', async ({ page }) => {
   await open(page);
   await expect(page.locator('#proofHead')).toHaveText('Money proofjoins the next post');

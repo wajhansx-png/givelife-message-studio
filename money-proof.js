@@ -89,13 +89,27 @@
     e.preventDefault();
     closePage();
   };
+  /* a phone may reload the app while the gallery is open: Pictures then opens again by itself */
+  const REOPEN = 'givelife-pictures-open';
+  const remember = (on) => {
+    try {
+      on ? sessionStorage.setItem(REOPEN, '1') : sessionStorage.removeItem(REOPEN);
+    } catch (e) {}
+  };
   const openPage = () => {
-    page.showModal();
+    if (!page.open) page.showModal();
+    remember(true);
     window.GLLoadPosterSet?.();
     load();
   };
   entry.onclick = openPage;
-  page.addEventListener('close', () => dispatchEvent(new Event('poster-changed')));
+  page.addEventListener('close', () => {
+    remember(false);
+    dispatchEvent(new Event('poster-changed'));
+  });
+  try {
+    if (sessionStorage.getItem(REOPEN)) setTimeout(openPage, 400);
+  } catch (e) {}
   const box = $('proofSet');
   const msg = $('proofMsg');
   const fileIn = $('proofFile');

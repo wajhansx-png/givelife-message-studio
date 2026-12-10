@@ -2765,6 +2765,13 @@ document.addEventListener(
       msg = document.getElementById('groupPreview');
     if (busy || !app || !card || !chat || !msg) return;
     if (msg.isContentEditable) return; // never re-size text that is being edited
+    /* the message is still coming: a calm card (responsive.css), then the text fades in */
+    const waiting = !msg.textContent.trim();
+    if (msg.classList.contains('ui2-wait') && !waiting) {
+      msg.classList.add('ui2-msg-in');
+      setTimeout(() => msg.classList.remove('ui2-msg-in'), 400);
+    }
+    msg.classList.toggle('ui2-wait', waiting);
     busy = true;
     try {
       const send = document.querySelector('.ui2-message-home .group-send');

@@ -99,3 +99,73 @@ test('tablet 820x1180: Prepare case stays under the top bar, Pictures stays besi
   expect((await page.locator('#ui2SetupCase').boundingBox()).y).toBeLessThan(120);
   expect(await page.evaluate(() => document.body.classList.contains('ui2-pills-low'))).toBe(false);
 });
+
+/* First open on a slow network (owner, 2026-12-10: "when page opens it looks like this and everything distorted"):
+   while the message is still coming the card is a calm green card (never a thin strip), the buttons are where they
+   will stay, and nothing jumps when the text arrives. */
+for (const [w, h] of [
+  [320, 640],
+  [412, 891],
+  [820, 1180],
+  [1280, 720],
+])
+  test(`first open ${w}x${h}: a calm card while the message loads, the buttons do not move when it arrives`, async ({
+    page,
+  }) => {
+    await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    let release;
+    const gate = new Promise((r) => (release = r));
+    await page.route('**/*', async (route) => {
+      const u = new URL(route.request().url());
+      // a slow network: every answer from the server (not the page files) comes late
+      if (!/\.(js|css|png|svg|ico|woff2?|webmanifest)$/.test(u.pathname) && u.pathname !== '/new')
+        await gate;
+      await route.continue();
+    });
+    await page.goto('/new');
+    const msg = page.locator('#groupPreview');
+    await expect(page.locator('#ui2GnavMain')).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(800);
+    const snap = () =>
+      page.evaluate(() => {
+        const r = (s) => {
+          const e = document.querySelector(s),
+            b = e?.getBoundingClientRect();
+          return b ? Math.round(b.top) : null;
+        };
+        const g = document.getElementById('groupPreview');
+        return {
+          text: g.textContent.trim().length,
+          h: Math.round(g.getBoundingClientRect().height),
+          wait: g.classList.contains('ui2-wait'),
+          nav: r('#ui2GnavMain'),
+          send: r('.ui2-message-home .group-send'),
+          prep: document.getElementById('ui2SetupCase').hidden ? null : r('#ui2SetupCase'),
+        };
+      });
+    const before = await snap();
+    expect(before.text, 'the message is still on its way').toBe(0);
+    expect(before.wait, 'marked as waiting').toBe(true);
+    expect(before.h, 'a calm card, not a thin strip').toBeGreaterThanOrEqual(120);
+    release();
+    await expect(msg).toContainText('hydrocephalus', { timeout: 20000 });
+    await page.waitForTimeout(900);
+    const after = await snap();
+    expect(after.wait).toBe(false);
+    // phone and tablet: the buttons are laid out from the bottom and stay put (the computer's Rewrite sits inside
+    // the message, so it follows the message height)
+    if (w < 900) {
+      expect(Math.abs(after.nav - before.nav), 'Rewrite does not move').toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(after.send - before.send),
+        'the send buttons do not move',
+      ).toBeLessThanOrEqual(1);
+      if (before.prep !== null && after.prep !== null)
+        expect(
+          Math.abs(after.prep - before.prep),
+          'Prepare case does not move',
+        ).toBeLessThanOrEqual(1);
+    }
+  });

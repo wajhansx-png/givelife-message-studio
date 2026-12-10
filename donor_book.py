@@ -148,11 +148,15 @@ class DonorBook:
         w = cls.worth(r)
         return (-(w["known_total"] or 0), -w["activity"], r.get("top_order") or 10**9, r["id"])
 
-    # Owner's school tabs (Giki, Fast): a donor belongs when the WORD is in the saved name (or the group name), in any
+    # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics): a donor belongs when the WORD is in the saved name (or the group name), in any
     # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
     SCHOOLS = (
         ("giki", re.compile(r"(?<![^\W\d_])giki(?:ans?|i)?(?![^\W\d_])", re.I)),
         ("fast", re.compile(r"(?<![^\W\d_])fast(?:ians?)?(?![^\W\d_])", re.I)),
+        (
+            "lse",
+            re.compile(r"(?<![^\W\d_])lse(?:ians?|ans?)?(?![^\W\d_])", re.I),
+        ),  # Lahore School of Economics
     )
 
     @classmethod
@@ -242,8 +246,7 @@ class DonorBook:
             "not_donated",
             "not_contacted",
             "today",
-            "giki",
-            "fast",
+            *(key for key, _ in self.SCHOOLS),
         ):
             raise ValueError("Choose a donor tab.")
         with self.lock:
@@ -256,8 +259,8 @@ class DonorBook:
             }
             counts["not_donated"] = counts["all"] - counts["donated"]
             counts["today"] = sum(self.waiting_today(r) for r in records)
-            counts["giki"] = sum(self.school(r) == "giki" for r in records)
-            counts["fast"] = sum(self.school(r) == "fast" for r in records)
+            for key, _ in self.SCHOOLS:
+                counts[key] = sum(self.school(r) == key for r in records)
             counts["not_contacted"] = sum(
                 not r["donated"] and not self.contacted(r) for r in records
             )
@@ -320,7 +323,7 @@ class DonorBook:
                     and not self.contacted(r)
                     or tab == "today"
                     and self.waiting_today(r)
-                    or tab in ("giki", "fast")
+                    or tab in dict(self.SCHOOLS)
                     and self.school(r) == tab
                 )
                 and (

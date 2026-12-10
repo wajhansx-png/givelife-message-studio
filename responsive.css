@@ -13598,6 +13598,36 @@ html
     display: none !important;
   }
 }
+/* Phone: Prepare case and Pictures have their own row just above Rewrite (new-ui.js places it); the message card
+   gives up that room (44px row + 8px gap), so a long message never covers them. */
+@media (max-width: 599px) {
+  html
+    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
+      #i
+    ):not(#j):not(#k):not(#l):not(#m):not(#n)
+    .app.ui2-message-home
+    #card.ui2-has-mini {
+    padding-bottom: 108px !important;
+  }
+}
+@media (min-width: 320px) and (max-width: 374px) {
+  html
+    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
+      #i
+    ):not(#j)
+    #ui2PicturesTop {
+    width: auto;
+    padding: 0 14px;
+  }
+  html
+    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
+      #i
+    ):not(#j)
+    #ui2PicturesTop
+    span {
+    display: inline;
+  }
+}
 /* Phone: Pictures beside Prepare case at the top (the pair stays centred) */
 @media (max-width: 599px) {
   html

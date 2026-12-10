@@ -1458,6 +1458,29 @@ def send_proof_test():
 
 
 @serialized_send
+def send_proof_now():
+    """The owner tapped Send now on the Pictures page: the next money proof and its caption go to the main group
+    now, once. Marked sent only when WhatsApp confirms; an unclear answer is never sent twice."""
+    import money_proof
+
+    check_hold()
+    check_stop()
+    jid = GROUPS["main"][1]
+    proof = money_proof.due(STORE, jid, read_left()) if STORE else None
+    if not proof:
+        return {"code": "ERROR", "message": "No proof is waiting for this group."}
+    code = _send_proof(jid)
+    if code == "SUCCESS":
+        return {"code": code, "message": ""}
+    if code == "UNCERTAIN":
+        return {
+            "code": code,
+            "message": "Not confirmed. Check the group chat before you send it again.",
+        }
+    return {"code": "ERROR", "message": "It was not sent. Check WhatsApp and try again."}
+
+
+@serialized_send
 def send_batch_attachment(jid, caption, ident):
     import batch_media
 
@@ -7788,6 +7811,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if body.get("action") == "test":
                     return self.reply(send_proof_test())
+                if body.get("action") == "send":
+                    return self.reply(send_proof_now())
                 return self.reply(money_proof.act(STORE, body, GROUPS["main"][1], read_left()))
             except ValueError as e:
                 return self.reply({"error": str(e)[:300]}, status=400)

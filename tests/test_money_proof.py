@@ -10,6 +10,9 @@ import test_manual_sends  # noqa: E402,F401  (temporary data folder and import p
 from test_manual_sends import app  # noqa: E402
 from test_poster_set import BAD, OK, Store  # noqa: E402
 
+import json  # noqa: E402
+
+UNSURE = type("R", (), {"stdout": json.dumps({"code": "UNCERTAIN"})})()
 G1 = "120363431210327603@g.us"
 G2 = "120363423121755785@g.us"
 T0 = 1_800_000_000
@@ -224,6 +227,27 @@ class Sending(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(app.send_proof_test()["code"], "SUCCESS")
         self.assertEqual([m[0] for m in self.media[1:]], [app.TEST_GROUP_JID] * 2)
+
+    def test_send_now_goes_to_the_main_group_once_and_a_post_does_not_repeat_it(self):
+        main = app.GROUPS["main"][1]
+        self.assertEqual(app.send_proof_now()["code"], "ERROR")  # nothing waiting
+        mp.add(app.STORE, jpg(1), 5000)
+        self.assertEqual(app.send_proof_now(), {"code": "SUCCESS", "message": ""})
+        self.assertEqual([m[0] for m in self.media], [main])
+        self.assertIn("Rs. 5,000", self.media[0][1])
+        self.assertEqual(app.send_proof_now()["code"], "ERROR")  # once
+        app.send_image(main, "text")  # the post that follows carries no second copy
+        self.assertEqual(len(self.media), 2)
+        self.answers = [BAD]  # not confirmed: nothing is marked sent, it can be tried again
+        mp.add(app.STORE, jpg(2), 2000)
+        self.assertEqual(app.send_proof_now()["code"], "ERROR")
+        self.assertEqual(app.send_proof_now()["code"], "SUCCESS")
+        self.answers = [UNSURE]  # unclear: marked sent, never twice
+        mp.add(app.STORE, jpg(3), 1000)
+        r = app.send_proof_now()
+        self.assertEqual(r["code"], "UNCERTAIN")
+        self.assertIn("Check the group chat", r["message"])
+        self.assertEqual(app.send_proof_now()["code"], "ERROR")
 
 
 if __name__ == "__main__":

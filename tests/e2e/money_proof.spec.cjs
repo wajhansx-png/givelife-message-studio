@@ -304,6 +304,7 @@ test('Collage | One by one; the group sees the exact caption; ✎ Edit text; Tes
     'Change amount',
     'Edit text',
     'Test',
+    'Send now',
     'Remove',
     'Cancel',
   ]);
@@ -457,4 +458,35 @@ test('several at once: a tile with live words for each; clear ones add by themse
   await expect(page.locator('#proofMsg')).toContainText('not added', { timeout: 20000 });
   await expect(page.locator('#proofMsg')).toHaveAttribute('data-kind', 'err');
   await expect(tiles(page)).toHaveCount(before + 3);
+});
+
+test('Send now: asks first, goes to the main group once, then the proofs show as sent', async ({
+  page,
+}) => {
+  await open(page);
+  const waiting = async () => (await api(port, '/money-proof')).shots.filter((s) => !s.sent).length;
+  const before = await waiting();
+  expect(before).toBeGreaterThan(1);
+  await page.locator('#proofMode-collage').click();
+  await expect
+    .poll(async () => (await api(port, '/money-proof')).collage?.of?.length, { timeout: 15000 })
+    .toBeGreaterThan(1);
+  const send = page.locator('#proofSend');
+  await expect(send).toBeVisible();
+  await expect(send).toHaveText('Send now');
+  expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  // Cancel sends nothing
+  await send.click();
+  await expect(page.locator('#iosActions')).toBeVisible();
+  await page.locator('#iosActions .ios-actions-cancel').click();
+  expect(await waiting()).toBe(before);
+  // Send now: the collage and its text go to the main group (fake WhatsApp), once
+  const caption = (await api(port, '/money-proof')).next.caption;
+  expect(caption).toContain('You can save a life');
+  await send.click();
+  await sheet(page, 'Send now');
+  await expect(page.locator('#proofMsg')).toHaveText('Sent to the group ✓');
+  expect(await waiting()).toBeLessThan(before);
+  await expect(page.locator('#proofSet .is-sent').first()).toBeVisible();
+  expect((await api(port, '/money-proof')).shots.filter((s) => s.sent).length).toBeGreaterThan(0);
 });

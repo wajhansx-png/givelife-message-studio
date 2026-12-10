@@ -5,8 +5,8 @@
    ＋ (many at once; or drop screenshots on the row) -> for each: the phone reads it, hides the sender, then the
       check sheet: amount (must be there), "Is this our account?" Yes / No (only for a new receiver, asked once),
       drag on the picture = hide more, Undo, Skip, Add.
-   Tap a proof -> See bigger · Change amount · Your line (One by one) · Remove (red) · Cancel.
-   Collage | One by one (2 or more waiting).  Group sees: the picture and the exact caption -> ✎ Your line, Test.
+   Tap a proof -> See bigger · Change amount · Edit text (One by one) · Remove (red) · Cancel.
+   Collage | One by one (2 or more waiting).  Group sees: the picture and the exact caption -> ✎ Edit text (every word), Test.
    Remove all old proofs is not needed: after 3 days a proof stops by itself.
 
    Logic: the clear screenshot never leaves the phone (only the blurred one is sent); the same payment is refused
@@ -62,11 +62,11 @@
 <div class="proof-next" id="proofNext" hidden>
 <button type="button" class="proof-next-pic" id="proofNextPic" aria-label="See what the group sees, bigger"><img alt=""></button>
 <div class="proof-card"><p class="proof-caption" id="proofCaption"></p>
-<div class="proof-next-tools"><button type="button" id="proofLine">✎ Add your line</button><button type="button" id="proofTest">Test</button></div></div></div>
+<div class="proof-next-tools"><button type="button" id="proofLine">✎ Edit text</button><button type="button" id="proofTest">Test</button></div></div></div>
 <div class="proof-list" id="proofList" role="list" hidden></div>
 <p class="ios-foot" id="proofFoot"></p>
 <p class="poster-extras-msg" id="proofMsg" role="status" aria-live="polite"></p>
-<input type="file" id="proofFile" accept="image/jpeg,image/png,image/webp" multiple hidden>`;
+<input type="file" id="proofFile" accept="image/*" multiple hidden>`;
   /* the Pictures page (owner's pick, mock 9): ‹ Back · Pictures, Posters, Money proof, Collage | One by one, the
      next post (collage card or the one-by-one list), Done. One screen, nothing scrolls. Opened from a row in the
      Poster and files page. */
@@ -112,9 +112,16 @@
   } catch (e) {}
   const box = $('proofSet');
   const msg = $('proofMsg');
+  window.GLPending.fade(box);
   const fileIn = $('proofFile');
   let view = null;
   let busy = false;
+  const pend = []; // chosen screenshots still being read or sent: {file, tile}
+  const note = (text, bad) => {
+    msg.textContent = text;
+    if (bad) msg.dataset.kind = 'err';
+    else delete msg.dataset.kind;
+  };
   const FOOT = 'Add payment screenshots. The sender’s name and number are hidden.';
   const nth = (i) => ['Next post', 'Post after', '3rd post'][i] || i + 1 + 'th post';
   const posterNo = () => document.querySelector('#posterSet .is-next .pt-num')?.textContent || '1';
@@ -178,7 +185,8 @@
     if (v) view = v;
     const shots = view?.shots || [];
     const tiles = shots.map((s, i) => tile(s, i + 1));
-    if (shots.length < (view?.max || 20)) {
+    for (const q of pend) tiles.push(q.tile); // screenshots on their way up
+    if (shots.length + pend.length < (view?.max || 20)) {
       const add = make('button', 'poster-tile pt-add');
       add.type = 'button';
       add.id = 'proofAdd';
@@ -216,7 +224,7 @@
           setImg(img, s.id);
           const t = make('span', 'proof-row-text');
           t.append(
-            make('b', '', rs(s.amount) + ' came in.' + (s.line ? ' ✎' : '')),
+            make('b', '', rs(s.amount) + ' came in.' + (s.line || s.text ? ' ✎' : '')),
             make('small', '', rs(view.left) + ' LEFT.'),
           );
           b.append(img, t, make('span', 'proof-row-when' + (i ? '' : ' is-next'), nth(i)));
@@ -253,17 +261,23 @@
   const idle = async () => {
     for (let i = 0; i < 400 && busy; i++) await new Promise((r) => setTimeout(r, 50)); // the collage may be saving
   };
-  async function call(body, done) {
+  /* up = { progress(pct, saving), before() }: an upload with live progress; before() runs just ahead of the repaint */
+  async function call(body, done, up) {
     await idle();
     if (busy) return false;
     busy = true;
     wrap.setAttribute('aria-busy', 'true');
     try {
-      paint(await api('/money-proof', body));
-      if (done) msg.textContent = done;
+      const v = up
+        ? await window.GLPending.post('/money-proof', body, up.progress)
+        : await api('/money-proof', body);
+      up?.before?.();
+      paint(v);
+      if (done) note(done);
       return true;
     } catch (e) {
-      msg.textContent = e.message;
+      up?.before?.();
+      note(e.message, true);
       try {
         paint(await api('/money-proof'));
       } catch (x) {}
@@ -278,7 +292,7 @@
     try {
       paint(await api('/money-proof'));
     } catch (e) {
-      msg.textContent = e.message;
+      note(e.message, true);
     }
   }
 
@@ -286,17 +300,22 @@
   const ask = make('dialog', 'proof-ask');
   ask.id = 'proofAsk';
   ask.innerHTML =
-    '<form method="dialog"><label class="proof-ask-title" for="proofAskInput"></label><input id="proofAskInput" autocomplete="off"><p class="proof-ask-hint"></p><div class="proof-ask-row"><button type="button" value="cancel" id="proofAskCancel">Cancel</button><button value="save" class="primary" id="proofAskSave">Save</button></div></form>';
+    '<form method="dialog"><label class="proof-ask-title" for="proofAskInput"></label><input id="proofAskInput" autocomplete="off"><textarea id="proofAskArea" rows="7" maxlength="700" hidden></textarea><p class="proof-ask-hint"></p><div class="proof-ask-row"><button type="button" value="cancel" id="proofAskCancel">Cancel</button><button value="save" class="primary" id="proofAskSave">Save</button></div></form>';
   document.body.append(ask);
-  function askText(title, value, { numeric = false, hint = '', max = 160 } = {}) {
+  function askText(title, value, { numeric = false, hint = '', max = 160, multi = false } = {}) {
     return new Promise((resolve) => {
-      const input = $('proofAskInput');
+      const input = $(multi ? 'proofAskArea' : 'proofAskInput');
+      $('proofAskInput').hidden = multi;
+      $('proofAskArea').hidden = !multi;
+      ask.querySelector('.proof-ask-title').setAttribute('for', input.id);
       ask.querySelector('.proof-ask-title').textContent = title;
       ask.querySelector('.proof-ask-hint').textContent = hint;
       input.value = value || '';
       input.maxLength = max;
-      input.inputMode = numeric ? 'numeric' : 'text';
-      input.placeholder = numeric ? 'Rs.' : 'Type here (empty = no line)';
+      if (!multi) {
+        input.inputMode = numeric ? 'numeric' : 'text';
+        input.placeholder = numeric ? 'Rs.' : 'Type here (empty = no line)';
+      }
       let out = null;
       $('proofAskCancel').onclick = () => ask.close();
       ask.querySelector('form').onsubmit = () => (out = input.value);
@@ -305,6 +324,15 @@
       input.focus();
     });
   }
+  /* the whole caption the group sees: every word, emoji and number can be changed. Numbers left as they are keep
+     counting by themselves; empty = the automatic wording again. */
+  const editText = (title, text) =>
+    askText(title, text, {
+      multi: true,
+      max: 700,
+      hint: 'Change anything. *Stars* make words bold. Numbers you leave alone keep updating. Empty = automatic text.',
+    });
+  const textDone = (v) => (v.trim() ? 'Text saved ✓' : 'Back to the automatic text.');
 
   /* ---------- tap a proof ---------- */
   async function tileMenu(s, n, img, isNext) {
@@ -312,7 +340,7 @@
     const choices = [];
     if (img.src) choices.push(['See bigger', 'see']);
     choices.push(['Change amount', 'amount']);
-    if ((view?.mode || 'collage') === 'single' && !s.sent) choices.push(['Your line', 'line']);
+    if ((view?.mode || 'collage') === 'single' && !s.sent) choices.push(['Edit text', 'line']);
     if (isNext) choices.push(['Test', 'test']);
     choices.push(['Remove', 'remove', true]);
     const what = await choose(
@@ -325,17 +353,14 @@
       if (v !== null) call({ action: 'amount', id: s.id, amount: v }, 'Amount saved ✓');
     }
     if (what === 'line') {
-      const v = await askText('Your line under this proof', s.line, {
-        hint: 'Example: From a student in Lahore.',
-      });
-      if (v !== null)
-        call({ action: 'line', id: s.id, text: v }, v.trim() ? 'Line saved ✓' : 'Line removed.');
+      const v = await editText('The text under this proof', s.caption || '');
+      if (v !== null) call({ action: 'text', id: s.id, text: v }, textDone(v));
     }
     if (what === 'test') $('proofTest').onclick();
     if (what === 'remove') call({ action: 'remove', id: s.id }, 'Proof ' + n + ' removed.');
   }
 
-  /* ---------- Collage | One by one, Your line, Test ---------- */
+  /* ---------- Collage | One by one, Edit text, Test ---------- */
   for (const b of $('proofMode').querySelectorAll('button'))
     b.onclick = () =>
       b.getAttribute('aria-pressed') !== 'true' &&
@@ -353,19 +378,11 @@
     const next = view?.next;
     if (!next || busy) return;
     const many = next.of.length > 1;
-    const shot = many ? null : (view.shots || []).find((s) => s.id === next.of[0]);
-    const v = await askText(
-      many ? 'Your line under the collage' : 'Your line under this proof',
-      many ? view.line : shot?.line,
-      {
-        hint: 'Example: JazakAllah, every share counts.',
-      },
+    const v = await editText(
+      many ? 'The text under the collage' : 'The text under this proof',
+      next.caption,
     );
-    if (v !== null)
-      call(
-        { action: 'line', id: many ? '' : next.of[0], text: v },
-        v.trim() ? 'Line saved ✓' : 'Line removed.',
-      );
+    if (v !== null) call({ action: 'text', id: many ? '' : next.of[0], text: v }, textDone(v));
   };
   $('proofTest').onclick = async () => {
     const b = $('proofTest');
@@ -379,7 +396,7 @@
           ? 'Sent to the test group ✓'
           : r.message || 'Not confirmed. Check the test group.';
     } catch (e) {
-      msg.textContent = e.message;
+      note(e.message, true);
     } finally {
       b.disabled = false;
       b.textContent = 'Test';
@@ -388,7 +405,9 @@
 
   /* ---------- the collage: made here from the 2 to 4 newest waiting proofs ---------- */
   let building = '';
+  let adding = 0; // screenshots are being added: the collage is made once, afterwards
   async function buildCollage() {
+    if (adding) return;
     const need = view?.collage_needs || [];
     const key = need.join(',');
     if (
@@ -443,9 +462,11 @@
       x.fillText(rs(total) + ' received · ' + need.length + ' donors', W / 2, c.height - band / 2);
       const data = c.toDataURL('image/jpeg', 0.85);
       if ((view?.collage_needs || []).join(',') !== key) return;
-      await call({ action: 'collage', of: need, data });
+      const done = await call({ action: 'collage', of: need, data });
+      // a proof came or went meanwhile: that is not an error, the next collage is made from the new set
+      if (!done && /proofs changed/i.test(msg.textContent)) note('');
     } catch (e) {
-      msg.textContent = 'The collage could not be made. Proofs will go one by one.';
+      note('The collage could not be made. Proofs will go one by one.', true);
     } finally {
       building = '';
     }
@@ -542,6 +563,8 @@
   /* the reader: Tesseract in the browser (loaded the first time, kept while the page is open). A test page can put
      its own window.GLProofReader. Nothing read in 40 s = the owner types the amount and drags over the sender. */
   let worker = null;
+  let onRead = null; // the reader's own progress: {status, progress 0..1}
+  let readerDown = false; // it did not load or took too long: the rest of this choice is checked by hand
   async function readLines(canvas) {
     if (window.GLProofReader) return (await window.GLProofReader(canvas)).lines || [];
     if (!window.Tesseract)
@@ -552,7 +575,8 @@
         s.onerror = () => bad(Error('reader not loaded'));
         document.head.append(s);
       });
-    worker = worker || (await window.Tesseract.createWorker('eng'));
+    worker =
+      worker || (await window.Tesseract.createWorker('eng', 1, { logger: (m) => onRead?.(m) }));
     const r = await worker.recognize(canvas);
     return r.data.lines || [];
   }
@@ -585,7 +609,53 @@
     ctx.drawImage(t, 0, 0, sw, sh, b.x, b.y, b.w, b.h);
   }
 
-  function review(file, n, total) {
+  /* the picture, at most 1600 px */
+  async function loadPicture(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const o = document.createElement('canvas');
+    o.width = Math.round(bmp.width * k);
+    o.height = Math.round(bmp.height * k);
+    o.getContext('2d').drawImage(bmp, 0, 0, o.width, o.height);
+    bmp.close?.();
+    return o;
+  }
+  /* the reader on one picture: what it found, or null. say(text, pct) tells how far it is. */
+  async function readPicture(orig, say) {
+    if (readerDown) return null;
+    onRead = (m) => {
+      const pct = Math.round((m.progress || 0) * 100);
+      if (m.status === 'recognizing text') say('Reading ' + pct + '%', pct);
+      else if (/loading|initializ/.test(m.status || ''))
+        say('Getting the reader ' + pct + '%', Math.min(pct, 99));
+    };
+    try {
+      return readReceipt(await withTime(readLines(orig), 40000), orig.width, orig.height);
+    } catch (e) {
+      if (!window.GLProofReader) readerDown = true;
+      return null;
+    } finally {
+      onRead = null;
+    }
+  }
+  /* the picture the group sees: the screenshot with the hidden boxes blurred */
+  function blurred(orig, boxes) {
+    const c = document.createElement('canvas');
+    c.width = orig.width;
+    c.height = orig.height;
+    const x = c.getContext('2d');
+    x.drawImage(orig, 0, 0);
+    for (const b of boxes) hideBox(x, b);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  const isOurs = (name) => {
+    const key = String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z]/g, '');
+    return (view?.ours || []).some((o) => o.toLowerCase().replace(/[^a-z]/g, '') === key);
+  };
+
+  function review(file, n, total, pre) {
     return new Promise(async (resolve) => {
       const state = { boxes: [], recv: '', answer: null, orig: null, done: false };
       const finish = (v) => {
@@ -600,6 +670,7 @@
       $('proofRevRecv').hidden = true;
       $('proofRevNote').textContent = '';
       $('proofRevReading').hidden = false;
+      $('proofRevReading').textContent = 'Reading…';
       for (const id of ['proofRevYes', 'proofRevNo']) $(id).setAttribute('aria-pressed', 'false');
       const ok = () => {
         const amt = Number($('proofRevAmount').value.replace(/[^\d]/g, ''));
@@ -685,31 +756,28 @@
       };
       ok();
       rev.showModal();
-      // the picture, at most 1600 px
-      try {
-        const bmp = await createImageBitmap(file);
-        const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-        const o = document.createElement('canvas');
-        o.width = Math.round(bmp.width * k);
-        o.height = Math.round(bmp.height * k);
-        o.getContext('2d').drawImage(bmp, 0, 0, o.width, o.height);
-        bmp.close?.();
-        cv.width = o.width;
-        cv.height = o.height;
-        state.orig = o;
-        cv.classList.add('is-reading');
-        draw();
-      } catch (e) {
-        $('proofRevReading').hidden = true;
-        $('proofRevNote').textContent =
-          'This picture could not be opened. Tap Skip and choose another.';
-        return;
-      }
+      // the picture, at most 1600 px (already read when several were chosen at once)
       let read = null;
-      try {
-        read = readReceipt(await withTime(readLines(state.orig), 40000), cv.width, cv.height);
-      } catch (e) {
-        read = null;
+      if (pre) {
+        state.orig = pre.orig;
+        cv.width = pre.orig.width;
+        cv.height = pre.orig.height;
+        read = pre.read;
+        draw();
+      } else {
+        try {
+          state.orig = await loadPicture(file);
+          cv.width = state.orig.width;
+          cv.height = state.orig.height;
+          cv.classList.add('is-reading');
+          draw();
+        } catch (e) {
+          $('proofRevReading').hidden = true;
+          $('proofRevNote').textContent =
+            'This picture could not be opened. Tap Skip and choose another.';
+          return;
+        }
+        read = await readPicture(state.orig, (text) => ($('proofRevReading').textContent = text));
       }
       if (state.done) return;
       cv.classList.remove('is-reading');
@@ -752,26 +820,126 @@
     });
   }
 
+  /* Every chosen screenshot gets a tile at once (Waiting, Reading 40%, Sending 60%, Saving…). One screenshot: the
+     check sheet as always. Several: each is read in turn and added by itself when the reader found the amount and hid
+     the sender (and the account is already known as ours); the others wait as "Check me" and get their check sheet
+     one after another. Nothing is sent to a group by adding: proofs wait for the next post, and tapping one shows
+     exactly what the group sees. */
+  const drop = (it) => {
+    const at = pend.indexOf(it);
+    if (at >= 0) pend.splice(at, 1);
+  };
   async function addFiles(files) {
-    const list = [...files].filter((f) => /^image\//.test(f.type));
-    if (!list.length) return void (msg.textContent = 'Choose a screenshot (JPEG, PNG or WebP).');
+    const list = [...files].filter(window.GLPending.isPicture);
+    if (!list.length) return void note('Choose a screenshot (JPEG, PNG or WebP).', true);
+    const room = (view?.max || 20) - (view?.shots?.length || 0) - pend.length;
+    if (room < 1) return void note('You have 20 proofs. Remove one to add another.', true);
+    const take = list.slice(0, room);
+    const items = take.map((f, i) => ({ file: f, tile: window.GLPending.tile(f, i + 1) }));
+    pend.push(...items);
+    paint();
+    window.GLPending.reveal(items[items.length - 1].tile);
+    readerDown = false;
+    adding++;
+    const many = items.length > 1;
+    const bad = [];
+    const left = [];
     let added = 0;
-    for (let i = 0; i < list.length; i++) {
-      const r = await review(list[i], i + 1, list.length);
-      if (!r) continue;
-      if (r.ours && !(await call({ action: 'ours', name: r.receiver }))) continue;
-      const ok = await call({
-        action: 'add',
-        data: r.data,
-        amount: r.amount,
-        tid: r.tid,
-        receiver: r.receiver,
-      });
+    let checked = 0;
+    if (list.length > take.length)
+      bad.push('Only ' + take.length + ' more fit (20 proofs in all).');
+    /* the proof goes up with its own bar; true when the server kept it */
+    const send = async (it, r) => {
+      if (r.ours && !(await call({ action: 'ours', name: r.receiver }))) {
+        drop(it);
+        paint();
+        return;
+      }
+      it.tile.setState('run', 'Sending 0%', 8);
+      const ok = await call(
+        { action: 'add', data: r.data, amount: r.amount, tid: r.tid, receiver: r.receiver },
+        '',
+        {
+          progress: (pct, saving) =>
+            it.tile.setState(
+              'run',
+              saving ? 'Saving…' : 'Sending ' + pct + '%',
+              saving ? 100 : 8 + pct * 0.9,
+            ),
+          before: () => drop(it),
+        },
+      );
       if (ok) added++;
-      else if (/already added/i.test(msg.textContent))
-        msg.textContent = 'Screenshot ' + (i + 1) + ' is already added.';
+      else bad.push(msg.textContent || 'It was not added.');
+    };
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!many) {
+          it.tile.setState('run', 'Checking…', 0);
+          const r = await review(it.file, 1, 1);
+          if (r) await send(it, r);
+          else drop(it);
+          continue;
+        }
+        note('Reading ' + (i + 1) + ' of ' + items.length + '…');
+        it.tile.setState('run', 'Reading…', 3);
+        let orig;
+        try {
+          orig = await loadPicture(it.file);
+        } catch (e) {
+          bad.push((it.file.name || 'A picture') + ' could not be opened. Choose a JPEG or PNG.');
+          drop(it);
+          paint();
+          continue;
+        }
+        const read = await readPicture(orig, (text, pct) => it.tile.setState('run', text, pct));
+        const clear =
+          read &&
+          read.amount > 0 &&
+          read.sure &&
+          read.hide.length > 0 &&
+          (!read.receiver || isOurs(read.receiver));
+        if (!clear) {
+          it.pre = { orig, read };
+          it.tile.setState('need', 'Check me', 0);
+          left.push(it);
+          continue;
+        }
+        note('Adding ' + (i + 1) + ' of ' + items.length + '…');
+        await send(it, {
+          data: blurred(orig, read.hide),
+          amount: String(read.amount),
+          tid: read.tid || '',
+          receiver: read.receiver && isOurs(read.receiver) ? read.receiver : '',
+          ours: false,
+        });
+      }
+      for (let k = 0; k < left.length; k++) {
+        const it = left[k];
+        note('Check screenshot ' + (items.indexOf(it) + 1) + ' of ' + items.length + '.');
+        const r = await review(it.file, items.indexOf(it) + 1, items.length, it.pre);
+        if (r) {
+          checked++;
+          await send(it, r);
+        } else drop(it);
+      }
+    } finally {
+      for (const it of items) drop(it);
+      adding--;
+      paint();
+      window.GLPending.reveal(box.querySelector('.pt-add') || box.lastElementChild);
     }
-    if (added) msg.textContent = added + (added > 1 ? ' proofs added ✓' : ' proof added ✓');
+    if (bad.length && !many && !added) note(bad[0], true);
+    else if (bad.length)
+      note((added ? added + ' added. ' : '') + bad.length + ' not added: ' + bad[0], true);
+    else if (added)
+      note(
+        added +
+          (added > 1 ? ' proofs added ✓' : ' proof added ✓') +
+          (many && added > checked ? ' Tap one to see what the group sees.' : ''),
+      );
+    else if (many) note('Nothing was added.');
   }
   fileIn.onchange = () => {
     const files = [...fileIn.files];

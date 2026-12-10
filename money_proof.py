@@ -6,7 +6,9 @@ sends only the blurred picture; the clear one never leaves the phone. Here it is
 A proof rides on the next group post (sent just before it, so a later post does not push it up), once per group,
 marked sent only when WhatsApp confirms (an unclear answer is never sent twice). Collage: 2 to 4 waiting proofs go
 as one picture the phone made; One by one: one proof per post, oldest first. Older than 24 h drops "today", older
-than 3 days stops, and at Rs 0 left no proof goes. The caption is fixed wording; the amount left is read at send time.
+than 3 days stops, and at Rs 0 left no proof goes. The caption is the owner's wording (every word can be edited on the
+page) or, by default, three lines that show others giving, how few people are still needed and that you can save a
+life; the amount left is read at send time.
 """
 
 import hashlib
@@ -23,19 +25,32 @@ IMAGES = ("image/jpeg", "image/png", "image/webp")
 _ID = re.compile("[a-f0-9]{32}")
 MODES = ("collage", "single")
 
+# Every caption does three things (owner, 2026-12-10): shows that others are giving, says only a few people are
+# left ({ask} = "14 people giving Rs. 2,000", worked out from the amount left), and says you can save a life, so
+# nobody relaxes. Easy words, short lines; never "gift" or "danger".
 SINGLE = (
-    "💚 *Rs. {amount} just came in{today}.* JazakAllah to this donor.\n🔴 *Rs. {left} LEFT.* Your share can finish it.",
-    "✅ *Someone sent Rs. {amount}{today}.* May Allah reward them.\n🔴 *Rs. {left} LEFT.* Be the next one.",
-    "💚 *Rs. {amount} received{today}.* Every rupee goes to the patient.\n🔴 *Rs. {left} LEFT.*",
+    "💚 *Rs. {amount} just came in{today}.* JazakAllah to this donor.\n🔴 *Rs. {left} LEFT.* Only {ask} can finish it.\n🤲 You can save a life. Be the next one.",
+    "✅ *Someone sent Rs. {amount}{today}.* May Allah reward them.\n🔴 *Rs. {left} LEFT.* Just {ask} can finish it.\n🤲 You can save a life. Do not wait.",
+    "💚 *Rs. {amount} received{today}.* Every rupee goes to the patient.\n🔴 *Rs. {left} LEFT.* Only {ask} can finish it.\n🤲 Your share can save a life.",
 )
 COLLAGE = (
-    "💚 *{n} donors sent Rs. {amount}{today}.* JazakAllah to each of them.\n🔴 *Rs. {left} LEFT.* Your share can finish it.",
-    "✅ *Rs. {amount} came from {n} people{today}.* May Allah reward them.\n🔴 *Rs. {left} LEFT.* Be the next one.",
+    "💚 *{n} donors sent Rs. {amount}{today}.* JazakAllah to each of them.\n🔴 *Rs. {left} LEFT.* Only {ask} can finish it.\n🤲 You can save a life. Be the next one.",
+    "✅ *Rs. {amount} came from {n} people{today}.* May Allah reward them.\n🔴 *Rs. {left} LEFT.* Just {ask} can finish it.\n🤲 You can save a life. Give today.",
+    "💚 *{n} people gave Rs. {amount}{today}.* They did not wait.\n🔴 *Rs. {left} LEFT.* Only {ask} can finish it.\n🤲 Your share can save a life. Be next.",
 )
 
 
 def money(n):
     return f"{int(n):,}"
+
+
+def ask(left):
+    """How few people are still needed: "14 people giving Rs. 2,000" (a last small amount: "1 person giving Rs. 1,500")."""
+    left = max(1, int(left or 0))
+    if left <= 2000:
+        return f"1 person giving Rs. {money(left)}"
+    n = -(-left // 2000)
+    return f"{n} people giving Rs. 2,000"
 
 
 def _raw(store):
@@ -143,6 +158,61 @@ def set_amount(store, ident, amount):
     _save(store, shots=rows)
 
 
+def _text(value, size=700):
+    """The owner's whole caption: every word editable, line breaks kept."""
+    t = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
+    t = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", t)
+    t = "\n".join(re.sub(r"[ \t]+", " ", ln).strip() for ln in t.split("\n"))
+    return re.sub(r"\n{3,}", "\n\n", t).strip()[:size]
+
+
+def _template(text, rows, left, now):
+    """The owner's wording with today's numbers turned back into places to fill, so a new proof still counts right
+    (donors, amount, left, today). A number they typed over stays exactly as they typed it."""
+    total, rest = money(sum(s["amount"] for s in rows)), money(left or 0)
+    text = text.replace(ask(left or 0), "{ask}")
+    text = re.sub(
+        r"(?<![\d,{])" + str(len(rows)) + r"(?![\d,}])(?=\s+(?:donors?|people|persons?)\b)",
+        "{n}",
+        text,
+    )
+    seen = []
+
+    def number(m):
+        word = m.group(0)
+        if word == total and "amount" not in seen:
+            seen.append("amount")
+            return "{amount}"
+        if word == rest and "left" not in seen:
+            seen.append("left")
+            return "{left}"
+        return word
+
+    text = re.sub(r"(?<![\d,{])\d[\d,]*\d(?![\d,}])|(?<![\d,{])\d(?![\d,}])", number, text)
+    if all(now - float(s["at"]) < DAY for s in rows):
+        text = re.sub(r" today\b", "{today}", text, count=1)
+    return text
+
+
+def set_text(store, ident, text, jid, left, now=None):
+    """Change the whole caption (the words, the emojis, the numbers) for one proof (ident) or for the collage (ident
+    empty). Empty = back to the automatic wording. The line added under it before is part of the text now."""
+    now = now or time.time()
+    text = _text(text)
+    if text:
+        nxt = due(store, jid, left, now)
+        rows = [s for s in shots(store, now) if ident and s["id"] == ident]
+        if not ident and nxt:
+            rows = [s for s in shots(store, now) if s["id"] in nxt["of"]]
+        if rows:
+            text = _template(text, rows, left, now)
+    if not ident:
+        return _save(store, text=text, line="")
+    rows, at = _find(store, ident)
+    rows[at] = {**rows[at], "text": text, "line": ""}
+    _save(store, shots=rows)
+
+
 def set_line(store, ident, text):
     """The owner's own line under the caption: for one proof (ident) or for the collage (ident empty)."""
     text = _clean(text, 160)
@@ -179,13 +249,23 @@ def set_collage(store, of, data_url, jid, now=None):
     _save(store, collage={"id": ident, "of": of})
 
 
-def _caption(rows, left, line, count, now):
+def _caption(rows, left, line, count, now, own=""):
     total = sum(s["amount"] for s in rows)
     today = " today" if all(now - float(s["at"]) < DAY for s in rows) else ""
-    words = COLLAGE if len(rows) > 1 else SINGLE
-    text = words[count % len(words)].format(
-        amount=money(total), left=money(left), n=len(rows), today=today
-    )
+    vals = {
+        "amount": money(total),
+        "left": money(left),
+        "n": len(rows),
+        "today": today,
+        "ask": ask(left),
+    }
+    if own:  # the owner's own wording: only these four places are filled
+        text = own
+        for key, val in vals.items():
+            text = text.replace("{" + key + "}", str(val))
+    else:
+        words = COLLAGE if len(rows) > 1 else SINGLE
+        text = words[count % len(words)].format(**vals)
     return text + ("\n" + line if line else "")
 
 
@@ -211,13 +291,17 @@ def due(store, jid, left, now=None):
         return {
             "id": collage["id"],
             "of": collage["of"],
-            "caption": _caption(picked, left, raw.get("line") or "", count, now),
+            "caption": _caption(
+                picked, left, raw.get("line") or "", count, now, raw.get("text") or ""
+            ),
         }
     first = rows[0]
     return {
         "id": first["id"],
         "of": [first["id"]],
-        "caption": _caption([first], left, first.get("line") or "", count, now),
+        "caption": _caption(
+            [first], left, first.get("line") or "", count, now, first.get("text") or ""
+        ),
     }
 
 
@@ -269,12 +353,22 @@ def view(store, jid, left, now=None):
                 "amount": s["amount"],
                 "age_h": int((now - float(s["at"])) // 3600),
                 "line": s.get("line") or "",
+                "text": s.get("text") or "",
+                "caption": _caption(
+                    [s],
+                    left or 0,
+                    s.get("line") or "",
+                    int(raw.get("count") or 0),
+                    now,
+                    s.get("text") or "",
+                ),
                 "sent": str(jid) in (s.get("sent") or {}),
             }
             for s in shots(store, now)
         ],
         "mode": mode(store),
         "line": raw.get("line") or "",
+        "text": raw.get("text") or "",
         "ours": ours(store),
         "collage_needs": collage_needs(store, jid, now),
         "collage": collage,
@@ -295,6 +389,8 @@ def act(store, body, jid, left, now=None):
         set_amount(store, body.get("id"), body.get("amount"))
     elif op == "line":
         set_line(store, body.get("id") or "", body.get("text"))
+    elif op == "text":
+        set_text(store, body.get("id") or "", body.get("text"), jid, left, now)
     elif op == "remove":
         remove(store, body.get("id"))
     elif op == "mode":

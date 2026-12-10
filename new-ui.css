@@ -10418,7 +10418,7 @@
   outline-offset: 2px;
   border-radius: 12px;
 }
-.UI2 dialog.poster-dialog .poster-set-wrap[aria-busy='true'] .poster-tile {
+.UI2 dialog.poster-dialog .poster-set-wrap[aria-busy='true'] .poster-tile:not(.pt-pending) {
   opacity: 0.6;
 }
 .UI2 dialog.poster-dialog .poster-tile {
@@ -10608,7 +10608,7 @@
   outline-offset: 2px;
   border-radius: 12px;
 }
-.UI2 dialog.poster-dialog .proof-wrap[aria-busy='true'] .poster-tile {
+.UI2 dialog.poster-dialog .proof-wrap[aria-busy='true'] .poster-tile:not(.pt-pending) {
   opacity: 0.6;
 }
 .UI2 dialog.poster-dialog .proof-wrap .ios-foot {
@@ -10728,6 +10728,20 @@ dialog.proof-review::backdrop {
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 8px;
+}
+.proof-ask textarea {
+  width: 100%;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #2c2c2e;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
 }
 .proof-ask input {
   width: 100%;
@@ -11092,7 +11106,7 @@ dialog.pictures-page::backdrop {
   outline: 2px dashed #0a84ff;
   border-radius: 12px;
 }
-.pictures-page [aria-busy='true'] .poster-tile {
+.pictures-page [aria-busy='true'] .poster-tile:not(.pt-pending) {
   opacity: 0.6;
 }
 .pictures-page .pt-clear {
@@ -11461,4 +11475,67 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .pt-clear {
   color: #ff453a !important;
   font-size: 14px;
   min-height: 44px;
+}
+
+/* A picture on its way up (posters, money proof): its tile shows at once with its own bar and words. The error
+   line is red, the good one green. */
+.pictures-page .poster-tile.pt-pending,
+.UI2 dialog.poster-dialog .poster-tile.pt-pending {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 96px;
+  padding: 0 4px 10px;
+  box-sizing: border-box;
+  border: 2px dashed #48484a;
+  border-radius: 10px;
+  background: #1c1c1e;
+  color: #ebebf5;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  overflow: hidden;
+}
+.pictures-page .pt-pending .pt-bar,
+.UI2 dialog.poster-dialog .pt-pending .pt-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: #3a3a3c;
+  overflow: hidden;
+}
+.pictures-page .pt-pending .pt-bar i,
+.UI2 dialog.poster-dialog .pt-pending .pt-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: #0a84ff;
+  transition: width 0.25s ease;
+}
+.pictures-page .pt-pending[data-state='need'],
+.UI2 dialog.poster-dialog .pt-pending[data-state='need'] {
+  border-color: #ff9f0a;
+  color: #ff9f0a;
+}
+.pictures-page .poster-extras-msg[data-kind='err'],
+.UI2 dialog.poster-dialog .poster-extras-msg[data-kind='err'] {
+  color: #ff453a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pictures-page .pt-pending .pt-bar i,
+  .UI2 dialog.poster-dialog .pt-pending .pt-bar i {
+    transition: none;
+  }
+}
+
+/* a picture row with more to the right fades at its edge, so a cut-off tile never looks broken */
+.pictures-page .poster-set[data-more] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }

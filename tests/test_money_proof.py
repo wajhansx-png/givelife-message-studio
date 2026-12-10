@@ -104,6 +104,75 @@ class Rules(unittest.TestCase):
         mp.act(self.s, {"action": "remove", "id": a}, G1, 10, T0)
         self.assertIsNone(mp.due(self.s, G1, 10, T0))
 
+    def test_every_caption_pushes_to_give_and_says_few_are_left(self):
+        import quality
+
+        self.assertEqual(mp.ask(28000), "14 people giving Rs. 2,000")
+        self.assertEqual(mp.ask(2001), "2 people giving Rs. 2,000")
+        self.assertEqual(mp.ask(1500), "1 person giving Rs. 1,500")
+        rows = [{"amount": 2000, "at": T0}] * 4
+        for count in range(6):  # every wording in turn, for one proof and for a collage
+            for picked in (rows[:1], rows):
+                text = mp._caption(picked, 28000, "", count, T0)
+                self.assertIn("save a life", text)
+                self.assertIn("14 people giving Rs. 2,000", text)  # the few that are still needed
+                self.assertIn("LEFT", text)
+                self.assertFalse(quality.NEVER.search(text) or quality.BANNED.search(text))
+                self.assertNotIn("{", text)  # every place was filled
+
+    def test_whole_caption_edit_keeps_numbers_live(self):
+        for i, amt in enumerate((1000, 2000, 2000, 2000)):
+            mp.add(self.s, jpg(10 + i), amt, now=T0)
+        mp.set_collage(self.s, mp.collage_needs(self.s, G1, T0), jpg(90), G1, T0)
+        own = (
+            "Alhamdulillah! 4 donors gave Rs. 7,000 today.\nRs. 28,000 LEFT. "
+            "Only 14 people giving Rs. 2,000 can finish it."
+        )
+        mp.act(self.s, {"action": "text", "id": "", "text": own}, G1, 28000, T0)
+        self.assertEqual(mp.due(self.s, G1, 28000, T0)["caption"], own)  # exactly what they typed
+        self.assertEqual(
+            mp.view(self.s, G1, 28000, T0)["text"],
+            "Alhamdulillah! {n} donors gave Rs. {amount}{today}.\nRs. {left} LEFT. Only {ask} can finish it.",
+        )
+        # a new proof and less left: the numbers follow by themselves
+        mp.add(self.s, jpg(20), 3000, now=T0)
+        mp.set_collage(self.s, mp.collage_needs(self.s, G1, T0), jpg(91), G1, T0)
+        self.assertEqual(
+            mp.due(self.s, G1, 25000, T0)["caption"],
+            "Alhamdulillah! 4 donors gave Rs. 9,000 today.\nRs. 25,000 LEFT. "
+            "Only 13 people giving Rs. 2,000 can finish it.",
+        )
+        # a day later "today" drops by itself
+        self.assertNotIn("today", mp.due(self.s, G1, 25000, T0 + mp.DAY + 1)["caption"])
+        # a number they typed over stays; empty = the automatic wording again
+        mp.act(self.s, {"action": "text", "id": "", "text": "Rs. 99 LEFT only"}, G1, 25000, T0)
+        self.assertEqual(mp.view(self.s, G1, 25000, T0)["text"], "Rs. 99 LEFT only")
+        mp.act(self.s, {"action": "text", "id": "", "text": ""}, G1, 25000, T0)
+        self.assertEqual(mp.view(self.s, G1, 25000, T0)["text"], "")
+        self.assertIn("donors sent", mp.due(self.s, G1, 25000, T0)["caption"])
+
+    def test_whole_caption_edit_for_one_proof_and_line_breaks(self):
+        a = mp.add(self.s, jpg(1), 3000, now=T0)
+        mp.act(self.s, {"action": "mode", "value": "single"}, G1, 10, T0)
+        mp.act(
+            self.s,
+            {
+                "action": "text",
+                "id": a,
+                "text": "Rs. 3,000  came in today\r\n\r\n\r\n\r\nfrom Lahore {x}",
+            },
+            G1,
+            40000,
+            T0,
+        )
+        d = mp.due(self.s, G1, 40000, T0)
+        self.assertEqual(d["caption"], "Rs. 3,000 came in today\n\nfrom Lahore {x}")
+        self.assertEqual(mp.view(self.s, G1, 40000, T0)["shots"][0]["caption"], d["caption"])
+        # a line added before is now part of the text
+        mp.act(self.s, {"action": "line", "id": a, "text": "old line"}, G1, 40000, T0)
+        mp.act(self.s, {"action": "text", "id": a, "text": "New words"}, G1, 40000, T0)
+        self.assertEqual(mp.due(self.s, G1, 40000, T0)["caption"], "New words")
+
 
 class Sending(unittest.TestCase):
     def setUp(self):

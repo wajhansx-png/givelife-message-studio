@@ -240,7 +240,7 @@ test('nothing read: type the amount, hide by hand (still works)', async ({ page 
   await expect(tiles(page)).toHaveCount(3);
 });
 
-test('Collage | One by one; the group sees the exact caption; ✎ Your line; Test', async ({
+test('Collage | One by one; the group sees the exact caption; ✎ Edit text; Test', async ({
   page,
 }) => {
   await open(page);
@@ -256,11 +256,36 @@ test('Collage | One by one; the group sees the exact caption; ✎ Your line; Tes
   );
   await expect(page.locator('#proofCaption')).toContainText('3 donors sent Rs. 8,500');
   await expect(page.locator('#proofCaption')).toContainText('LEFT');
+  // the words push to give: others are giving, only a few people are left, you can save a life
+  await expect(page.locator('#proofCaption')).toContainText(
+    /Only \d+ people? giving Rs\. [\d,]+ can finish it/,
+  );
+  await expect(page.locator('#proofCaption')).toContainText('You can save a life');
+  // ✎ Edit text: the WHOLE caption can be changed (words, emojis, numbers), not only a line under it
+  await expect(page.locator('#proofLine')).toHaveText('✎ Edit text');
   await page.locator('#proofLine').click();
-  await page.locator('#proofAskInput').fill('JazakAllah, every share counts.');
+  const area = page.locator('#proofAskArea');
+  await expect(area).toBeVisible();
+  await expect(area).toHaveValue(/3 donors sent Rs\. 8,500/);
+  await expect(page.locator('#proofAskInput')).toBeHidden();
+  await area.fill(
+    (await area.inputValue()).replace(
+      'JazakAllah to each of them.',
+      'Alhamdulillah for all of them.',
+    ) + '\nJazakAllah, every share counts.',
+  );
   await page.locator('#proofAskSave').click();
-  await expect(page.locator('#proofMsg')).toHaveText('Line saved ✓');
+  await expect(page.locator('#proofMsg')).toHaveText('Text saved ✓');
+  await expect(page.locator('#proofCaption')).toContainText('Alhamdulillah for all of them.');
   await expect(page.locator('#proofCaption')).toContainText('every share counts');
+  expect((await api(port, '/money-proof')).next.caption).toContain('3 donors sent Rs. 8,500');
+  // empty = the automatic wording again
+  await page.locator('#proofLine').click();
+  await page.locator('#proofAskArea').fill('');
+  await page.locator('#proofAskSave').click();
+  await expect(page.locator('#proofMsg')).toHaveText('Back to the automatic text.');
+  await expect(page.locator('#proofCaption')).toContainText('JazakAllah to each of them.');
+  await expect(page.locator('#proofCaption')).not.toContainText('every share counts');
   // One by one: oldest first
   await page.locator('#proofMode-single').click();
   await expect(page.locator('#proofMsg')).toHaveText('One by one: one proof with each post.');
@@ -277,7 +302,7 @@ test('Collage | One by one; the group sees the exact caption; ✎ Your line; Tes
   await expect(page.locator('#iosActions button')).toHaveText([
     'See bigger',
     'Change amount',
-    'Your line',
+    'Edit text',
     'Test',
     'Remove',
     'Cancel',
@@ -287,13 +312,13 @@ test('Collage | One by one; the group sees the exact caption; ✎ Your line; Tes
   await expect(tiles(page).first()).not.toHaveClass(/is-sent/);
 });
 
-test('tap a proof: See bigger · Change amount · Your line · Remove (red) · Cancel', async ({
+test('tap a proof: See bigger · Change amount · Edit text · Remove (red) · Cancel', async ({
   page,
 }) => {
   await open(page);
   await tiles(page).first().locator('.poster-tile-main').click();
   const labels = await page.locator('#iosActions button').allTextContents();
-  expect(labels).toEqual(['See bigger', 'Change amount', 'Your line', 'Remove', 'Cancel']);
+  expect(labels).toEqual(['See bigger', 'Change amount', 'Edit text', 'Remove', 'Cancel']);
   await expect(page.locator('#iosActions .ios-red')).toHaveText('Remove');
   await sheet(page, 'See bigger');
   await expect(page.locator('#posterBig')).toBeVisible();
@@ -313,7 +338,8 @@ test('tap a proof: See bigger · Change amount · Your line · Remove (red) · C
   await expect(tiles(page).first().locator('.proof-amt')).toHaveText('Rs. 6,000');
   // Cancel in the ask box changes nothing
   await page.locator('#proofTile-1').click();
-  await sheet(page, 'Your line');
+  await sheet(page, 'Edit text');
+  await expect(page.locator('#proofAskArea')).toHaveValue(/came in/);
   await page.locator('#proofAskCancel').click();
   await page.locator('#proofTile-1').click();
   await sheet(page, 'Remove');
@@ -374,4 +400,61 @@ test('computer: Pictures sits beside Rewrite on the main screen and opens the pa
   expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await b.click();
   await expect(page.locator('#picturesPage')).toBeVisible();
+});
+
+test('several at once: a tile with live words for each; clear ones add by themselves, unclear ones ask', async ({
+  page,
+}) => {
+  await open(page);
+  await api(port, '/money-proof', { action: 'ours', name: 'Muhammad Hassan Azmat' });
+  await page.reload();
+  await page.waitForFunction(() => window.GLMoneyProof && window.GLLoadPosterSet);
+  await page.evaluate(() => window.GLMoneyProof.open());
+  await expect(page.locator('#proofWrap')).toHaveAttribute('data-state', 'ready');
+  const before = await tiles(page).count();
+  // the reader gives one receipt each: two clear ones, then nothing readable
+  await page.evaluate(
+    (q) => {
+      window.__queue = q;
+      window.GLProofReader = async () => ({ lines: window.__queue.shift() || [] });
+    },
+    [LINES('TID2001', '1,100'), LINES('TID2002', '1,200'), []],
+  );
+  await page.route('**/money-proof', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 900));
+    await route.continue();
+  });
+  await page.locator('#proofFile').setInputFiles([shot('m1.jpg'), shot('m2.jpg'), shot('m3.jpg')]);
+  await expect(page.locator('#proofSet .pt-pending')).toHaveCount(3); // all three at once
+  await expect(page.locator('#proofSet .pt-pending .pt-bar')).toHaveCount(3);
+  await expect(page.locator('#proofMsg')).toHaveText(/^(Reading|Adding) \d of 3…$/);
+  await expect(page.locator('#proofSet .pt-pending').first()).toContainText(/Sending|Saving/);
+  await expect(page.locator('#proofReview')).toBeHidden(); // the clear ones never ask
+  // the third could not be read: it waits as "Check me" and then gets its check sheet
+  await expect(page.locator('#proofReview')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#proofRevTitle')).toHaveText('Screenshot 3 of 3');
+  await expect(tiles(page)).toHaveCount(before + 2);
+  // nothing was found, so the owner hides the sender by hand (a drag over the picture)
+  const pic = await page.locator('#proofRevCanvas').boundingBox();
+  await page.mouse.move(pic.x + 31, pic.y + 77);
+  await page.mouse.down();
+  await page.mouse.move(pic.x + 140, pic.y + 130, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('#proofRevUndo')).toBeEnabled();
+  await page.locator('#proofRevAmount').fill('700');
+  await page.locator('#proofRevAdd').click();
+  await expect(page.locator('#proofMsg')).toContainText('3 proofs added ✓', { timeout: 20000 });
+  await expect(page.locator('#proofSet .pt-pending')).toHaveCount(0);
+  await expect(tiles(page)).toHaveCount(before + 3);
+  const amounts = await tiles(page).locator('.proof-amt').allTextContents();
+  expect(amounts.slice(-3)).toEqual(['Rs. 1,100', 'Rs. 1,200', 'Rs. 700']);
+  // the same screenshots again are refused one by one and said in red
+  await page.evaluate(
+    (q) => (window.__queue = q),
+    [LINES('TID2001', '1,100'), LINES('TID2002', '1,200')],
+  );
+  await page.locator('#proofFile').setInputFiles([shot('m1.jpg'), shot('m2.jpg')]);
+  await expect(page.locator('#proofMsg')).toContainText('not added', { timeout: 20000 });
+  await expect(page.locator('#proofMsg')).toHaveAttribute('data-kind', 'err');
+  await expect(tiles(page)).toHaveCount(before + 3);
 });

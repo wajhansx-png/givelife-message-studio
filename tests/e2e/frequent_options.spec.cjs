@@ -87,7 +87,9 @@ for (const [width, height] of [
         page: document.documentElement.scrollHeight - innerHeight,
       };
     });
-    expect(m.inner).toBeLessThanOrEqual(1);
+    // a small old phone (320x568) gives a row to Prepare case · Pictures, so a long message may scroll in its card
+    if (height >= 600) expect(m.inner).toBeLessThanOrEqual(1);
+    else await expect(page.locator('#ui2SetupCase')).toBeVisible();
     expect(m.page).toBeLessThanOrEqual(1);
   });
 
@@ -106,7 +108,8 @@ test('phone: the message sits low, right above Rewrite · ‹ ›, and a long on
     page.evaluate(() => {
       const c = document.getElementById('chat').getBoundingClientRect();
       const g = document.getElementById('groupPreview').getBoundingClientRect();
-      const n = document.getElementById('ui2GnavMain').getBoundingClientRect();
+      // phone: the Prepare case · Pictures row sits right above Rewrite · ‹ ›, so the message sits above that row
+      const n = document.getElementById('ui2SetupCase').getBoundingClientRect();
       return {
         above: g.top - c.top,
         toNav: n.top - g.bottom,
@@ -120,7 +123,7 @@ test('phone: the message sits low, right above Rewrite · ‹ ›, and a long on
       (document.getElementById('groupPreview').innerHTML =
         '<div><b>Short message.</b></div><div>Rs. 18,000 LEFT</div>'),
   );
-  // a short message sits low: 12px above Rewrite · ‹ › (owner: the thumb spot), the space is above it
+  // a short message sits low: just above Prepare case · Pictures and Rewrite · ‹ › (the thumb spot), space above it
   await expect.poll(async () => Math.abs((await gaps()).toNav - 24)).toBeLessThan(3);
   expect((await gaps()).above).toBeGreaterThan(100);
   // a long message: starts at the top, nothing is cut off, never under the buttons
@@ -132,7 +135,7 @@ test('phone: the message sits low, right above Rewrite · ‹ ›, and a long on
   // it scrolls inside its card, and the card's visible part ends above the buttons
   const edge = await page.evaluate(
     () =>
-      document.getElementById('ui2GnavMain').getBoundingClientRect().top -
+      document.getElementById('ui2SetupCase').getBoundingClientRect().top -
       document.getElementById('chat').getBoundingClientRect().bottom,
   );
   expect(edge).toBeGreaterThanOrEqual(0);

@@ -3450,9 +3450,9 @@ document.addEventListener(
   );
 })();
 
-/* Prepare case, one tap from the main page (owner, 2026-12-02: "easier, the steps open directly"). A quiet pill under the
-   top bar, centred: it opens the five steps of Prepare case at once and skips the Case page. It shows only on the
-   main Message screen, and hides itself when a long message would reach it. */
+/* Prepare case, one tap from the main page (owner, 2026-12-02: "easier, the steps open directly"): it opens the
+   steps of Prepare case at once and skips the Case page. It shows only on the main Message screen. Tablet and
+   computer: a quiet pill under the top bar, centred, that steps aside when a long message would reach it. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const b = document.createElement('button');
@@ -3474,21 +3474,53 @@ document.addEventListener(
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Pictures</span>';
   pic.onclick = () => window.GLMoneyProof?.open();
   document.body.append(pic);
+  /* Phone (owner, 2026-12-10: "near thumb"): the pair has its own row just above Rewrite and ‹ ›; the message card
+     gives up that room (body.ui2-pills-low), so a long message never covers them and they never hide. */
+  const put = (el, prop, v) =>
+    el.style.getPropertyValue(prop) !== v && el.style.setProperty(prop, v, 'important');
   const sync = () => {
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
+    const phone = innerWidth < 600;
+    const nav = $('ui2GnavMain')?.getBoundingClientRect();
+    /* the Timer & groups panel is open: it needs the room, so the pair waits; a very short screen keeps the old way */
+    const open = !!document.querySelector(
+      '.ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden])',
+    );
+    const low = main && phone && innerHeight >= 500 && !open && !!nav?.height;
+    document.body.classList.toggle('ui2-pills-low', low);
     const card = $('focusFormatted');
     let free = true;
-    if (main && card) {
+    if (main && !low && card) {
       const top = card.getBoundingClientRect().top;
       free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
     }
-    if (b.hidden !== !(main && free)) b.hidden = !(main && free);
-    const phone = innerWidth < 600;
+    // phone: only in its row (never shown at the top, then moved); never on the open Timer panel
+    const show = main && (phone ? (innerHeight >= 500 ? low : free && !open) : free);
+    if (b.hidden !== !show) b.hidden = !show;
     pic.hidden = b.hidden || !phone;
-    if (!pic.hidden) pic.style.left = Math.round(b.getBoundingClientRect().right + 8) + 'px';
+    if (low && !b.hidden) {
+      const top = Math.round($('ui2GnavMain').getBoundingClientRect().top - 52) + 'px';
+      const left = Math.round((innerWidth - (b.offsetWidth + 8 + pic.offsetWidth)) / 2);
+      for (const el of [b, pic]) {
+        put(el, 'top', top);
+        put(el, 'transform', 'none');
+      }
+      put(b, 'left', left + 'px');
+      put(pic, 'left', left + b.offsetWidth + 8 + 'px');
+    } else {
+      for (const p of ['top', 'transform', 'left']) b.style.removeProperty(p);
+      for (const p of ['top', 'transform']) pic.style.removeProperty(p);
+      if (!pic.hidden) pic.style.left = Math.round(b.getBoundingClientRect().right + 8) + 'px';
+    }
   };
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);
   setInterval(sync, 700);
   sync();
+  /* the card changes size (the Timer panel opens, the page settles): the row follows Rewrite at once */
+  const follow = () =>
+    $('card') && typeof ResizeObserver === 'function'
+      ? new ResizeObserver(sync).observe($('card'))
+      : setTimeout(follow, 500);
+  follow();
 })();

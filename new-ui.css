@@ -11539,3 +11539,50 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .pt-clear {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
+
+/* The card's tools sit in one full-width row under the picture and the words (three buttons fit on any phone):
+   Edit text · Test · Send now. Send now is the one real send, so it is the one blue button. */
+.pictures-page .proof-next {
+  flex-wrap: wrap;
+}
+.pictures-page .proof-next .proof-card {
+  min-height: 140px;
+}
+.pictures-page .proof-next-tools {
+  flex: 1 1 100%;
+  gap: 8px;
+}
+html body:not(#a):not(#b):not(#c):not(#d):not(#e) dialog.pictures-page .proof-next-tools button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 12px;
+  background: #2c2c2e !important;
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e)
+  dialog.pictures-page
+  .proof-next-tools
+  #proofSend {
+  background: #0066e0 !important;
+  font-weight: 600;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e)
+  dialog.pictures-page
+  .proof-next-tools
+  button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 340px) {
+  .pictures-page #proofLine span {
+    display: none;
+  }
+}

@@ -6,7 +6,8 @@
       check sheet: amount (must be there), "Is this our account?" Yes / No (only for a new receiver, asked once),
       drag on the picture = hide more, Undo, Skip, Add.
    Tap a proof -> See bigger · Change amount · Edit text (One by one) · Remove (red) · Cancel.
-   Collage | One by one (2 or more waiting).  Group sees: the picture and the exact caption -> ✎ Edit text (every word), Test.
+   Collage | One by one (2 or more waiting).  Group sees: the picture and the exact caption -> ✎ Edit text (every word),
+   Test (test group), Send now (main group, once; asks first).
    Remove all old proofs is not needed: after 3 days a proof stops by itself.
 
    Logic: the clear screenshot never leaves the phone (only the blurred one is sent); the same payment is refused
@@ -61,8 +62,8 @@
 <button type="button" id="proofMode-collage" data-v="collage" aria-pressed="false">Collage</button><button type="button" id="proofMode-single" data-v="single" aria-pressed="false">One by one</button></div>
 <div class="proof-next" id="proofNext" hidden>
 <button type="button" class="proof-next-pic" id="proofNextPic" aria-label="See what the group sees, bigger"><img alt=""></button>
-<div class="proof-card"><p class="proof-caption" id="proofCaption"></p>
-<div class="proof-next-tools"><button type="button" id="proofLine">✎ Edit text</button><button type="button" id="proofTest">Test</button></div></div></div>
+<div class="proof-card"><p class="proof-caption" id="proofCaption"></p></div>
+<div class="proof-next-tools"><button type="button" id="proofLine"><span aria-hidden="true">✎ </span>Edit text</button><button type="button" id="proofTest">Test</button><button type="button" id="proofSend">Send now</button></div></div>
 <div class="proof-list" id="proofList" role="list" hidden></div>
 <p class="ios-foot" id="proofFoot"></p>
 <p class="poster-extras-msg" id="proofMsg" role="status" aria-live="polite"></p>
@@ -341,7 +342,7 @@
     if (img.src) choices.push(['See bigger', 'see']);
     choices.push(['Change amount', 'amount']);
     if ((view?.mode || 'collage') === 'single' && !s.sent) choices.push(['Edit text', 'line']);
-    if (isNext) choices.push(['Test', 'test']);
+    if (isNext) choices.push(['Test', 'test'], ['Send now', 'send']);
     choices.push(['Remove', 'remove', true]);
     const what = await choose(
       'Proof ' + n + ' · ' + rs(s.amount) + (s.sent ? ' · sent' : ''),
@@ -357,6 +358,7 @@
       if (v !== null) call({ action: 'text', id: s.id, text: v }, textDone(v));
     }
     if (what === 'test') $('proofTest').onclick();
+    if (what === 'send') $('proofSend').onclick();
     if (what === 'remove') call({ action: 'remove', id: s.id }, 'Proof ' + n + ' removed.');
   }
 
@@ -400,6 +402,30 @@
     } finally {
       b.disabled = false;
       b.textContent = 'Test';
+    }
+  };
+
+  /* Send now: this picture and text go to the main group now, once (so the next post does not repeat them) */
+  $('proofSend').onclick = async () => {
+    const b = $('proofSend');
+    if (busy || b.disabled || !view?.next) return;
+    const what = await choose('Send this to the main group now? It goes once.', [
+      ['Send now', 'go'],
+    ]);
+    if (what !== 'go') return;
+    b.disabled = true;
+    b.textContent = 'Sending…';
+    try {
+      const r = await api('/money-proof', { action: 'send' });
+      if (r.code === 'SUCCESS') note('Sent to the group ✓');
+      else note(r.message || 'It was not sent. Check WhatsApp and try again.', true);
+      await load();
+      if (r.code === 'SUCCESS') note('Sent to the group ✓');
+    } catch (e) {
+      note(e.message, true);
+    } finally {
+      b.disabled = false;
+      b.textContent = 'Send now';
     }
   };
 

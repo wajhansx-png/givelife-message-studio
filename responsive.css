@@ -13763,7 +13763,10 @@ html
     #chat
     > #ui2GnavMain.ui2-inmsg {
     gap: 8px !important;
-    right: clamp(0px, calc(24% + 2px), calc(100% - 254px)) !important;
+    /* starts at the gutter: never off the left edge, whatever the font width */
+    left: 0 !important;
+    right: auto !important;
+    max-width: 100% !important;
   }
   html
     body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(

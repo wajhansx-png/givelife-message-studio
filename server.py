@@ -974,7 +974,11 @@ def active_case_name():
 def case_names():
     """{"id", "name"} of the open case, "others": the other cases' names, "by_id": id -> name."""
     raw = STORE.get("cases", {}) if STORE else {}
-    cases = [c for c in (raw.get("cases") or []) if isinstance(c, dict)] if isinstance(raw, dict) else []
+    cases = (
+        [c for c in (raw.get("cases") or []) if isinstance(c, dict)]
+        if isinstance(raw, dict)
+        else []
+    )
     now = raw.get("current") if isinstance(raw, dict) else None
     by_id = {c.get("id"): str(c.get("name") or "").strip() for c in cases if c.get("id")}
     return {

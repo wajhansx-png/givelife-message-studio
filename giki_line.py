@@ -419,12 +419,16 @@ class GikiVolunteers(Volunteers):
         tag = self.app.STORE.get(self.MESSAGE_KEY + "_case") if self.app.STORE else None
         old = cases["by_id"].get(tag) if tag and tag != cases["id"] else None
         if old is None and not tag:
+
             def said(name):
                 word = (name or "").split()[0] if (name or "").split() else ""
                 return len(word) >= 3 and re.search(r"(?i)\b" + re.escape(word) + r"\b", text)
+
             if not said(now):
                 old = next((n for n in cases["others"] if said(n)), None)
-        return f"The share message is for {old}, not {now}. Write it again for {now}." if old else ""
+        return (
+            f"The share message is for {old}, not {now}. Write it again for {now}." if old else ""
+        )
 
     def _share(self, text=None, required=True):
         share = (text if isinstance(text, str) and text.strip() else self.message()).strip()

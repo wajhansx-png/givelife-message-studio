@@ -1410,6 +1410,8 @@
   let drawSig = ''; // what the list on screen is drawn from (or being drawn from): the same list is never drawn twice
   /* school tabs (owner): the server marks each donor with d.school; one table for labels */
   const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  // Someone in a school tab who can be sent a DM (has a saved number).
+  const schoolDm = (d, school) => d.school === school && d.has_number !== false;
   let tab = 'all',
     data = { items: [], counts: {} },
     searchTimer,
@@ -1662,10 +1664,15 @@
           ? 'DM ' + ready + (ready === 1 ? ' person' : ' people')
           : tab === 'top'
             ? 'DM Top donors'
-            : 'DM ★ Important';
+            : tab in SCHOOLS
+              ? 'DM ' + SCHOOLS[tab]
+              : 'DM ★ Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
-      el('donorSendImportant').disabled = tab === 'today' && !ready;
+      if (tab in SCHOOLS) el('donorSendImportant').dataset.school = tab;
+      else delete el('donorSendImportant').dataset.school;
+      el('donorSendImportant').disabled =
+        (tab === 'today' && !ready) || (tab in SCHOOLS && !allDonors.some((d) => schoolDm(d, tab)));
     }
     const q = el('donorSearch').value.trim().toLocaleLowerCase();
     data.items = allDonors
@@ -1901,6 +1908,27 @@
       );
     return send('selected', ids, per, fresh);
   }
+  // Giki / Fast / LSE: the people of that tab, the ones on top of the list first, then the ones not contacted yet.
+  function sendSchool(school, per, fresh) {
+    const again = el('batchIncl').checked;
+    const ids = allDonors
+      .filter((d) => schoolDm(d, school) && (again || !d.dm_sent))
+      .sort(
+        (a, b) =>
+          Number(b.important) - Number(a.important) ||
+          Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
+          (a.important_order ?? Number.MAX_SAFE_INTEGER) -
+            (b.important_order ?? Number.MAX_SAFE_INTEGER) ||
+          a.name.localeCompare(b.name),
+      )
+      .map((d) => d.id);
+    if (!ids.length)
+      return notice(
+        'Nobody to send to: ' + SCHOOLS[school] + ' people with no phone number are left out.',
+        true,
+      );
+    return send('selected', ids, per, fresh);
+  }
   const inScope = (d, scope) =>
     scope === 'important'
       ? d.important
@@ -1908,7 +1936,9 @@
         ? d.top_donor
         : scope === 'today'
           ? waitingToday(d)
-          : true;
+          : scope in SCHOOLS
+            ? schoolDm(d, scope)
+            : true;
   function batchAvailable() {
     const scope = pickerScope,
       incl = el('batchIncl').checked;
@@ -2192,6 +2222,7 @@
     batchBody = body;
     picker.close();
     if (pickerScope === 'today') return sendToday(per, el('batchFresh').checked);
+    if (pickerScope in SCHOOLS) return sendSchool(pickerScope, per, el('batchFresh').checked);
     send(pickerScope, undefined, per, el('batchFresh').checked);
   };
   let bankRegenerating = false,
@@ -4580,7 +4611,9 @@
   };
   el('donorSendAll').onclick = () => openBatchPicker('all');
   el('donorSendImportant').onclick = () =>
-    openBatchPicker(tab === 'today' ? 'today' : tab === 'top' ? 'top' : 'important');
+    openBatchPicker(
+      tab === 'today' ? 'today' : tab === 'top' ? 'top' : tab in SCHOOLS ? tab : 'important',
+    );
   el('donorContinue').onclick = openResumeChoice;
   el('donorProgress').querySelector('span').onclick = () => {
     const box = el('donorBatchList');

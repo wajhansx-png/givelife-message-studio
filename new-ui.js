@@ -1791,10 +1791,12 @@ function ui2Observe(run, options) {
       toggle = $('donorToggle'),
       prog = $('donorProgress');
     if (!bar || !dm || !toggle || !prog) return;
-    const count = document
-      .querySelector('.donor-tabs [data-tab="important"] .tab-count')
-      ?.textContent.trim();
-    const n = /Important/.test(dm.textContent) && count ? count : '';
+    // The count beside the DM button is the count of the list it sends to (Important, or a school tab).
+    const src = /Important/.test(dm.textContent) ? 'important' : dm.dataset.school || '';
+    const n = src
+      ? document.querySelector(`.donor-tabs [data-tab="${src}"] .tab-count`)?.textContent.trim() ||
+        ''
+      : '';
     if (dm.dataset.ui2Count !== n) dm.dataset.ui2Count = n;
     const running =
       prog.dataset.active === 'true' && !prog.hidden && toggle.textContent.trim() === 'Stop DMs';

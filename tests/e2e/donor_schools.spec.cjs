@@ -23,6 +23,8 @@ test.beforeAll(async () => {
     ['Umar lse', '923001110010'],
     ['Else Where', '923001110011'],
     ['Falsely Named', '923001110012'],
+    ['Sara Lahore School of Economics', '923001110013'], // the whole name of LSE counts too
+    ['Lahore School Only', '923001110014'], // "Lahore School" alone is not LSE
   ];
   for (const [name, phone] of people) await api(port, '/donors', { action: 'add', name, phone });
 });
@@ -38,10 +40,19 @@ test('the server lists exactly the whole-word matches, and counts them', async (
   expect(giki.counts.giki).toBe(3);
   expect(giki.counts.fast).toBe(2);
   const lse = await api(port, '/donors?tab=lse'); // LSE = Lahore School of Economics: the whole word only
-  expect(lse.items.map((d) => d.name).sort()).toEqual(['Umar lse', 'Zara LSE 2000'].sort());
-  expect(lse.counts.lse).toBe(2);
+  expect(lse.items.map((d) => d.name).sort()).toEqual(
+    ['Sara Lahore School of Economics', 'Umar lse', 'Zara LSE 2000'].sort(),
+  );
+  expect(lse.counts.lse).toBe(3);
   const all = await api(port, '/donors?tab=all');
-  for (const n of ['Breakfast Club', 'Fasting Zain', 'Ahmad Plain', 'Else Where', 'Falsely Named'])
+  for (const n of [
+    'Breakfast Club',
+    'Fasting Zain',
+    'Ahmad Plain',
+    'Else Where',
+    'Falsely Named',
+    'Lahore School Only',
+  ])
     expect(all.items.find((d) => d.name === n).school, n).toBe('');
 });
 
@@ -66,7 +77,7 @@ for (const [w, h] of [
     expect(order.indexOf('lse')).toBe(order.indexOf('top') + 3);
     await expect(tabs.locator('[data-tab="giki"] .tab-count')).toHaveText('3');
     await expect(tabs.locator('[data-tab="fast"] .tab-count')).toHaveText('2');
-    await expect(tabs.locator('[data-tab="lse"] .tab-count')).toHaveText('2');
+    await expect(tabs.locator('[data-tab="lse"] .tab-count')).toHaveText('3');
     await tabs.locator('[data-tab="giki"]').scrollIntoViewIfNeeded();
     const b = await tabs.locator('[data-tab="giki"]').boundingBox();
     expect(b.height, 'easy to hit').toBeGreaterThanOrEqual(40);
@@ -89,8 +100,12 @@ for (const [w, h] of [
     expect((await names()).sort()).toEqual(['Ali Fastian', 'Sara Fast']);
     await tabs.locator('[data-tab="lse"]').scrollIntoViewIfNeeded();
     await tabs.locator('[data-tab="lse"]').click();
-    await expect.poll(async () => (await names()).length).toBe(2);
-    expect((await names()).sort()).toEqual(['Umar lse', 'Zara LSE 2000']);
+    await expect.poll(async () => (await names()).length).toBe(3);
+    expect((await names()).sort()).toEqual([
+      'Sara Lahore School of Economics',
+      'Umar lse',
+      'Zara LSE 2000',
+    ]);
     await tabs.locator('[data-tab="fast"]').scrollIntoViewIfNeeded();
     await tabs.locator('[data-tab="fast"]').click();
     await expect.poll(async () => (await names()).length).toBe(2);
@@ -104,3 +119,138 @@ for (const [w, h] of [
       true,
     );
   });
+
+/* "Give all options to each user as in other tabs" (owner, 2026-12-10): a school tab has its own DM button, like Top
+   and To DM today: the start request is stubbed here, so nothing is sent (fake WhatsApp only). */
+const open = async (page, w, h, stub) => {
+  await page.setViewportSize({ width: w, height: h });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  page.on('dialog', (d) => d.accept());
+  const posts = [];
+  if (stub)
+    await page.route('**/donor-delivery', async (r) => {
+      if (r.request().method() !== 'POST') return r.continue();
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { reply: 'Stubbed: nothing was sent.' } });
+    });
+  await page.goto('/new#/donors/all');
+  await expect(page.locator('.donor-row').first()).toBeVisible();
+  return posts;
+};
+const goTab = async (page, tab) => {
+  const b = page.locator(`#donorsPage .donor-tabs [data-tab="${tab}"]`);
+  await b.scrollIntoViewIfNeeded();
+  await b.click();
+  await expect(b).toHaveAttribute('aria-selected', 'true');
+};
+const idsOf = async (tab) => (await api(port, `/donors?tab=${tab}`)).items.map((d) => d.id).sort();
+
+for (const [w, h] of [
+  [360, 740],
+  [1440, 900],
+])
+  test(`donors ${w}x${h}: DM Giki / DM Fast / DM LSE send to that tab's people only`, async ({
+    page,
+  }) => {
+    const posts = await open(page, w, h, true);
+    const dm = page.locator('#donorSendImportant');
+    await expect(dm).toHaveText('DM ★ Important');
+    for (const [tab, label, count] of [
+      ['giki', 'DM Giki', 3],
+      ['fast', 'DM Fast', 2],
+      ['lse', 'DM LSE', 3],
+    ]) {
+      await goTab(page, tab);
+      await expect(dm, tab).toHaveText(label);
+      await expect(dm, tab).toBeEnabled();
+      await expect(dm, tab).toHaveAttribute('data-ui2-count', String(count)); // the number beside the button
+      await dm.click();
+      await expect(page.locator('#batchAudience'), tab).toContainText(`${count} not contacted yet`);
+      await expect(page.locator('#batchCount'), tab).toHaveValue(String(count));
+      const before = posts.length;
+      await page.locator('#batchStart').click();
+      await expect.poll(() => posts.length, { message: tab }).toBe(before + 1);
+      expect(posts[before].scope, tab).toBe('selected');
+      expect([...posts[before].ids].sort(), tab).toEqual(await idsOf(tab));
+      expect(posts[before].limit, tab).toBe(count);
+      await expect(page.locator('#batchStart')).toBeHidden();
+    }
+    await goTab(page, 'all');
+    await expect(dm).toHaveText('DM ★ Important'); // the other tabs are unchanged
+    await goTab(page, 'top');
+    await expect(dm).toHaveText('DM Top donors');
+  });
+
+test('a person in a school tab has the same options as in All', async ({ page }) => {
+  await open(page, 1440, 900, false);
+  const row = () => page.locator('#donorRows .donor-row', { hasText: 'Haris Giki 1500' }).first();
+  const options = () =>
+    row().evaluate((r) =>
+      [...r.querySelectorAll('button, summary, a, input')].map(
+        (b) => b.getAttribute('aria-label') || b.className || b.tagName,
+      ),
+    );
+  const menu = async () => {
+    await row().locator('.donor-more summary').click();
+    return row()
+      .locator('.donor-more')
+      .evaluate((m) => m.innerText.replace(/\s+/g, ' ').trim());
+  };
+  const inAll = await options();
+  expect(inAll.length).toBeGreaterThan(4); // star, DM, donated, calendar, ···
+  const menuAll = await menu();
+  await goTab(page, 'giki');
+  expect(await options()).toEqual(inAll);
+  expect(await menu()).toEqual(menuAll);
+});
+
+test('a school DM leaves out people already contacted unless Include contacted is ticked', async ({
+  page,
+}) => {
+  const giki = (await api(port, '/donors?tab=giki')).items;
+  const first = giki.find((d) => d.name === 'Haris Giki 1500');
+  // one fake DM (fake WhatsApp): this person is now contacted
+  const sent = await api(port, '/donor-send', {
+    id: first.id,
+    request_id: 'school-contacted-0001',
+    poster: false,
+  });
+  expect(sent.code).toBe('SUCCESS');
+  const posts = await open(page, 1440, 900, true);
+  await goTab(page, 'giki');
+  const dm = page.locator('#donorSendImportant');
+  await expect(dm).toHaveText('DM Giki');
+  await dm.click();
+  await expect(page.locator('#batchAudience')).toContainText('2 not contacted yet');
+  await page.locator('#batchStart').click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].ids).toHaveLength(2);
+  expect(posts[0].ids).not.toContain(first.id);
+  expect(posts[0].limit).toBe(2);
+  await dm.click();
+  await page.locator('#ui2SpeedMore summary').click(); // More options
+  await page.locator('label.bm-chip:has(#batchIncl)').click(); // Include contacted
+  await expect(page.locator('#batchCount')).toHaveValue('3');
+  await page.locator('#batchStart').click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect([...posts[1].ids].sort()).toEqual(await idsOf('giki'));
+  expect(posts[1].limit).toBe(3);
+});
+
+test('wide screen: the tab row slides inside its box, the mouse wheel moves it, the search stays on screen', async ({
+  page,
+}) => {
+  await open(page, 1280, 720, false);
+  const strip = page.locator('#donorsPage .donor-tabs');
+  const box = await strip.boundingBox();
+  expect(box.x + box.width, 'inside the screen').toBeLessThanOrEqual(1280);
+  const search = await page.locator('#donorSearch').boundingBox();
+  expect(search.x + search.width, 'search on screen').toBeLessThanOrEqual(1280);
+  const over = await strip.evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(over, '11 tabs are wider than the row').toBeGreaterThan(0);
+  await page.mouse.move(box.x + 80, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => strip.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
+  await page.mouse.wheel(0, -2000);
+  await expect.poll(() => strip.evaluate((e) => e.scrollLeft)).toBe(0);
+});

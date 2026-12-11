@@ -154,9 +154,12 @@ class DonorBook:
         ("giki", re.compile(r"(?<![^\W\d_])giki(?:ans?|i)?(?![^\W\d_])", re.I)),
         ("fast", re.compile(r"(?<![^\W\d_])fast(?:ians?)?(?![^\W\d_])", re.I)),
         (
-            "lse",
-            re.compile(r"(?<![^\W\d_])lse(?:ians?|ans?)?(?![^\W\d_])", re.I),
-        ),  # Lahore School of Economics
+            "lse",  # Lahore School of Economics: the short word or the whole name
+            re.compile(
+                r"(?<![^\W\d_])(?:lse(?:ians?|ans?)?|lahore\s+school\s+of\s+economics)(?![^\W\d_])",
+                re.I,
+            ),
+        ),
     )
 
     @classmethod

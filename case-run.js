@@ -226,6 +226,7 @@
     const s = JSON.stringify(data);
     if (s === sig) return;
     sig = s;
+    dispatchEvent(new Event('case-run-data')); // the main screen's case line follows
     const wa = $('crWa');
     wa.replaceChildren(
       make('span', 'cr-dot'),
@@ -3945,7 +3946,10 @@
     },
     true,
   );
-  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep };
+  /* the main screen's case line: the case name and what is still missing ('' = ready) */
+  const brief = () =>
+    data ? { name: data.case?.name || '', why: prepText(data.checks || {}) } : null;
+  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep, brief };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

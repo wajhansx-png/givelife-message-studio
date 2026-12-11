@@ -5834,6 +5834,15 @@
   border-radius: 50%;
   background: #34d399;
 }
+.UI2 dialog.case-sheet .cr-num[aria-invalid] {
+  box-shadow: inset 0 0 0 2px #ff453a !important;
+}
+.UI2 dialog.case-page .cr-sw[aria-disabled='true'] {
+  opacity: 0.45;
+}
+.UI2 dialog.case-page [data-ok='0'] > .cr-dot {
+  background: #ff453a; /* WhatsApp off: never a green dot */
+}
 /* the top line in words ("All fine · next 3:40 PM"): on a narrow phone it shortens, it never wraps */
 .UI2 dialog.case-page .cr-wa {
   min-width: 0;

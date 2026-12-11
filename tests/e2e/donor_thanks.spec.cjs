@@ -191,7 +191,7 @@ test('Report exposes editable 5/10/20 Thanks donors pacing and endpoints require
   await page.goto('/new');
   await page.evaluate(() => document.querySelector('.report-open').click());
   const card = page.locator('.auto-card[data-control="thanks"]');
-  await expect(card.getByRole('switch', { name: 'Thanks donors', exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { name: 'Thank donors', exact: true })).toBeVisible();
   await card.locator('h4').click();
   await expect(card.locator('[name=gap_minutes]')).toHaveValue('5');
   await expect(card.locator('[name=batch_size]')).toHaveValue('10');

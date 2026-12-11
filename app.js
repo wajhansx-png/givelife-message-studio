@@ -1762,11 +1762,17 @@ function paintGroupTimes(data) {
       .filter(
         (t) => typeof t === 'number' && Number.isFinite(t) && t > 0 && t <= Date.now() / 1000 + 60,
       );
+    /* the Today panel shows today only (Pakistan time): an older send is "Not sent today" */
+    const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+    const todayOnly = el.closest('#ui2Today'),
+      latest = valid.length ? Math.max(...valid) : 0;
     el.textContent = !groupSentTimes
       ? 'Checking…'
-      : !valid.length
-        ? 'Not sent yet'
-        : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
+      : todayOnly && latest && day(latest) !== day(Date.now() / 1000)
+        ? 'Not sent today'
+        : !valid.length
+          ? 'Not sent yet'
+          : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
     el.title =
       keys.length > 1
         ? keys
@@ -2655,6 +2661,7 @@ async function checkWa() {
   setNote('waRes', 'Checking the groups…');
   try {
     const d = await (await fetch('/wa-check')).json();
+    $('waOut').hidden = !d.whatsapp; // nothing to log out of while it is not connected
     if (!d.whatsapp) setNote('waRes', 'Not connected. Use the WhatsApp button at the top.', 'err');
     else if (d.missing && d.missing.length)
       setNote(

@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const BASE = window.GIKI_BASE || '/giki'; // /giki or /giki2: each page has its own list and WhatsApp
-  const TITLE = window.GIKI_TITLE || 'Giki';
+  const TITLE = window.GIKI_TITLE || 'Giki 1';
   const make = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -674,9 +674,11 @@
         card.prepend(row);
       }
       const now = ($('volMessage')?.value || '').trim();
+      const problem = $('volMessage')?.dataset.problem || '';
       const line = row.querySelector('.giki-share-line'),
-        shown = now ? now.replace(/\s+/g, ' ') : 'Not written yet';
+        shown = problem || (now ? now.replace(/\s+/g, ' ') : 'Not written yet');
       if (line.textContent !== shown) line.textContent = shown;
+      line.classList.toggle('is-wrong', !!problem); // another case's message: DM all waits for a new one
       row.querySelector('.giki-edit').textContent = now ? 'Edit' : 'Write';
       row
         .querySelector('.giki-edit')

@@ -16,7 +16,7 @@ CONTROLS = (GROUP, DONOR_DM, IMPORTANT, VOLUNTEER, THANKS)
 RUNNING = ("Starting", "Sending", "Waiting")
 SETTINGS_KEY = "auto_controls_settings"
 TITLES = {
-    THANKS: "Thanks donors",
+    THANKS: "Thank donors",
     GROUP: "Group Auto",
     DONOR_DM: "DM Top Donors",
     IMPORTANT: "DM Important Donors",

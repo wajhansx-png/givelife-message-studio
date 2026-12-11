@@ -273,6 +273,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.UI2.giki .giki-share-line.is-wrong {
+  color: #ff9f0a;
+  white-space: normal;
+}
 .UI2.giki .giki-share .tool {
   flex: 0 0 auto;
   min-width: 64px;

@@ -7423,3 +7423,7 @@ html body .donor-page .donor-tabs::-webkit-scrollbar {
   height: 0 !important;
   background: transparent !important;
 }
+/* an Urdu / Arabic line (format.js) takes its own direction: "(2:45)" stays at its end, never on the wrong side */
+.wa-rtl {
+  unicode-bidi: plaintext;
+}

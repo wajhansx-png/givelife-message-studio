@@ -444,7 +444,24 @@
       el('donorResumeTime').focus();
     }
   };
-  el('donorResumeNowInline').onclick = () => submitResume();
+  /* Resume restarts real DMs: the first tap asks on the button itself, the second (within 4 s) resumes */
+  el('donorResumeNowInline').onclick = () => {
+    const b = el('donorResumeNowInline');
+    if (b.dataset.sure !== '1') {
+      b.dataset.sure = '1';
+      b.textContent = 'Tap again to resume';
+      clearTimeout(b._sure);
+      b._sure = setTimeout(() => {
+        delete b.dataset.sure;
+        b.textContent = 'Resume now';
+      }, 4000);
+      return;
+    }
+    clearTimeout(b._sure);
+    delete b.dataset.sure;
+    b.textContent = 'Resume now';
+    submitResume();
+  };
   el('donorResumeAtInline').onclick = () => {
     openResumeChoice();
     el('donorResumeSchedule').click();
@@ -464,7 +481,7 @@
   const add = make('dialog', 'donor-form-dialog');
   add.id = 'donorAddDialog';
   add.setAttribute('aria-label', 'Add donor');
-  add.innerHTML = `<h2>Add donor</h2><form id="donorAddForm"><label for="donorNewName">Name or saved label</label><input id="donorNewName" name="donor_name" aria-describedby="donorAddNote" maxlength="120" placeholder="Ali Donor or D25" autocomplete="off"><label for="donorNewPhone">Phone number (optional)</label><input id="donorNewPhone" name="donor_phone" aria-describedby="donorAddNote" type="password" inputmode="tel" autocomplete="off" placeholder="Optional. Country code, or Pakistani 03 number"><p id="donorAddNote" role="status"></p><div class="donor-form-actions"><button type="button" id="donorAddCancel">Cancel</button><button type="submit" class="primary" id="donorAddSave">Add donor</button></div></form><details><summary>Import verified contacts</summary><button type="button" id="donorImport">Choose contacts file</button><input type="file" id="donorImportFile" accept="application/json,.json" hidden></details>`;
+  add.innerHTML = `<h2>Add donor</h2><form id="donorAddForm"><label for="donorNewName">Name or saved label</label><input id="donorNewName" name="donor_name" aria-describedby="donorAddNote" maxlength="120" placeholder="Ali Donor or D25" autocomplete="off"><label for="donorNewPhone">Phone number (optional)</label><input id="donorNewPhone" name="donor_phone" aria-describedby="donorAddNote" type="tel" inputmode="tel" autocomplete="off" placeholder="Optional. Country code, or Pakistani 03 number"><p id="donorAddNote" role="status"></p><div class="donor-form-actions"><button type="button" id="donorAddCancel">Cancel</button><button type="submit" class="primary" id="donorAddSave">Add donor</button></div></form><details><summary>Import verified contacts</summary><button type="button" id="donorImport">Choose contacts file</button><input type="file" id="donorImportFile" accept="application/json,.json" hidden></details>`;
   document.body.append(add);
   /* Drag to reorder, one helper for every order list (Apple's reorder control): hold ≡ and move, the others make
      room, and the new order is saved when you let go. A light buzz on a phone. Keyboard: focus ≡, then ↑ / ↓. */
@@ -1426,6 +1443,24 @@
   try {
     singlePosterOn = sessionStorage.getItem('givelife-donor-row-poster') !== '0';
   } catch (e) {}
+  /* Search: fancy letters match plain ones; 4+ digits ask the server, which alone holds the numbers. */
+  const plain = (t) =>
+    String(t || '')
+      .normalize('NFKC')
+      .toLocaleLowerCase();
+  const numberHits = { q: '', ids: new Set() };
+  async function findNumbers(q) {
+    const digits = q.replace(/\D/g, '');
+    if (digits.length < 4) return void ((numberHits.q = q), (numberHits.ids = new Set()));
+    if (numberHits.q === q) return;
+    numberHits.q = q;
+    try {
+      const r = await api('/donors?tab=all&q=' + encodeURIComponent(digits));
+      if (numberHits.q !== q) return;
+      numberHits.ids = new Set((r.items || []).map((d) => d.id));
+      applyFilters();
+    } catch (_) {}
+  }
   let allDonors = [],
     loaded = false,
     loadPromise = null,
@@ -1687,7 +1722,8 @@
             (tab === 'today' && waitingToday(d))) &&
           !(tab === 'important' && hideSent && d.dm_sent && !q) &&
           (!q ||
-            d.name.toLocaleLowerCase().includes(q) ||
+            plain(d.name).includes(plain(q)) ||
+            numberHits.ids.has(d.id) ||
             (d.notes || '').toLocaleLowerCase().includes(q)),
       )
       .sort(
@@ -4456,6 +4492,7 @@
     ta.placeholder =
       'Assalam o alaikum {name}, please share this case in your groups…  ({name} becomes their name)';
     ta.value = draft ?? vols.message ?? '';
+    ta.dataset.problem = (draft == null && vols.share_problem) || ''; // Giki: written for another case
     const hint = make('p', 'vol-message-hint', 'Use {name} for their first name.');
     hint.id = 'volMessageHint';
     ta.setAttribute('aria-describedby', hint.id);
@@ -4543,6 +4580,7 @@
     } catch (e) {}
     clearTimeout(searchTimer);
     searchTimer = setTimeout(applyFilters, 80);
+    findNumbers(el('donorSearch').value.trim());
   };
   const syncToggle = async () => {
     try {

@@ -248,7 +248,18 @@ function ui2Observe(run, options) {
       panel.append(fu);
     }
     bar.append(box);
-    box.addEventListener('keydown', (e) => e.key === 'Escape' && (box.open = false));
+    /* Escape closes only the Options list, never the Donors screen under it */
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Escape' || !box.open || !box.isConnected) return;
+        e.preventDefault();
+        e.stopPropagation();
+        box.open = false;
+        box.querySelector('summary')?.focus({ preventScroll: true });
+      },
+      true,
+    );
     document.addEventListener('pointerdown', (e) => {
       if (box.open && !box.contains(e.target)) box.open = false;
     });
@@ -516,7 +527,13 @@ function ui2Observe(run, options) {
       ['giki', ICONS.giki, 'Giki 1', () => (location.href = '/giki')],
       ['giki2', ICONS.giki, 'Giki 2', () => (location.href = '/giki2')],
       ['donors', ICONS.donors, 'Donors', press(() => $('openDonors'))],
-      ['thanks', ICONS.thanks, 'Thank donors', () => window.DonorThanks?.open?.()],
+      /* Donors › Donated with the Thank donors screen on top (its address opens both) */
+      [
+        'thanks',
+        ICONS.thanks,
+        'Thank donors',
+        () => (typeof Nav !== 'undefined' ? Nav.go('donors/donated/thanks') : null),
+      ],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
       ['report', ICONS.report, 'Report', press(() => document.querySelector('.report-open'))],
@@ -544,21 +561,31 @@ function ui2Observe(run, options) {
       (at === 'settings/poster' && document.getElementById('posterDialog')?.dataset.returnRoute) ||
       at;
     const report = document.querySelector('dialog.report-dialog')?.open;
-    const on = report
-      ? 'report'
-      : path === 'case'
-        ? 'case'
-        : path.startsWith('donors')
-          ? 'donors'
-          : path === 'chat'
-            ? 'chat'
-            : path === 'notes'
-              ? 'notes'
-              : path.startsWith('settings')
-                ? 'settings'
-                : path
-                  ? ''
-                  : 'message';
+    const giki = /^\/giki2\b/.test(location.pathname)
+      ? 'giki2'
+      : /^\/giki\b/.test(location.pathname)
+        ? 'giki'
+        : '';
+    const thanks = document.getElementById('donorThanksDialog')?.open;
+    // the Giki pages and Thank donors light their own row, not Donors
+    const on =
+      giki ||
+      (thanks ? 'thanks' : '') ||
+      (report
+        ? 'report'
+        : path === 'case'
+          ? 'case'
+          : path.startsWith('donors')
+            ? 'donors'
+            : path === 'chat'
+              ? 'chat'
+              : path === 'notes'
+                ? 'notes'
+                : path.startsWith('settings')
+                  ? 'settings'
+                  : path
+                    ? ''
+                    : 'message');
     for (const b of document.querySelectorAll('.ui2-tab')) {
       const current = String(b.dataset.tab === on);
       if (b.getAttribute('aria-current') !== current) b.setAttribute('aria-current', current);
@@ -1994,8 +2021,8 @@ function ui2Observe(run, options) {
         const seg = [...r.querySelectorAll('button')];
         const sel = mk('select', 'ui2-look');
         sel.setAttribute('aria-label', 'Appearance');
-        for (const b of seg)
-          sel.append(new Option(b.textContent.trim() + ' ▾', b.textContent.trim()));
+        // the select draws its own arrow
+        for (const b of seg) sel.append(new Option(b.textContent.trim(), b.textContent.trim()));
         const sync = () => {
           const on = seg.find(
             (b) => b.getAttribute('aria-pressed') === 'true' || b.classList.contains('on'),
@@ -3244,7 +3271,7 @@ document.addEventListener(
 (() => {
   const $ = (id) => document.getElementById(id);
   const ORD = ['1st', '2nd', '3rd'],
-    NAME = { poster: 'Poster', video: 'Video', pdf: 'PDF' },
+    NAME = { poster: 'Extra poster', video: 'Video', pdf: 'PDF' },
     ICON = {
       // line icons (the same stroke as the poster screen), not emoji
       poster:
@@ -3272,28 +3299,30 @@ document.addEventListener(
           (led ? 'Video + text' : 'Poster + text') +
           '</small></span></span>',
       );
-      order.forEach((k, i) => {
-        if (k === 'video' && led) return; // the video carries the text: it is the case message above
-        const f = v[k] || {},
-          state = !f.has ? 'none yet' : f.on ? 'on' : 'off';
-        tiles.push(
-          '<span class="ui2-sf-tile' +
-            (f.has && f.on ? '' : ' is-off') +
-            '" title="' +
-            NAME[k] +
-            ': ' +
-            state +
-            '"><span class="ui2-sf-ic">' +
-            ICON[k] +
-            '</span><span><b>' +
-            ORD[i] +
-            ' ' +
-            NAME[k] +
-            '</b><small>' +
-            state +
-            '</small></span></span>',
-        );
-      });
+      /* only what really goes out is listed (test report: an empty "Poster: none yet" read as "no poster at all") */
+      order
+        .filter((k) => !(k === 'video' && led) && v[k]?.has && v[k]?.on) // a leading video is the case above
+        .forEach((k, i) => {
+          const f = v[k] || {},
+            state = !f.has ? 'none yet' : f.on ? 'on' : 'off';
+          tiles.push(
+            '<span class="ui2-sf-tile' +
+              (f.has && f.on ? '' : ' is-off') +
+              '" title="' +
+              NAME[k] +
+              ': ' +
+              state +
+              '"><span class="ui2-sf-ic">' +
+              ICON[k] +
+              '</span><span><b>' +
+              ORD[i] +
+              ' ' +
+              NAME[k] +
+              '</b><small>' +
+              state +
+              '</small></span></span>',
+          );
+        });
       tiles.push('<button type="button" class="ui2-sf-change">Change</button>');
       files.innerHTML = tiles.join('');
     } catch (e) {}
@@ -3537,4 +3566,56 @@ document.addEventListener(
       ? new ResizeObserver(sync).observe($('card'))
       : setTimeout(follow, 500);
   follow();
+})();
+
+/* Send waits (test report): never while the message is still coming, never while WhatsApp is off. A tap then says why,
+   on the button itself, and (WhatsApp off) opens the connect screen. Auto can still be switched off. */
+(() => {
+  const SEL = '.group-send button[data-group], #auto[aria-checked="false"]';
+  const why = (b) => {
+    const msg = document.getElementById('groupPreview');
+    if (b.id !== 'auto' && msg && !msg.textContent.trim()) return 'Message still loading…';
+    return document.body.dataset.wa === 'offline' ? 'Connect WhatsApp first' : '';
+  };
+  const paint = () => {
+    for (const b of document.querySelectorAll('.group-send button[data-group], #auto')) {
+      const w =
+        b.getAttribute('aria-busy') === 'true' || b.matches('#auto[aria-checked="true"]')
+          ? ''
+          : why(b);
+      if ((b.dataset.why || '') === w) continue;
+      b.classList.toggle('ui2-wait-send', !!w);
+      if (w) b.dataset.why = w;
+      else delete b.dataset.why;
+      b.setAttribute('aria-disabled', String(!!w));
+    }
+  };
+  const note = (b, w) => {
+    const small = b.querySelector('.last-sent') || b.querySelector('.lbl');
+    if (!small) return;
+    const was = small.textContent;
+    small.textContent = w;
+    small.classList.add('ui2-why');
+    clearTimeout(b._why);
+    b._why = setTimeout(() => {
+      small.classList.remove('ui2-why');
+      if (small.textContent === w) small.textContent = was;
+    }, 2500);
+  };
+  document.addEventListener(
+    'click',
+    (e) => {
+      const b = e.target.closest?.(SEL);
+      if (!b || b.getAttribute('aria-busy') === 'true') return; // a busy send: the tap is Stop
+      const w = why(b);
+      if (!w) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      note(b, w);
+      if (/WhatsApp/.test(w)) document.getElementById('whatsappConnection')?.click();
+    },
+    true,
+  );
+  setInterval(paint, 700);
+  paint();
 })();

@@ -170,6 +170,11 @@
     $(id + 'Sub').textContent = sub || '';
     const li = $(id).parentElement;
     li.title = sub || '';
+    // a screen reader hears the card as it reads: "Groups Sent: 37. Auto is off"
+    li.setAttribute(
+      'aria-label',
+      li.querySelector('.rp-t').textContent + ': ' + value + (sub ? '. ' + sub : ''),
+    );
     li.dataset.bad = /^Unavailable/.test(sub || '') ? '1' : '';
     const n = (k) => (/\d+/.exec($(k).textContent) || ['0'])[0];
     $('reportToday').textContent =
@@ -651,12 +656,13 @@
         cards[id].card.remove();
         delete cards[id];
       }
-    const all = Object.values(cards).filter((x) => x.last && !x.giki),
-      running = all.filter((x) => x.last.on).length,
+    // every card on the screen is counted (the Giki and live DM cards too), so "n/7 on" matches what you see
+    const all = Object.values(cards).filter((x) => x.last && x.card.isConnected),
+      running = all.filter((x) => x.last.on || x.last.active).length,
       count = $('autoCount');
     count.textContent = running + '/' + all.length + ' on';
     count.dataset.run = running ? '1' : '';
-    $('autoStopAll').hidden = !all.some((x) => x.last.on);
+    $('autoStopAll').hidden = !all.some((x) => !x.giki && x.last.on);
     busyNow = Object.values(cards).some((x) => x.last && (x.last.on || x.last.active));
   }
   async function autoRefresh() {
@@ -675,6 +681,7 @@
   const open = () => {
     fill();
     fillExtra();
+    if (!Object.keys(cards).length) $('autoCount').textContent = 'Loading…'; // never an empty list with no word
     autoRefresh();
     clearTimeout(autoTimer);
     /* One call: every 3 s while something sends, every 15 s when nothing does (fewer calls, less CPU). */

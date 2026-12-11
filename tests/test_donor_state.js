@@ -67,7 +67,12 @@ async function main() {
   vm.createContext(ctx);
   // the school tabs (Giki, Fast, LSE) that applyFilters reads
   vm.runInContext(
-    [extractDeclaration(source, 'SCHOOLS'), extractDeclaration(source, 'schoolDm')].join('\n'),
+    [
+      extractDeclaration(source, 'SCHOOLS'),
+      extractDeclaration(source, 'schoolDm'),
+      extractDeclaration(source, 'plain'), // search: fancy letters match plain ones
+      extractDeclaration(source, 'numberHits'),
+    ].join('\n'),
     ctx,
   );
   vm.runInContext(part('topCmp', 'applyFilters', 'paintHideRow'), ctx);

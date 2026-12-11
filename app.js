@@ -1764,7 +1764,7 @@ function paintGroupTimes(data) {
       );
     /* the Today panel shows today only (Pakistan time): an older send is "Not sent today" */
     const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
-    const todayOnly = el.closest('#ui2Today'),
+    const todayOnly = el.closest?.('#ui2Today'),
       latest = valid.length ? Math.max(...valid) : 0;
     el.textContent = !groupSentTimes
       ? 'Checking…'

@@ -3673,6 +3673,18 @@
       { passive: true },
     );
 
+  // A mouse has no sideways swipe: the wheel slides the tab row when it is wider than its box.
+  tabStrip.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      if (tabStrip.scrollWidth <= tabStrip.clientWidth) return;
+      e.preventDefault();
+      tabStrip.scrollBy({ left: e.deltaY, behavior: 'instant' });
+    },
+    { passive: false },
+  );
+
   function showSelectedTab() {
     setPanel(tab);
     for (const b of page.querySelectorAll('[data-tab]')) {

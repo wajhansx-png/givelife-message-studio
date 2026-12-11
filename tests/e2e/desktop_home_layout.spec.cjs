@@ -42,15 +42,19 @@ for (const [width, height] of [
     expect(send.y - (card.y + card.height)).toBeLessThan(40); // right under it: a short mouse trip
     expect(Math.abs(send.x + send.width - (card.x + card.width))).toBeLessThan(3); // Send ends where the message ends
     expect(send.y + send.height).toBeLessThanOrEqual(height); // the whole message and Send are on the screen
-    const r = await page.evaluate(() => {
-      const chat = document.getElementById('chat');
-      return {
-        inner: chat.scrollHeight - chat.clientHeight,
-        page: document.documentElement.scrollHeight - innerHeight,
-        size: parseFloat(getComputedStyle(document.getElementById('groupPreview')).fontSize),
-      };
-    });
-    expect(r.inner).toBeLessThanOrEqual(1); // no scroll inside the message
+    const measure = () =>
+      page.evaluate(() => {
+        const chat = document.getElementById('chat');
+        return {
+          inner: chat.scrollHeight - chat.clientHeight,
+          page: document.documentElement.scrollHeight - innerHeight,
+          size: parseFloat(getComputedStyle(document.getElementById('groupPreview')).fontSize),
+        };
+      });
+    // right after the text changes the box may lag one frame (2px), so wait for it to settle, then check
+    await expect.poll(async () => (await measure()).inner).toBeLessThanOrEqual(1); // no scroll inside the message
+    const r = await measure();
+    expect(r.inner).toBeLessThanOrEqual(1);
     expect(r.page).toBeLessThanOrEqual(1);
     expect(r.size).toBeGreaterThanOrEqual(11); // mini read: 14px, a short screen steps down, never under 11px
     expect(r.size).toBeLessThanOrEqual(16);

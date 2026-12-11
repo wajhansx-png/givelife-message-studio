@@ -13629,7 +13629,7 @@ html
   }
 }
 /* Main screen: while the message is still coming, a calm green card with soft lines (never a thin green strip or a
-   blank screen); the text then fades in. new-ui.js puts .ui2-wait on the message while it is empty. */
+   blank screen). new-ui.js puts .ui2-wait on the message while it is empty. */
 html
   body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
     #k
@@ -13651,14 +13651,6 @@ html
     opacity: 0.55;
   }
 }
-@keyframes ui2-msg-in {
-  from {
-    opacity: 0;
-  }
-}
-#groupPreview.ui2-msg-in {
-  animation: ui2-msg-in 0.3s ease;
-}
 @media (prefers-reduced-motion: reduce) {
   html
     body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -13667,8 +13659,7 @@ html
     .app.ui2-message-home
     #card
     #chat
-    > #groupPreview:is(.ui2-wait, :empty),
-  #groupPreview.ui2-msg-in {
+    > #groupPreview:is(.ui2-wait, :empty) {
     animation: none;
   }
 }
@@ -13732,5 +13723,35 @@ html
     #ui2PicturesTop
     span {
     display: inline;
+  }
+}
+
+/* Donors, computer (>=1251): the tab strip holds 11 tabs now (Giki, Fast, LSE are new), more than the toolbar is wide.
+   It takes the whole row and slides sideways, like the tablet one, and the search sits on its own row. */
+@media (min-width: 1251px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-toolbar {
+    flex-wrap: wrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-toolbar
+    > .donor-tabs {
+    flex: 1 1 100% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+    #donorsPage#donorsPage
+    .donor-toolbar
+    > .donor-search {
+    flex: 1 1 100% !important;
   }
 }

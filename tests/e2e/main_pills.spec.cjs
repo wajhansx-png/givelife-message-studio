@@ -1,7 +1,7 @@
-/* Main Message screen, phone (owner, 2026-12-10: "near thumb"): Prepare case and Pictures have their own row just
-   above Rewrite and ‹ ›. A long message never covers them: they always show, 44px, inside the screen, and touch
-   neither the message, Rewrite nor the send buttons. Tablet and computer keep Prepare case under the top bar.
-   Fake WhatsApp / no real AI. */
+/* Main Message screen (owner, 2026-12-11, Apple style): one case line right above the message (case name, what is
+   left or Ready, Case ›) opens Prepare case; Pictures is an icon in the Rewrite row on a phone. A long message never
+   covers them: they always show, 44px, inside the screen, and touch neither the message, Rewrite nor the send
+   buttons. Fake WhatsApp / no real AI. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 1311;
@@ -39,26 +39,27 @@ for (const [w, h] of [
   [412, 684],
   [430, 932],
 ])
-  test(`phone ${w}x${h}: a long message never covers Prepare case and Pictures; they sit just above Rewrite`, async ({
+  test(`phone ${w}x${h}: the case line sits right above a long message, Pictures is in the Rewrite row`, async ({
     page,
   }) => {
     await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
     await page.setViewportSize({ width: w, height: h });
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
     await page.goto('/new');
-    const prep = page.locator('#ui2SetupCase'),
-      pics = page.locator('#ui2PicturesTop');
+    const line = page.locator('#ui2SetupCase'),
+      pics = page.locator('#ui2PicturesMain');
     await expect(page.locator('#groupPreview')).toContainText('hydrocephalus', { timeout: 20000 });
-    await expect(prep).toBeVisible();
+    await expect(line).toBeVisible();
     await expect(pics).toBeVisible();
-    await page.waitForTimeout(1600); // the page settles (fonts, text fit); the row must stay put
+    await page.waitForTimeout(1600); // the page settles (fonts, text fit); the line must stay put
     const box = async (s) => page.locator(s).boundingBox();
-    const [p, q, chat, nav, send] = await Promise.all(
+    const [p, q, msg, rw, ver, send] = await Promise.all(
       [
         '#ui2SetupCase',
-        '#ui2PicturesTop',
-        '#chat',
-        '#ui2GnavMain',
+        '#ui2PicturesMain',
+        '#groupPreview',
+        '#ui2GnavMain .ui2-rewrite',
+        '#ui2VerNav',
         '.ui2-message-home .group-send',
       ].map(box),
     );
@@ -67,15 +68,17 @@ for (const [w, h] of [
       expect(b.width).toBeGreaterThanOrEqual(44);
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(w);
-      expect(apart(b, chat), 'not on the message').toBe(true);
-      expect(apart(b, nav), 'not on Rewrite').toBe(true);
       expect(apart(b, send), 'not on the send buttons').toBe(true);
-      expect(nav.y - (b.y + b.height), 'just above Rewrite').toBeGreaterThanOrEqual(6);
-      expect(nav.y - (b.y + b.height)).toBeLessThanOrEqual(14);
-      expect(b.y, 'in the lower half, near the thumb').toBeGreaterThan(h * 0.4);
     }
-    expect(apart(p, q)).toBe(true);
-    expect(q.x).toBeGreaterThanOrEqual(p.x + p.width); // Pictures right of Prepare case
+    expect(apart(p, msg), 'the line is not on the message').toBe(true);
+    expect(msg.y - (p.y + p.height), 'right above the message').toBeGreaterThanOrEqual(4);
+    expect(msg.y - (p.y + p.height)).toBeLessThanOrEqual(12);
+    expect(apart(q, rw) && apart(q, ver), 'Pictures beside Rewrite and ‹ ›').toBe(true);
+    expect(Math.abs(q.y - rw.y), 'one row').toBeLessThanOrEqual(1);
+    // (a very small phone needs the whole width for the row)
+    if (w >= 360)
+      expect(ver.x + ver.width, '‹ › ends where the thumb rests').toBeLessThanOrEqual(w * 0.8);
+    await expect(line).toContainText('Case ›');
     const fs = await page
       .locator('#groupPreview')
       .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -83,22 +86,44 @@ for (const [w, h] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
-    await prep.click();
+    await line.click();
     await expect(page.locator('#caseSheet')).toBeVisible({ timeout: 20000 });
   });
 
-test('tablet 820x1180: Prepare case stays under the top bar, Pictures stays beside Rewrite', async ({
-  page,
-}) => {
-  await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
-  await page.setViewportSize({ width: 820, height: 1180 });
-  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
-  await page.goto('/new');
-  await expect(page.locator('#ui2SetupCase')).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('#ui2PicturesTop')).toBeHidden();
-  expect((await page.locator('#ui2SetupCase').boundingBox()).y).toBeLessThan(120);
-  expect(await page.evaluate(() => document.body.classList.contains('ui2-pills-low'))).toBe(false);
-});
+for (const [w, h] of [
+  [820, 1180],
+  [1440, 900],
+  [1920, 1080],
+])
+  test(`${w}x${h}: the case line is right above the message; a computer centres the message box`, async ({
+    page,
+  }) => {
+    await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new');
+    await expect(page.locator('#ui2SetupCase')).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const b = (id) => document.getElementById(id).getBoundingClientRect();
+      const ws = b('main-workspace');
+      return { line: b('ui2SetupCase'), card: b('card'), msg: b('groupPreview'), ws };
+    });
+    expect(r.line.height).toBeGreaterThanOrEqual(44);
+    expect(r.msg.top - r.line.bottom, 'right above the message').toBeLessThanOrEqual(26);
+    expect(r.msg.top - r.line.bottom).toBeGreaterThanOrEqual(4);
+    if (w >= 1440) {
+      const mid = r.ws.left + r.ws.width / 2;
+      expect(
+        Math.abs(r.card.left + r.card.width / 2 - mid),
+        'the box is centred',
+      ).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(r.line.left - r.card.left),
+        'the line lines up with the box',
+      ).toBeLessThanOrEqual(1);
+    }
+  });
 
 /* First open on a slow network (owner, 2026-12-10: "when page opens it looks like this and everything distorted"):
    while the message is still coming the card is a calm green card (never a thin strip), the buttons are where they
@@ -142,7 +167,6 @@ for (const [w, h] of [
           wait: g.classList.contains('ui2-wait'),
           nav: r('#ui2GnavMain'),
           send: r('.ui2-message-home .group-send'),
-          prep: document.getElementById('ui2SetupCase').hidden ? null : r('#ui2SetupCase'),
         };
       });
     const before = await snap();
@@ -162,10 +186,5 @@ for (const [w, h] of [
         Math.abs(after.send - before.send),
         'the send buttons do not move',
       ).toBeLessThanOrEqual(1);
-      if (before.prep !== null && after.prep !== null)
-        expect(
-          Math.abs(after.prep - before.prep),
-          'Prepare case does not move',
-        ).toBeLessThanOrEqual(1);
     }
   });

@@ -3335,7 +3335,7 @@ document.addEventListener(
         cr = card.getBoundingClientRect();
       today.style.top = Math.round(cr.top - pr.top - par.clientTop + par.scrollTop) + 'px';
       today.style.left = Math.round(cr.right + 24 - pr.left - par.clientLeft) + 'px';
-      today.hidden = cr.right + 24 + 260 > window.innerWidth - 12; // never over the edge
+      today.hidden = cr.right + 24 + (today.offsetWidth || 260) > window.innerWidth - 12; // never over the edge
     });
   }
   function add() {
@@ -3454,74 +3454,84 @@ document.addEventListener(
   );
 })();
 
-/* Prepare case, one tap from the main page (owner, 2026-12-02: "easier, the steps open directly"): it opens the
-   steps of Prepare case at once and skips the Case page. It shows only on the main Message screen. Tablet and
-   computer: a quiet pill under the top bar, centred, that steps aside when a long message would reach it. */
+/* The case line (owner, 2026-12-11, Apple style): one 44px line right above the message: clipboard, the case name,
+   what is still missing (or Ready ✓) and Case ›. One tap opens the steps of Prepare case at once. Main screen only.
+   Phone and tablet: placed right above the message; computer: the first line of the centred column. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const b = document.createElement('button');
   b.type = 'button';
   b.id = 'ui2SetupCase';
+  b.className = 'ui2-caseline';
   b.hidden = true;
-  b.setAttribute('aria-label', 'Prepare case');
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><span>Prepare case</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-why"></span><span class="cl-go" aria-hidden="true">Case ›</span>';
   b.onclick = () => window.CaseRun?.prepare?.();
   document.body.append(b);
-  /* Phone: Pictures (posters + money proof) sits right beside it; tablet and computer have it beside Rewrite */
-  const pic = document.createElement('button');
-  pic.type = 'button';
-  pic.id = 'ui2PicturesTop';
-  pic.hidden = true;
-  pic.setAttribute('aria-label', 'Pictures: posters and money proof');
-  pic.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Pictures</span>';
-  pic.onclick = () => window.GLMoneyProof?.open();
-  document.body.append(pic);
-  /* Phone (owner, 2026-12-10: "near thumb"): the pair has its own row just above Rewrite and ‹ ›; the message card
-     gives up that room (body.ui2-pills-low), so a long message never covers them and they never hide. */
-  const put = (el, prop, v) =>
-    el.style.getPropertyValue(prop) !== v && el.style.setProperty(prop, v, 'important');
+  const nameEl = b.querySelector('.cl-name'),
+    whyEl = b.querySelector('.cl-why');
+  /* the words: the case page's own answer (what is missing, '' = ready) */
+  const paint = () => {
+    const d = window.CaseRun?.brief?.();
+    const name = d?.name || 'Case';
+    const why = d ? d.why || 'Ready ✓' : '';
+    if (nameEl.textContent !== name) nameEl.textContent = name;
+    const w = why ? '· ' + why : '';
+    if (whyEl.textContent !== w) whyEl.textContent = w;
+    whyEl.classList.toggle('is-ok', !!d && !d.why);
+    b.setAttribute(
+      'aria-label',
+      'Prepare case: ' + name + (why ? ', ' + why.replace(' ✓', '') : ''),
+    );
+  };
+  const put = (prop, v) =>
+    b.style.getPropertyValue(prop) !== v && b.style.setProperty(prop, v, 'important');
+  const clear = () => ['top', 'left', 'width'].forEach((p) => b.style.removeProperty(p));
   const sync = () => {
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
-    const phone = innerWidth < 600;
-    const nav = $('ui2GnavMain')?.getBoundingClientRect();
-    /* the Timer & groups panel is open: it needs the room, so the pair waits; a very short screen keeps the old way */
+    const msg = $('groupPreview');
+    const r = msg?.getBoundingClientRect();
+    if (!main || !r?.height) {
+      if (!b.hidden) b.hidden = true;
+      return;
+    }
+    if (innerWidth >= 900) {
+      /* computer: in the column, above the versions row and the message (the column centres with it) */
+      const ws = $('main-workspace');
+      if (ws && b.parentElement !== ws) ws.prepend(b);
+      clear();
+      if (b.hidden) b.hidden = false;
+      return;
+    }
+    if (b.parentElement !== document.body) document.body.append(b);
+    /* the Timer & groups panel is open, or a long message reaches the top bar: the line waits */
     const open = !!document.querySelector(
       '.ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden])',
     );
-    const low = main && phone && innerHeight >= 500 && !open && !!nav?.height;
-    document.body.classList.toggle('ui2-pills-low', low);
-    const card = $('focusFormatted');
-    let free = true;
-    if (main && !low && card) {
-      const top = card.getBoundingClientRect().top;
-      free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
-    }
-    // phone: only in its row (never shown at the top, then moved); never on the open Timer panel
-    const show = main && (phone ? (innerHeight >= 500 ? low : free && !open) : free);
+    const top = Math.round(r.top - 52); // 8px above the message
+    const card = $('card')?.getBoundingClientRect();
+    const show = !open && top >= (card ? card.top : 56) - 4;
     if (b.hidden !== !show) b.hidden = !show;
-    pic.hidden = b.hidden || !phone;
-    if (low && !b.hidden) {
-      const top = Math.round($('ui2GnavMain').getBoundingClientRect().top - 52) + 'px';
-      const left = Math.round((innerWidth - (b.offsetWidth + 8 + pic.offsetWidth)) / 2);
-      for (const el of [b, pic]) {
-        put(el, 'top', top);
-        put(el, 'transform', 'none');
-      }
-      put(b, 'left', left + 'px');
-      put(pic, 'left', left + b.offsetWidth + 8 + 'px');
-    } else {
-      for (const p of ['top', 'transform', 'left']) b.style.removeProperty(p);
-      for (const p of ['top', 'transform']) pic.style.removeProperty(p);
-      if (!pic.hidden) pic.style.left = Math.round(b.getBoundingClientRect().right + 8) + 'px';
-    }
+    if (!show) return;
+    put('top', top + 'px');
+    put('left', Math.round(r.left) + 'px');
+    put('width', Math.round(r.width) + 'px');
   };
+  addEventListener('case-run-data', paint);
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);
+  /* back on the main screen: a fresh answer at most once a minute */
+  let asked = 0;
+  addEventListener('studio-navigate', () => {
+    if (Nav.path() === '' && Date.now() - asked > 60000) {
+      asked = Date.now();
+      window.CaseRun?.load?.().catch?.(() => {});
+    }
+  });
   setInterval(sync, 700);
+  paint();
   sync();
-  /* the card changes size (the Timer panel opens, the page settles): the row follows Rewrite at once */
+  setTimeout(paint, 0); // case-run.js loads after this file
   const follow = () =>
     $('card') && typeof ResizeObserver === 'function'
       ? new ResizeObserver(sync).observe($('card'))

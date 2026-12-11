@@ -12015,7 +12015,11 @@ html
     bottom: 0 !important;
     top: auto !important;
     left: auto !important;
-    right: clamp(0px, calc(24% + 2px), calc(100% - 216px)) !important;
+    right: clamp(
+      0px,
+      calc(24% + 2px),
+      calc(100% - 270px)
+    ) !important; /* Pictures · Rewrite · ‹ › */
     margin: 0 !important;
   }
   html
@@ -13590,44 +13594,6 @@ html
     display: none !important;
   }
 }
-@media (max-width: 599px) {
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #ui2GnavMain
-    #ui2PicturesMain {
-    display: none !important;
-  }
-}
-/* Phone: Prepare case and Pictures have their own row just above Rewrite (new-ui.js places it); the message card
-   gives up that room (44px row + 8px gap), so a long message never covers them. */
-@media (max-width: 599px) {
-  html
-    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
-      #i
-    ):not(#j):not(#k):not(#l):not(#m):not(#n)
-    .app.ui2-message-home
-    #card.ui2-has-mini {
-    padding-bottom: 108px !important;
-  }
-}
-@media (min-width: 320px) and (max-width: 374px) {
-  html
-    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
-      #i
-    ):not(#j)
-    #ui2PicturesTop {
-    width: auto;
-    padding: 0 14px;
-  }
-  html
-    body.ui2.ui2-pills-low:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(
-      #i
-    ):not(#j)
-    #ui2PicturesTop
-    span {
-    display: inline;
-  }
-}
 /* Main screen: while the message is still coming, a calm green card with soft lines (never a thin green strip or a
    blank screen). new-ui.js puts .ui2-wait on the message while it is empty. */
 html
@@ -13663,66 +13629,184 @@ html
     animation: none;
   }
 }
-/* Phone: Pictures beside Prepare case at the top (the pair stays centred) */
-@media (max-width: 599px) {
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #ui2SetupCase:not([hidden]) {
-    left: calc(50% - 30px) !important;
-  }
-}
-@media (min-width: 375px) and (max-width: 599px) {
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #ui2SetupCase:not([hidden]) {
-    left: calc(50% - 58px) !important;
-  }
-}
+/* Main screen: the case line above the message (owner, 2026-12-11): clipboard, case name, what is left or Ready,
+   Case ›. One 44px button that opens Prepare case. Phone and tablet: new-ui.js puts it right above the message;
+   computer: the first line of the centred column. */
 html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #ui2PicturesTop {
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline {
   position: fixed;
   z-index: 4;
-  top: 66px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 44px;
+  gap: 8px;
   height: 44px;
   min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 22px;
-  background: #1c1c1e;
+  margin: 0;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
   color: #fff;
+  font: inherit;
   font-size: 15px;
+  text-align: left;
+  box-shadow: none !important;
+  transition: opacity 0.2s;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline[hidden] {
+  display: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline:active {
+  opacity: 0.6;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline
+  > svg {
+  flex: none;
+  color: #9aa0a6;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline
+  .cl-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-width: 3em;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline
+  .cl-why {
+  flex: 0 100 auto;
+  overflow: hidden;
+  min-width: 0;
+  color: #ff9f0a;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline
+  .cl-why.is-ok {
+  color: #30d158;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+    #k
+  ):not(#l)
+  #ui2SetupCase.ui2-caseline
+  .cl-go {
+  flex: none;
+  margin-left: auto;
+  color: #0a84ff;
   font-weight: 600;
-  box-shadow: none;
+  white-space: nowrap;
 }
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #ui2PicturesTop[hidden] {
-  display: none;
-}
-html
-  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-  #ui2PicturesTop
-  span {
-  display: none;
-}
-@media (min-width: 375px) {
+@media (min-width: 900px) {
   html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #ui2PicturesTop {
-    width: auto;
-    padding: 0 14px;
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #ui2SetupCase.ui2-caseline {
+    position: static;
+    flex: none;
+    align-self: center;
+    width: 660px;
+    max-width: 100%;
+    margin-bottom: 8px;
+  }
+}
+
+/* Phone and tablet: the message area keeps 52px on top for the case line (44px + 8px), so it always shows */
+@media (max-width: 899px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14)
+    .app.ui2-message-home
+    #card
+    #chat {
+    padding-top: 52px !important;
+  }
+}
+/* Small phone (<375): Pictures, Rewrite and ‹ › still fit in the row, inside the gutter */
+@media (max-width: 374px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14)
+    .app.ui2-message-home
+    #card
+    #chat
+    > #ui2GnavMain.ui2-inmsg {
+    gap: 8px !important;
+    right: clamp(0px, calc(24% + 2px), calc(100% - 254px)) !important;
   }
   html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #ui2PicturesTop
-    span {
-    display: inline;
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14)
+    .app.ui2-message-home
+    #card
+    #chat
+    > #ui2GnavMain.ui2-inmsg
+    .ui2-rewrite {
+    padding: 0 10px !important;
+  }
+}
+/* Computer: the column (case line, versions, message, send line) sits in the middle of the screen, top to bottom;
+   from 1440px the message box itself is centred (Today beside it), below that the box and Today centre together. */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    .app.ui2-message-home
+    #main-workspace {
+    justify-content: safe center !important;
+    padding-bottom: 32px !important;
+  }
+}
+@media (min-width: 1440px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    .app.ui2-message-home
+    #main-workspace:has(#ui2Today.is-side) {
+    padding-left: 264px !important;
+    padding-right: 264px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    .app.ui2-message-home
+    #ui2Today.is-side {
+    width: 240px;
   }
 }
 

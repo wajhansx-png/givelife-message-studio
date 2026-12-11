@@ -143,10 +143,19 @@ const goTab = async (page, tab) => {
   await b.click();
   await expect(b).toHaveAttribute('aria-selected', 'true');
 };
+/* What the eye reads on the DM button: on a phone the words are drawn by CSS (::after), on a computer the text plus " (3)". */
+const shown = (dm) =>
+  dm.evaluate((b) => {
+    const after = getComputedStyle(b, '::after').content;
+    const extra = after === 'none' || after === 'normal' ? '' : after.replace(/^"|"$/g, '');
+    return (getComputedStyle(b).fontSize === '0px' ? '' : b.textContent) + extra;
+  });
 const idsOf = async (tab) => (await api(port, `/donors?tab=${tab}`)).items.map((d) => d.id).sort();
 
 for (const [w, h] of [
+  [320, 640],
   [360, 740],
+  [768, 1024],
   [1440, 900],
 ])
   test(`donors ${w}x${h}: DM Giki / DM Fast / DM LSE send to that tab's people only`, async ({
@@ -164,6 +173,7 @@ for (const [w, h] of [
       await expect(dm, tab).toHaveText(label);
       await expect(dm, tab).toBeEnabled();
       await expect(dm, tab).toHaveAttribute('data-ui2-count', String(count)); // the number beside the button
+      await expect.poll(() => shown(dm), { message: tab }).toBe(`${label} (${count})`); // what you read
       await dm.click();
       await expect(page.locator('#batchAudience'), tab).toContainText(`${count} not contacted yet`);
       await expect(page.locator('#batchCount'), tab).toHaveValue(String(count));
@@ -177,6 +187,9 @@ for (const [w, h] of [
     }
     await goTab(page, 'all');
     await expect(dm).toHaveText('DM ★ Important'); // the other tabs are unchanged
+    await expect
+      .poll(() => shown(dm))
+      .toMatch(w < 360 ? /^DM ★ \(\d+\)$/ : /^DM ★ Important \(\d+\)$/);
     await goTab(page, 'top');
     await expect(dm).toHaveText('DM Top donors');
   });

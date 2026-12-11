@@ -65,6 +65,11 @@ async function main() {
       new Promise((resolve, reject) => calls.push({ url, body, resolve, reject })),
   };
   vm.createContext(ctx);
+  // the school tabs (Giki, Fast, LSE) that applyFilters reads
+  vm.runInContext(
+    [extractDeclaration(source, 'SCHOOLS'), extractDeclaration(source, 'schoolDm')].join('\n'),
+    ctx,
+  );
   vm.runInContext(part('topCmp', 'applyFilters', 'paintHideRow'), ctx);
   vm.runInContext(part('selectDonorTab'), ctx);
   vm.runInContext(part('change'), ctx);

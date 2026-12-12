@@ -295,7 +295,7 @@ for (const width of [320, 390, 1440]) {
     await page.route('**/auto-controls', (route) => route.fulfill({ json: view }));
     await open(page, width);
     const card = page.locator('[data-control=thanks]');
-    const bar = card.getByRole('progressbar', { name: 'Thanks donors progress' });
+    const bar = card.getByRole('progressbar', { name: 'Thank donors progress' });
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute('aria-valuenow', '27');
     await expect(bar).toHaveAttribute('aria-valuetext', '4 of 15 sent');

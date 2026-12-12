@@ -43,20 +43,25 @@
     }
     return out;
   }
+  const RTL = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  function line(text) {
+    const bullet = text.match(/^([*-]) (.*)$/),
+      number = text.match(/^(\d+)\. (.*)$/),
+      quote = text.match(/^> (.*)$/);
+    if (bullet) return '<span class="wa-list">•  ' + inline(bullet[2]) + '</span>';
+    if (number) return '<span class="wa-list">' + number[1] + '. ' + inline(number[2]) + '</span>';
+    if (quote) return '<span class="wa-quote">' + inline(quote[1]) + '</span>';
+    return inline(text);
+  }
   function format(text) {
     return text
       .replace(/\r\n/g, '\n')
       .split('\n')
-      .map((line) => {
-        const bullet = line.match(/^([*-]) (.*)$/),
-          number = line.match(/^(\d+)\. (.*)$/),
-          quote = line.match(/^> (.*)$/);
-        if (bullet) return '<span class="wa-list">•  ' + inline(bullet[2]) + '</span>';
-        if (number)
-          return '<span class="wa-list">' + number[1] + '. ' + inline(number[2]) + '</span>';
-        if (quote) return '<span class="wa-quote">' + inline(quote[1]) + '</span>';
-        return inline(line);
-      })
+      .map((t) =>
+        /* an Urdu / Arabic line (the ayah) keeps its own direction: "(2:45)" stays at its end, never on the
+           wrong side; English lines are left as they are */
+        RTL.test(t) ? '<span class="wa-rtl">' + line(t) + '</span>' : line(t),
+      )
       .join('\n');
   }
   root.waFormat = format;

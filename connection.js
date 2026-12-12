@@ -117,6 +117,7 @@
   document.body.append(wa);
   function paint(state, detail) {
     connected = state === 'online';
+    document.body.dataset.wa = state; // send buttons wait while WhatsApp is off (new-ui.js)
     badge.dataset.state = state;
     badge.textContent = connected
       ? '● WhatsApp · Connected'

@@ -151,7 +151,7 @@
       savedSnapshot = JSON.stringify(fields());
       clearCache();
       $('caseWriterLearning').textContent =
-        result.saved_messages + ' messages saved · your edits guide future writing';
+        result.saved_messages + ' of your past messages teach the writer';
       status('Message saved. Edit either side, or use this message in Messages.');
     } catch (error) {
       status(error.message);
@@ -209,7 +209,7 @@
         $('caseWriterContext').textContent =
           'Current case · Rs. ' + state.left.toLocaleString('en-PK') + ' left';
         $('caseWriterLearning').textContent =
-          state.saved_messages + ' messages saved · your edits guide future writing';
+          state.saved_messages + ' of your past messages teach the writer';
         status(
           values === pending
             ? 'Restored your unsaved edits.'

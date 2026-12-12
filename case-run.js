@@ -38,6 +38,14 @@
   };
 
   const KEPT = 'givelife-case-run'; // the last answer, kept on this phone
+  const POSTER_READ = 'givelife-poster-read'; // what each poster says ("Rs. N LEFT"), read once per picture
+  let posterSays = null; // {tag, amount} of the poster that goes out now
+  let posterChecked = false;
+  let posterSeen = {}; // tag -> amount: posters take turns, each is read only once
+  try {
+    posterSeen = JSON.parse(localStorage.getItem(POSTER_READ) || '{}') || {};
+  } catch (_) {}
+
   let data = null,
     sig = '',
     timer = 0,
@@ -227,6 +235,16 @@
     if (s === sig) return;
     sig = s;
     dispatchEvent(new Event('case-run-data')); // the main screen's case line follows
+    if (!posterChecked) {
+      posterChecked = true; // the main screen's case line also says when the poster shows an old amount
+      setTimeout(
+        () =>
+          readPoster()
+            .then((fresh) => fresh && posterWrong() && dispatchEvent(new Event('case-run-data')))
+            .catch(() => {}),
+        5000,
+      );
+    }
     const wa = $('crWa');
     wa.replaceChildren(
       make('span', 'cr-dot'),
@@ -249,9 +267,11 @@
         : make('small', 'cr-prep-sub', 'Ready. Now switch rows on below.'),
     );
     /* step 2 says plainly what to do, and waits for step 1 */
-    $('crPlanFoot').textContent = ready
-      ? 'Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.'
-      : 'First finish step 1. Then switch a row on and it starts sending.';
+    $('crPlanFoot').textContent = !data.whatsapp
+      ? 'Connect WhatsApp first. Then switch a row on and it starts sending.'
+      : ready
+        ? 'Switch a row on and it starts sending. Edit = its message. ⚙ = its timing.'
+        : 'First finish step 1. Then switch a row on and it starts sending.';
     $('crPrepare').replaceChildren(make('span', 'cr-open', 'Open'));
     li.dataset.todo = ready ? '0' : '1';
     $('crPrepare').setAttribute('aria-label', why ? 'Prepare case: ' + why : 'Prepare case');
@@ -445,7 +465,11 @@
         sw.setAttribute('role', 'switch');
         sw.setAttribute('aria-checked', on ? 'true' : 'false');
         sw.setAttribute('aria-label', `Send: ${r.title}`);
-        sw.onclick = () => toggleRow(r, !on);
+        if (!on && !data.whatsapp) sw.setAttribute('aria-disabled', 'true'); // WhatsApp off: it waits
+        sw.onclick = () =>
+          !on && !data.whatsapp
+            ? say('Connect WhatsApp first. Nothing can send while it is off.')
+            : toggleRow(r, !on);
         acts.append(sw);
       }
       li.append(acts);
@@ -892,6 +916,12 @@
       i.inputMode = 'numeric';
       i.value = r.plan[name];
       i.setAttribute('aria-label', `${label} (${lo}–${hi})`);
+      i.dataset.label = label;
+      /* a typed number out of range is marked at once, and Save says the range */
+      i.oninput = () => {
+        const v = Number(i.value);
+        i.toggleAttribute('aria-invalid', !(Number.isInteger(v) && v >= lo && v <= hi));
+      };
       inputs[name] = i;
       const bump = (dir) => {
         const v = Number(i.value);
@@ -939,7 +969,12 @@
         () => {
           if (locked) throw Error('Pause all first, then change the plan.');
           const row = {};
-          for (const [n, i] of Object.entries(inputs)) row[n] = Number(i.value);
+          for (const [n, i] of Object.entries(inputs)) {
+            const v = Number(i.value);
+            if (!(i.value.trim() && Number.isInteger(v) && v >= +i.min && v <= +i.max))
+              throw Error(`${i.dataset.label}: type ${i.min} to ${i.max}.`);
+            row[n] = v;
+          }
           if (picked) row.ids = picked();
           return post({ action: 'plan', plan: { [key]: row } });
         },
@@ -1097,13 +1132,47 @@
   const FILE = { poster: 'Extra photo', pdf: 'PDF', video: 'Video' };
   let volText = null; // the volunteers' message, once read (the list says Optional or Saved)
   let posterWords = ''; // "Photo · PDF", once read
+  /* The poster's own amount (test report: it said Rs 22,000 LEFT while the case needed Rs 12,000). The poster that
+     goes out is read once per picture (kept on this phone); a different amount makes the poster step To do again. */
+  const posterWrong = () =>
+    !!(posterSays?.amount && data?.case?.left > 0 && posterSays.amount !== data.case.left);
+  async function readPoster() {
+    if (!window.GLReadText) return false;
+    const r = await fetch('/poster', { cache: 'no-cache' });
+    if (!r.ok || !/jpeg/.test(r.headers.get('content-type') || '')) return false;
+    const tag =
+      r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length');
+    if (tag in posterSeen) {
+      const same = posterSays?.tag === tag;
+      posterSays = { tag, amount: posterSeen[tag] };
+      return !same;
+    }
+    const text = (await window.GLReadText(await r.blob())).map((l) => l.text).join('\n');
+    const m = /(?:Rs\.?|PKR)?\s*(\d[\d,]{2,})\s*(?:\/-)?\s*LEFT/i.exec(text);
+    posterSays = { tag, amount: m ? Number(m[1].replace(/,/g, '')) : null };
+    posterSeen = Object.fromEntries(
+      [...Object.entries(posterSeen), [tag, posterSays.amount]].slice(-12),
+    );
+    try {
+      localStorage.setItem(POSTER_READ, JSON.stringify(posterSeen));
+    } catch (_) {}
+    return true;
+  }
   const stepState = (k) =>
-    k === 'volunteers' ? (volText && volText.trim() ? 'ok' : 'optional') : data.checks[k];
+    k === 'volunteers'
+      ? volText && volText.trim()
+        ? 'ok'
+        : 'optional'
+      : k === 'poster' && posterWrong()
+        ? 'again'
+        : data.checks[k];
   function stepDetail(k) {
     const c = data.case;
     const s = stepState(k);
     if (k === 'case')
       return s === 'ok' ? `${c.name || 'This case'} · ${rs(c.left)} left` : 'Set the amount left';
+    if (k === 'poster' && posterWrong())
+      return `Poster says ${rs(posterSays.amount)} · case is ${rs(c.left)}. New poster needed`;
     if (k === 'poster') return posterWords || (s === 'ok' ? 'Saved' : 'Add a photo');
     if (k === 'volunteers') return 'Asks volunteers to share the case';
     return s === 'ok'
@@ -1126,7 +1195,7 @@
   }
   function prepareSheet() {
     const body = make('div', 'cr-prepare');
-    const todo = MUST.filter((k) => data.checks[k] !== 'ok');
+    const todo = MUST.filter((k) => stepState(k) !== 'ok'); // a poster with the wrong amount is To do too
     const top = make('p', 'cr-prep-top');
     top.setAttribute('role', 'status');
     top.append(
@@ -1176,6 +1245,9 @@
     openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
     posterSummary()
       .then(() => paintRow('poster'))
+      .catch(() => {});
+    readPoster()
+      .then((fresh) => fresh && sheet.open && paintRow('poster'))
       .catch(() => {});
     if (volText === null)
       call('/volunteers')
@@ -3948,7 +4020,12 @@
   );
   /* the main screen's case line: the case name and what is still missing ('' = ready) */
   const brief = () =>
-    data ? { name: data.case?.name || '', why: prepText(data.checks || {}) } : null;
+    data
+      ? {
+          name: data.case?.name || '',
+          why: posterWrong() ? 'Poster shows an old amount' : prepText(data.checks || {}),
+        }
+      : null;
   window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep, brief };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then

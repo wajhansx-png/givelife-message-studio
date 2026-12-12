@@ -123,7 +123,7 @@ label.dm-poster,
 label.dm-field {
   min-height: 32px;
 }
-input[type='checkbox'] {
+input[type='checkbox']:not(.sw) {
   width: 18px;
   height: 18px;
   accent-color: var(--g);

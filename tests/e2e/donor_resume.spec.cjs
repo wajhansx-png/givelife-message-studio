@@ -45,7 +45,12 @@ for (const width of [1440, 390])
       await expect(
         page.getByRole('button', { name: 'Stop scheduled resume', exact: true }),
       ).not.toBeVisible();
+      // Resume restarts real DMs: the first tap asks on the button, the second resumes
       await resume.getByRole('button', { name: 'Resume now', exact: true }).click();
+      const sure = resume.getByRole('button', { name: 'Tap again to resume', exact: true });
+      await expect(sure).toBeVisible();
+      await expect(resume).toBeVisible(); // nothing resumed yet
+      await sure.click();
       await expect(resume).toBeHidden();
     },
   );

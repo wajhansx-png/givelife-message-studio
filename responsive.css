@@ -13842,3 +13842,22 @@ html
     flex: 1 1 100% !important;
   }
 }
+
+/* Send waits while the message loads or WhatsApp is off (new-ui.js): dimmed, the reason shows on tap */
+html body:not(#a):not(#b):not(#c) .group-send button.ui2-wait-send,
+html body:not(#a):not(#b):not(#c) #auto.ui2-wait-send {
+  opacity: 0.5 !important;
+}
+html body:not(#a):not(#b):not(#c) .ui2-why {
+  color: #ff9f0a !important;
+  opacity: 1 !important;
+}
+html body:not(#a):not(#b):not(#c) #waOut[hidden] {
+  display: none !important;
+}
+/* Write Case: a button that cannot be used yet looks it (test report: Generate looked ready while blocked) */
+html body:not(#a):not(#b):not(#c) #caseWriterGenerate:disabled,
+html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}

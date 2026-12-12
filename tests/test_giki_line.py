@@ -145,6 +145,37 @@ class GikiList(Fixture):
         )
         self.assertIn("case first", r["reply"])
 
+    def test_a_share_message_for_another_case_never_goes_out(self):
+        """Test report: the Giki share message was still the old Mirha case while Aon was open."""
+        cases = {
+            "id": "c2",
+            "name": "Aon",
+            "others": ["Mirha"],
+            "by_id": {"c1": "Mirha", "c2": "Aon"},
+        }
+        self.g.app.case_names = lambda: dict(cases)
+        self.g.mutate({"action": "add", "name": "Sara Giki", "phone": "0300 2000002"})
+        # an old message with no case saved: it names another case, not the open one
+        self.store.put("giki_message", "Salam {name}, Mirha needs oxygen. Please share.")
+        self.assertIn("for Mirha, not Aon", self.g.view()["share_problem"])
+        for body in ({"action": "send_all", "request_id": "x", "poster": False},):
+            with self.assertRaisesRegex(ValueError, "for Mirha, not Aon"):
+                self.go(self.g, body)
+        rid = self.g.view()["items"][0]["id"]
+        with self.assertRaisesRegex(ValueError, "for Mirha, not Aon"):
+            self.go(self.g, {"action": "send_case", "id": rid})
+        # written again while Aon is open: fine
+        self.g.mutate({"action": "message", "text": "Salam {name}, please share this case."})
+        self.assertEqual(self.g.view()["share_problem"], "")
+        # the open case changes: the message saved for Aon is now another case's
+        cases.update(
+            id="c3",
+            name="Bilal",
+            others=["Mirha", "Aon"],
+            by_id={"c1": "Mirha", "c2": "Aon", "c3": "Bilal"},
+        )
+        self.assertIn("for Aon, not Bilal", self.g.view()["share_problem"])
+
     def test_dm_case_sends_one_person_the_case_then_the_share_message(self):
         self.g.mutate({"action": "add", "name": "Sara Giki", "phone": "0300 2000002"})
         self.g.mutate({"action": "add", "name": "Ali Giki", "phone": "0300 2000003"})

@@ -3720,7 +3720,8 @@ document.addEventListener(
   function paint() {
     const page = $('donorsPage');
     if (!page) return;
-    const on = phone.matches && document.body.classList.contains('ui2');
+    const b = document.body.classList; // the Giki pages keep their own one-screen Volunteers layout
+    const on = phone.matches && b.contains('ui2') && !b.contains('giki');
     if (page.classList.contains('gl-dp') !== on) page.classList.toggle('gl-dp', on);
     if (!on) return;
     const shell = page.querySelector('.donor-shell');

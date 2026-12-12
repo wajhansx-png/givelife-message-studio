@@ -15782,7 +15782,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     line-height: 1.5 !important;
   }
 }
-@media (max-width: 359.98px) {
+@media (max-width: 380.98px) {
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
@@ -15829,6 +15829,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     > [data-tab][aria-selected='true'] {
     font-weight: 600 !important;
   }
+}
+@media (max-width: 359.98px) {
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k

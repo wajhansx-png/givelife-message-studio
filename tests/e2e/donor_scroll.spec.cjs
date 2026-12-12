@@ -1,71 +1,44 @@
 const { test, expect } = require('@playwright/test');
 const headers = { Authorization: 'Bearer manual-fix-preview-key' };
 
-test('mobile donor tabs center the selection and let the user scroll the strip', async ({
+test('phone donor lists: every list is a tile in view, so the strip never has to scroll', async ({
   page,
 }) => {
+  // Phones (< 600px, owner 2026-12-12): all 10 lists sit in front as 2×5 tiles (was a strip that scrolled).
   await page.setViewportSize({ width: 390, height: 740 });
-  await page.addInitScript(() => {
-    localStorage.setItem('givelife-cloud-key', 'manual-fix-preview-key');
-    window.tabScrolls = [];
-    const scrollTo = Element.prototype.scrollTo;
-    Element.prototype.scrollTo = function (...args) {
-      if (this.classList.contains('donor-tabs')) window.tabScrolls.push(args[0]);
-      return scrollTo.apply(this, args);
-    };
-  });
+  await page.addInitScript(() =>
+    localStorage.setItem('givelife-cloud-key', 'manual-fix-preview-key'),
+  );
   await page.goto('/#/donors/all');
   const strip = page.locator('.donor-tabs');
-  const top = strip.locator('[data-tab=top]');
   await expect(page.locator('#donorRows .donor-row').first()).toBeVisible();
-  const fits = (tab) =>
+  const inside = (tab) =>
     tab.evaluate((el) => {
       const box = el.getBoundingClientRect();
       const parent = el.parentElement.getBoundingClientRect();
-      return box.left >= parent.left - 1 && box.right <= parent.right + 1;
+      return (
+        box.left >= parent.left - 1 && box.right <= parent.right + 1 && box.right <= innerWidth
+      );
     });
-  const offsetFromCenter = (tab) =>
-    tab.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const parent = el.parentElement.getBoundingClientRect();
-      return Math.abs(box.left + box.width / 2 - (parent.left + parent.width / 2));
-    });
-  expect(await fits(top)).toBe(true);
-  expect(await offsetFromCenter(top)).toBeGreaterThan(20);
-  const scrolls = () => page.evaluate(() => window.tabScrolls.length);
-  await page.evaluate(() => {
-    window.tabScrolls.length = 0;
-  });
-  await top.click();
-  await expect(top).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => offsetFromCenter(top)).toBeLessThan(2);
-  expect(await scrolls()).toBe(1);
-
-  const clipped = strip.locator('[data-tab=not_contacted]');
-  expect(await fits(clipped)).toBe(false);
-  // Use the app click path without Playwright pre-scrolling the target.
-  await clipped.evaluate((el) => el.click());
-  await expect(clipped).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => offsetFromCenter(clipped)).toBeLessThan(2);
-  expect(await scrolls()).toBe(2);
-
-  const swipeToStart = async () => {
-    await strip.hover();
-    await page.mouse.wheel(-1000, 0);
-    await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBe(0);
-  };
-  // Volunteers widens the strip. From the start it still has to scroll to reach the last tab.
-  await swipeToStart();
-  const last = strip.locator('[data-tab=volunteers]');
-  expect(await fits(last)).toBe(false);
-  await last.evaluate((el) => el.click());
-  await expect(last).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => fits(last)).toBe(true);
-  expect(await scrolls()).toBe(3);
-
-  await swipeToStart();
-  await expect(last).toHaveAttribute('aria-selected', 'true');
-  expect(await scrolls()).toBe(3);
+  for (const t of [
+    'all',
+    'important',
+    'today',
+    'top',
+    'not_contacted',
+    'donated',
+    'volunteers',
+    'giki',
+    'fast',
+    'lse',
+  ]) {
+    const tab = strip.locator(`[data-tab=${t}]`);
+    expect(await inside(tab), t).toBe(true);
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect(await inside(tab), t).toBe(true);
+  }
+  expect(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
 test('returning to Messages while it loads reuses the request', async ({ page }) => {

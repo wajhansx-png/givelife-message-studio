@@ -151,10 +151,15 @@ for (const width of [280, 320, 360, 390]) {
     expect(out).toEqual([]);
     const row = page.locator('.donor-row').first();
     const small = [];
-    for (const sel of ['.donor-star', '.donor-dm', '.donor-status', 'details > summary']) {
+    // Phone (< 600px): one line, name · DM · calendar · star, every tap 44px (a name opens the donor sheet)
+    const phone = width < 600;
+    const sels = phone
+      ? ['.donor-star', '.donor-dm', '.donor-today']
+      : ['.donor-star', '.donor-dm', '.donor-status', 'details > summary'];
+    for (const sel of sels) {
       const b = await row.locator(sel).first().boundingBox();
-      if (width >= 300 ? Math.min(b.width, b.height) < 34 : Math.min(b.width, b.height) < 28)
-        small.push(sel);
+      const min = phone ? 43.5 : width >= 300 ? 34 : 28;
+      if (Math.min(b.width, b.height) < min) small.push(sel);
     }
     expect(small).toEqual([]);
   });
@@ -536,20 +541,24 @@ test('/new Settings is grouped under four headings; the switches explain themsel
   }
 });
 
-test('/new phone: tapping the donated circle shows a tick, and tapping again clears it', async ({
+test("/new phone: the donor sheet's Donated switch marks a donor, and tapping again clears it", async ({
   page,
 }) => {
+  // Phone (< 600px): a name opens the donor sheet; its Donated switch is the circle's job now.
   for (const width of [280, 360, 430]) {
     await open(page, '/new#/donors/all', width);
-    const status = page.locator('.donor-status').nth(5);
+    const row = page.locator('.donor-row').nth(5);
+    const status = row.locator('.donor-status');
     await expect(status).toHaveAttribute('aria-pressed', 'false');
-    await status.click();
+    await row.locator('.donor-name').click();
+    const sw = page.locator('.dp-sheet').getByRole('switch', { name: 'Donated' });
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    const box = await sw.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await sw.click();
     await expect(status).toHaveAttribute('aria-pressed', 'true');
-    const mark = await status.evaluate((e) => getComputedStyle(e, '::before').content);
-    expect(mark).toContain('\u2713');
-    const box = await status.boundingBox();
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(width >= 300 ? 34 : 28);
-    await status.click();
+    await expect(page.locator('.dp-sheet')).toBeVisible(); // the sheet stays open on the redrawn row
+    await page.locator('.dp-sheet').getByRole('switch', { name: 'Donated' }).click();
     await expect(status).toHaveAttribute('aria-pressed', 'false');
   }
 });
@@ -808,7 +817,7 @@ test('/new on-screen Back leaves no stale history entry, so the phone Back never
   await page.evaluate(() => window.history.replaceState({ marker: 1 }, '', location.pathname));
   for (const [tab, back] of [
     ['chat', '#histClose'],
-    ['donors', '#donorMainBottom'],
+    ['donors', '#dpBack'], // phone (< 600px): ‹ in the donors header
     ['card', '#focusBack'],
   ]) {
     // the message itself opens the Group message step now; Rewrite still opens the message page
@@ -858,29 +867,29 @@ test('/new phone: Chat has one Back at the top left, money left beside it, and t
   await expect(page.locator('#hist')).toBeHidden();
 });
 
-test('/new phone donors: one control row below the list: tabs, search icon and a ⋯ menu', async ({
+test('/new phone donors: header on top (‹ · title · Msgs · Search · ⋯), lists as tiles under the list', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 390);
   await expect(page.locator('.donor-row').first()).toBeVisible();
   const table = await page.locator('#donorTable').boundingBox();
   const tabs = await page.locator('.donor-tabs').boundingBox();
-  const search = await page.locator('#ui2DonorSearch').boundingBox();
-  const more = await page.locator('#donorNavMore > summary').boundingBox();
-  expect(tabs.y).toBeGreaterThan(table.y);
-  await expect(page.locator('.donor-head')).toBeHidden(); // no separate Search / + Add row any more
+  const head = await page.locator('#dpHead').boundingBox();
+  await expect(page.locator('.donor-head')).toBeHidden(); // the old header row is gone
   await expect(page.locator('#donorHideRow')).toBeHidden(); // and no empty reserved row
-  for (const box of [search, more]) {
-    expect(Math.abs(box.y - tabs.y)).toBeLessThanOrEqual(4); // same row as the tabs
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+  for (const id of ['#dpBack', '#dpMsgs', '#dpSearch', '#dpMore']) {
+    const box = await page.locator(id).boundingBox();
+    expect(Math.abs(box.y + box.height / 2 - (head.y + head.height / 2)), id).toBeLessThanOrEqual(
+      2,
+    );
+    expect(box.width, id).toBeGreaterThanOrEqual(43.5); // 44px (browser rectangles differ by a subpixel)
+    expect(box.height, id).toBeGreaterThanOrEqual(43.5);
   }
-  expect(search.x).toBeGreaterThanOrEqual(tabs.x + tabs.width - 1);
-  expect(more.x).toBeGreaterThan(search.x);
-  expect(table.y + table.height).toBeLessThanOrEqual(tabs.y); // the list ends where the row starts
+  expect(head.y + head.height).toBeLessThanOrEqual(table.y);
+  expect(table.y + table.height).toBeLessThanOrEqual(tabs.y); // the tiles sit under the list (thumb)
 });
 
-test('/new phone donors: search opens over the tabs without moving the list, filters, and closes', async ({
+test('/new phone donors: search opens in the header without moving the list, filters, and closes', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 390);
@@ -888,40 +897,41 @@ test('/new phone donors: search opens over the tabs without moving the list, fil
   await page.waitForTimeout(700); // the screen has finished sliding in
   const before = await page.locator('#donorTable').boundingBox();
   const rows = await page.locator('.donor-row').count();
-  await page.locator('#ui2DonorSearch').click();
+  await page.locator('#dpSearch').click();
   await expect(page.locator('#donorSearch')).toBeVisible();
   await expect(page.locator('#donorSearch')).toBeFocused();
   const field = await page.locator('#donorSearch').boundingBox();
-  const tabs = await page.locator('.donor-tabs').boundingBox();
-  expect(Math.abs(field.y - tabs.y)).toBeLessThanOrEqual(4); // opens in the tabs row
+  const head = await page.locator('#dpHead').boundingBox();
+  expect(field.y).toBeLessThan(head.y + head.height); // opens in the header row
   await page.locator('#donorSearch').fill('Demo donor 2');
   await expect(page.locator('.donor-row')).toHaveCount(2);
   const during = await page.locator('#donorTable').boundingBox();
   expect(during.y).toBe(before.y);
   expect(during.height).toBe(before.height); // never pushed
-  await page.locator('#ui2DonorSearch').click(); // now a ×: clears and closes
+  await page.locator('#dpSearch').click(); // clears and closes
   await expect(page.locator('#donorSearch')).toBeHidden();
   await expect(page.locator('.donor-row')).toHaveCount(rows);
 });
 
-test('/new phone donors: the ⋯ menu holds Add numbers, Add one donor, Bulk and the Important chips', async ({
+test('/new phone donors: the ⋯ menu holds the send tools, Add numbers, Add one donor, Bulk and the Important chips', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 390);
   await expect(page.locator('.donor-row').first()).toBeVisible();
-  await page.locator('#donorNavMore > summary').click();
-  for (const id of ['#donorNumbers', '#donorAdd', '#donorBulk'])
+  await page.locator('#dpMore').click();
+  for (const id of ['#donorNumbers', '#donorAdd', '#donorBulk', '#dpSendTools'])
     await expect(page.locator(id)).toBeVisible();
   await expect(page.locator('#donorDeselectAll')).toBeHidden(); // only on Important, Top donors and Donated
   const panel = await page.locator('#donorNavMore .compact-nav-panel').boundingBox();
-  const bar = await page.locator('.donor-tabs').boundingBox();
-  expect(panel.y + panel.height).toBeLessThanOrEqual(bar.y + 1); // opens upward, over the list (browser rectangles differ by a subpixel)
+  const head = await page.locator('#dpHead').boundingBox();
+  expect(panel.y).toBeGreaterThanOrEqual(head.y + head.height - 8); // drops down from ⋯
   expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(390);
   await page.locator('#donorAdd').click();
   await expect(page.locator('#donorAddDialog')).toBeVisible();
   await page.locator('#donorAddCancel').click();
   await page.locator('.donor-tabs [data-tab="important"]').click();
-  await page.locator('#donorNavMore > summary').click();
+  await page.locator('#dpMore').click();
   await expect(page.locator('#donorDeselectAll')).toBeVisible();
   const chip = await page.locator('#donorDeselectAll').boundingBox();
   expect(chip.height).toBeGreaterThanOrEqual(44);
@@ -939,7 +949,7 @@ test('/new phone donors: the tab you are on is always in view; Volunteers uses t
   await expect(page.locator('#ui2DonorSearch')).toBeHidden(); // Volunteers has its own + Add dock
   await expect(page.locator('#donorNavMore')).toBeHidden();
   const tabs = await page.locator('.donor-tabs').boundingBox();
-  expect(tabs.x + tabs.width).toBeGreaterThan(390 - 16); // the tabs use the whole row
+  expect(tabs.x + tabs.width).toBeGreaterThan(390 - 24); // the tiles use the whole row
 });
 
 test('/new phone DM messages: the message takes the free height; every button is together at the bottom', async ({
@@ -980,7 +990,7 @@ for (const [w, h] of [
   [360, 700],
   [280, 600],
 ]) {
-  test(`/new phone donors at ${w}px: every tab keeps tabs, tools and the bottom bar in exactly the same place`, async ({
+  test(`/new phone donors at ${w}px: every tab keeps the header, send line and list tiles in exactly the same place`, async ({
     page,
   }) => {
     await open(page, '/new#/donors/all', w, h);
@@ -995,11 +1005,11 @@ for (const [w, h] of [
           const bar = [...document.querySelectorAll('.donor-bottom, .vol-foot')].find((e) =>
             e.checkVisibility(),
           );
+          // phone: the header and the list tiles never move; there is always a send line or a Volunteers bar
           return [
             y(document.querySelector('.donor-tabs')),
-            y(document.querySelector('.donor-head')),
-            y(bar),
-            Math.round(bar.getBoundingClientRect().height),
+            y(document.getElementById('dpHead')),
+            !!bar,
           ].join(',');
         }),
       );
@@ -1063,7 +1073,7 @@ test('/new phone: Rewrite and ‹ › sit under the green message at the thumb s
   await expect(page.locator('#messageFocus')).toBeVisible();
 });
 
-test('/new phone donors: Back is the same far-right arrow on every tab', async ({ page }) => {
+test('/new phone donors: Back is the same ‹ in the header on every tab', async ({ page }) => {
   await open(page, '/new#/donors/all', 390);
   const xs = [];
   for (const t of ['all', 'important', 'top', 'volunteers']) {
@@ -1071,9 +1081,7 @@ test('/new phone donors: Back is the same far-right arrow on every tab', async (
     await page.waitForTimeout(350);
     xs.push(
       await page.evaluate(() => {
-        const b = [...document.querySelectorAll('#donorMainBottom, .vol-back')].find((e) =>
-          e.checkVisibility(),
-        );
+        const b = document.getElementById('dpBack');
         const r = b.getBoundingClientRect();
         return Math.round(r.x) + ',' + Math.round(r.width);
       }),
@@ -1083,7 +1091,7 @@ test('/new phone donors: Back is the same far-right arrow on every tab', async (
 });
 
 for (const width of [280, 360, 412]) {
-  test(`/new phone donors at ${width}px: a Msgs button sits in the bottom bar on every tab and opens DM messages`, async ({
+  test(`/new phone donors at ${width}px: Msgs sits in the header on every tab and opens DM messages`, async ({
     page,
   }) => {
     await open(page, '/new#/donors/all', width, 760);
@@ -1091,22 +1099,16 @@ for (const width of [280, 360, 412]) {
     for (const t of ['all', 'important', 'top', 'volunteers']) {
       await page.locator(`.donor-tabs [data-tab="${t}"]`).click();
       await page.waitForTimeout(350);
-      const m = page.locator('#donorsPage .ui2-msgs-bottom:visible').first();
+      const m = page.locator('#dpMsgs');
       await expect(m, t).toBeVisible();
       const b = await m.boundingBox();
-      const bar = await page.evaluate(() => {
-        const e = [...document.querySelectorAll('.donor-bottom, .vol-foot')].find((x) =>
-          x.checkVisibility(),
-        );
-        const r = e.getBoundingClientRect();
-        return [r.y, r.bottom];
-      });
-      expect(b.y, t).toBeGreaterThanOrEqual(bar[0] - 1);
-      expect(b.y + b.height, t).toBeLessThanOrEqual(bar[1] + 1);
+      const head = await page.locator('#dpHead').boundingBox();
+      expect(b.y, t).toBeGreaterThanOrEqual(head.y - 1);
+      expect(b.y + b.height, t).toBeLessThanOrEqual(head.y + head.height + 1);
       expect(b.x + b.width, t).toBeLessThanOrEqual(width);
     }
     await expect(page.locator('#donorsPage .donor-head .donor-message-tablist')).toBeHidden();
-    await page.locator('#donorsPage .ui2-msgs-bottom:visible').first().click();
+    await page.locator('#dpMsgs').click();
     await expect(page.locator('#donorMessages')).toBeVisible();
   });
 }

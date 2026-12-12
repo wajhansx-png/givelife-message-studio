@@ -38,6 +38,23 @@ async function openGroup(page, width, height) {
   const sheet = page.locator('#caseSheet');
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');
+  /* the card grows once its words arrive: read it only when two looks in a row agree */
+  await expect(sheet.locator('.cr-read')).not.toBeEmpty();
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = await page.evaluate(() => {
+          const r = document.querySelector('#caseSheet .cr-msg')?.getBoundingClientRect();
+          return r ? `${r.top},${r.bottom},${r.width}` : '';
+        });
+        const same = now !== '' && now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
   return sheet;
 }
 

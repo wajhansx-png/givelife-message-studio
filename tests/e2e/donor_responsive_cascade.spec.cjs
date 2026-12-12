@@ -29,8 +29,13 @@ for (const base of ['/new']) {
             height: r.height,
           };
         };
+        // Phone (< 600px): name · DM · calendar · star; a name opens the donor sheet
         const controls = [
-          ...el.querySelectorAll('.donor-star,.donor-dm,.donor-status,.donor-more > summary'),
+          ...el.querySelectorAll(
+            innerWidth < 600
+              ? '.donor-star,.donor-dm,.donor-today'
+              : '.donor-star,.donor-dm,.donor-status,.donor-more > summary',
+          ),
         ];
         return {
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
@@ -66,11 +71,12 @@ for (const base of ['/new']) {
         expect(fit.fits, `${base} ${width}px tab label`).toBe(true);
         expect(fit.height).toBeGreaterThanOrEqual(44);
         expect(fit.width).toBeGreaterThanOrEqual(44);
-        expect(fit.font).toBeGreaterThanOrEqual(12);
+        expect(fit.font).toBeGreaterThanOrEqual(width < 320 ? 11 : 12); // phone tiles: 10 lists in two rows (Apple's minimum is 11)
       }
     }
 
-    await page.setViewportSize({ width: 390, height: 820 });
+    // The ··· menu path (a phone opens the donor sheet instead: donor_phone.spec.cjs)
+    await page.setViewportSize({ width: 768, height: 820 });
     await row.locator('.donor-more > summary').click();
     await expect(row.locator('.donor-menu-top')).toBeVisible();
     const wasTop = await row.locator('.donor-top-chip').getAttribute('aria-pressed');

@@ -1491,12 +1491,16 @@
   }
   /* Cached once and updated on resize: reading sizes during a DOM change forces a full page layout. */
   const narrow560 = { matches: false },
+    narrow600 = { matches: false },
     narrow700 = { matches: false },
     narrow900 = { matches: false },
     narrow1180 = { matches: false };
   const redesigned = document.body.classList.contains('ui2');
+  /* Phone (owner, 2026-12-12): one-line rows; a name opens its own sheet. */
+  const phoneSheet = () => redesigned && narrow600.matches;
   for (const [flag, q] of [
     [narrow560, '(max-width:559.98px)'],
+    [narrow600, '(max-width:599.98px)'],
     [narrow700, '(max-width:699.98px)'],
     [narrow900, '(max-width:899.98px)'],
     [narrow1180, '(max-width:1179.98px)'],
@@ -1535,12 +1539,22 @@
     el('donorTotalAmount').textContent = 'PKR ' + counts.donated_amount.toLocaleString('en-PK');
     const labels = {
       all: 'All',
-      important: redesigned && narrow900.matches ? '★ Star' : '★ Important',
+      important: phoneSheet()
+        ? 'Important'
+        : redesigned && narrow900.matches
+          ? '★ Star'
+          : '★ Important',
       top: redesigned ? 'Top' : 'Top donors',
       ...SCHOOLS,
       donated: 'Donated',
       // matchMedia, not innerWidth: reading innerWidth right after a DOM change forces a full page layout.
-      not_contacted: redesigned ? 'Not messaged' : narrow560.matches ? 'Not DMed' : 'Not contacted',
+      not_contacted: phoneSheet()
+        ? 'Not DMed'
+        : redesigned
+          ? 'Not messaged'
+          : narrow560.matches
+            ? 'Not DMed'
+            : 'Not contacted',
       today: narrow1180.matches ? 'Today' : 'To DM today',
       volunteers: redesigned || !narrow700.matches ? 'Volunteers' : 'Helpers',
       messages: redesigned && narrow900.matches ? 'Msgs' : 'Messages',
@@ -1876,6 +1890,100 @@
     lastJob = null,
     seenSent = null;
   const waitingToday = (d) => !!d.dm_today && !d.dm_sent;
+  /* Phone donor sheet (owner, 2026-12-12; Apple grouped list): name + Done, DM now, [Donated, Amount, Top donor],
+     [Name, Greeting, Usually gives, Number], Delete (two taps). The forms are the menu's own; each opens under its row. */
+  function phoneMenu(menu, d, p) {
+    const cur = () => allDonors.find((x) => x.id === d.id) || d;
+    const head = make('div', 'dp-sheet-head');
+    p.closeMenu.textContent = 'Done';
+    p.closeMenu.setAttribute('aria-label', 'Done');
+    head.append(make('strong', '', d.name), p.closeMenu);
+    const dmNow = make('button', 'dp-dm-now', d.dm_sent ? 'DM again' : 'DM now');
+    dmNow.type = 'button';
+    dmNow.disabled = d.has_number === false;
+    if (dmNow.disabled) dmNow.textContent = 'Add a number to DM';
+    dmNow.onclick = () => {
+      p.more.open = false;
+      p.dm.dataset.again = '1'; // asked for in the sheet: no second tap needed
+      p.dm.click();
+    };
+    const toggle = (label, on, act) => {
+      const b = make('button', 'dp-switch-row');
+      b.type = 'button';
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', String(!!on));
+      b.append(make('span', '', label), make('span', 'dp-switch'));
+      b.onclick = async () => {
+        if (b.disabled) return;
+        b.disabled = true;
+        b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+        try {
+          await act();
+        } finally {
+          b.disabled = false;
+        }
+        requestAnimationFrame(() => {
+          const again = el('donorRows').querySelector(
+            '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
+          );
+          if (again && !again.open) again.open = true;
+        });
+      };
+      return b;
+    };
+    const donated = toggle('Donated', d.donated, () => {
+      cancelAmount(d.id);
+      return change(d.id, { donated: !cur().donated });
+    });
+    const top = toggle('Top donor', d.top_donor, async () => {
+      const c = cur();
+      if (c.top_donor) return change(d.id, { top_donor: false });
+      if (!c.important) await change(d.id, { important: true });
+      return change(d.id, { top_donor: true });
+    });
+    if (p.donatedBox.firstChild?.nodeType === 3) p.donatedBox.firstChild.nodeValue = 'Amount';
+    const amountInput = p.donatedBox.querySelector('input');
+    if (amountInput) amountInput.placeholder = 'Rs';
+    const caseGroup = make('div', 'dp-group');
+    caseGroup.append(donated, p.donatedBox, top);
+    const open = (label, value, box) => {
+      const det = make('details', 'dp-acc');
+      const sum = make('summary', '');
+      sum.append(make('span', '', label), make('span', 'dp-val', value));
+      det.append(sum, box);
+      return det;
+    };
+    const greet =
+      { Brother: 'Bhai', Sister: 'Sister', Neutral: 'Name only' }[d.dm_salutation || 'Brother'] ||
+      'Bhai';
+    const details = make('div', 'dp-group');
+    details.append(
+      open('Name', d.name, p.rename),
+      open('Greeting', (d.dm_name ? d.dm_name + ' · ' : '') + greet, p.dmProfile),
+      open(
+        'Usually gives',
+        d.normal_amount > 0 ? 'Rs ' + Number(d.normal_amount).toLocaleString('en-PK') : 'Not set',
+        p.normal,
+      ),
+    );
+    const numberBox = menu.querySelector(':scope > .donor-normal-box');
+    if (numberBox) details.append(open('Number', 'Add', numberBox));
+    const remove = p.del.onclick;
+    p.del.onclick = (e) => {
+      if (p.del.dataset.sure !== '1') {
+        p.del.dataset.sure = '1';
+        p.del.textContent = 'Tap again to delete';
+        setTimeout(() => {
+          delete p.del.dataset.sure;
+          p.del.textContent = 'Delete donor';
+        }, 4000);
+        return;
+      }
+      return remove(e);
+    };
+    menu.classList.add('dp-sheet');
+    menu.append(head, dmNow, caseGroup, details, p.del);
+  }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
   function paintToday(btn, d) {
     const listed = waitingToday(d),
@@ -3155,7 +3263,8 @@
   }
   /* Phone: a long name shrinks (13px down to 11px, never smaller) so the whole name fits on one line. */
   function fitNames(names) {
-    if (!names.length || !matchMedia('(max-width: 899px)').matches) return;
+    // The phone design (< 600px) keeps names at 16px and ends a long one with …
+    if (!names.length || !matchMedia('(max-width: 899px)').matches || phoneSheet()) return;
     // All reads first, then all writes: two layouts for the whole batch, never one per name (that was the lag).
     const ratio = (n) => {
       const box = n.parentElement || n;
@@ -3221,7 +3330,9 @@
           tab === 'important'
             ? 'Tap the star beside a donor in All.'
             : tab === 'today'
-              ? 'Open ··· beside a donor and choose Add to To DM today.'
+              ? phoneSheet()
+                ? 'Tap the calendar beside a donor in All.'
+                : 'Open ··· beside a donor and choose Add to To DM today.'
               : tab in SCHOOLS
                 ? 'A donor shows here when the word ' + SCHOOLS[tab] + ' is in their name.'
                 : 'Add a donor, import contacts, or try another search.',
@@ -3264,7 +3375,10 @@
           );
           star.onclick = () => change(d.id, { important: !d.important });
           const ident = make('div', 'donor-identity');
-          ident.onclick = () => star.click();
+          ident.onclick = () => {
+            if (!phoneSheet()) return star.click();
+            more.open = true; // phone: the name opens this donor's sheet; only the star marks Important
+          };
           const nameEl = make('div', 'donor-name', d.name);
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
           ident.append(nameEl);
@@ -3365,6 +3479,20 @@
           dm.onclick = () => {
             if (tab === 'donated' && window.DonorThanks?.rowMode())
               return window.DonorThanks.sendOne(d.id);
+            /* Phone: a donor already sent to takes a second tap, so a stray tap never DMs twice. */
+            if (phoneSheet() && row.dataset.sent === 'true' && dm.dataset.again !== '1') {
+              dm.dataset.again = '1';
+              dm.setAttribute('data-mobile-label', 'Again?');
+              dm.setAttribute('aria-label', 'Tap again to DM ' + d.name + ' again');
+              setTimeout(() => {
+                if (dm.dataset.again !== '1') return;
+                delete dm.dataset.again;
+                paintDelivery(row, row.dataset.delivery || 'Sent');
+                dm.setAttribute('aria-label', 'Send saved DM to ' + d.name);
+              }, 3000);
+              return;
+            }
+            delete dm.dataset.again;
             return send('selected', [d.id]);
           };
           if (d.has_number === false) {
@@ -3373,10 +3501,19 @@
             dm.setAttribute('aria-label', 'Add a number for ' + d.name);
             dm.onclick = () => {
               more.open = true;
-              setTimeout(() => more.querySelector('input[name=donor_phone]')?.focus(), 0);
+              setTimeout(() => {
+                const input = more.querySelector('input[name=donor_phone]');
+                const fold = input?.closest('details.dp-acc'); // phone sheet: the Number row opens first
+                if (fold) fold.open = true;
+                input?.focus();
+              }, 0);
             };
           }
           const more = make('details', 'donor-more');
+          // Phone sheet: a tap on the dimmed page around it closes it.
+          more.addEventListener('click', (e) => {
+            if (e.target === more && phoneSheet()) more.open = false;
+          });
           const summary = make('summary', '', '···');
           summary.setAttribute('aria-label', 'Manage ' + d.name);
           let menuBuilt = false;
@@ -3594,7 +3731,18 @@
               more.open = false;
               setToday([d.id], !(d.dm_today && !d.dm_sent));
             };
-            menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+            if (phoneSheet())
+              phoneMenu(menu, d, {
+                more,
+                closeMenu,
+                rename,
+                dmProfile,
+                normal,
+                donatedBox,
+                del,
+                dm,
+              });
+            else menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
             more.append(menu);
           };
           more.ontoggle = () => {

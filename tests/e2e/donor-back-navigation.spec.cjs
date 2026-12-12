@@ -54,7 +54,7 @@ for (const base of ['/new', '/new/']) {
         true,
       );
       if (parent.startsWith('donors/')) {
-        await page.locator('#donorMainBottom').click();
+        await page.locator('#dpBack').click(); // phone: ‹ in the donors header
         await expect(page.locator('#donorsPage')).toBeHidden();
       }
     });

@@ -3619,3 +3619,139 @@ document.addEventListener(
   setInterval(paint, 700);
   paint();
 })();
+
+/* 18. Donors on a phone (< 600px, owner 2026-12-12; approved picture donors-mock10). One header (‹ list name and
+   count · Msgs · Search · ⋯), the send line under it (DM … (count)… / Paused · Resume now · At a time… / Sending · Pause), one-line rows
+   (name · DM · Today · star; a name opens its sheet), and the lists as 2×5 tiles at the bottom. Messages keeps its own screen: no header, tiles or send line. Every button
+   here presses an existing control; nothing is rebuilt and nothing sends by itself. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const phone = matchMedia('(max-width: 599.98px)');
+  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  const TITLE = {
+    all: 'Donors',
+    important: 'Important',
+    top: 'Top donors',
+    donated: 'Donated',
+    not_contacted: 'Not DMed',
+    today: 'Today',
+    volunteers: 'Volunteers',
+    messages: 'Messages',
+    ...SCHOOLS,
+  };
+  const ICON = {
+    msgs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    search:
+      '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>',
+  };
+  const setText = (n, t) => n && n.textContent !== t && (n.textContent = t);
+  const setAttr = (n, k, v) => n && n.getAttribute(k) !== v && n.setAttribute(k, v);
+  function button(id, label, html, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.className = 'dp-icon';
+    b.setAttribute('aria-label', label);
+    b.innerHTML = html;
+    b.addEventListener('click', onclick);
+    return b;
+  }
+  function switchRow(id, label, control) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.className = 'dp-switch-row';
+    b.setAttribute('role', 'switch');
+    b.innerHTML = '<span></span><span class="dp-switch"></span>';
+    b.firstChild.textContent = label;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation(); // the menu stays open, so the switch is seen to move
+      $(control)?.click();
+      paint();
+    });
+    return b;
+  }
+  function build(shell) {
+    const head = document.createElement('div');
+    head.id = 'dpHead';
+    head.className = 'dp-head';
+    const back = button('dpBack', 'Back to main screen', '‹', () => $('donorMainBottom')?.click());
+    const title = document.createElement('h2');
+    title.id = 'dpTitle';
+    title.innerHTML = '<span></span> <small></small>';
+    const msgs = button('dpMsgs', 'Messages', ICON.msgs, () => $('donorMessagesTab')?.click());
+    const search = button('dpSearch', 'Search donors', ICON.search, () =>
+      $('ui2DonorSearch')?.click(),
+    );
+    const more = button('dpMore', 'More: test, auto, add donors', '⋯', (e) => {
+      e.stopPropagation();
+      const nav = $('donorNavMore');
+      if (nav) nav.open = !nav.open;
+    });
+    head.append(back, title, msgs, search, more);
+    shell.prepend(head);
+    /* ⋯ holds what the phone had no room for: Test DM, Auto, Poster on DM, DM all, then adding donors. */
+    const panel = $('donorNavMore')?.querySelector('.compact-nav-panel');
+    if (panel && !$('dpSendTools')) {
+      const group = document.createElement('div');
+      group.id = 'dpSendTools';
+      group.className = 'dp-send-tools';
+      const test = document.createElement('button');
+      test.type = 'button';
+      test.textContent = 'Test DM';
+      test.addEventListener('click', () => $('donorTest')?.click());
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.textContent = 'DM all…';
+      all.addEventListener('click', () => $('donorSendAll')?.click());
+      group.append(
+        test,
+        switchRow('dpAuto', 'Auto', 'donorAuto'),
+        switchRow('dpPoster', 'Poster on DM', 'donorRowPoster'),
+        all,
+      );
+      panel.prepend(group);
+      const totals = document.createElement('p');
+      totals.id = 'dpTotals';
+      totals.className = 'dp-totals';
+      panel.append(totals);
+    }
+  }
+  function paint() {
+    const page = $('donorsPage');
+    if (!page) return;
+    const on = phone.matches && document.body.classList.contains('ui2');
+    if (page.classList.contains('gl-dp') !== on) page.classList.toggle('gl-dp', on);
+    if (!on) return;
+    const shell = page.querySelector('.donor-shell');
+    if (!shell) return;
+    if (!$('dpHead')) build(shell);
+    const msgsOn = $('donorMessagesTab')?.getAttribute('aria-selected') === 'true';
+    const sel = page.querySelector('.donor-tabs [data-tab][aria-selected="true"]');
+    const key = msgsOn ? 'messages' : sel?.dataset.tab || 'all';
+    const title = $('dpTitle');
+    setText(title?.firstChild, TITLE[key] || 'Donors');
+    setText(
+      title?.lastChild,
+      msgsOn ? '' : sel?.querySelector('.tab-count')?.textContent.trim() || '',
+    );
+    if (shell.dataset.dpView !== key) shell.dataset.dpView = key;
+    /* The send line says what it sends to, with "…" because it opens the send sheet first (Apple). */
+    const dm = $('donorSendImportant');
+    if (dm) {
+      const words = (dm.textContent || '').replace('★ ', '').trim();
+      const n = dm.dataset.ui2Count; // how many it sends to: DM Giki (3)…
+      const want = words ? words + (n && !/\(\d+\)/.test(words) ? ' (' + n + ')' : '') + '…' : '';
+      if (dm.dataset.dp !== want) dm.dataset.dp = want;
+    }
+    setAttr($('dpAuto'), 'aria-checked', String(!!$('donorAuto')?.checked));
+    setAttr($('dpPoster'), 'aria-checked', String(!!$('donorRowPoster')?.checked));
+    const given = ($('donorTotalAmount')?.textContent || '').replace('PKR', 'Rs').trim();
+    const usual = ($('donorNormalTotal')?.textContent || '').replace('PKR', 'Rs').trim();
+    setText($('dpTotals'), 'Donated ' + given + ' · Usually ' + usual);
+    setAttr($('dpSearch'), 'aria-expanded', String(shell.hasAttribute('data-ui2-search')));
+  }
+  phone.addEventListener('change', paint);
+  ui2Observe(ui2Frame(paint), { attributes: true, attributeFilter: ['aria-selected', 'hidden'] });
+  paint();
+})();

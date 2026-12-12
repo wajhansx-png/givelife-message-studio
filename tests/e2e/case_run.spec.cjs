@@ -90,7 +90,7 @@ test('phone: Case opens from More (Notes took its tab), and Tools opens the exis
   ]);
   await page.locator('#crMenu').getByRole('button', { name: 'Donors', exact: true }).click();
   await expect(page.locator('#donorsPage')).toBeVisible();
-  await page.locator('#donorMainBottom').click();
+  await page.locator('#dpBack:visible, #donorMainBottom:visible').first().click(); // phone: ‹ in the donors header
   await expect(page.locator('#donorsPage')).toBeHidden();
   await expect(page.locator('#casePage')).toBeVisible(); // back exactly where you were
 });

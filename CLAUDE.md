@@ -31,7 +31,7 @@ Goal: Minimize total token usage without sacrificing code quality, accuracy or s
 Apply these rules automatically to every coding task.
 
 # MAIN LINK
-- Live site: Oracle, https://129-225-68-143.sslip.io. Render is suspended: never resume it while Oracle runs. Oracle's /health says `version: local`; check a deploy by comparing a served file (CRLF stripped) with main.
+- Live site: Oracle, https://129-225-68-143.sslip.io. Render is suspended: never resume it while Oracle runs. Oracle's /health says `version: local`; check a deploy with `python scripts/verify_live.py` (compares the 4 served files with main, CRLF stripped, `new-ui.css` after the server's `.UI2` swap; `--ref HEAD` for a branch). "Deploy to Oracle" takes ~1 min (30 runs, 44–78 s); the wait is the PR test run (browser suite on 8 machines x 4 tests at a time).
 - `/` is the new design (same page as `/new`, built in `server.py` `reply_new_ui` on top of `index.html`). The previous design (`/old`) is retired (owner, 2026-11-27): `/old` redirects to `/`, and every browser test runs on `/new`.
 
 # GIKI PAGE (/giki) and GIKI 2 (/giki2)

@@ -343,6 +343,7 @@ class GikiVolunteers(Volunteers):
         out["pace"] = self.pace_values()
         out["waiting"] = len(self.waiting_ids())
         out["resumable"] = self.resumable()
+        out["share_problem"] = self.share_problem()
         # Waiting / DMed tabs: who already got this case (or may have: never sent again by DM all)
         records = {r["id"]: r for r in self.book._load()["records"]}
         for item in out.get("items", []):
@@ -402,8 +403,37 @@ class GikiVolunteers(Volunteers):
         result["reply"] = "DMs resumed. Nobody who already got it gets it again."
         return result
 
+    def set_message(self, text):
+        out = super().set_message(text)
+        if self.app.STORE and hasattr(self.app, "case_names"):  # it belongs to the case open now
+            self.app.STORE.put(self.MESSAGE_KEY + "_case", self.app.case_names()["id"])
+        return out
+
+    def share_problem(self, text=None):
+        """'' when the share message fits the open case; otherwise one plain line saying it is another case's."""
+        text = self.message() if text is None else text
+        if not text.strip() or not hasattr(self.app, "case_names"):
+            return ""
+        cases = self.app.case_names()
+        now = cases["name"]
+        tag = self.app.STORE.get(self.MESSAGE_KEY + "_case") if self.app.STORE else None
+        old = cases["by_id"].get(tag) if tag and tag != cases["id"] else None
+        if old is None and not tag:
+
+            def said(name):
+                word = (name or "").split()[0] if (name or "").split() else ""
+                return len(word) >= 3 and re.search(r"(?i)\b" + re.escape(word) + r"\b", text)
+
+            if not said(now):
+                old = next((n for n in cases["others"] if said(n)), None)
+        return (
+            f"The share message is for {old}, not {now}. Write it again for {now}." if old else ""
+        )
+
     def _share(self, text=None, required=True):
         share = (text if isinstance(text, str) and text.strip() else self.message()).strip()
+        if share and text is None and (problem := self.share_problem(share)):
+            raise ValueError(problem)  # never DM another case's share message
         if not share and required:
             raise ValueError("Write the share message first (tap Write, under the list).")
         if len(share) > FOLLOW_MAX:

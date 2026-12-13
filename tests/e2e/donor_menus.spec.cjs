@@ -31,7 +31,9 @@ test('a failed usual donation save keeps the edit open and reports the failure',
   );
   await page.goto('/new#/donors/all');
   const menu = page.locator('.donor-more').first();
-  await menu.locator('summary').click();
+  // Phone (< 600px): a name opens the donor sheet; Usually gives opens its edit
+  await page.locator('.donor-row').first().locator('.donor-name').click();
+  await menu.locator('.dp-acc > summary', { hasText: 'Usually gives' }).click();
   const input = menu.getByRole('spinbutton', { name: 'Usually donates (Rs.)' });
   await input.fill('2300');
   await input.press('Enter');

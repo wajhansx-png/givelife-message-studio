@@ -231,6 +231,7 @@
     };
   }
   let actionBusy = false;
+  let ready = false; // the saved message has arrived: Generate and Test wait for it
   for (const button of dmPanel?.querySelectorAll('#sendDm,[data-test="dm"]') || []) {
     const original = button.onclick;
     button.onclick = async (e) => {
@@ -302,9 +303,10 @@
   function genButton() {
     const b = $('focusRetry'),
       busy = row?.state === 'Generating';
-    b.disabled = busy || writing;
+    b.disabled = busy || writing || !ready;
     b.textContent = busy ? 'Writing 5…' : 'Generate 5 Versions';
-    if ($('focusRegenerate')) $('focusRegenerate').disabled = busy || writing;
+    if ($('focusRegenerate')) $('focusRegenerate').disabled = busy || writing || !ready;
+    if (!actionBusy && $('focusTest')) $('focusTest').disabled = !ready; // never while the message loads
   }
   /* One short line. A long generation message shows as "1 of 5 ready ⓘ"; tap it for the full reason. */
   /* Writing versions shows calm progress only (1/5, 2/5 ...), never an error: the app keeps trying by itself. */
@@ -574,6 +576,8 @@
   }
   async function open() {
     const epoch = ++loading;
+    ready = false;
+    genButton();
     screen.hidden = false;
     document.body.classList.add('message-focus-open');
     kind = document.body.dataset.view === 'dm' ? 'dm' : 'group';
@@ -606,13 +610,14 @@
           status(
             row.items?.length
               ? row.items.length + ' versions ready'
-              : 'Saved base message · TEST works without versions',
+              : 'Saved message · Test sends it as it is',
           );
       }
       if (!row.revision && !dirty) {
         dirty = true;
         await save();
       }
+      ready = true;
       genButton();
       watch();
     } catch (e) {

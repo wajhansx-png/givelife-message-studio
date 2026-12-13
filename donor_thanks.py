@@ -220,7 +220,7 @@ class DonorThanks:
                     "This case update changed. Reopen Thank donors; your text is still in the editor."
                 )
             if data["on"]:
-                raise ValueError("Pause Thanks donors before changing its message or media.")
+                raise ValueError("Pause Thank donors before changing its message or media.")
             if not isinstance(body.get("message"), str) or len(body["message"]) > 4000:
                 raise ValueError("Keep each text field within 4,000 characters.")
             media = self._media_from(body)
@@ -298,7 +298,7 @@ class DonorThanks:
             if data["on"]:
                 if donor_id is not None:
                     raise ValueError(
-                        "Thanks donors is already sending. Wait for it to finish or pause it first."
+                        "Thank donors is already sending. Wait for it to finish or pause it first."
                     )
                 return self.view()
             if self.app.read_left() > 0:
@@ -309,7 +309,7 @@ class DonorThanks:
                 or self.app.CAMPAIGN.get("running")
                 or getattr(self.app.ENGINE, "dm_running", False)
             ):
-                raise ValueError("Pause the other DM queue before starting Thanks donors.")
+                raise ValueError("Pause the other DM queue before starting Thank donors.")
             if not (data["media"] or data["message"].strip()):
                 raise ValueError("Open Donated → Thank donors and save media or a message first.")
             for item in data["media"]:

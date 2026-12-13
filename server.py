@@ -586,7 +586,7 @@ def _send_custom(body):
         ):
             raise ValueError("This donor is not eligible for the completed case update.")
     elif not is_group and donors().thanks.active:
-        raise ValueError("Thanks donors is sending. Pause it before another DM queue.")
+        raise ValueError("Thank donors is sending. Pause it before another DM queue.")
     if (
         is_group
         and read_left() <= 0
@@ -969,6 +969,24 @@ def active_case_name():
         except (OSError, ValueError, TypeError):
             pass
     return name
+
+
+def case_names():
+    """{"id", "name"} of the open case, "others": the other cases' names, "by_id": id -> name."""
+    raw = STORE.get("cases", {}) if STORE else {}
+    cases = (
+        [c for c in (raw.get("cases") or []) if isinstance(c, dict)]
+        if isinstance(raw, dict)
+        else []
+    )
+    now = raw.get("current") if isinstance(raw, dict) else None
+    by_id = {c.get("id"): str(c.get("name") or "").strip() for c in cases if c.get("id")}
+    return {
+        "id": now,
+        "name": active_case_name(),
+        "others": [n for i, n in by_id.items() if i != now and n],
+        "by_id": by_id,
+    }
 
 
 def _case_title(name):
@@ -6658,7 +6676,7 @@ class Handler(BaseHTTPRequestHandler):
                 "<head>\n    <script>window.GIKI_LINE = true; window.GIKI_BASE = "
                 + json.dumps(page)
                 + "; window.GIKI_TITLE = "
-                + json.dumps("Giki 2" if page == "/giki2" else "Giki")
+                + json.dumps("Giki 2" if page == "/giki2" else "Giki 1")
                 + ";"
                 " if (!/^#\\/donors\\/volunteers/.test(location.hash))"
                 " history.replaceState(null, '', location.pathname + location.search + '#/donors/volunteers');</script>",

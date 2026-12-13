@@ -101,7 +101,9 @@ for (const width of [1440, 390, 320]) {
       true,
     );
     const bounds = await page.locator('.thanks-row-mode').boundingBox();
-    if (width < 900) {
+    if (width < 600)
+      await expect(page.locator('.donor-bottom > .donor-thanks')).toBeVisible(); // phone: the send line under the header
+    else if (width < 900) {
       const ys = await page
         .locator('.donor-bottom > :is(.donor-thanks,.ui2-msgs-bottom,#donorMainBottom)')
         .evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().y)));

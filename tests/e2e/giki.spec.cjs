@@ -64,7 +64,7 @@ async function link() {
 test('/giki opens on the Giki list: no donor tabs, no main app, no errors', async ({ page }) => {
   const errors = await open(page);
   expect(new URL(page.url()).hash).toBe('#/donors/volunteers');
-  await expect(page.locator('.giki-title')).toHaveText('Giki');
+  await expect(page.locator('.giki-title')).toHaveText('Giki 1');
   await expect(page.locator('#donorsPage .donor-tabs')).toBeHidden();
   await expect(page.locator('#donorsPage .donor-head')).toBeHidden();
   await expect(
@@ -180,7 +180,7 @@ test('Timer: the same sheet as the Case page, saved and used by DM all', async (
   await open(page);
   await page.locator('.giki-timer').click();
   const sheet = page.locator('#gikiSheet');
-  await expect(sheet.locator('h2')).toHaveText('Giki');
+  await expect(sheet.locator('h2')).toHaveText('Giki 1');
   await expect(sheet.getByRole('button', { name: 'Message', exact: true })).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Settings' })).toBeVisible();
   await expect(sheet.locator('.cr-set-row > span:first-child')).toHaveText([

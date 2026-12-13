@@ -331,10 +331,10 @@ class DonorBook:
                 )
                 and (
                     not q
-                    or q in r["name"].casefold()
+                    or name_key(q) in name_key(r["name"])  # fancy letters (𝓗𝓪𝓻𝓸𝓸𝓷) match plain ones
                     or q in r.get("notes", "").casefold()
                     or len(digits) >= 4
-                    and digits in r["phone"]
+                    and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
             ]
             rows.sort(

@@ -613,6 +613,14 @@
   }
   const withTime = (p, ms) =>
     Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(Error('slow')), ms))]);
+  /* the same reader for any picture (Prepare case reads the poster's "Rs. N LEFT"): its text lines, or [] */
+  window.GLReadText = async (blob) => {
+    try {
+      return await withTime(readLines(await loadPicture(blob)), 40000);
+    } catch (_) {
+      return [];
+    }
+  };
 
   /* ---------- the check sheet: one screenshot at a time ---------- */
   const rev = make('dialog', 'proof-review');

@@ -147,7 +147,10 @@ const goTab = async (page, tab) => {
 const shown = (dm) =>
   dm.evaluate((b) => {
     const after = getComputedStyle(b, '::after').content;
-    const extra = after === 'none' || after === 'normal' ? '' : after.replace(/^"|"$/g, '');
+    const extra =
+      after === 'none' || after === 'normal'
+        ? ''
+        : after.replace(/\s*\/\s*""$/, '').replace(/^"|"$/g, ''); // a label's empty alt text is not read
     return (getComputedStyle(b).fontSize === '0px' ? '' : b.textContent) + extra;
   });
 const idsOf = async (tab) => (await api(port, `/donors?tab=${tab}`)).items.map((d) => d.id).sort();
@@ -173,7 +176,10 @@ for (const [w, h] of [
       await expect(dm, tab).toHaveText(label);
       await expect(dm, tab).toBeEnabled();
       await expect(dm, tab).toHaveAttribute('data-ui2-count', String(count)); // the number beside the button
-      await expect.poll(() => shown(dm), { message: tab }).toBe(`${label} (${count})`); // what you read
+      // what you read (phone: the send line ends with … because it opens the send sheet first)
+      await expect
+        .poll(() => shown(dm), { message: tab })
+        .toBe(`${label} (${count})` + (w < 600 ? '…' : ''));
       await dm.click();
       await expect(page.locator('#batchAudience'), tab).toContainText(`${count} not contacted yet`);
       await expect(page.locator('#batchCount'), tab).toHaveValue(String(count));
@@ -189,7 +195,7 @@ for (const [w, h] of [
     await expect(dm).toHaveText('DM ★ Important'); // the other tabs are unchanged
     await expect
       .poll(() => shown(dm))
-      .toMatch(w < 360 ? /^DM ★ \(\d+\)$/ : /^DM ★ Important \(\d+\)$/);
+      .toMatch(w < 600 ? /^DM Important \(\d+\)…$/ : /^DM ★ Important \(\d+\)$/);
     await goTab(page, 'top');
     await expect(dm).toHaveText('DM Top donors');
   });

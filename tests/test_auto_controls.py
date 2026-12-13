@@ -88,7 +88,7 @@ class Defaults(Base):
             list(controls), [ac.GROUP, ac.DONOR_DM, IMPORTANT, ac.VOLUNTEER, ac.THANKS]
         )
         self.assertEqual(controls[ac.VOLUNTEER]["title"], "Volunteer Auto")
-        self.assertEqual(controls[ac.THANKS]["title"], "Thanks donors")
+        self.assertEqual(controls[ac.THANKS]["title"], "Thank donors")
         self.assertEqual(controls[ac.GROUP]["title"], "Group Auto")
         self.assertEqual(controls[ac.DONOR_DM]["title"], "DM Top Donors")
         self.assertEqual(controls[IMPORTANT]["title"], "DM Important Donors")

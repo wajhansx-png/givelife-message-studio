@@ -115,8 +115,29 @@ test('To DM today: the DM button sits next to the name on a tablet', async ({ pa
 });
 
 // Computer: solid blue. Phone / tablet: soft blue, so the main DM button stays the only solid blue (eye comfort).
+// Phone (< 600px, owner 2026-12-12 picture): DM is the blue tint pill, a sent row reads "Sent ✓" in grey.
+test('phone: DM is a blue pill, Sent ✓ is grey text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await api(port, '/donors', { action: 'add', name: 'Grey Sent', phone: '03001114002' });
+  await page.goto('/new#/donors/all');
+  const row = page.locator('.donor-row', { hasText: 'Grey Sent' });
+  await expect(row).toBeVisible();
+  const dm = row.locator('.donor-dm');
+  const pill = () =>
+    dm.evaluate((b) => {
+      const a = getComputedStyle(b, '::after');
+      return [a.backgroundColor, a.color].join(' | ');
+    });
+  expect(await pill()).toBe('rgba(10, 132, 255, 0.22) | rgb(10, 132, 255)');
+  await row.evaluate((r) => {
+    r.dataset.sent = 'true';
+    r.dataset.delivery = 'Sent';
+  });
+  await expect.poll(pill).toBe('rgba(0, 0, 0, 0) | rgb(142, 142, 147)');
+  expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(44); // the tap stays 44px
+});
 for (const [width, bg, fg] of [
-  [390, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
   [768, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
   [1280, 'rgb(0, 102, 224)', 'rgb(255, 255, 255)'],
 ])
@@ -163,7 +184,8 @@ test('phone: a today tap changes only its icon (no redraw, no scroll), and Donat
     expect(Math.round((await row.boundingBox()).y)).toBe(Math.round(y));
   }
   // The next edit of this person is not refused as stale.
-  await row.locator('.donor-status').click();
+  await row.locator('.donor-name').click(); // phone: a name opens the donor sheet
+  await page.locator('.dp-sheet').getByRole('switch', { name: 'Donated' }).click();
   await expect(row.locator('.donor-status')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.donor-notice')).not.toContainText('changed since');
   await api(port, '/donors', { action: 'today_clear' });

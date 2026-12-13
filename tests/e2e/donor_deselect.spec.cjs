@@ -34,7 +34,9 @@ for (const width of [390, 1280])
     ]) {
       await page.goto('/new#/donors/' + tab);
       await expect(page.locator('.donor-row').first()).toBeVisible();
-      if (width < 900) await page.locator('#donorNavMore > summary').click();
+      if (width < 600)
+        await page.locator('#dpMore').click(); // phone: ⋯ in the header
+      else if (width < 900) await page.locator('#donorNavMore > summary').click();
       const chip = page.locator('#donorDeselectAll');
       await expect(chip).toBeVisible();
       await expect(chip).toHaveText(/^Deselect all \d+$/);

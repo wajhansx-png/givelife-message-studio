@@ -248,7 +248,18 @@ function ui2Observe(run, options) {
       panel.append(fu);
     }
     bar.append(box);
-    box.addEventListener('keydown', (e) => e.key === 'Escape' && (box.open = false));
+    /* Escape closes only the Options list, never the Donors screen under it */
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Escape' || !box.open || !box.isConnected) return;
+        e.preventDefault();
+        e.stopPropagation();
+        box.open = false;
+        box.querySelector('summary')?.focus({ preventScroll: true });
+      },
+      true,
+    );
     document.addEventListener('pointerdown', (e) => {
       if (box.open && !box.contains(e.target)) box.open = false;
     });
@@ -516,7 +527,13 @@ function ui2Observe(run, options) {
       ['giki', ICONS.giki, 'Giki 1', () => (location.href = '/giki')],
       ['giki2', ICONS.giki, 'Giki 2', () => (location.href = '/giki2')],
       ['donors', ICONS.donors, 'Donors', press(() => $('openDonors'))],
-      ['thanks', ICONS.thanks, 'Thank donors', () => window.DonorThanks?.open?.()],
+      /* Donors › Donated with the Thank donors screen on top (its address opens both) */
+      [
+        'thanks',
+        ICONS.thanks,
+        'Thank donors',
+        () => (typeof Nav !== 'undefined' ? Nav.go('donors/donated/thanks') : null),
+      ],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
       ['report', ICONS.report, 'Report', press(() => document.querySelector('.report-open'))],
@@ -544,21 +561,31 @@ function ui2Observe(run, options) {
       (at === 'settings/poster' && document.getElementById('posterDialog')?.dataset.returnRoute) ||
       at;
     const report = document.querySelector('dialog.report-dialog')?.open;
-    const on = report
-      ? 'report'
-      : path === 'case'
-        ? 'case'
-        : path.startsWith('donors')
-          ? 'donors'
-          : path === 'chat'
-            ? 'chat'
-            : path === 'notes'
-              ? 'notes'
-              : path.startsWith('settings')
-                ? 'settings'
-                : path
-                  ? ''
-                  : 'message';
+    const giki = /^\/giki2\b/.test(location.pathname)
+      ? 'giki2'
+      : /^\/giki\b/.test(location.pathname)
+        ? 'giki'
+        : '';
+    const thanks = document.getElementById('donorThanksDialog')?.open;
+    // the Giki pages and Thank donors light their own row, not Donors
+    const on =
+      giki ||
+      (thanks ? 'thanks' : '') ||
+      (report
+        ? 'report'
+        : path === 'case'
+          ? 'case'
+          : path.startsWith('donors')
+            ? 'donors'
+            : path === 'chat'
+              ? 'chat'
+              : path === 'notes'
+                ? 'notes'
+                : path.startsWith('settings')
+                  ? 'settings'
+                  : path
+                    ? ''
+                    : 'message');
     for (const b of document.querySelectorAll('.ui2-tab')) {
       const current = String(b.dataset.tab === on);
       if (b.getAttribute('aria-current') !== current) b.setAttribute('aria-current', current);
@@ -1994,8 +2021,8 @@ function ui2Observe(run, options) {
         const seg = [...r.querySelectorAll('button')];
         const sel = mk('select', 'ui2-look');
         sel.setAttribute('aria-label', 'Appearance');
-        for (const b of seg)
-          sel.append(new Option(b.textContent.trim() + ' ▾', b.textContent.trim()));
+        // the select draws its own arrow
+        for (const b of seg) sel.append(new Option(b.textContent.trim(), b.textContent.trim()));
         const sync = () => {
           const on = seg.find(
             (b) => b.getAttribute('aria-pressed') === 'true' || b.classList.contains('on'),
@@ -3244,7 +3271,7 @@ document.addEventListener(
 (() => {
   const $ = (id) => document.getElementById(id);
   const ORD = ['1st', '2nd', '3rd'],
-    NAME = { poster: 'Poster', video: 'Video', pdf: 'PDF' },
+    NAME = { poster: 'Extra poster', video: 'Video', pdf: 'PDF' },
     ICON = {
       // line icons (the same stroke as the poster screen), not emoji
       poster:
@@ -3272,28 +3299,30 @@ document.addEventListener(
           (led ? 'Video + text' : 'Poster + text') +
           '</small></span></span>',
       );
-      order.forEach((k, i) => {
-        if (k === 'video' && led) return; // the video carries the text: it is the case message above
-        const f = v[k] || {},
-          state = !f.has ? 'none yet' : f.on ? 'on' : 'off';
-        tiles.push(
-          '<span class="ui2-sf-tile' +
-            (f.has && f.on ? '' : ' is-off') +
-            '" title="' +
-            NAME[k] +
-            ': ' +
-            state +
-            '"><span class="ui2-sf-ic">' +
-            ICON[k] +
-            '</span><span><b>' +
-            ORD[i] +
-            ' ' +
-            NAME[k] +
-            '</b><small>' +
-            state +
-            '</small></span></span>',
-        );
-      });
+      /* only what really goes out is listed (test report: an empty "Poster: none yet" read as "no poster at all") */
+      order
+        .filter((k) => !(k === 'video' && led) && v[k]?.has && v[k]?.on) // a leading video is the case above
+        .forEach((k, i) => {
+          const f = v[k] || {},
+            state = !f.has ? 'none yet' : f.on ? 'on' : 'off';
+          tiles.push(
+            '<span class="ui2-sf-tile' +
+              (f.has && f.on ? '' : ' is-off') +
+              '" title="' +
+              NAME[k] +
+              ': ' +
+              state +
+              '"><span class="ui2-sf-ic">' +
+              ICON[k] +
+              '</span><span><b>' +
+              ORD[i] +
+              ' ' +
+              NAME[k] +
+              '</b><small>' +
+              state +
+              '</small></span></span>',
+          );
+        });
       tiles.push('<button type="button" class="ui2-sf-change">Change</button>');
       files.innerHTML = tiles.join('');
     } catch (e) {}
@@ -3335,7 +3364,7 @@ document.addEventListener(
         cr = card.getBoundingClientRect();
       today.style.top = Math.round(cr.top - pr.top - par.clientTop + par.scrollTop) + 'px';
       today.style.left = Math.round(cr.right + 24 - pr.left - par.clientLeft) + 'px';
-      today.hidden = cr.right + 24 + 260 > window.innerWidth - 12; // never over the edge
+      today.hidden = cr.right + 24 + (today.offsetWidth || 260) > window.innerWidth - 12; // never over the edge
     });
   }
   function add() {
@@ -3454,77 +3483,276 @@ document.addEventListener(
   );
 })();
 
-/* Prepare case, one tap from the main page (owner, 2026-12-02: "easier, the steps open directly"): it opens the
-   steps of Prepare case at once and skips the Case page. It shows only on the main Message screen. Tablet and
-   computer: a quiet pill under the top bar, centred, that steps aside when a long message would reach it. */
+/* The case line (owner, 2026-12-11, Apple style): one 44px line right above the message: clipboard, the case name,
+   what is still missing (or Ready ✓) and Case ›. One tap opens the steps of Prepare case at once. Main screen only.
+   Phone and tablet: placed right above the message; computer: the first line of the centred column. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const b = document.createElement('button');
   b.type = 'button';
   b.id = 'ui2SetupCase';
+  b.className = 'ui2-caseline';
   b.hidden = true;
-  b.setAttribute('aria-label', 'Prepare case');
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><span>Prepare case</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-why"></span><span class="cl-go" aria-hidden="true">Case ›</span>';
   b.onclick = () => window.CaseRun?.prepare?.();
   document.body.append(b);
-  /* Phone: Pictures (posters + money proof) sits right beside it; tablet and computer have it beside Rewrite */
-  const pic = document.createElement('button');
-  pic.type = 'button';
-  pic.id = 'ui2PicturesTop';
-  pic.hidden = true;
-  pic.setAttribute('aria-label', 'Pictures: posters and money proof');
-  pic.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Pictures</span>';
-  pic.onclick = () => window.GLMoneyProof?.open();
-  document.body.append(pic);
-  /* Phone (owner, 2026-12-10: "near thumb"): the pair has its own row just above Rewrite and ‹ ›; the message card
-     gives up that room (body.ui2-pills-low), so a long message never covers them and they never hide. */
-  const put = (el, prop, v) =>
-    el.style.getPropertyValue(prop) !== v && el.style.setProperty(prop, v, 'important');
+  const nameEl = b.querySelector('.cl-name'),
+    whyEl = b.querySelector('.cl-why');
+  /* the words: the case page's own answer (what is missing, '' = ready) */
+  const paint = () => {
+    const d = window.CaseRun?.brief?.();
+    const name = d?.name || 'Case';
+    const why = d ? d.why || 'Ready ✓' : '';
+    if (nameEl.textContent !== name) nameEl.textContent = name;
+    const w = why ? '· ' + why : '';
+    if (whyEl.textContent !== w) whyEl.textContent = w;
+    whyEl.classList.toggle('is-ok', !!d && !d.why);
+    b.setAttribute(
+      'aria-label',
+      'Prepare case: ' + name + (why ? ', ' + why.replace(' ✓', '') : ''),
+    );
+  };
+  const put = (prop, v) =>
+    b.style.getPropertyValue(prop) !== v && b.style.setProperty(prop, v, 'important');
+  const clear = () => ['top', 'left', 'width'].forEach((p) => b.style.removeProperty(p));
   const sync = () => {
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
-    const phone = innerWidth < 600;
-    const nav = $('ui2GnavMain')?.getBoundingClientRect();
-    /* the Timer & groups panel is open: it needs the room, so the pair waits; a very short screen keeps the old way */
+    const msg = $('groupPreview');
+    const r = msg?.getBoundingClientRect();
+    if (!main || !r?.height) {
+      if (!b.hidden) b.hidden = true;
+      return;
+    }
+    if (innerWidth >= 900) {
+      /* computer: in the column, above the versions row and the message (the column centres with it) */
+      const ws = $('main-workspace');
+      if (ws && b.parentElement !== ws) ws.prepend(b);
+      clear();
+      if (b.hidden) b.hidden = false;
+      return;
+    }
+    if (b.parentElement !== document.body) document.body.append(b);
+    /* the Timer & groups panel is open, or a long message reaches the top bar: the line waits */
     const open = !!document.querySelector(
       '.ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden])',
     );
-    const low = main && phone && innerHeight >= 500 && !open && !!nav?.height;
-    document.body.classList.toggle('ui2-pills-low', low);
-    const card = $('focusFormatted');
-    let free = true;
-    if (main && !low && card) {
-      const top = card.getBoundingClientRect().top;
-      free = !top || top > 66 + 44 + 8 || top < 0; // a long message that rises to the pill: the pill steps aside
-    }
-    // phone: only in its row (never shown at the top, then moved); never on the open Timer panel
-    const show = main && (phone ? (innerHeight >= 500 ? low : free && !open) : free);
+    const top = Math.round(r.top - 52); // 8px above the message
+    const card = $('card')?.getBoundingClientRect();
+    const show = !open && top >= (card ? card.top : 56) - 4;
     if (b.hidden !== !show) b.hidden = !show;
-    pic.hidden = b.hidden || !phone;
-    if (low && !b.hidden) {
-      const top = Math.round($('ui2GnavMain').getBoundingClientRect().top - 52) + 'px';
-      const left = Math.round((innerWidth - (b.offsetWidth + 8 + pic.offsetWidth)) / 2);
-      for (const el of [b, pic]) {
-        put(el, 'top', top);
-        put(el, 'transform', 'none');
-      }
-      put(b, 'left', left + 'px');
-      put(pic, 'left', left + b.offsetWidth + 8 + 'px');
-    } else {
-      for (const p of ['top', 'transform', 'left']) b.style.removeProperty(p);
-      for (const p of ['top', 'transform']) pic.style.removeProperty(p);
-      if (!pic.hidden) pic.style.left = Math.round(b.getBoundingClientRect().right + 8) + 'px';
-    }
+    if (!show) return;
+    put('top', top + 'px');
+    put('left', Math.round(r.left) + 'px');
+    put('width', Math.round(r.width) + 'px');
   };
+  addEventListener('case-run-data', paint);
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);
+  /* back on the main screen: a fresh answer at most once a minute */
+  let asked = 0;
+  addEventListener('studio-navigate', () => {
+    if (Nav.path() === '' && Date.now() - asked > 60000) {
+      asked = Date.now();
+      window.CaseRun?.load?.().catch?.(() => {});
+    }
+  });
   setInterval(sync, 700);
+  paint();
   sync();
-  /* the card changes size (the Timer panel opens, the page settles): the row follows Rewrite at once */
+  setTimeout(paint, 0); // case-run.js loads after this file
   const follow = () =>
     $('card') && typeof ResizeObserver === 'function'
       ? new ResizeObserver(sync).observe($('card'))
       : setTimeout(follow, 500);
   follow();
+})();
+
+/* Send waits (test report): never while the message is still coming, never while WhatsApp is off. A tap then says why,
+   on the button itself, and (WhatsApp off) opens the connect screen. Auto can still be switched off. */
+(() => {
+  const SEL = '.group-send button[data-group], #auto[aria-checked="false"]';
+  const why = (b) => {
+    const msg = document.getElementById('groupPreview');
+    if (b.id !== 'auto' && msg && !msg.textContent.trim()) return 'Message still loading…';
+    return document.body.dataset.wa === 'offline' ? 'Connect WhatsApp first' : '';
+  };
+  const paint = () => {
+    for (const b of document.querySelectorAll('.group-send button[data-group], #auto')) {
+      const w =
+        b.getAttribute('aria-busy') === 'true' || b.matches('#auto[aria-checked="true"]')
+          ? ''
+          : why(b);
+      if ((b.dataset.why || '') === w) continue;
+      b.classList.toggle('ui2-wait-send', !!w);
+      if (w) b.dataset.why = w;
+      else delete b.dataset.why;
+      b.setAttribute('aria-disabled', String(!!w));
+    }
+  };
+  const note = (b, w) => {
+    const small = b.querySelector('.last-sent') || b.querySelector('.lbl');
+    if (!small) return;
+    const was = small.textContent;
+    small.textContent = w;
+    small.classList.add('ui2-why');
+    clearTimeout(b._why);
+    b._why = setTimeout(() => {
+      small.classList.remove('ui2-why');
+      if (small.textContent === w) small.textContent = was;
+    }, 2500);
+  };
+  document.addEventListener(
+    'click',
+    (e) => {
+      const b = e.target.closest?.(SEL);
+      if (!b || b.getAttribute('aria-busy') === 'true') return; // a busy send: the tap is Stop
+      const w = why(b);
+      if (!w) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      note(b, w);
+      if (/WhatsApp/.test(w)) document.getElementById('whatsappConnection')?.click();
+    },
+    true,
+  );
+  setInterval(paint, 700);
+  paint();
+})();
+
+/* 18. Donors on a phone (< 600px, owner 2026-12-12; approved picture donors-mock10). One header (‹ list name and
+   count · Msgs · Search · ⋯), the send line under it (DM … (count)… / Paused · Resume now · At a time… / Sending · Pause), one-line rows
+   (name · DM · Today · star; a name opens its sheet), and the lists as 2×5 tiles at the bottom. Messages keeps its own screen: no header, tiles or send line. Every button
+   here presses an existing control; nothing is rebuilt and nothing sends by itself. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const phone = matchMedia('(max-width: 599.98px)');
+  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  const TITLE = {
+    all: 'Donors',
+    important: 'Important',
+    top: 'Top donors',
+    donated: 'Donated',
+    not_contacted: 'Not DMed',
+    today: 'Today',
+    volunteers: 'Volunteers',
+    messages: 'Messages',
+    ...SCHOOLS,
+  };
+  const ICON = {
+    msgs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    search:
+      '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>',
+  };
+  const setText = (n, t) => n && n.textContent !== t && (n.textContent = t);
+  const setAttr = (n, k, v) => n && n.getAttribute(k) !== v && n.setAttribute(k, v);
+  function button(id, label, html, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.className = 'dp-icon';
+    b.setAttribute('aria-label', label);
+    b.innerHTML = html;
+    b.addEventListener('click', onclick);
+    return b;
+  }
+  function switchRow(id, label, control) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.className = 'dp-switch-row';
+    b.setAttribute('role', 'switch');
+    b.innerHTML = '<span></span><span class="dp-switch"></span>';
+    b.firstChild.textContent = label;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation(); // the menu stays open, so the switch is seen to move
+      $(control)?.click();
+      paint();
+    });
+    return b;
+  }
+  function build(shell) {
+    const head = document.createElement('div');
+    head.id = 'dpHead';
+    head.className = 'dp-head';
+    const back = button('dpBack', 'Back to main screen', '‹', () => $('donorMainBottom')?.click());
+    const title = document.createElement('h2');
+    title.id = 'dpTitle';
+    title.innerHTML = '<span></span> <small></small>';
+    const msgs = button('dpMsgs', 'Messages', ICON.msgs, () => $('donorMessagesTab')?.click());
+    const search = button('dpSearch', 'Search donors', ICON.search, () =>
+      $('ui2DonorSearch')?.click(),
+    );
+    const more = button('dpMore', 'More: test, auto, add donors', '⋯', (e) => {
+      e.stopPropagation();
+      const nav = $('donorNavMore');
+      if (nav) nav.open = !nav.open;
+    });
+    head.append(back, title, msgs, search, more);
+    shell.prepend(head);
+    /* ⋯ holds what the phone had no room for: Test DM, Auto, Poster on DM, DM all, then adding donors. */
+    const panel = $('donorNavMore')?.querySelector('.compact-nav-panel');
+    if (panel && !$('dpSendTools')) {
+      const group = document.createElement('div');
+      group.id = 'dpSendTools';
+      group.className = 'dp-send-tools';
+      const test = document.createElement('button');
+      test.type = 'button';
+      test.textContent = 'Test DM';
+      test.addEventListener('click', () => $('donorTest')?.click());
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.textContent = 'DM all…';
+      all.addEventListener('click', () => $('donorSendAll')?.click());
+      group.append(
+        test,
+        switchRow('dpAuto', 'Auto', 'donorAuto'),
+        switchRow('dpPoster', 'Poster on DM', 'donorRowPoster'),
+        all,
+      );
+      panel.prepend(group);
+      const totals = document.createElement('p');
+      totals.id = 'dpTotals';
+      totals.className = 'dp-totals';
+      panel.append(totals);
+    }
+  }
+  function paint() {
+    const page = $('donorsPage');
+    if (!page) return;
+    const b = document.body.classList; // the Giki pages keep their own one-screen Volunteers layout
+    const on = phone.matches && b.contains('ui2') && !b.contains('giki');
+    if (page.classList.contains('gl-dp') !== on) page.classList.toggle('gl-dp', on);
+    if (!on) return;
+    const shell = page.querySelector('.donor-shell');
+    if (!shell) return;
+    if (!$('dpHead')) build(shell);
+    const msgsOn = $('donorMessagesTab')?.getAttribute('aria-selected') === 'true';
+    const sel = page.querySelector('.donor-tabs [data-tab][aria-selected="true"]');
+    const key = msgsOn ? 'messages' : sel?.dataset.tab || 'all';
+    const title = $('dpTitle');
+    setText(title?.firstChild, TITLE[key] || 'Donors');
+    setText(
+      title?.lastChild,
+      msgsOn ? '' : sel?.querySelector('.tab-count')?.textContent.trim() || '',
+    );
+    if (shell.dataset.dpView !== key) shell.dataset.dpView = key;
+    /* The send line says what it sends to, with "…" because it opens the send sheet first (Apple). */
+    const dm = $('donorSendImportant');
+    if (dm) {
+      const words = (dm.textContent || '').replace('★ ', '').trim();
+      const n = dm.dataset.ui2Count; // how many it sends to: DM Giki (3)…
+      const want = words ? words + (n && !/\(\d+\)/.test(words) ? ' (' + n + ')' : '') + '…' : '';
+      if (dm.dataset.dp !== want) dm.dataset.dp = want;
+    }
+    setAttr($('dpAuto'), 'aria-checked', String(!!$('donorAuto')?.checked));
+    setAttr($('dpPoster'), 'aria-checked', String(!!$('donorRowPoster')?.checked));
+    const given = ($('donorTotalAmount')?.textContent || '').replace('PKR', 'Rs').trim();
+    const usual = ($('donorNormalTotal')?.textContent || '').replace('PKR', 'Rs').trim();
+    setText($('dpTotals'), 'Donated ' + given + ' · Usually ' + usual);
+    setAttr($('dpSearch'), 'aria-expanded', String(shell.hasAttribute('data-ui2-search')));
+  }
+  phone.addEventListener('change', paint);
+  ui2Observe(ui2Frame(paint), { attributes: true, attributeFilter: ['aria-selected', 'hidden'] });
+  paint();
 })();

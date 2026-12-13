@@ -52,7 +52,10 @@ test('Volunteers hides the donor header and keeps its actions reachable across w
       await expect(page.locator('.donor-head'), `donor header at ${width}x${height}`).toBeVisible();
     }
     await expect(page.locator('#donorSearch')).toBeHidden();
-    await expect(page.getByRole('tablist', { name: 'Donor filters' })).toBeVisible();
+    // A phone this short has its keyboard open: the list tiles step aside until it closes
+    if (width < 600 && height <= 500)
+      await expect(page.getByRole('tablist', { name: 'Donor filters' })).toBeHidden();
+    else await expect(page.getByRole('tablist', { name: 'Donor filters' })).toBeVisible();
     await expect(page.locator('.vol-back')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'DM all volunteers', exact: true }),

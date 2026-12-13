@@ -847,6 +847,30 @@ html body #donorsPage#donorsPage .vol-progress {
   }
 }
 
+/* On tablets the list tabs occupy a 48px row between the list and the footer. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  body.ui2 #donorsPage#donorsPage :is(#donorProgress:not([hidden]), #donorProgressShow) {
+    bottom: calc(var(--donor-foot, 72px) + var(--donor-rs, 0px) + 66px) !important;
+  }
+}
+
+/* Give the paused controls their own line when the desktop footer is narrow. */
+@media (min-width: 900px) {
+  body.ui2
+    #donorsPage#donorsPage
+    .donor-bottom:has(> #donorResumeStatus:not([hidden]):not(.rs-folded)) {
+    flex-wrap: wrap !important;
+  }
+  body.ui2 #donorsPage#donorsPage .donor-bottom > #donorResumeStatus:not([hidden]):not(.rs-folded) {
+    order: -3 !important;
+    flex: 1 0 100% !important;
+    box-sizing: border-box;
+  }
+  body.ui2 #donorsPage#donorsPage #donorResumeStatus .rs-fold {
+    flex-shrink: 0;
+  }
+}
+
 /* ---- Donors status bars (<= 899px): slim single lines, never two tall panels ---- */
 @media (max-width: 899px) {
   /* While DMs are paused the blue bar is the only status and holds Resume; hide the duplicates. */
@@ -12408,7 +12432,13 @@ html
   #donorsPage#donorsPage
   .donor-row
   .donor-more
-  .donor-menu-today {
+  .donor-menu-today,
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h)
+  #donorsPage#donorsPage[data-list='today']
+  .donor-row
+  .donor-more
+  .donor-menu-top {
   display: block !important;
   min-height: 44px;
 }
@@ -13865,7 +13895,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
 /* ======== Donors on a phone (< 600px, owner 2026-12-12; approved picture donors-mock10) ========
    new-ui.js section 18 adds .gl-dp. Header, send line, one-line rows (name · DM · Today · star), the donor sheet,
    2×5 list tiles (none in Messages). Greys and one blue; red only for Delete. The long prefix outranks the older donor rules. */
-#donorsPage:not(.gl-dp) :is(#dpHead, #dpSendTools, #dpState, #dpTotals) {
+#donorsPage:not(.gl-dp)
+  :is(#dpHead, #dpSendTools, #dpState, #dpTotals, #dpInfo, #dpBack, #dpStatus) {
   display: none !important;
 }
 @media (max-width: 599.98px) {

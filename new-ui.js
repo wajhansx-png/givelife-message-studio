@@ -3702,7 +3702,11 @@ document.addEventListener(
     const main = document.createElement('button');
     main.type = 'button';
     main.id = 'dpStatusMain';
-    main.addEventListener('click', () => $('donorResumeAtInline')?.click()); // paused: pick a resume time
+    main.addEventListener('click', () => {
+      const resume = $('donorResumeNowInline');
+      if (resume?.dataset.sure === '1') resume.click();
+      else $('donorResumeAtInline')?.click();
+    });
     const act = document.createElement('button');
     act.type = 'button';
     act.id = 'dpStatusAct';
@@ -3731,6 +3735,11 @@ document.addEventListener(
       const nav = $('donorNavMore');
       if (nav) nav.open = !nav.open;
     });
+    const nav = $('donorNavMore');
+    more.setAttribute('aria-controls', 'donorNavMore');
+    const syncMore = () => more.setAttribute('aria-expanded', String(!!nav?.open));
+    nav?.addEventListener('toggle', syncMore);
+    syncMore();
     head.append(title, msgs, search, more);
     shell.prepend(head);
     buildDock(shell.querySelector('.donor-bottom'));
@@ -3856,7 +3865,11 @@ document.addEventListener(
       setAttr(
         main,
         'aria-label',
-        mode === 'run' ? done + ' of ' + whole + ' sent' : 'Pick a time to resume the DMs',
+        mode === 'run'
+          ? done + ' of ' + whole + ' sent'
+          : sure
+            ? 'Confirm resume now'
+            : 'Pick a time to resume the DMs',
       );
       const act = $('dpStatusAct'),
         icon = mode === 'run' ? 'pause' : 'play';

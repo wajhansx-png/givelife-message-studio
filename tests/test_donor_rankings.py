@@ -67,6 +67,16 @@ class RankingTests(unittest.TestCase):
         self.book.update(self.ids[0], top_donor=False)
         self.assertEqual(self.ids_for("top"), [])
 
+    def test_promote_to_important_and_top_together(self):
+        self.book.update(self.ids[0], important=True, top_donor=True)
+        self.assertEqual(self.ids_for("important"), self.ids[:1])
+        self.assertEqual(self.ids_for("top"), self.ids[:1])
+        self.book.update(self.ids[0], top_donor=False)
+        with self.assertRaises(ValueError):
+            self.book.update(self.ids[0], important=False, top_donor=True)
+        self.assertEqual(self.ids_for("important"), self.ids[:1])
+        self.assertEqual(self.ids_for("top"), [])
+
     def test_legacy_migration_keeps_members_and_saves_once(self):
         raw = self.store.get("donor_book")
         for r in raw["records"]:

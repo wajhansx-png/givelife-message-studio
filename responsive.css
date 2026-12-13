@@ -13755,3 +13755,153 @@ html
     flex: 1 1 100% !important;
   }
 }
+
+/* Donors phone / tablet: one calm look (owner, 2026-12-13: "just white and black sucks", "not so many text", "more
+   donors, less scrolls"). Each colour means one thing: blue = do this (DM, chosen tab), green = sent (a tick, no
+   word), gold = important star, and a school colour (Giki teal, Fast orange, LSE purple) on the dot and the tab.
+   Names that still need a DM are the brightest; sent names are quieter. No rank numbers outside Top / Star. */
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    #donorTable {
+    background: #161925 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row {
+    background: #161925 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row {
+    border-bottom-color: #232738 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name {
+    color: #f4f5fa !important;
+    font-weight: 600 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    .donor-name {
+    color: #a3a9c2 !important;
+    font-weight: 500 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name::before {
+    content: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-name[data-rank]:not([data-rank=''])::before {
+    content: attr(data-rank) !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row[data-school]:not([data-school=''])
+    .donor-name::after {
+    content: '' !important;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 7px;
+    border-radius: 50%;
+    background: var(--sch, #8f97b3) !important;
+    vertical-align: middle;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row[data-school='giki'] {
+    --sch: #4fc8e6;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row[data-school='fast'] {
+    --sch: #ffa03a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row[data-school='lse'] {
+    --sch: #b886ff;
+  }
+  /* DM: soft blue pill. Sent: one green tick, no word (the button keeps its spoken label). */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-dm {
+    background: rgba(61, 139, 255, 0.22) !important;
+    background-clip: padding-box !important;
+    color: #86b9ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    .donor-dm {
+    background: transparent !important;
+    background-clip: padding-box !important;
+    border-color: transparent !important;
+    color: #4fd39b !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    .donor-dm::after {
+    content: '✓' !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    line-height: 1;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-row
+    .donor-today
+    .dt-tile {
+    color: #62688a !important;
+  }
+  /* Tabs: the school tabs wear their colour on the number; Donated and Volunteers stay grey. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs
+    > button[data-tab='giki']
+    .tab-count {
+    color: #4fc8e6 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs
+    > button[data-tab='fast']
+    .tab-count {
+    color: #ffa03a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorsPage#donorsPage
+    .donor-tabs
+    > button[data-tab='lse']
+    .tab-count {
+    color: #b886ff !important;
+  }
+}

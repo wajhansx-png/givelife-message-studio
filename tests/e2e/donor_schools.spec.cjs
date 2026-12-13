@@ -267,3 +267,48 @@ test('wide screen: the tab row slides inside its box, the mouse wheel moves it, 
   await page.mouse.wheel(0, -2000);
   await expect.poll(() => strip.evaluate((e) => e.scrollLeft)).toBe(0);
 });
+
+/* Donors phone look (owner, 2026-12-13): one colour per meaning. A school donor's row carries data-school and shows a
+   coloured dot; a sent DM is one green tick (no word); the school tabs wear their colour on the number; names that
+   still need a DM are brighter than sent ones. */
+test('phone: school dot, green tick for sent, school colours on the tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors/all');
+  await page.waitForSelector('#donorRows .donor-row');
+  const dot = async (name) => {
+    const row = page.locator('#donorRows .donor-row', { hasText: name }).first();
+    return row.locator('.donor-name').evaluate((n) => {
+      const cs = getComputedStyle(n, '::after');
+      return { content: cs.content, bg: cs.backgroundColor };
+    });
+  };
+  const giki = await page.locator('#donorRows .donor-row', { hasText: 'Haris Giki 1500' }).first();
+  await expect(giki).toHaveAttribute('data-school', 'giki');
+  expect((await dot('Haris Giki 1500')).bg).toBe('rgb(79, 200, 230)'); // Giki teal
+  expect((await dot('Sara Fast')).bg).toBe('rgb(255, 160, 58)'); // Fast orange
+  expect((await dot('Zara LSE 2000')).bg).toBe('rgb(184, 134, 255)'); // LSE purple
+  expect((await dot('Ahmad Plain')).content).not.toBe('""'); // no school: no dot
+  const plain = page.locator('#donorRows .donor-row', { hasText: 'Ahmad Plain' }).first();
+  await expect(plain).toHaveAttribute('data-school', '');
+  // a sent DM: one green tick, no word
+  await plain.evaluate((r) => {
+    r.dataset.sent = 'true';
+    const b = r.querySelector('.donor-dm');
+    b.setAttribute('data-mobile-label', 'Sent ✓');
+  });
+  await expect
+    .poll(() => plain.locator('.donor-dm').evaluate((b) => getComputedStyle(b).color))
+    .toBe('rgb(79, 211, 155)'); // colours ease over 0.2s
+  expect(
+    await plain.locator('.donor-dm').evaluate((b) => getComputedStyle(b, '::after').content),
+  ).toBe('"✓"');
+  // school tab numbers wear the school colour
+  const colour = (t) =>
+    page
+      .locator(`#donorsPage .donor-tabs [data-tab="${t}"] .tab-count`)
+      .evaluate((e) => getComputedStyle(e).color);
+  expect(await colour('giki')).toBe('rgb(79, 200, 230)');
+  expect(await colour('fast')).toBe('rgb(255, 160, 58)');
+  expect(await colour('lse')).toBe('rgb(184, 134, 255)');
+});

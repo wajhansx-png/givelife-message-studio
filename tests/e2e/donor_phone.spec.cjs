@@ -42,17 +42,21 @@ for (const [width, height] of [
     });
     expect(shown).toBeGreaterThanOrEqual(8);
     // Every tap target is 44px wide and 38px+ high (rows are 38px: owner asked for more names per screen), and the 10 lists are all in front
-    const small = await page.evaluate(() =>
-      [
-        ...document.querySelectorAll(
-          '#dpHead button, #donorSendImportant, .donor-row:first-child > :is(.donor-dm, .donor-today, .donor-star)',
+    // (polled: a row that has just been drawn is still settling for a moment)
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [
+            ...document.querySelectorAll(
+              '#dpHead button, #donorSendImportant, .donor-row:first-child > :is(.donor-dm, .donor-today, .donor-star)',
+            ),
+          ]
+            .map((b) => [b.id || b.className, b.getBoundingClientRect()])
+            .filter(([, r]) => r.width && (r.width < 44 || r.height < 38))
+            .map(([n]) => n),
         ),
-      ]
-        .map((b) => [b.id || b.className, b.getBoundingClientRect()])
-        .filter(([, r]) => r.width && (r.width < 44 || r.height < 38))
-        .map(([n]) => n),
-    );
-    expect(small).toEqual([]);
+      )
+      .toEqual([]);
     for (const tab of [
       'all',
       'important',
@@ -153,6 +157,34 @@ test('phone donors: the dock shows 5/20 and ▶ while paused; Resume asks twice;
   await expect(page.getByRole('button', { name: 'Tap again to resume the DMs' })).toBeVisible();
   await expect(page.locator('#dpStatus')).toBeVisible();
 });
+for (const width of [412, 360, 320, 280]) {
+  test(`phone donors: "Tap again" is read whole on the pill at ${width}px, and the pill goes back`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const job = { ...JOB, state: 'Stopped', paused: true };
+    await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: job }));
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new#/donors');
+    await expect(page.locator('#dpStatusMain')).toHaveText('5/20');
+    await page.getByRole('button', { name: 'Resume the DMs', exact: true }).click();
+    await expect(page.locator('#dpStatusMain')).toHaveText('Tap again');
+    // the pill grows to fit the words: nothing cut, nothing under the ▶ circle, still on screen
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const m = document.getElementById('dpStatusMain').getBoundingClientRect();
+          const a = document.getElementById('dpStatusAct').getBoundingClientRect();
+          const p = document.getElementById('dpStatus').getBoundingClientRect();
+          const el = document.getElementById('dpStatusMain');
+          return el.scrollWidth <= el.clientWidth && m.right <= a.left + 1 && p.right <= innerWidth;
+        }),
+      )
+      .toBe(true);
+    // not asked again after 4 s: the pill is back to 5/20
+    await expect(page.locator('#dpStatusMain')).toHaveText('5/20', { timeout: 7000 });
+  });
+}
 test('phone donors: while sending the pill says 5/20 with ⏸, and ⏸ pauses', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   const posts = [];

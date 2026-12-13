@@ -3850,6 +3850,7 @@ document.addEventListener(
     if (live) {
       const sure = $('donorResumeNowInline')?.dataset.sure === '1';
       if (status.dataset.mode !== mode) status.dataset.mode = mode;
+      if (status.hasAttribute('data-sure') !== sure) status.toggleAttribute('data-sure', sure); // the pill grows to fit "Tap again"
       setText($('dpStatusMain'), sure ? 'Tap again' : whole ? done + '/' + whole : '…');
       const main = $('dpStatusMain');
       if (main.disabled !== (mode === 'run')) main.disabled = mode === 'run';

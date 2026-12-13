@@ -3366,6 +3366,7 @@
           row.dataset.sent = !!d.dm_sent;
           row.dataset.count = d.sent_count || 0;
           row.dataset.noNumber = d.has_number === false;
+          row.dataset.school = d.school || '';
           const star = make('button', 'donor-star', d.important ? '★' : '☆');
           star.type = 'button';
           star.setAttribute('aria-pressed', !!d.important);

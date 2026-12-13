@@ -27,10 +27,15 @@ for (const width of [1440, 390])
     });
     await page.goto('/new#/donors/all');
     const progress = page.locator('#donorProgress');
-    // paused: on a phone the paused bar takes the progress bar's place and shows the same counts
-    const counts = page.locator(':is(#donorProgress, #donorResumeStatus):visible').first();
-    await expect(counts).toContainText('7 of 10 sent');
-    await expect(counts).toContainText('3 left');
+    if (width < 600) {
+      // paused: on a phone the dock shows the same counts: "7/10" in the pill and "3 left" beside it
+      await expect(page.locator('#dpStatusMain')).toHaveText('7/10');
+      await expect(page.locator('#dpInfo')).toHaveText('3 left');
+    } else {
+      const counts = page.locator(':is(#donorProgress, #donorResumeStatus):visible').first();
+      await expect(counts).toContainText('7 of 10 sent');
+      await expect(counts).toContainText('3 left');
+    }
     job = {
       ...job,
       state: 'Completed',

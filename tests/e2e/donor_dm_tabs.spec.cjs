@@ -2,8 +2,9 @@ const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
 
 /* The Donors dock has ONE DM button. In every tab Important stays Important and Top stays Top:
-   the Top tab shows "DM Top donors" and picks the Top list; every other tab shows "DM ★ Important" and
-   picks the Important list. The start request is stubbed, so nothing is ever sent (fake WhatsApp only). */
+   the Top tab shows "DM Top donors" and picks the Top list; All and Not DMed send to everyone not DMed yet
+   ("DM not contacted", scope not_donated); Important (and Donated, which shows Thank donors) keep "DM ★ Important".
+   The start request is stubbed, so nothing is ever sent (fake WhatsApp only). */
 const PORT = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 203;
 let server;
 test.use({ baseURL: `http://127.0.0.1:${PORT}` });
@@ -13,17 +14,20 @@ test.beforeAll(async () => {
   // Fake donors: 3 Important, and 2 of them are Top too (a Top donor is always Important).
   const important = (await api(PORT, '/donors?tab=important')).items.slice(0, 3);
   expect(important).toHaveLength(3);
+  everyone = (await api(PORT, '/donors?tab=not_contacted')).items.length;
+  expect(everyone).toBeGreaterThan(3);
   for (const d of important.slice(0, 2))
     await api(PORT, '/donors', { action: 'update', id: d.id, top_donor: true });
 });
 test.afterAll(() => server && server.kill());
 
-const TABS = [
-  ['all', 'DM ★ Important', 'important', '3'],
+let everyone = 0; // people not DMed and not donated: what All and Not DMed send to
+const TABS = () => [
+  ['all', 'DM not contacted', 'not_donated', String(everyone)],
   ['important', 'DM ★ Important', 'important', '3'],
   ['top', 'DM Top donors', 'top', '2'],
   ['donated', 'DM ★ Important', 'important', '3'],
-  ['not_contacted', 'DM ★ Important', 'important', '3'],
+  ['not_contacted', 'DM not contacted', 'not_donated', String(everyone)],
 ];
 
 for (const [width, height] of [
@@ -42,7 +46,7 @@ for (const [width, height] of [
     });
     await page.goto('/new#/donors/all');
     await expect(page.locator('.donor-row').first()).toBeVisible();
-    for (const [tab, label, scope, free] of TABS) {
+    for (const [tab, label, scope, free] of TABS()) {
       await page.locator(`.donor-tabs [data-tab="${tab}"]`).click();
       const dm = page.locator('#donorSendImportant');
       if (tab === 'donated') {

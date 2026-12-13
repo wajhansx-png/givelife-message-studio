@@ -2097,9 +2097,14 @@
     content: 'DM ★ (' attr(data-ui2-count) ')' !important;
   }
 }
-/* A school tab's DM button says who it sends to ("DM Giki (3)") on every phone and tablet width */
+/* A school tab's DM button says who it sends to ("DM Giki (3)") on every phone and tablet width; so does All / Not DMed
+   ("DM not contacted (34)": everyone not DMed yet, not the Important list) */
 @media (max-width: 899px) {
-  .UI2 #donorSendImportant[data-school][data-ui2-count]:not([data-ui2-count=''])::after {
+  .UI2 #donorSendImportant[data-school][data-ui2-count]:not([data-ui2-count=''])::after,
+  .UI2
+    #donorSendImportant[data-short='DM not contacted'][data-ui2-count]:not(
+      [data-ui2-count='']
+    )::after {
     content: attr(data-short) ' (' attr(data-ui2-count) ')' !important;
   }
 }

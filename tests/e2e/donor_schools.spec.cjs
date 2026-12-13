@@ -166,7 +166,7 @@ for (const [w, h] of [
   }) => {
     const posts = await open(page, w, h, true);
     const dm = page.locator('#donorSendImportant');
-    await expect(dm).toHaveText('DM ★ Important');
+    await expect(dm).toHaveText('DM not contacted'); // All sends to everyone not DMed yet
     for (const [tab, label, count] of [
       ['giki', 'DM Giki', 3],
       ['fast', 'DM Fast', 2],
@@ -176,10 +176,10 @@ for (const [w, h] of [
       await expect(dm, tab).toHaveText(label);
       await expect(dm, tab).toBeEnabled();
       await expect(dm, tab).toHaveAttribute('data-ui2-count', String(count)); // the number beside the button
-      // what you read (phone: the send line ends with … because it opens the send sheet first)
+      // what you read (phone: the small pill "DM 3", which opens the send sheet first)
       await expect
         .poll(() => shown(dm), { message: tab })
-        .toBe(`${label} (${count})` + (w < 600 ? '…' : ''));
+        .toBe(w < 600 ? `DM ${count}` : `${label} (${count})`);
       await dm.click();
       await expect(page.locator('#batchAudience'), tab).toContainText(`${count} not contacted yet`);
       await expect(page.locator('#batchCount'), tab).toHaveValue(String(count));
@@ -192,10 +192,10 @@ for (const [w, h] of [
       await expect(page.locator('#batchStart')).toBeHidden();
     }
     await goTab(page, 'all');
-    await expect(dm).toHaveText('DM ★ Important'); // the other tabs are unchanged
-    await expect
-      .poll(() => shown(dm))
-      .toMatch(w < 600 ? /^DM Important \(\d+\)…$/ : /^DM ★ Important \(\d+\)$/);
+    await expect(dm).toHaveText('DM not contacted'); // back on All
+    await expect.poll(() => shown(dm)).toMatch(w < 600 ? /^DM \d+$/ : /^DM not contacted \(\d+\)$/);
+    await goTab(page, 'important');
+    await expect(dm).toHaveText('DM ★ Important'); // Important keeps its own list
     await goTab(page, 'top');
     await expect(dm).toHaveText('DM Top donors');
   });

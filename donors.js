@@ -1715,9 +1715,17 @@
             ? 'DM Top donors'
             : tab in SCHOOLS
               ? 'DM ' + SCHOOLS[tab]
-              : 'DM ★ Important';
+              : dmScope(tab) === 'not_donated'
+                ? 'DM not contacted'
+                : 'DM ★ Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
+      /* How many people this button will DM (not DMed yet, in its own list): the phone dock shows it as "DM 12". */
+      el('donorSendImportant').dataset.n = String(
+        tab === 'today'
+          ? ready
+          : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length,
+      );
       if (tab in SCHOOLS) el('donorSendImportant').dataset.school = tab;
       else delete el('donorSendImportant').dataset.school;
       el('donorSendImportant').disabled =
@@ -2073,6 +2081,14 @@
       );
     return send('selected', ids, per, fresh);
   }
+  /* Which list the one DM button sends to. All and Not DMed send to everyone not DMed yet (not Important). */
+  function dmScope(t) {
+    return t === 'today' || t === 'top' || t in SCHOOLS
+      ? t
+      : t === 'all' || t === 'not_contacted'
+        ? 'not_donated'
+        : 'important';
+  }
   const inScope = (d, scope) =>
     scope === 'important'
       ? d.important
@@ -2080,9 +2096,11 @@
         ? d.top_donor
         : scope === 'today'
           ? waitingToday(d)
-          : scope in SCHOOLS
-            ? schoolDm(d, scope)
-            : true;
+          : scope === 'not_donated'
+            ? !d.donated
+            : scope in SCHOOLS
+              ? schoolDm(d, scope)
+              : true;
   function batchAvailable() {
     const scope = pickerScope,
       incl = el('batchIncl').checked;
@@ -2118,6 +2136,23 @@
           : '');
     const empty = !!scope && free === 0 && !editingJob;
     el('batchStart').disabled = empty;
+    /* The sheet says who it DMs and how many: "DM Giki · 12 people" (a speed-only or running-batch edit keeps its own title). */
+    if (scope && !editingJob) {
+      const who =
+        scope === 'today'
+          ? 'today'
+          : scope === 'top'
+            ? 'Top donors'
+            : scope in SCHOOLS
+              ? SCHOOLS[scope]
+              : scope === 'important'
+                ? 'Important'
+                : scope === 'not_donated'
+                  ? 'not contacted'
+                  : 'all';
+      picker.querySelector('h2').textContent =
+        'DM ' + who + ' · ' + free + (free === 1 ? ' person' : ' people');
+    } else if (editingJob) picker.querySelector('h2').textContent = 'Send DMs';
     const count = Number(el('batchCount').value) || 0,
       per = Math.max(1, Math.min(20, Number(el('batchLimit').value) || 20)),
       gap = gapSecs() / 60 || 4,
@@ -4133,7 +4168,9 @@
               ? d.important
               : j.scope === 'all'
                 ? true
-                : false,
+                : j.scope === 'not_donated'
+                  ? !d.donated
+                  : false,
         ),
         /* The count sits outside the list box, in the free space on the right; with no room it joins the green line. */
         shellBox = { right: tableRight || el('donorTable').getBoundingClientRect().right },
@@ -4797,10 +4834,7 @@
     }
   };
   el('donorSendAll').onclick = () => openBatchPicker('all');
-  el('donorSendImportant').onclick = () =>
-    openBatchPicker(
-      tab === 'today' ? 'today' : tab === 'top' ? 'top' : tab in SCHOOLS ? tab : 'important',
-    );
+  el('donorSendImportant').onclick = () => openBatchPicker(dmScope(tab));
   el('donorContinue').onclick = openResumeChoice;
   el('donorProgress').querySelector('span').onclick = () => {
     const box = el('donorBatchList');
@@ -4813,7 +4847,9 @@
       const job = await api('/donor-delivery').catch(() => ({}));
       if (!['Starting', 'Sending', 'Waiting'].includes(job.state))
         throw Error('Resume the paused batch first, then edit its settings.');
-      await openBatchPicker(job.scope === 'top' || job.scope === 'all' ? job.scope : 'important');
+      await openBatchPicker(
+        ['top', 'all', 'not_donated'].includes(job.scope) ? job.scope : 'important',
+      );
       editingJob = job.id;
       setGap(job.gap_seconds);
       el('batchLimit').value = job.chunk || 20;

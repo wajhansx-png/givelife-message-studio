@@ -817,7 +817,7 @@ test('/new on-screen Back leaves no stale history entry, so the phone Back never
   await page.evaluate(() => window.history.replaceState({ marker: 1 }, '', location.pathname));
   for (const [tab, back] of [
     ['chat', '#histClose'],
-    ['donors', '#dpBack'], // phone (< 600px): ‹ in the donors header
+    ['donors', '#dpBack'], // phone (< 600px): ‹ in the donors dock
     ['card', '#focusBack'],
   ]) {
     // the message itself opens the Group message step now; Rewrite still opens the message page
@@ -867,7 +867,7 @@ test('/new phone: Chat has one Back at the top left, money left beside it, and t
   await expect(page.locator('#hist')).toBeHidden();
 });
 
-test('/new phone donors: header on top (‹ · title · Msgs · Search · ⋯), lists as tiles under the list', async ({
+test('/new phone donors: header on top (title · Msgs · Search · ⋯), the dock under the list (lists, views, ‹ Back, DM)', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 390);
@@ -877,7 +877,7 @@ test('/new phone donors: header on top (‹ · title · Msgs · Search · ⋯), 
   const head = await page.locator('#dpHead').boundingBox();
   await expect(page.locator('.donor-head')).toBeHidden(); // the old header row is gone
   await expect(page.locator('#donorHideRow')).toBeHidden(); // and no empty reserved row
-  for (const id of ['#dpBack', '#dpMsgs', '#dpSearch', '#dpMore']) {
+  for (const id of ['#dpMsgs', '#dpSearch', '#dpMore']) {
     const box = await page.locator(id).boundingBox();
     expect(Math.abs(box.y + box.height / 2 - (head.y + head.height / 2)), id).toBeLessThanOrEqual(
       2,
@@ -887,6 +887,10 @@ test('/new phone donors: header on top (‹ · title · Msgs · Search · ⋯), 
   }
   expect(head.y + head.height).toBeLessThanOrEqual(table.y);
   expect(table.y + table.height).toBeLessThanOrEqual(tabs.y); // the tiles sit under the list (thumb)
+  const back = await page.locator('#dpBack').boundingBox(); // Back is in the dock, under the tiles, in thumb reach
+  expect(back.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+  expect(back.width).toBeGreaterThanOrEqual(43.5);
+  expect(back.height).toBeGreaterThanOrEqual(43.5);
 });
 
 test('/new phone donors: search opens in the header without moving the list, filters, and closes', async ({
@@ -1073,10 +1077,12 @@ test('/new phone: Rewrite and ‹ › sit under the green message at the thumb s
   await expect(page.locator('#messageFocus')).toBeVisible();
 });
 
-test('/new phone donors: Back is the same ‹ in the header on every tab', async ({ page }) => {
+test('/new phone donors: Back is the same ‹ in the dock on every tab (Volunteers has its own)', async ({
+  page,
+}) => {
   await open(page, '/new#/donors/all', 390);
   const xs = [];
-  for (const t of ['all', 'important', 'top', 'volunteers']) {
+  for (const t of ['all', 'important', 'top', 'giki']) {
     await page.locator(`.donor-tabs [data-tab="${t}"]`).click();
     await page.waitForTimeout(350);
     xs.push(

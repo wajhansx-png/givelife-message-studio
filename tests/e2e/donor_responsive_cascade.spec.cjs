@@ -71,9 +71,16 @@ for (const base of ['/new']) {
           font: parseFloat(getComputedStyle(el).fontSize),
         }));
         expect(fit.fits, `${base} ${width}px tab label`).toBe(true);
-        expect(fit.height).toBeGreaterThanOrEqual(44);
-        expect(fit.width).toBeGreaterThanOrEqual(44);
-        expect(fit.font).toBeGreaterThanOrEqual(width < 320 ? 11 : 12); // phone tiles: 10 lists in two rows (Apple's minimum is 11)
+        // Phone dock (owner, 2026-12-13): the five lists are 44px+ boxes; the five views are small 32px pills whose tap
+        // area is 44px high (donor_phone.spec.cjs); Apple's smallest text is 11px.
+        const pill =
+          width < 600 &&
+          ['all', 'important', 'today', 'top', 'not_contacted'].includes(
+            await tab.getAttribute('data-tab'),
+          );
+        expect(fit.height).toBeGreaterThanOrEqual(pill ? 32 : 44);
+        expect(fit.width).toBeGreaterThanOrEqual(pill ? 40 : 44);
+        expect(fit.font).toBeGreaterThanOrEqual(width < 600 ? 11 : 12);
       }
     }
 

@@ -70,12 +70,14 @@ async function main() {
     [
       extractDeclaration(source, 'SCHOOLS'),
       extractDeclaration(source, 'schoolDm'),
+      extractDeclaration(source, 'waitingToday'), // the DM button's count: who it will DM (dmScope / inScope)
+      extractDeclaration(source, 'inScope'),
       extractDeclaration(source, 'plain'), // search: fancy letters match plain ones
       extractDeclaration(source, 'numberHits'),
     ].join('\n'),
     ctx,
   );
-  vm.runInContext(part('topCmp', 'applyFilters', 'paintHideRow'), ctx);
+  vm.runInContext(part('topCmp', 'applyFilters', 'paintHideRow', 'dmScope'), ctx);
   vm.runInContext(part('selectDonorTab'), ctx);
   vm.runInContext(part('change'), ctx);
   ctx.cancelAmount = (id) => {

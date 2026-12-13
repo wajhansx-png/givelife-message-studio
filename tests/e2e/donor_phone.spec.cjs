@@ -1,5 +1,6 @@
-/* Donors on a phone (< 600px, owner 2026-12-12): header, send line, one-line rows (name · DM · calendar · star),
-   a name opens the donor sheet, all 10 lists as tiles in front, ⋯ holds the send tools, Messages has no tiles. */
+/* Donors on a phone (< 600px, owner 2026-12-12): header, one-line rows (name · DM · calendar · star), a name opens
+   the donor sheet, ⋯ holds the send tools, Messages has no tiles. The bottom dock (owner, 2026-12-13): the five lists as
+   equal boxes, the five views as small pills (44px tap), then info · ‹ Back · one small DM pill, or 5/20 with ⏸ / ▶. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
 
@@ -68,7 +69,16 @@ for (const [width, height] of [
       await expect(t).toBeVisible();
       const b = await t.boundingBox();
       expect(b.x + b.width).toBeLessThanOrEqual(width);
-      expect(b.height).toBeGreaterThanOrEqual(38);
+      const pill = ['all', 'important', 'today', 'top', 'not_contacted'].includes(tab);
+      expect(b.height, tab).toBeGreaterThanOrEqual(pill ? 32 : 44);
+      if (pill) {
+        // a small pill still takes a 44px tap: just above and below it still hit it
+        const hit = await page.evaluate(
+          ([x, y]) => document.elementFromPoint(x, y)?.closest('[data-tab]')?.dataset.tab,
+          [b.x + b.width / 2, b.y - 5],
+        );
+        expect(hit, tab + ' tap area above the pill').toBe(tab);
+      }
     }
     // A name opens the sheet and leaves the star as it was
     const row = page.locator('#donorRows .donor-row').first();
@@ -109,40 +119,115 @@ for (const [width, height] of [
     await expect(page.locator('.donor-tabs [data-tab="all"]')).toBeVisible();
   });
 
-/* Paused / stopped (owner, 2026-12-13): "DMs paused · Resume now" stays in front while paused; the second bar,
-   "Stopped: 15 of 20 sent", is news only: ten seconds after you press something, then it steps aside. */
-test('phone donors: Resume stays in front while paused, the Stopped bar only shows just after you act', async ({
+/* Running / paused (owner, 2026-12-13): the DM pill becomes one pill, "5/20" and a ⏸ (running) or ▶ (paused) circle,
+   with "15 left" beside it. The old bars stay hidden; resuming asks twice; nothing is sent by the first tap. */
+const JOB = {
+  paused: false,
+  sent: 5,
+  original_total: 20,
+  total: 20,
+  pending: 15,
+  resumable: 15,
+  scope: 'not_donated',
+  id: 'calm1',
+  updated_at: 1,
+  receipts: [],
+};
+test('phone donors: the dock shows 5/20 and ▶ while paused; Resume asks twice; the old bars stay hidden', async ({
   page,
 }) => {
-  test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 780 });
-  const job = {
-    state: 'Stopped',
-    paused: true,
-    sent: 15,
-    original_total: 20,
-    total: 20,
-    pending: 5,
-    resumable: 5,
-    scope: 'important',
-    id: 'calm1',
-    updated_at: 1,
-    receipts: [],
-  };
+  const job = { ...JOB, state: 'Stopped', paused: true };
   await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: job }));
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new#/donors');
-  const resume = page.locator('#donorResumeStatus');
-  const stopped = page.locator('#donorProgress');
-  await expect(resume).toBeVisible();
-  await expect(resume).toContainText('DMs paused · 15 of 20 sent · 5 left');
-  await expect(page.getByRole('button', { name: 'Resume now' })).toBeVisible();
-  await expect(stopped).toBeHidden(); // the same news twice is clutter
-  // pressing Pause / Resume / Restart is the moment to see it: the bar shows, then goes
-  await page.evaluate(() => document.getElementById('donorStop').click());
-  await expect(stopped).toBeVisible();
-  await expect(stopped).toBeHidden({ timeout: 13000 });
-  await expect(resume).toBeVisible();
+  await expect(page.locator('#dpStatusMain')).toHaveText('5/20');
+  await expect(page.locator('#dpInfo')).toHaveText('15 left');
+  const play = page.getByRole('button', { name: 'Resume the DMs', exact: true });
+  await expect(play).toBeVisible();
+  for (const hidden of ['#donorResumeStatus', '#donorProgress', '#donorSendImportant'])
+    await expect(page.locator(hidden), hidden).toBeHidden(); // the same news twice is clutter
+  // Resume restarts real DMs: the first tap only asks, on the pill itself
+  await play.click();
+  await expect(page.locator('#dpStatusMain')).toHaveText('Tap again');
+  await expect(page.getByRole('button', { name: 'Tap again to resume the DMs' })).toBeVisible();
+  await expect(page.locator('#dpStatus')).toBeVisible();
+});
+test('phone donors: while sending the pill says 5/20 with ⏸, and ⏸ pauses', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const posts = [];
+  const job = { ...JOB, state: 'Sending', sent: 5, current: 'Ali' };
+  await page.route(/\/donor-delivery$/, (route) => {
+    if (route.request().method() === 'POST') {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ json: { reply: 'Stubbed.' } });
+    }
+    return route.fulfill({ json: job });
+  });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors');
+  await expect(page.locator('#dpStatusMain')).toHaveText('5/20');
+  await expect(page.locator('#dpInfo')).toHaveText('15 left');
+  const pause = page.getByRole('button', { name: 'Pause the DMs', exact: true });
+  await expect(pause).toBeVisible();
+  await expect(page.locator('#donorSendImportant')).toBeHidden();
+  await pause.click();
+  await expect.poll(() => posts.some((p) => p.stop === true)).toBe(true);
+  // ⋯ holds the speed change of a running batch
+  await page.locator('#dpMore').click();
+  await expect(page.getByRole('button', { name: 'Change sending speed' })).toBeVisible();
+});
+test('phone donors: the dock is always there: lists, views, info, ‹ Back and the DM pill with its count', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: { state: 'Idle' } }));
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors');
+  await expect(page.locator('#donorRows .donor-row').first()).toBeVisible();
+  const box = async (sel) => page.locator(sel).boundingBox();
+  const head = await box('#dpHead');
+  expect((await box('#dpBack')).y, 'Back is in the dock, not in the header').toBeGreaterThan(
+    head.y + head.height,
+  );
+  const dm = page.locator('#donorSendImportant');
+  const pill = await box('#donorSendImportant');
+  expect(pill.width).toBeCloseTo(112, 0);
+  expect(pill.height).toBeCloseTo(44, 0);
+  expect((await box('#dpBack')).x + 44, 'Back sits left of the pill').toBeLessThanOrEqual(pill.x);
+  expect(pill.y + pill.height, 'the pill is the lowest thing').toBeGreaterThan(
+    (await box('.donor-tabs')).y + (await box('.donor-tabs')).height,
+  );
+  // the pill says how many it DMs, in every list; the lists and views never hide
+  const counts = {};
+  let backX;
+  for (const tab of ['all', 'important', 'top', 'giki', 'not_contacted', 'today']) {
+    await page.locator(`.donor-tabs [data-tab="${tab}"]`).click();
+    for (const t of ['donated', 'giki', 'all', 'not_contacted'])
+      await expect(
+        page.locator(`.donor-tabs [data-tab="${t}"]`),
+        tab + ' keeps ' + t,
+      ).toBeVisible();
+    counts[tab] = await dm.evaluate((e) => e.dataset.dp);
+    expect(counts[tab], tab).toMatch(/^DM \d+$/);
+    expect(await dm.evaluate((e) => getComputedStyle(e, '::after').content), tab).toContain(
+      counts[tab],
+    );
+    const back = (await box('#dpBack')).x;
+    backX ??= back;
+    expect(back, tab + ' Back stays put').toBeCloseTo(backX, 0);
+  }
+  expect(counts.all, 'All sends to everyone not DMed').toBe(counts.not_contacted);
+  // Back leaves the Donors page
+  await page.locator('#dpBack').click();
+  await expect(page.locator('#donorsPage')).toBeHidden();
+});
+test('phone donors: rows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: { state: 'Idle' } }));
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors');
+  await expect(page.locator('#donorRows .donor-row').first()).toBeVisible();
   // rows are 38px and a donor list shows many names at once
   const rows = await page.evaluate(() => {
     const t = document.getElementById('donorTable').getBoundingClientRect();

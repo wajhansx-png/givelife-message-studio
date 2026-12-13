@@ -207,7 +207,11 @@ function ui2Observe(run, options) {
     if (start && start.textContent === 'Save gap') start.textContent = 'Save speed';
     const speedOnly = start && start.textContent === 'Save speed';
     if (title) {
-      const want = speedOnly ? 'DM speed' : 'Send DMs';
+      const want = speedOnly
+        ? 'DM speed'
+        : /^DM .+ · \d+ (person|people)$/.test(title.textContent)
+          ? title.textContent // "DM Giki · 12 people" (donors.js)
+          : 'Send DMs';
       if (title.textContent !== want) title.textContent = want;
     }
     picker.toggleAttribute('data-ui2-speed-only', !!speedOnly);
@@ -1820,10 +1824,13 @@ function ui2Observe(run, options) {
     if (!bar || !dm || !toggle || !prog) return;
     // The count beside the DM button is the count of the list it sends to (Important, or a school tab).
     const src = /Important/.test(dm.textContent) ? 'important' : dm.dataset.school || '';
-    const n = src
-      ? document.querySelector(`.donor-tabs [data-tab="${src}"] .tab-count`)?.textContent.trim() ||
-        ''
-      : '';
+    const n = /not contacted/.test(dm.textContent)
+      ? dm.dataset.n || '' // DM not contacted (N): everyone not DMed yet, counted by donors.js
+      : src
+        ? document
+            .querySelector(`.donor-tabs [data-tab="${src}"] .tab-count`)
+            ?.textContent.trim() || ''
+        : '';
     if (dm.dataset.ui2Count !== n) dm.dataset.ui2Count = n;
     const running =
       prog.dataset.active === 'true' && !prog.hidden && toggle.textContent.trim() === 'Stop DMs';
@@ -3620,10 +3627,11 @@ document.addEventListener(
   paint();
 })();
 
-/* 18. Donors on a phone (< 600px, owner 2026-12-12; approved picture donors-mock10). One header (‹ list name and
-   count · Msgs · Search · ⋯), the send line under it (DM … (count)… / Paused · Resume now · At a time… / Sending · Pause), one-line rows
-   (name · DM · Today · star; a name opens its sheet), and the lists as 2×5 tiles at the bottom. Messages keeps its own screen: no header, tiles or send line. Every button
-   here presses an existing control; nothing is rebuilt and nothing sends by itself. */
+/* 18. Donors on a phone (< 600px, owner 2026-12-12; the bottom dock is the approved picture pro2, 2026-12-13). One header
+   (list name and count · Msgs · Search · ⋯), one-line rows (name · DM · Today · star; a name opens its sheet), and the
+   dock at the bottom, under the thumb: the five lists as equal boxes, the views as small pills, then one line: how many
+   are left to DM · ‹ Back · one small DM pill. While DMs run or are paused that pill becomes "5/20" with a ⏸ or ▶ circle.
+   Messages keeps its own screen. Every button here presses an existing control; nothing is rebuilt and nothing sends by itself. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const phone = matchMedia('(max-width: 599.98px)');
@@ -3643,6 +3651,10 @@ document.addEventListener(
     msgs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
     search:
       '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>',
+    back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    pause:
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3"/><rect x="14" y="4.5" width="4" height="15" rx="1.3"/></svg>',
+    play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
   };
   const setText = (n, t) => n && n.textContent !== t && (n.textContent = t);
   const setAttr = (n, k, v) => n && n.getAttribute(k) !== v && n.setAttribute(k, v);
@@ -3671,11 +3683,42 @@ document.addEventListener(
     });
     return b;
   }
+  /* The dock's last line: info (left) · ‹ Back · the DM pill (donors.js button) or this status pill (sent/total + ⏸ / ▶). */
+  function buildDock(bar) {
+    if (!bar || $('dpInfo')) return;
+    const info = document.createElement('div');
+    info.id = 'dpInfo';
+    info.className = 'dp-info';
+    info.setAttribute('role', 'status');
+    const back = button('dpBack', 'Back to main screen', ICON.back, () =>
+      $('donorMainBottom')?.click(),
+    );
+    back.className = 'dp-back';
+    const status = document.createElement('div');
+    status.id = 'dpStatus';
+    status.className = 'dp-status';
+    status.hidden = true;
+    status.setAttribute('role', 'group');
+    const main = document.createElement('button');
+    main.type = 'button';
+    main.id = 'dpStatusMain';
+    main.addEventListener('click', () => $('donorResumeAtInline')?.click()); // paused: pick a resume time
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.id = 'dpStatusAct';
+    act.addEventListener('click', () =>
+      (status.dataset.mode === 'run' ? $('donorStop') : $('donorResumeNowInline'))?.click(),
+    );
+    const line = document.createElement('i');
+    line.className = 'dp-st-line';
+    line.setAttribute('aria-hidden', 'true');
+    status.append(main, act, line);
+    bar.append(info, back, status);
+  }
   function build(shell) {
     const head = document.createElement('div');
     head.id = 'dpHead';
     head.className = 'dp-head';
-    const back = button('dpBack', 'Back to main screen', '‹', () => $('donorMainBottom')?.click());
     const title = document.createElement('h2');
     title.id = 'dpTitle';
     title.innerHTML = '<span></span> <small></small>';
@@ -3688,8 +3731,9 @@ document.addEventListener(
       const nav = $('donorNavMore');
       if (nav) nav.open = !nav.open;
     });
-    head.append(back, title, msgs, search, more);
+    head.append(title, msgs, search, more);
     shell.prepend(head);
+    buildDock(shell.querySelector('.donor-bottom'));
     /* ⋯ holds what the phone had no room for: Test DM, Auto, Poster on DM, DM all, then adding donors. */
     const panel = $('donorNavMore')?.querySelector('.compact-nav-panel');
     if (panel && !$('dpSendTools')) {
@@ -3721,7 +3765,18 @@ document.addEventListener(
       restart.type = 'button';
       restart.textContent = 'Restart the stopped batch';
       restart.addEventListener('click', () => $('donorContinue')?.click());
-      state.append(restart);
+      /* What the old bars held: change the speed of a running batch, and cancel a saved resume time. */
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.id = 'dpEdit';
+      edit.textContent = 'Change sending speed';
+      edit.addEventListener('click', () => $('donorEditBatch')?.click());
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.id = 'dpCancelResume';
+      cancel.textContent = 'Cancel the saved resume time';
+      cancel.addEventListener('click', () => $('donorResumeCancel')?.click());
+      state.append(restart, edit, cancel);
       panel.prepend(state);
       const totals = document.createElement('p');
       totals.id = 'dpTotals';
@@ -3749,12 +3804,12 @@ document.addEventListener(
       msgsOn ? '' : sel?.querySelector('.tab-count')?.textContent.trim() || '',
     );
     if (shell.dataset.dpView !== key) shell.dataset.dpView = key;
-    /* The send line says what it sends to, with "…" because it opens the send sheet first (Apple). */
+    /* The DM pill says how many people it will DM (donors.js puts the number in data-n): "DM 12". It opens the
+       settings sheet first (Apple), so nothing sends by a single tap. */
     const dm = $('donorSendImportant');
     if (dm) {
-      const words = (dm.textContent || '').replace('★ ', '').trim();
-      const n = dm.dataset.ui2Count; // how many it sends to: DM Giki (3)…
-      const want = words ? words + (n && !/\(\d+\)/.test(words) ? ' (' + n + ')' : '') + '…' : '';
+      const n = dm.dataset.n;
+      const want = n === undefined ? 'DM' : 'DM ' + n;
       if (dm.dataset.dp !== want) dm.dataset.dp = want;
     }
     setAttr($('dpAuto'), 'aria-checked', String(!!$('donorAuto')?.checked));
@@ -3766,49 +3821,90 @@ document.addEventListener(
     watchBars();
     paintState();
   }
-  /* The "Stopped: 15 of 20 sent" bar shows for ten seconds after you press Pause, Stop, Resume or Restart, then steps aside. */
-  let newsUntil = 0,
-    newsTimer = 0;
+  /* The dock's DM pill turns into the status pill while DMs run or are paused: "5/20" and a ⏸ or ▶ circle. Everything it
+     shows is read from the bars donors.js already keeps (hidden on a phone), and its two buttons press their buttons. */
   function paintState() {
     const rs = $('donorResumeStatus'),
       pg = $('donorProgress'),
-      state = $('dpState');
-    if (!rs || !pg || !state) return;
-    if (!$('donorsPage')?.classList.contains('gl-dp')) {
-      if (pg.hasAttribute('data-calm')) pg.removeAttribute('data-calm');
-      return;
+      state = $('dpState'),
+      status = $('dpStatus'),
+      dock = document.querySelector('#donorsPage .donor-bottom');
+    if (!rs || !pg || !state || !status || !dock) return;
+    if (!$('donorsPage')?.classList.contains('gl-dp')) return;
+    const running = !pg.hidden && pg.dataset.active === 'true',
+      rsOn = !rs.hidden,
+      attention = rsOn && rs.dataset.state === 'attention',
+      mode = attention ? 'attention' : rsOn ? 'pause' : running ? 'run' : '';
+    if ((dock.dataset.dpMode || '') !== mode) {
+      if (mode) dock.dataset.dpMode = mode;
+      else delete dock.dataset.dpMode;
     }
-    const news = Date.now() < newsUntil;
-    /* "DMs paused · Resume now" always stays in front while paused (it replaces the send line). Only the second bar,
-       "Stopped: 15 of 20 sent", is news: it says the same thing, so it shows for ten seconds and then steps aside. */
-    const rsOn = !rs.hidden,
-      stopped = !pg.hidden && pg.dataset.active !== 'true';
-    const calm = stopped && !news;
-    if (pg.hasAttribute('data-calm') !== calm) pg.toggleAttribute('data-calm', calm);
+    const said = ((rsOn ? rs : pg).querySelector('span')?.textContent || '').trim();
+    const sent = said.match(/(\d+) of (\d+) sent/),
+      left = said.match(/(\d+) left/),
+      at = said.match(/Resume at (.+?)(?: ·|$)/);
+    const done = sent ? +sent[1] : 0,
+      whole = sent ? +sent[2] : 0;
+    const live = mode === 'run' || mode === 'pause';
+    if (status.hidden === live) status.hidden = !live;
+    if (live) {
+      const sure = $('donorResumeNowInline')?.dataset.sure === '1';
+      if (status.dataset.mode !== mode) status.dataset.mode = mode;
+      setText($('dpStatusMain'), sure ? 'Tap again' : whole ? done + '/' + whole : '…');
+      const main = $('dpStatusMain');
+      if (main.disabled !== (mode === 'run')) main.disabled = mode === 'run';
+      setAttr(
+        main,
+        'aria-label',
+        mode === 'run' ? done + ' of ' + whole + ' sent' : 'Pick a time to resume the DMs',
+      );
+      const act = $('dpStatusAct'),
+        icon = mode === 'run' ? 'pause' : 'play';
+      if (act.dataset.icon !== icon) {
+        act.dataset.icon = icon;
+        act.innerHTML = ICON[icon];
+      }
+      setAttr(
+        act,
+        'aria-label',
+        mode === 'run' ? 'Pause the DMs' : sure ? 'Tap again to resume the DMs' : 'Resume the DMs',
+      );
+      status.style.setProperty('--p', (whole ? Math.min(100, (done / whole) * 100) : 0) + '%');
+    }
+    /* The grey line on the left: what is left, or when it resumes; an orange line says what needs you. */
+    const view = $('donorsPage')?.querySelector('.donor-shell')?.dataset.dpView || 'all',
+      n = $('donorSendImportant')?.dataset.n;
+    const info =
+      mode === 'attention'
+        ? said
+        : live
+          ? [at && mode === 'pause' ? 'Resumes ' + at[1] : '', left ? left[1] + ' left' : '']
+              .filter(Boolean)
+              .join(' · ')
+          : view === 'donated' || view === 'volunteers' || view === 'messages' || n === undefined
+            ? ''
+            : n === '0'
+              ? 'Everyone here is DMed'
+              : n + (view === 'today' ? ' waiting today' : ' not DMed yet');
+    setText($('dpInfo'), info);
     /* A stopped batch with no paused bar has no Resume in front: ⋯ gets a row to restart it, and an orange dot. */
-    const cont = $('donorContinue');
-    const lone = stopped && !rsOn && !!cont && !cont.hidden;
+    const cont = $('donorContinue'),
+      stopped = !pg.hidden && pg.dataset.active !== 'true',
+      lone = stopped && !rsOn && !!cont && !cont.hidden,
+      cancel = !$('donorResumeCancel')?.hidden && rsOn;
     setText(state.firstChild, lone ? pg.querySelector('span')?.textContent.trim() || '' : '');
-    if (state.hidden === lone) state.hidden = !lone;
+    const show = (sel, on) => {
+      const b = state.querySelector(sel);
+      if (b && b.hidden === on) b.hidden = !on;
+    };
+    show('p + button', lone); // Restart the stopped batch
+    show('#dpEdit', running && !!$('donorEditBatch') && !$('donorEditBatch').hidden);
+    show('#dpCancelResume', cancel);
+    const any = lone || running || cancel;
+    if (state.hidden === any) state.hidden = !any;
     const more = $('dpMore');
     if (more && more.hasAttribute('data-flag') !== lone) more.toggleAttribute('data-flag', lone);
   }
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (
-        !e.target.closest?.(
-          '#donorStop, #donorToggle, #donorResumeNowInline, #donorResumeAtInline, #donorResumeCancel, #donorContinue, #dpState button',
-        )
-      )
-        return;
-      newsUntil = Date.now() + 10000;
-      clearTimeout(newsTimer);
-      newsTimer = setTimeout(paintState, 10100);
-      paintState();
-    },
-    true,
-  );
   let watched = false;
   function watchBars() {
     if (watched || !$('donorResumeStatus') || !$('donorProgress')) return;

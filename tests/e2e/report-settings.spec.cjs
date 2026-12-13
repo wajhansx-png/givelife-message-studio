@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
-const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 203;
+const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 2203;
 let server;
 test.use({ baseURL: `http://127.0.0.1:${port}` });
 test.beforeAll(async () => {

@@ -2,7 +2,7 @@
    message and clears the old versions (new ones are written from it). Fake WhatsApp / no real AI send. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
-const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 641;
+const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 2641;
 let server;
 test.use({ baseURL: `http://127.0.0.1:${port}` });
 test.describe.configure({ mode: 'serial' });

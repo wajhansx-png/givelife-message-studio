@@ -17287,6 +17287,31 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     border-radius: 2px !important;
     background: linear-gradient(var(--line), var(--line)) left / var(--p, 0%) 100% no-repeat #38383a !important;
   }
+  /* Resume asks twice, and the first tap says so: the pill grows to the left (the grey line gives way) so "Tap again"
+     is read whole at every width, then goes back by itself after 4 s. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-bottom
+    > #dpStatus[data-sure]:not([hidden]) {
+    flex-basis: 148px !important;
+    width: 148px !important;
+    max-width: 148px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-bottom
+    > #dpStatus[data-sure]
+    > #dpStatusMain {
+    flex: 1 0 auto !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+  }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k

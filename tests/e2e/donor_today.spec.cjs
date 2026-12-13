@@ -135,7 +135,7 @@ test('phone: DM is a blue pill, a sent row is a green tick', async ({ page }) =>
     r.dataset.delivery = 'Sent';
   });
   await expect.poll(pill).toBe('rgba(0, 0, 0, 0) | rgb(79, 211, 155) | "✓"');
-  expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(44); // the tap stays 44px
+  expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(37.5); // the row is 38px high
 });
 for (const [width, bg, fg] of [
   [768, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
@@ -153,7 +153,7 @@ for (const [width, bg, fg] of [
     await row.evaluate((r) => (r.dataset.delivery = 'Sent'));
     await expect.poll(() => dm.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(bg);
     expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe(fg);
-    if (width < 900) expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(44); // the tap stays 44px
+    if (width < 900) expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(37.5); // the row is 38px high
   });
 
 test('phone: a today tap changes only its icon (no redraw, no scroll), and Donated still saves after it', async ({
@@ -170,7 +170,7 @@ test('phone: a today tap changes only its icon (no redraw, no scroll), and Donat
   await api(port, '/donors', { action: 'today_clear' });
   await page.goto('/new#/donors/all');
   await page.locator('.donor-row').nth(20).waitFor();
-  await page.evaluate(() => (document.getElementById('donorTable').scrollTop = 600));
+  await page.evaluate(() => (document.getElementById('donorTable').scrollTop = 400));
   const row = page.locator('.donor-row').nth(15);
   await row.evaluate((r) => (window.__row = r));
   const y = (await row.boundingBox()).y;
@@ -180,7 +180,7 @@ test('phone: a today tap changes only its icon (no redraw, no scroll), and Donat
     await expect(today).toHaveAttribute('aria-label', new RegExp('^' + label));
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => window.__row.isConnected)).toBe(true); // same row, not redrawn
-    expect(await page.evaluate(() => document.getElementById('donorTable').scrollTop)).toBe(600);
+    expect(await page.evaluate(() => document.getElementById('donorTable').scrollTop)).toBe(400);
     expect(Math.round((await row.boundingBox()).y)).toBe(Math.round(y));
   }
   // The next edit of this person is not refused as stale.

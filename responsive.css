@@ -13865,7 +13865,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
 /* ======== Donors on a phone (< 600px, owner 2026-12-12; approved picture donors-mock10) ========
    new-ui.js section 18 adds .gl-dp. Header, send line, one-line rows (name · DM · Today · star), the donor sheet,
    2×5 list tiles (none in Messages). Greys and one blue; red only for Delete. The long prefix outranks the older donor rules. */
-#donorsPage:not(.gl-dp) :is(#dpHead, #dpSendTools, #dpTotals) {
+#donorsPage:not(.gl-dp) :is(#dpHead, #dpSendTools, #dpState, #dpTotals) {
   display: none !important;
 }
 @media (max-width: 599.98px) {
@@ -14178,14 +14178,17 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage.gl-dp
     #donorResumeStatus
     > span {
-    display: block !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
-    font-size: 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
     color: #ebebf5 !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -14242,13 +14245,13 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       #k
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
-    #donorProgress:not([hidden]),
+    #donorProgress:not([hidden]):not([data-calm]),
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
-    #donorProgress.dp-collapsed:not([hidden]) {
+    #donorProgress.dp-collapsed:not([hidden]):not([data-calm]) {
     order: -1 !important;
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -14346,11 +14349,11 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-row {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 64px 44px 44px !important;
-    grid-template-rows: 46px !important;
+    grid-template-rows: 38px !important;
     align-items: center !important;
     gap: 2px !important;
-    height: 46px !important;
-    min-height: 46px !important;
+    height: 38px !important;
+    min-height: 38px !important;
     margin: 0 !important;
     padding: 0 2px 0 14px !important;
     border: 0 !important;
@@ -14389,7 +14392,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     display: flex !important;
     align-items: center !important;
     min-width: 0 !important;
-    height: 46px !important;
+    height: 38px !important;
     margin: 0 !important;
     padding: 0 !important;
     cursor: pointer !important;
@@ -14412,7 +14415,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-row
     .donor-name {
     min-width: 0 !important;
-    font-size: 16px !important;
+    font-size: 14.5px !important;
     font-weight: 500 !important;
     color: #fff !important;
     white-space: nowrap !important;
@@ -14451,8 +14454,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     place-items: center !important;
     width: 64px !important;
     min-width: 64px !important;
-    height: 44px !important;
-    min-height: 44px !important;
+    height: 38px !important;
+    min-height: 38px !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
@@ -14471,11 +14474,11 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     display: grid !important;
     place-items: center !important;
     width: 62px !important;
-    height: 32px !important;
+    height: 28px !important;
     border-radius: 16px !important;
     background: rgba(10, 132, 255, 0.22) !important;
     color: #0a84ff !important;
-    font-size: 14.5px !important;
+    font-size: 13.5px !important;
     font-weight: 600 !important;
     transition: background-color 0.2s ease !important;
   }
@@ -14521,7 +14524,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     display: grid !important;
     place-items: center !important;
     width: 44px !important;
-    height: 44px !important;
+    height: 38px !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
@@ -14578,13 +14581,13 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     display: grid !important;
     place-items: center !important;
     width: 44px !important;
-    height: 44px !important;
+    height: 38px !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
     color: #8e8e93 !important;
-    font-size: 19px !important;
+    font-size: 17px !important;
     box-shadow: none !important;
   }
   html
@@ -15447,7 +15450,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       #k
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
-    #donorProgress:not([hidden]) {
+    #donorProgress:not([hidden]):not([data-calm]) {
     position: static !important;
     inset: auto !important;
     width: auto !important;
@@ -15781,6 +15784,78 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     font-size: 12.5px !important;
     line-height: 1.5 !important;
   }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorProgress[data-calm] {
+    display: none !important;
+  }
+  /* The bars say "paused" or "stopped" only when you have just done it (new-ui.js, ten seconds); after that the
+     state lives in the ⋯ menu: one row with its buttons, and an orange dot on ⋯ while there is something to resume. */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorNavMore
+    #dpState:not([hidden]) {
+    order: -2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border-bottom: 8px solid #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorNavMore
+    #dpState
+    > p {
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    color: #ff9f0a !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorNavMore
+    #dpState
+    > button:not([hidden]) {
+    color: #0a84ff !important;
+    font-weight: 500 !important;
+    box-shadow: inset 0 1px 0 #48484a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #dpMore {
+    position: relative !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #dpMore[data-flag]::after {
+    content: '' !important;
+    position: absolute !important;
+    top: 8px !important;
+    right: 8px !important;
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 50% !important;
+    background: #ff9f0a !important;
+  }
 }
 @media (max-width: 380.98px) {
   html
@@ -15864,7 +15939,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage.gl-dp
     .donor-row
     .donor-name {
-    font-size: 15px !important;
+    font-size: 14px !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(

@@ -158,7 +158,7 @@ for (const width of [280, 320, 360, 390]) {
       : ['.donor-star', '.donor-dm', '.donor-status', 'details > summary'];
     for (const sel of sels) {
       const b = await row.locator(sel).first().boundingBox();
-      const min = phone ? 43.5 : width >= 300 ? 34 : 28;
+      const min = phone ? 37.5 : width >= 300 ? 34 : 28; // phone rows are 38px high, 44px wide
       if (Math.min(b.width, b.height) < min) small.push(sel);
     }
     expect(small).toEqual([]);

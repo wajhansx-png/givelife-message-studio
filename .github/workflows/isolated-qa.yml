@@ -90,27 +90,44 @@ jobs:
   browser-regressions:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Fast lane (owner, 2026-12-13: "it takes 25 minutes to go live"): the suite is cut into 8 machines and each runs
+    # 4 tests at a time (the runner has 4 CPUs; every spec has its own private server port). It used to be 4 machines
+    # with ONE test at a time, 25 minutes on the slowest. The repository is public, so extra machines cost nothing.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: corepack enable
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: pnpm
       - name: Backend dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Frontend dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Browser cache
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Browser dependencies
         run: |
-          corepack enable
-          corepack pnpm install --frozen-lockfile
-          corepack pnpm exec playwright install --with-deps chromium
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            corepack pnpm exec playwright install-deps chromium
+          else
+            corepack pnpm exec playwright install --with-deps chromium
+          fi
       - name: Mobile and desktop E2E tests (fake WhatsApp only)
-        run: corepack pnpm test:e2e --shard=${{ matrix.shard }}/4 --workers=1 2>&1 | tee browser-tests.log
+        run: corepack pnpm test:e2e --shard=${{ matrix.shard }}/8 --workers=4 2>&1 | tee browser-tests.log
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4

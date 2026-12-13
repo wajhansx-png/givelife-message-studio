@@ -1,4 +1,5 @@
 import sys
+import hot_sync
 import ops
 from http_runtime import BoundedHTTPServer
 import caption_facts, case_plan, message_rules, team_rules
@@ -6854,6 +6855,7 @@ class Handler(BaseHTTPRequestHandler):
                     )
                     if assistant.client()
                     else "Not connected",
+                    "hot_sync": hot_sync.status(),  # instant front-end updates: what it did last
                 }
             )
         icon = SITE_ICONS.get(self.path.split("?")[0])
@@ -8627,6 +8629,8 @@ if __name__ == "__main__":
     import backups
 
     backups.start(STORE, DATA)
+    # Front-end-only commits go live in seconds (no build, no restart); anything else waits for the full deploy.
+    start_worker("instant front-end updates", lambda: hot_sync.start(ROOT))
     BoundedHTTPServer(
         ("0.0.0.0", int(os.environ.get("PORT", "10000"))),
         Handler,

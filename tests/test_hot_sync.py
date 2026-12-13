@@ -111,6 +111,20 @@ class Sync(unittest.TestCase):
         self.assertIn("live", self.sync.tick())
         self.assertEqual((self.root / "responsive.css").read_text(), "new")
 
+    def test_a_copy_with_windows_line_endings_is_the_same_file(self):
+        (self.root / "server.py").write_bytes(b"a = 1\r\nb = 2\r\n")
+        (self.root / "responsive.css").write_bytes(b"x {\r\n}\r\n")
+        self.commit = {"server.py": b"a = 1\nb = 2\n", "responsive.css": b"x {\n}\n"}
+        self.assertIn("live", self.sync.tick())
+        # nothing was rewritten: the front-end file keeps the line endings it has
+        self.assertEqual((self.root / "responsive.css").read_bytes(), b"x {\r\n}\r\n")
+
+    def test_a_picture_is_compared_byte_for_byte(self):
+        (self.root / "icon.png").write_bytes(b"\x89PNG\r\n\x1a\n-old")
+        self.commit = {"icon.png": b"\x89PNG\r\n\x1a\n-new"}
+        self.assertIn("live", self.sync.tick())
+        self.assertEqual((self.root / "icon.png").read_bytes(), b"\x89PNG\r\n\x1a\n-new")
+
     def test_nothing_new_downloads_nothing_and_writes_nothing(self):
         self.commit = {"responsive.css": b"x"}
         self.sync.tick()

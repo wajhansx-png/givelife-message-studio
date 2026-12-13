@@ -11,6 +11,7 @@ compare of that file never matches and looks like a deploy that never finishes. 
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import time
@@ -18,6 +19,7 @@ import urllib.request
 
 SITE = "https://129-225-68-143.sslip.io"
 FILES = ("responsive.css", "new-ui.js", "donors.js", "new-ui.css")
+FRONT_EXT = (".js", ".css", ".html")
 NEW_UI_PREFIX = "html body.ui2" + "".join(":not(#%s)" % c for c in "abcdefgh")
 
 
@@ -36,6 +38,26 @@ def served(site: str, name: str) -> str:
         return r.read().decode("utf-8").replace("\r", "")
 
 
+def files_to_check(ref: str) -> tuple[str, ...]:
+    """The four main files plus every top-level front-end file the commit itself changed."""
+    out = subprocess.run(
+        ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", ref],
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    extra = [f for f in out if "/" not in f and f.endswith(FRONT_EXT) and f not in FILES]
+    return FILES + tuple(extra)
+
+
+def hot_sync_note(site: str) -> str:
+    """What the instant-update loop says in /health ('' when the site does not say)."""
+    try:
+        with urllib.request.urlopen(f"{site}/health", timeout=10) as r:
+            return json.loads(r.read()).get("hot_sync", {}).get("note", "")
+    except Exception:
+        return ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ref", default="origin/main")
@@ -45,9 +67,10 @@ def main() -> int:
     if args.ref.startswith("origin/"):
         subprocess.run(["git", "fetch", "-q", "origin", args.ref.split("/", 1)[1]], check=False)
     start = time.time()
+    names = files_to_check(args.ref)
     while True:
         bad = []
-        for name in FILES:
+        for name in names:
             try:
                 same = wanted(args.ref, name) == served(args.site, name)
             except Exception as e:  # network or git trouble: report, keep looking
@@ -56,7 +79,10 @@ def main() -> int:
             if not same:
                 bad.append(name)
         if not bad:
-            print(f"LIVE: {args.ref} is on {args.site} after {time.time() - start:.0f}s")
+            print(
+                f"LIVE: {args.ref} is on {args.site} after {time.time() - start:.0f}s "
+                f"({len(names)} files checked; instant updates: {hot_sync_note(args.site) or 'not reported'})"
+            )
             return 0
         if time.time() - start >= args.wait:
             print("NOT LIVE yet, still different: " + ", ".join(bad))

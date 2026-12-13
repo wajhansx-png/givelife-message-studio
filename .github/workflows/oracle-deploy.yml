@@ -6,9 +6,27 @@ name: Deploy to Oracle
 # Put [skip oracle] in a commit message to skip the deploy (for example a docs-only change).
 # Run it by hand any time from the Actions tab (Deploy to Oracle > Run workflow).
 
+# A commit that only changes front-end files (the top-level .js .css .html and pictures), docs, tests or scripts is NOT
+# deployed here: the running app copies those front-end files from GitHub by itself within ~10 s (hot_sync.py, shown in
+# /health), and a restart for them would only cause a few seconds of 502. A commit that touches any other file (a .py,
+# requirements, ...) deploys as before. If the site did not pick a front-end commit up (python scripts/verify_live.py
+# says NOT LIVE after 30 s), run this workflow by hand.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.js'
+      - '*.css'
+      - '*.html'
+      - '*.svg'
+      - '*.ico'
+      - '*.png'
+      - '*.webmanifest'
+      - '*.md'
+      - 'docs/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - '.github/**'
   workflow_dispatch:
 
 concurrency:

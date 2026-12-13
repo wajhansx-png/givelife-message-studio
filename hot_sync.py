@@ -57,6 +57,21 @@ IGNORE_FILES = {
     "campaign-blocks.json",
     "poster.jpg",
 }
+# files compared byte for byte; every other file is compared with its line endings made alike (a copy that came through a
+# Windows machine has CRLF where git has LF, and the full deploy treats those as the same file)
+BINARY_EXT = (
+    ".png",
+    ".ico",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".pdf",
+    ".mp4",
+    ".woff2",
+    ".sqlite",
+    ".db",
+)
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 STATUS = {"on": False, "note": "not started", "sha": ""}
@@ -69,6 +84,11 @@ def kind(path: str) -> str:
             return "ignore"
         return "front" if path.endswith(FRONT_EXT) and SAFE_NAME.match(path) else "block"
     return "ignore" if path.split("/", 1)[0] in IGNORE_DIRS else "block"
+
+
+def alike(path: str, data: bytes) -> bytes:
+    """The bytes to compare: text with CRLF turned into LF, pictures and other binary files untouched."""
+    return data if path.lower().endswith(BINARY_EXT) else data.replace(b"\r\n", b"\n")
 
 
 def _pkt(data: bytes) -> bytes:
@@ -152,7 +172,7 @@ def read_commit(blob: bytes) -> tuple[dict[str, bytes], dict[str, str]]:
                     continue
                 front[path] = f.read()
             elif k == "block":
-                others[path] = hashlib.sha1(f.read()).hexdigest()
+                others[path] = hashlib.sha1(alike(path, f.read())).hexdigest()
     return front, others
 
 
@@ -176,7 +196,7 @@ class HotSync:
         hit = self.digests.get(path)
         if hit and hit[0] == key:
             return hit[1]
-        d = hashlib.sha1(p.read_bytes()).hexdigest()
+        d = hashlib.sha1(alike(path, p.read_bytes())).hexdigest()
         self.digests[path] = (key, d)
         return d
 
@@ -216,13 +236,19 @@ class HotSync:
         front, others = self.commit
         blockers = [p for p, d in others.items() if self._digest(p) != d]
         if blockers:
+            first = sorted(blockers)[0]
+            size = (
+                (self.root / first).stat().st_size if (self.root / first).is_file() else "missing"
+            )
             return self._set(
-                f"waiting for the full deploy ({len(blockers)} server file(s) differ: {', '.join(sorted(blockers)[:5])})"
+                f"waiting for the full deploy ({len(blockers)} server file(s) differ: "
+                f"{', '.join(sorted(blockers)[:5])}; {first} is {size} bytes here)"
             )
         changed = [
             p
             for p, data in front.items()
-            if not (self.root / p).is_file() or (self.root / p).read_bytes() != data
+            if not (self.root / p).is_file()
+            or alike(p, (self.root / p).read_bytes()) != alike(p, data)
         ]
         if changed and self.refused != sha:
             bad = self._syntax_error({p: front[p] for p in changed})

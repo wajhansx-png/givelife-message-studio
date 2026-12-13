@@ -115,8 +115,8 @@ test('To DM today: the DM button sits next to the name on a tablet', async ({ pa
 });
 
 // Computer: solid blue. Phone / tablet: soft blue, so the main DM button stays the only solid blue (eye comfort).
-// Phone (< 600px, owner 2026-12-12 picture): DM is the blue tint pill, a sent row reads "Sent ✓" in grey.
-test('phone: DM is a blue pill, Sent ✓ is grey text', async ({ page }) => {
+// Phone (< 600px, owner 2026-12-13 picture): DM is the soft blue pill, a sent row is one green tick (no word).
+test('phone: DM is a blue pill, a sent row is a green tick', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await api(port, '/donors', { action: 'add', name: 'Grey Sent', phone: '03001114002' });
@@ -127,14 +127,14 @@ test('phone: DM is a blue pill, Sent ✓ is grey text', async ({ page }) => {
   const pill = () =>
     dm.evaluate((b) => {
       const a = getComputedStyle(b, '::after');
-      return [a.backgroundColor, a.color].join(' | ');
+      return [a.backgroundColor, a.color, a.content].join(' | ');
     });
-  expect(await pill()).toBe('rgba(10, 132, 255, 0.22) | rgb(10, 132, 255)');
+  expect(await pill()).toBe('rgba(61, 139, 255, 0.22) | rgb(134, 185, 255) | "DM"');
   await row.evaluate((r) => {
     r.dataset.sent = 'true';
     r.dataset.delivery = 'Sent';
   });
-  await expect.poll(pill).toBe('rgba(0, 0, 0, 0) | rgb(142, 142, 147)');
+  await expect.poll(pill).toBe('rgba(0, 0, 0, 0) | rgb(79, 211, 155) | "✓"');
   expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(44); // the tap stays 44px
 });
 for (const [width, bg, fg] of [

@@ -303,12 +303,12 @@ test('phone: school dot, green tick for sent, school colours on the tabs', async
     const b = r.querySelector('.donor-dm');
     b.setAttribute('data-mobile-label', 'Sent ✓');
   });
-  await expect
-    .poll(() => plain.locator('.donor-dm').evaluate((b) => getComputedStyle(b).color))
-    .toBe('rgb(79, 211, 155)'); // colours ease over 0.2s
-  expect(
-    await plain.locator('.donor-dm').evaluate((b) => getComputedStyle(b, '::after').content),
-  ).toBe('"✓"');
+  const tickStyle = () =>
+    plain.locator('.donor-dm').evaluate((b) => {
+      const cs = getComputedStyle(b, '::after');
+      return { content: cs.content, color: cs.color };
+    });
+  await expect.poll(tickStyle).toEqual({ content: '"✓"', color: 'rgb(79, 211, 155)' }); // colours ease over 0.2s
   // school tab numbers wear the school colour
   const colour = (t) =>
     page

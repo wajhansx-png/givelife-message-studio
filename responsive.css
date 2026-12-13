@@ -16123,67 +16123,70 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
 @media (prefers-reduced-motion: reduce) {
   #donorsPage.gl-dp .dp-sheet {
     animation: none !important;
+  }
+}
 
-/* Donors phone / tablet: one calm look (owner, 2026-12-13: "just white and black sucks", "not so many text", "more
-   donors, less scrolls"). Each colour means one thing: blue = do this (DM, chosen tab), green = sent (a tick, no
-   word), gold = important star, and a school colour (Giki teal, Fast orange, LSE purple) on the dot and the tab.
-   Names that still need a DM are the brightest; sent names are quieter. No rank numbers outside Top / Star. */
-@media (max-width: 899px) {
+/* Donors on a phone (< 600px): the calm colours of the approved picture (owner, 2026-12-13). One colour per meaning:
+   blue = DM / chosen tab, green tick = sent (no word), gold = important star, school colour (Giki teal, Fast orange,
+   LSE purple) on the dot and on the tab. Names still to DM are brightest. Donated and Volunteers stay grey. */
+@media (max-width: 599px) {
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     #donorTable {
     background: #161925 !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row {
-    background: #161925 !important;
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorRows
+    > .donor-row:not(:first-child),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    #donorRows
+    > .donor-group-head
+    + .donor-row {
+    box-shadow:
+      inset 14px 0 0 #161925,
+      inset 0 1px 0 #232738 !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row {
-    border-bottom-color: #232738 !important;
-  }
-  html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row
     .donor-name {
     color: #f4f5fa !important;
     font-weight: 600 !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row[data-sent='true']
     .donor-name {
     color: #a3a9c2 !important;
     font-weight: 500 !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row
-    .donor-name::before {
-    content: none !important;
-  }
-  html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row
-    .donor-name[data-rank]:not([data-rank=''])::before {
-    content: attr(data-rank) !important;
-  }
-  html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row[data-school]:not([data-school=''])
     .donor-name::after {
     content: '' !important;
-    display: inline-block;
+    display: inline-block !important;
+    flex: none;
     width: 8px;
     height: 8px;
     margin-left: 7px;
@@ -16192,84 +16195,224 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     vertical-align: middle;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row[data-school='giki'] {
     --sch: #4fc8e6;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row[data-school='fast'] {
     --sch: #ffa03a;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row[data-school='lse'] {
     --sch: #b886ff;
   }
-  /* DM: soft blue pill. Sent: one green tick, no word (the button keeps its spoken label). */
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row
-    .donor-dm {
+    > .donor-dm::after {
     background: rgba(61, 139, 255, 0.22) !important;
-    background-clip: padding-box !important;
     color: #86b9ff !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
-    .donor-dm {
-    background: transparent !important;
-    background-clip: padding-box !important;
-    border-color: transparent !important;
-    color: #4fd39b !important;
-  }
-  html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
-    .donor-row:is([data-sent='true'], [data-delivery='Sent'])
-    .donor-dm::after {
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row[data-sent='true']
+    > .donor-dm:not([data-again='1']):not([data-no-number='true'])::after {
     content: '✓' !important;
+    background: transparent !important;
+    color: #4fd39b !important;
     font-size: 24px !important;
     font-weight: 800 !important;
-    line-height: 1;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row
-    .donor-today
-    .dt-tile {
+    > .donor-star:not([aria-pressed='true']) {
+    color: #6b7190 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row
+    > .donor-star[aria-pressed='true'] {
+    color: #f5c451 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row
+    > .donor-today:not([data-on='true']) {
     color: #62688a !important;
   }
-  /* Tabs: the school tabs wear their colour on the number; Donated and Volunteers stay grey. */
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row
+    > .donor-today[data-on='true'] {
+    color: #5aa2ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs::before {
+    background: #151824 !important;
+    border: 1px solid #262a3d !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-tabs
-    > button[data-tab='giki']
-    .tab-count {
+    > :is(
+      [data-tab='donated'],
+      [data-tab='volunteers'],
+      [data-tab='giki'],
+      [data-tab='fast'],
+      [data-tab='lse']
+    ) {
+    border: 1px solid var(--tb, #2b2e41) !important;
+    background: var(--tf, #1a1c26) !important;
+    color: #d3d7e6 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='giki'] {
+    --tf: color-mix(in srgb, #4fc8e6 13%, #0e0f15);
+    --tb: color-mix(in srgb, #4fc8e6 32%, #0e0f15);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='giki']:not([aria-selected='true'])
+    > .tab-count {
     color: #4fc8e6 !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-tabs
-    > button[data-tab='fast']
-    .tab-count {
+    > [data-tab='fast'] {
+    --tf: color-mix(in srgb, #ffa03a 13%, #0e0f15);
+    --tb: color-mix(in srgb, #ffa03a 32%, #0e0f15);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='fast']:not([aria-selected='true'])
+    > .tab-count {
     color: #ffa03a !important;
   }
   html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
-    #donorsPage#donorsPage
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-tabs
-    > button[data-tab='lse']
-    .tab-count {
+    > [data-tab='lse'] {
+    --tf: color-mix(in srgb, #b886ff 13%, #0e0f15);
+    --tb: color-mix(in srgb, #b886ff 32%, #0e0f15);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='lse']:not([aria-selected='true'])
+    > .tab-count {
     color: #b886ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is([data-tab='donated'], [data-tab='volunteers']):not([aria-selected='true'])
+    > .tab-count {
+    color: #8f97b3 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is(
+      [data-tab='all'],
+      [data-tab='important'],
+      [data-tab='today'],
+      [data-tab='top'],
+      [data-tab='not_contacted']
+    ):not([aria-selected='true']) {
+    color: #aeb4cc !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is(
+      [data-tab='all'],
+      [data-tab='important'],
+      [data-tab='today'],
+      [data-tab='top'],
+      [data-tab='not_contacted']
+    ):not([aria-selected='true'])
+    > .tab-count {
+    color: #86b9ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab][aria-selected='true'] {
+    background: #0066e0 !important;
+    border-color: #0066e0 !important;
+    color: #fff !important;
   }
 }

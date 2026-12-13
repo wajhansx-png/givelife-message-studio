@@ -53,7 +53,9 @@ for (const base of ['/new']) {
       );
       for (const control of geometry.controls) {
         expect(control.width, `${base} ${width}px target width`).toBeGreaterThanOrEqual(44);
-        expect(control.height, `${base} ${width}px target height`).toBeGreaterThanOrEqual(44);
+        expect(control.height, `${base} ${width}px target height`).toBeGreaterThanOrEqual(
+          width < 600 ? 37.5 : 44, // phone rows are 38px high
+        );
         expect(control.x).toBeGreaterThanOrEqual(0);
         expect(control.right).toBeLessThanOrEqual(width);
         expect(control.reachable, `${base} ${width}px covered control`).toBe(true);

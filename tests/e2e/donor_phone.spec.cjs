@@ -40,7 +40,7 @@ for (const [width, height] of [
       }).length;
     });
     expect(shown).toBeGreaterThanOrEqual(8);
-    // Every tap target is 44px or more, and the 10 lists are all in front
+    // Every tap target is 44px wide and 38px+ high (rows are 38px: owner asked for more names per screen), and the 10 lists are all in front
     const small = await page.evaluate(() =>
       [
         ...document.querySelectorAll(
@@ -48,7 +48,7 @@ for (const [width, height] of [
         ),
       ]
         .map((b) => [b.id || b.className, b.getBoundingClientRect()])
-        .filter(([, r]) => r.width && (r.width < 44 || r.height < 44))
+        .filter(([, r]) => r.width && (r.width < 44 || r.height < 38))
         .map(([n]) => n),
     );
     expect(small).toEqual([]);
@@ -108,3 +108,48 @@ for (const [width, height] of [
     await expect(page.locator('#dpTitle')).toContainText('Donors');
     await expect(page.locator('.donor-tabs [data-tab="all"]')).toBeVisible();
   });
+
+/* Paused / stopped (owner, 2026-12-13): "DMs paused · Resume now" stays in front while paused; the second bar,
+   "Stopped: 15 of 20 sent", is news only: ten seconds after you press something, then it steps aside. */
+test('phone donors: Resume stays in front while paused, the Stopped bar only shows just after you act', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 780 });
+  const job = {
+    state: 'Stopped',
+    paused: true,
+    sent: 15,
+    original_total: 20,
+    total: 20,
+    pending: 5,
+    resumable: 5,
+    scope: 'important',
+    id: 'calm1',
+    updated_at: 1,
+    receipts: [],
+  };
+  await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: job }));
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors');
+  const resume = page.locator('#donorResumeStatus');
+  const stopped = page.locator('#donorProgress');
+  await expect(resume).toBeVisible();
+  await expect(resume).toContainText('DMs paused · 15 of 20 sent · 5 left');
+  await expect(page.getByRole('button', { name: 'Resume now' })).toBeVisible();
+  await expect(stopped).toBeHidden(); // the same news twice is clutter
+  // pressing Pause / Resume / Restart is the moment to see it: the bar shows, then goes
+  await page.evaluate(() => document.getElementById('donorStop').click());
+  await expect(stopped).toBeVisible();
+  await expect(stopped).toBeHidden({ timeout: 13000 });
+  await expect(resume).toBeVisible();
+  // rows are 38px and a donor list shows many names at once
+  const rows = await page.evaluate(() => {
+    const t = document.getElementById('donorTable').getBoundingClientRect();
+    return [...document.querySelectorAll('#donorRows .donor-row')].filter(
+      (r) => r.getBoundingClientRect().bottom <= t.bottom + 1,
+    ).length;
+  });
+  expect(rows).toBeGreaterThanOrEqual(9);
+  expect((await page.locator('.donor-row').first().boundingBox()).height).toBeCloseTo(38, 0);
+});

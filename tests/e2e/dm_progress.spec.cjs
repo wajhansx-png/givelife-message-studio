@@ -41,9 +41,14 @@ for (const width of [1440, 390])
       updated_at: 2,
     };
     await page.reload();
-    await expect(progress).toBeVisible();
-    await expect(progress).toContainText('10 of 10 sent');
-    await expect(progress).toContainText('0 left');
+    if (width < 600) {
+      // a phone shows a finished or stopped batch only just after you act on it (10 s); a reload is not that
+      await expect(progress).toBeHidden();
+    } else {
+      await expect(progress).toBeVisible();
+      await expect(progress).toContainText('10 of 10 sent');
+      await expect(progress).toContainText('0 left');
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

@@ -3711,6 +3711,18 @@ document.addEventListener(
         all,
       );
       panel.prepend(group);
+      /* A stopped batch with nothing paused: its restart lives here (the bar shows only just after you stop, ten seconds). */
+      const state = document.createElement('div');
+      state.id = 'dpState';
+      state.className = 'dp-state';
+      state.hidden = true;
+      state.append(document.createElement('p'));
+      const restart = document.createElement('button');
+      restart.type = 'button';
+      restart.textContent = 'Restart the stopped batch';
+      restart.addEventListener('click', () => $('donorContinue')?.click());
+      state.append(restart);
+      panel.prepend(state);
       const totals = document.createElement('p');
       totals.id = 'dpTotals';
       totals.className = 'dp-totals';
@@ -3751,6 +3763,72 @@ document.addEventListener(
     const usual = ($('donorNormalTotal')?.textContent || '').replace('PKR', 'Rs').trim();
     setText($('dpTotals'), 'Donated ' + given + ' · Usually ' + usual);
     setAttr($('dpSearch'), 'aria-expanded', String(shell.hasAttribute('data-ui2-search')));
+    watchBars();
+    paintState();
+  }
+  /* The "Stopped: 15 of 20 sent" bar shows for ten seconds after you press Pause, Stop, Resume or Restart, then steps aside. */
+  let newsUntil = 0,
+    newsTimer = 0;
+  function paintState() {
+    const rs = $('donorResumeStatus'),
+      pg = $('donorProgress'),
+      state = $('dpState');
+    if (!rs || !pg || !state) return;
+    if (!$('donorsPage')?.classList.contains('gl-dp')) {
+      if (pg.hasAttribute('data-calm')) pg.removeAttribute('data-calm');
+      return;
+    }
+    const news = Date.now() < newsUntil;
+    /* "DMs paused · Resume now" always stays in front while paused (it replaces the send line). Only the second bar,
+       "Stopped: 15 of 20 sent", is news: it says the same thing, so it shows for ten seconds and then steps aside. */
+    const rsOn = !rs.hidden,
+      stopped = !pg.hidden && pg.dataset.active !== 'true';
+    const calm = stopped && !news;
+    if (pg.hasAttribute('data-calm') !== calm) pg.toggleAttribute('data-calm', calm);
+    /* A stopped batch with no paused bar has no Resume in front: ⋯ gets a row to restart it, and an orange dot. */
+    const cont = $('donorContinue');
+    const lone = stopped && !rsOn && !!cont && !cont.hidden;
+    setText(state.firstChild, lone ? pg.querySelector('span')?.textContent.trim() || '' : '');
+    if (state.hidden === lone) state.hidden = !lone;
+    const more = $('dpMore');
+    if (more && more.hasAttribute('data-flag') !== lone) more.toggleAttribute('data-flag', lone);
+  }
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (
+        !e.target.closest?.(
+          '#donorStop, #donorToggle, #donorResumeNowInline, #donorResumeAtInline, #donorResumeCancel, #donorContinue, #dpState button',
+        )
+      )
+        return;
+      newsUntil = Date.now() + 10000;
+      clearTimeout(newsTimer);
+      newsTimer = setTimeout(paintState, 10100);
+      paintState();
+    },
+    true,
+  );
+  let watched = false;
+  function watchBars() {
+    if (watched || !$('donorResumeStatus') || !$('donorProgress')) return;
+    watched = true;
+    let queued = 0;
+    const later = () => {
+      if (queued) return;
+      queued = requestAnimationFrame(() => {
+        queued = 0;
+        paintState();
+      });
+    };
+    for (const id of ['donorResumeStatus', 'donorProgress'])
+      new MutationObserver(later).observe($(id), {
+        attributes: true,
+        attributeFilter: ['hidden', 'data-active', 'data-state'],
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
   }
   phone.addEventListener('change', paint);
   ui2Observe(ui2Frame(paint), { attributes: true, attributeFilter: ['aria-selected', 'hidden'] });

@@ -382,3 +382,120 @@ test('Locked Notes never show a previous editor, and selection tools fit a small
   await expect(editor).toBeHidden();
   await expect(editor).toHaveText('');
 });
+
+function messageBank(source, kind = 'group', revision = 2) {
+  return {
+    source,
+    items: [source + ' version'],
+    drafts: { [kind]: source },
+    revision,
+    state: 'Ready',
+  };
+}
+test('A delayed group load cannot overwrite a DM or send the wrong text after switching screens', async ({
+  page,
+}) => {
+  const delay = gate();
+  let asked = false;
+  await page.route('**/focus-bank?kind=*', async (r) => {
+    if (r.request().url().endsWith('=group')) {
+      asked = true;
+      await delay.ready;
+      return r.fulfill({
+        json: { ...messageBank('Old group'), drafts: { group: 'Old group', dm: 'Obsolete DM' } },
+      });
+    }
+    return r.fulfill({ json: messageBank('Current DM', 'dm') });
+  });
+  await page.goto('/new#/preview');
+  await expect.poll(() => asked).toBe(true);
+  await expect(page.locator('#focusTest')).toBeDisabled();
+  await page.locator('#focusBack').click();
+  await expect(page.locator('#messageFocus')).toBeHidden();
+  await page.evaluate(() => {
+    setView('dm');
+    Nav.go('preview');
+  });
+  await expect(page.locator('#focusFormatted')).toHaveText('Current DM');
+  const response = page.waitForResponse(/focus-bank\?kind=group/);
+  delay.release();
+  await response;
+  await expect(page.locator('#dm')).toHaveValue('Current DM');
+  await page.locator('.ui2-swipe-next').click();
+  await expect(page.locator('#focusFormatted')).toHaveText('Current DM version');
+  await expect(page.locator('#dm')).toHaveValue('Current DM');
+});
+
+test('Style fix blocks Test and Generate until it finishes, without sending an unsaved version', async ({
+  page,
+}) => {
+  const delay = gate(),
+    posts = [];
+  await page.route('**/focus-bank?kind=group', (r) =>
+    r.fulfill({ json: messageBank('Saved text') }),
+  );
+  await page.route('**/style-fix', async (r) => {
+    await delay.ready;
+    await r.fulfill({ json: { text: 'Fixed text', changed: true, changes: ['Spacing'] } });
+  });
+  page.on('request', (r) => {
+    if (r.method() === 'POST') posts.push(new URL(r.url()).pathname);
+  });
+  await page.goto('/new#/preview');
+  await page.locator('#focusStyleFix').click();
+  await expect(page.locator('#focusTest')).toBeDisabled();
+  await expect(page.locator('#messageFocus .ui2-gen-btn')).toBeDisabled();
+  delay.release();
+  await expect(page.locator('#focusFormatted')).toHaveText('Fixed text');
+  await expect(page.locator('#ui2Swipe')).toHaveAttribute('data-draft', '1');
+  await page.locator('#focusTest').click();
+  await expect(page.locator('#ui2Note')).toContainText('not saved yet');
+  expect(posts.filter((x) => ['/focus-bank', '/test', '/send'].includes(x))).toEqual([]);
+});
+
+test('A delayed Generate response cannot replace or change the next message', async ({ page }) => {
+  const delay = gate();
+  await page.route('**/focus-bank?kind=*', (r) =>
+    r.fulfill({
+      json: r.request().url().endsWith('=group')
+        ? messageBank('Group')
+        : messageBank('Direct', 'dm'),
+    }),
+  );
+  await page.route('**/focus-bank', async (r) => {
+    await delay.ready;
+    await r.fulfill({ json: messageBank('Old generated group') });
+  });
+  await page.goto('/new#/preview');
+  const sent = page.waitForRequest((r) => r.url().endsWith('/focus-bank') && r.method() === 'POST');
+  await page.locator('#messageFocus .ui2-gen-btn').click();
+  await sent;
+  await page.locator('#focusBack').click();
+  await expect(page.locator('#messageFocus')).toBeHidden();
+  await page.evaluate(() => {
+    setView('dm');
+    Nav.go('preview');
+  });
+  await expect(page.locator('#focusFormatted')).toHaveText('Direct');
+  const response = page.waitForResponse(/\/focus-bank$/);
+  delay.release();
+  await response;
+  await page.locator('.ui2-swipe-next').click();
+  await expect(page.locator('#focusFormatted')).toHaveText('Direct version');
+  await expect(page.locator('#focusTest')).toBeEnabled();
+});
+
+test('A failed message load leaves the draft untouched and Back still works', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('focus-draft-group', 'Unsaved local text'));
+  await page.route('**/focus-bank?kind=group', (r) =>
+    r.fulfill({ status: 503, json: { error: 'Read error' } }),
+  );
+  await page.goto('/new#/preview');
+  await expect(page.locator('#ui2Note')).toContainText('Read error');
+  await expect(page.locator('#focusTest')).toBeDisabled();
+  await page.locator('#focusBack').click();
+  await expect(page.locator('#messageFocus')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('focus-draft-group'))).toBe(
+    'Unsaved local text',
+  );
+});

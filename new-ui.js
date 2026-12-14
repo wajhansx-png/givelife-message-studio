@@ -1317,8 +1317,8 @@ function ui2Observe(run, options) {
         /* While 5 versions are being written the sparkle becomes the live count: 0/5, 1/5 … 5/5 */
         const icon = writeBtn.innerHTML;
         const sync = () => {
-          const busy = $('focusRetry').disabled;
-          writeBtn.disabled = busy;
+          const busy = $('focusRetry').disabled && !screen.hasAttribute('data-rewriting');
+          writeBtn.disabled = $('focusRetry').disabled;
           writeBtn.dataset.busy = busy ? '1' : '';
           const count = busy
             ? $('focusState')?.querySelector('.fx-count')?.textContent || '0/5'

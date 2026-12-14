@@ -96,6 +96,7 @@ html body .brandbar #caseSelect {
   color: #c45558;
 }
 .notes-center {
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   display: grid;
@@ -107,6 +108,7 @@ html body .brandbar #caseSelect {
   display: none !important;
 }
 .notes-unlock {
+  min-width: 0;
   width: min(100%, 470px);
   padding: 32px;
   border: 1px solid var(--line2);
@@ -252,7 +254,7 @@ html body .brandbar #caseSelect {
     flex-wrap: wrap;
   }
   .notes-password-row input {
-    min-width: 175px;
+    min-width: min(100%, 175px);
   }
 }
 

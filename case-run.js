@@ -3963,8 +3963,9 @@
     else if ((p === '' || p === 'preview') && page.open) page.close('route');
   }
   page.addEventListener('close', () => {
+    if (page.open) return; // A later tap already reopened it.
     clearInterval(timer);
-    if (!page.open && page.returnValue !== 'route') Nav.leave('case');
+    if (page.returnValue !== 'route') Nav.leave('case');
   });
   page.addEventListener('cancel', (e) => e.preventDefault()); // Esc never leaves the Case page: Close does
   /* Chrome closes a dialog on a repeated Esc even when its cancel was blocked, so the key itself is stopped (only

@@ -4477,6 +4477,7 @@ html
     body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
     #hist[open] {
     left: var(--ui2-side, 0px) !important;
+    max-width: calc(100vw - var(--ui2-side, 0px)) !important;
   }
   html
     body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
@@ -4632,6 +4633,29 @@ html
     .ui2-message-home
     #ui2Later::before {
     display: none !important;
+  }
+}
+
+/* Short phones in landscape need enough room for both action labels. */
+@media (min-width: 560px) and (max-width: 599px) and (max-height: 500px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    flex-basis: clamp(238px, 39%, 300px) !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11)
+    .app.ui2-message-home
+    #main-workspace
+    .group-send
+    > #ui2GroupMore
+    > :is(.test-row, #ui2GroupPicker) {
+    padding-inline: 4px !important;
+    font-size: 13px !important;
   }
 }
 
@@ -5145,6 +5169,34 @@ html
     .ui2-note-style {
     font-size: 15px;
     padding-right: 22px;
+  }
+}
+@media (max-width: 359px) {
+  html body.ui2 #foundationNotes #notesTools .ui2-note-sep {
+    display: none;
+  }
+  html body.ui2 #foundationNotes #notesTools .ui2-note-style {
+    max-width: 84px;
+    padding-inline: 3px 18px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes
+    #notesTools {
+    padding-inline: 3px !important;
+    gap: 1px !important;
+  }
+}
+@media (max-width: 315px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes
+    #notesTools
+    > button {
+    min-width: 30px !important;
+  }
+  html body.ui2 #foundationNotes #notesTools .ui2-note-swatches {
+    gap: 4px;
   }
 }
 @media (min-width: 900px) {

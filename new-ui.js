@@ -627,7 +627,8 @@ function ui2Observe(run, options) {
       else if (k === 'chat' && typeof closeChat === 'function') closeChat();
       else document.querySelector(SIDE_PAGES[k])?.close();
     }
-    setTimeout(fn, 80);
+    // close() is synchronous. A delayed action could undo the next tap.
+    return fn();
   }
   document.addEventListener(
     'click',

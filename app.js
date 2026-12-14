@@ -584,7 +584,9 @@ $('histLatest').onclick = () => showLatest('histLog');
 $('histClose').onclick = closeChat;
 $('histMain').onclick = closeChat;
 // The phone Back gesture can close Chat itself; the address must follow or the next Back does nothing.
-$('hist').addEventListener('close', () => Nav.leave('chat'));
+$('hist').addEventListener('close', () => {
+  if (!$('hist').open) Nav.leave('chat');
+});
 $('hist').addEventListener('cancel', (e) => {
   e.preventDefault();
   closeChat();
@@ -2224,7 +2226,8 @@ async function showMemory() {
   const version = ++memoryVersion;
   Nav.go('settings/memory');
   if (!$('memoryDialog').open) $('memoryDialog').showModal();
-  const current = () => version === memoryVersion && $('memoryDialog').open && Nav.path() === 'settings/memory';
+  const current = () =>
+    version === memoryVersion && $('memoryDialog').open && Nav.path() === 'settings/memory';
   const box = $('memoryContent');
   box.textContent = 'Loading…';
   let d;
@@ -2329,7 +2332,8 @@ if ($('runChatEval'))
 
 /* ---- autopilot ---- */
 let aiAvailable = false;
-let autoChange = 0, autoSaving = false;
+let autoChange = 0,
+  autoSaving = false;
 function paintAuto(on) {
   autoKnown = true;
   autoOn = !!on;
@@ -2349,7 +2353,8 @@ async function toggleAuto(on) {
   try {
     const r = await post('/autopilot', { on }),
       d = await r.json();
-    if (!r.ok || typeof d.on !== 'boolean') throw Error(d.error || 'Could not confirm the Auto setting.');
+    if (!r.ok || typeof d.on !== 'boolean')
+      throw Error(d.error || 'Could not confirm the Auto setting.');
     paintAuto(d.on);
     say(d.on || !on ? 'auto' : 'app', d.reply, !d.on && on);
   } finally {
@@ -2697,7 +2702,8 @@ const setNote = (id, text, cls) => {
   e.textContent = text;
   e.className = cls || '';
 };
-let settingsRead = 0, dmSaving = false;
+let settingsRead = 0,
+  dmSaving = false;
 function setDmControls(summary) {
   $('swDm').checked = !!summary.dm_enabled;
   $('swNew').checked = summary.dm_new === true;
@@ -2728,7 +2734,8 @@ async function loadSet() {
     if (!r.ok || typeof summary?.dm_enabled !== 'boolean') throw Error();
     setDmControls(summary);
   } catch (e) {
-    if (settingsRead === read) dmSettingsNotice('Could not load DM settings. Reopen Settings to retry.');
+    if (settingsRead === read)
+      dmSettingsNotice('Could not load DM settings. Reopen Settings to retry.');
   }
 }
 async function checkWa() {
@@ -3173,7 +3180,8 @@ async function renderNav() {
       if (notes && !window.FoundationNotes?.isOpen()) window.FoundationNotes?.show();
     }
     /* Notes opened from the main screen has its own route, so a refresh stays on Notes. */
-    if (notes && top !== 'donors' && !window.FoundationNotes?.isOpen()) window.FoundationNotes?.show();
+    if (notes && top !== 'donors' && !window.FoundationNotes?.isOpen())
+      window.FoundationNotes?.show();
     if (top === 'whatsapp' && !$('whatsappDialog')?.open) $('whatsappConnection').click();
   } finally {
     Nav.rendering = false;
@@ -3364,7 +3372,9 @@ document
 
 /* Accept plain rupees or properly grouped amounts. Never silently strip a minus sign or a suffix. */
 function caseAmount(raw) {
-  const text = String(raw).trim().replace(/^(?:rs\.?|pkr)\s*/i, '');
+  const text = String(raw)
+    .trim()
+    .replace(/^(?:rs\.?|pkr)\s*/i, '');
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?$/.test(text)) return NaN;
   return Number(text.replaceAll(',', ''));
 }
@@ -3425,7 +3435,8 @@ $('caseSelect')?.addEventListener('change', async (e) => {
         return;
       }
       const n = caseAmount(left);
-      if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw Error('Enter a valid positive amount.');
+      if (!Number.isFinite(n) || n <= 0 || n > 100000000)
+        throw Error('Enter a valid positive amount.');
       if (
         !confirm(
           'Start "' +

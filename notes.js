@@ -52,8 +52,9 @@
         <div id="notesEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your foundation notes" data-placeholder="" spellcheck="true"></div>
        </main>
       </div>
-      <footer class="notes-foot"><span id="notesHint">Your ideas are private · Saved to GiveLife</span><button type="button" id="notesRetry" hidden>Retry save</button></footer>
+      <footer class="notes-foot"><span id="notesHint">Your ideas are private · Saved to GiveLife</span></footer>
     </section>
+    <button type="button" id="notesRetry" hidden>Retry save</button>
     <footer class="notes-back-dock" hidden></footer>
    </section>`;
   document.body.append(page);
@@ -461,7 +462,10 @@
     notesParentState = restoring ? window.history.state?.notesParent || null : window.history.state;
     const parent = Nav.path().replace(/(^|\/)notes$/, '');
     notesRoute = parent ? parent + '/notes' : 'notes'; // opened from the main screen: its own `notes` route
-    el('notesBack').setAttribute('aria-label', parent === 'case' ? 'Back to Case' : parent ? 'Back to Donors' : 'Back');
+    el('notesBack').setAttribute(
+      'aria-label',
+      parent === 'case' ? 'Back to Case' : parent ? 'Back to Donors' : 'Back',
+    );
     Nav.go(notesRoute);
     if (!restoring)
       window.history.replaceState(
@@ -532,7 +536,7 @@
       scheduleSize();
       if (!mobileNotes.matches) editor.focus({ preventScroll: true });
     } catch (err) {
-      el('notesError').textContent = err.message;
+      if (epoch === loadEpoch && page.open) el('notesError').textContent = err.message;
     } finally {
       submit.disabled = false;
     }
@@ -720,6 +724,8 @@
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     if (!allowed()) return false;
     ++loadEpoch;
+    el('notesPassword').value = '';
+    el('notesError').textContent = '';
     page.close();
     page.dataset.keyboard = 'closed';
     page.dataset.controls = 'closed';

@@ -4014,8 +4014,9 @@
      has already been dealt with, so a late event must not step the history again; only a close the browser did
      itself (the Esc key) needs Nav.leave here. */
   page.addEventListener('close', () => {
-    clearTimeout(pollTimer);
     if (closedByCode > 0) return void closedByCode--;
+    if (page.open) return;
+    clearTimeout(pollTimer);
     if (typeof Nav !== 'undefined') Nav.leave('donors');
   });
   async function send(scope, ids, limit = 20, fresh = false) {

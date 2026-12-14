@@ -577,7 +577,11 @@ class DonorBook:
                 raise ValueError(
                     "This donor changed since you opened it. Refresh before saving your edit."
                 )
-            if changes.get("top_donor") and not row.get("top_donor") and not row.get("important"):
+            if (
+                changes.get("top_donor")
+                and not row.get("top_donor")
+                and not changes.get("important", row.get("important"))
+            ):
                 raise ValueError("Mark this donor Important before adding them to Top donors.")
             for flag, field in (("important", "important_order"), ("top_donor", "top_order")):
                 if changes.get(flag) is True and not row.get(flag):

@@ -42,8 +42,11 @@
         // (often never opened: its box is empty), and writing its text here emptied the message, so the next saved
         // version was fetched and saved as the base: every Send quietly swapped the owner's message.
         if (!screen.hidden) {
+          if (!ready || rewriting) return;
+          const epoch = loading;
           if (editing) edit(false);
           await save();
+          if (!current(epoch)) return;
           if (row?.source || $('focusText').value)
             $('group').value = row?.source || $('focusText').value;
         }
@@ -52,6 +55,7 @@
         status(error.message);
       } finally {
         actionBusy = false;
+        if (!screen.hidden) genButton();
       }
     };
   }
@@ -72,6 +76,7 @@
   let dirtyBefore = false,
     baseDone = false;
   saveBase.onclick = () => {
+    if (!ready || baseDialog.open) return;
     if (editing) edit(false, true); // close the editor but keep the edit for this dialog (Save or Cancel)
     dirtyBefore = dirty;
     baseDone = false;
@@ -92,26 +97,28 @@
   $('focusBaseCancel').onclick = () => baseDialog.close();
   // Cancel or Escape: a version only looked at with ‹ › must never be saved as the base later by a swipe or a send
   baseDialog.addEventListener('close', () => {
-    if (!baseDone) dirty = dirtyBefore;
+    if (!baseDone && !baseDialog.open && !screen.hidden) dirty = dirtyBefore;
   });
   $('focusBaseSave').onclick = async () => {
+    if (baseDone) return;
+    const epoch = loading;
     baseDone = true;
     try {
       const changed = dirty,
         rewrite = baseRewrite && changed;
       await save();
+      if (!current(epoch)) return;
       baseDialog.close();
       status(changed ? 'Saved base message ✓' : 'Saved base message · nothing changed');
       if (rewrite) {
         // the saved versions were cleared with the old base: write new ones from the new base
-        row = await api({ action: 'generate' });
-        showProgress(0);
-        genButton();
-        watch();
+        await generate('generate', epoch);
       }
     } catch (e) {
+      if (!current(epoch)) return;
       baseDialog.close();
       status(e.message);
+      note(e.message, true);
     }
   };
   const manualButton = document.createElement('button');
@@ -146,17 +153,21 @@
     $('manualText').value = slots[slot] || '';
   }
   manualButton.onclick = async () => {
+    const epoch = loading;
     try {
       if (editing) edit(false);
       await save();
-      row = await api();
+      if (!current(epoch)) return;
+      const fresh = await api();
+      if (!current(epoch)) return;
+      row = fresh;
       slots = Array.from({ length: 10 }, (_, i) => row.manual?.[i] || '');
       slot = 0;
       slotShow();
       $('manualState').textContent = '';
       manual.showModal();
     } catch (e) {
-      status(e.message);
+      if (current(epoch)) status(e.message);
     }
   };
   for (const [id, step] of [
@@ -170,15 +181,18 @@
     };
   $('manualClose').onclick = () => manual.close();
   $('manualSave').onclick = async () => {
+    const epoch = loading;
     slots[slot] = $('manualText').value;
     $('manualSave').disabled = true;
     try {
-      row = await api({ action: 'manual', messages: slots });
+      const saved = await api({ action: 'manual', messages: slots });
+      if (!current(epoch) || !manual.open) return;
+      row = saved;
       manual.close();
       status(row.items.length + ' manual messages ready');
       genButton();
     } catch (e) {
-      $('manualState').textContent = e.message;
+      if (current(epoch) && manual.open) $('manualState').textContent = e.message;
     } finally {
       $('manualSave').disabled = false;
     }
@@ -193,35 +207,39 @@
   let writing = false; // a Generate tap is on its way (the save, then the request): a second tap must not start again
   /* The first tap makes Generate rest at once. A second tap while the save or the request is on its way used to run
      "replace" again, which drops the 5 that were being written and starts them over (twice the cost). */
-  const oneWrite = (run) => async () => {
-    if (writing) return;
+  async function generate(action, epoch) {
+    if (!current(epoch) || writing || rewriting || !ready) return;
     writing = true;
     genButton();
-    try {
-      await run();
-    } finally {
-      writing = false;
-      genButton();
-    }
-  };
-  regen.onclick = oneWrite(async () => {
     try {
       if (editing) edit(false);
       shownBecomesBase();
       await save();
-      const asked = $('focusText').value;
-      row = await api({ action: 'regenerate' });
-      index = -1;
-      // a slow answer never replaces a message the owner changed meanwhile
-      if (!editing && $('focusText').value === asked) paint(row.source);
-      showProgress(0);
-      genButton();
+      if (!current(epoch)) return;
+      const asked = $('focusText').value,
+        expected = row;
+      const result = await api({ action });
+      if (!current(epoch) || row !== expected) return;
+      row = result;
+      if (action === 'regenerate') {
+        index = -1;
+        // A slow answer never replaces a message the owner changed meanwhile.
+        if (!editing && $('focusText').value === asked) paint(row.source);
+      }
+      rowStatus(row);
       watch();
     } catch (e) {
+      if (!current(epoch)) return;
       status(e.message);
       note(e.message, true);
+    } finally {
+      if (current(epoch)) {
+        writing = false;
+        genButton();
+      }
     }
-  });
+  }
+  regen.onclick = () => generate('regenerate', loading);
   const groupTab = document.querySelector('[data-view-button="group"]');
   if (groupTab) {
     const original = groupTab.onclick;
@@ -232,6 +250,8 @@
   }
   let actionBusy = false;
   let ready = false; // the saved message has arrived: Generate and Test wait for it
+  let rewriting = false;
+  const current = (epoch) => epoch === loading && !screen.hidden;
   for (const button of dmPanel?.querySelectorAll('#sendDm,[data-test="dm"]') || []) {
     const original = button.onclick;
     button.onclick = async (e) => {
@@ -240,8 +260,11 @@
       try {
         if (!screen.hidden) {
           // same rule as Group: the reader's text only counts while the reader is open
+          if (!ready || rewriting) return;
+          const epoch = loading;
           if (editing) edit(false);
           await save();
+          if (!current(epoch)) return;
           if ($('focusText').value) $('dm').value = $('focusText').value;
         }
         await original?.call(button, e);
@@ -249,6 +272,7 @@
         status(error.message);
       } finally {
         actionBusy = false;
+        if (!screen.hidden) genButton();
       }
     };
   }
@@ -303,10 +327,12 @@
   function genButton() {
     const b = $('focusRetry'),
       busy = row?.state === 'Generating';
-    b.disabled = busy || writing || !ready;
+    b.disabled = busy || writing || rewriting || !ready;
     b.textContent = busy ? 'Writing 5…' : 'Generate 5 Versions';
-    if ($('focusRegenerate')) $('focusRegenerate').disabled = busy || writing || !ready;
-    if (!actionBusy && $('focusTest')) $('focusTest').disabled = !ready; // never while the message loads
+    if ($('focusRegenerate')) $('focusRegenerate').disabled = b.disabled;
+    $('focusTest').disabled = actionBusy || rewriting || !ready;
+    for (const id of ['focusEdit', 'focusCopy', 'focusSave', 'focusNext', 'focusManual'])
+      $(id).disabled = !ready;
   }
   /* One short line. A long generation message shows as "1 of 5 ready ⓘ"; tap it for the full reason. */
   /* Writing versions shows calm progress only (1/5, 2/5 ...), never an error: the app keeps trying by itself. */
@@ -517,7 +543,7 @@
         typeof resetStyle === 'function'
       )
         resetStyle();
-      if (dirty && !keep) save();
+      if (dirty && !keep) save().catch(() => {}); // save already shows the error
       $('focusFormatted').innerHTML = shown($('focusText').value);
       fit();
       // the keyboard closes a moment after Done: measure again once the screen has its full height
@@ -528,7 +554,9 @@
   }
   async function save() {
     if (!dirty) return saveChain;
-    const text = $('focusText').value;
+    const text = $('focusText').value,
+      epoch = loading,
+      target = kind;
     dirty = false;
     saving = text;
     status('Saving…');
@@ -537,7 +565,12 @@
       .then(async () => {
         try {
           // the revision of the latest save (a save queued behind another one carries the newer revision)
-          row = await api({ action: 'save', text, revision: row?.revision });
+          if (!current(epoch)) return;
+          const saved = await api({ action: 'save', kind: target, text, revision: row?.revision });
+          if (sessionStorage.getItem('focus-draft-' + target) === text)
+            sessionStorage.removeItem('focus-draft-' + target);
+          if (!current(epoch)) return;
+          row = saved;
           syncSavedDrafts(row);
           if ($('focusText').value === text) sessionStorage.removeItem('focus-draft-' + kind);
           index = -1;
@@ -546,8 +579,11 @@
           status('Saved base message · TEST works · tap Generate 5 Versions for versions');
           genButton();
         } catch (e) {
-          dirty = true;
-          status(e.message);
+          if (current(epoch)) {
+            dirty = true;
+            status(e.message);
+            note(e.message, true);
+          }
           throw e;
         } finally {
           if (saving === text) saving = '';
@@ -558,16 +594,19 @@
   function watch() {
     clearTimeout(timer);
     if (screen.hidden || !isBusy(row)) return;
+    const epoch = loading,
+      expected = row;
     timer = setTimeout(async () => {
       try {
         const d = await api();
-        if (screen.hidden || editing) return;
+        if (!current(epoch) || row !== expected || editing) return;
         row = d;
-        if (index < 0 || index < (d.items?.length || 0)) label();
+        if (!aiDraft && (index < 0 || index < (d.items?.length || 0))) label();
         rowStatus(d);
         genButton();
         watch();
       } catch (e) {
+        if (!current(epoch) || row !== expected || editing) return;
         /* A hiccup or a restarting server: stay calm, keep the progress on screen, look again. */
         showProgress(progressDone(row));
         watch();
@@ -577,7 +616,21 @@
   async function open() {
     const epoch = ++loading;
     ready = false;
-    genButton();
+    writing = false;
+    clearTimeout(timer);
+    clearTimeout(undoTimer);
+    undoText = null;
+    pasteBtn.textContent = 'Paste';
+    delete pasteBtn.dataset.done;
+    row = null;
+    index = -1;
+    editing = false;
+    dirty = false;
+    $('focusText').hidden = true;
+    $('focusFormatted').hidden = false;
+    $('focusEdit').textContent = 'Edit';
+    paint('');
+    lock(false);
     screen.hidden = false;
     document.body.classList.add('message-focus-open');
     kind = document.body.dataset.view === 'dm' ? 'dm' : 'group';
@@ -590,9 +643,13 @@
     placeGroupPanel(kind === 'group');
     status('Loading saved message…');
     try {
-      row = await api();
+      // A late response for Group must never replace the active DM (or vice versa).
+      await saveChain.catch(() => {});
+      if (!current(epoch)) return;
+      const loaded = await api();
+      if (!current(epoch)) return;
+      row = loaded;
       syncSavedDrafts(row);
-      if (epoch !== loading || screen.hidden) return;
       index = -1;
       editing = false;
       dirty = false;
@@ -617,11 +674,14 @@
         dirty = true;
         await save();
       }
+      if (!current(epoch)) return;
       ready = true;
-      genButton();
+      lock(false);
       watch();
     } catch (e) {
+      if (!current(epoch)) return;
       status(e.message);
+      note(e.message + ' Go back and reopen the message to retry.', true);
     }
   }
   function sync() {
@@ -629,6 +689,9 @@
       if (screen.hidden) open();
     } else if (!screen.hidden) {
       screen.hidden = true;
+      if (baseDialog.open) baseDialog.close();
+      if (manual.open) manual.close();
+      if ($('ui2Note')) $('ui2Note').hidden = true;
       placeDmPanel(false);
       placeGroupPanel(false);
       document.body.classList.remove('message-focus-open');
@@ -684,15 +747,19 @@
   }
   $('focusFormatted').ondblclick = () => edit(true);
   $('focusBack').onclick = async () => {
+    const epoch = loading;
     try {
-      if (editing) edit(false);
-      await save();
-      sessionStorage.removeItem('focus-draft-' + kind);
+      if (ready) {
+        if (editing) edit(false);
+        await save();
+        if (!current(epoch) || dirty) return;
+        sessionStorage.removeItem('focus-draft-' + kind);
+      }
       /* go back in history (no new entry), so the phone Back never lands on a stale page */
       if (typeof Nav !== 'undefined' && Nav.top() === 'preview') Nav.leave('preview');
       else location.hash = '';
     } catch (e) {
-      status(e.message);
+      if (current(epoch)) status(e.message);
     }
   };
   $('focusCopy').onclick = async () => {
@@ -715,9 +782,12 @@
   /* Next (and, with a swipe the other way, the previous) version: the original, then each saved version, round. */
   /* returns true when the message changed (the swipe slides it in only then) */
   const step = async (dir, swiped) => {
+    if (!ready || rewriting) return false;
+    const epoch = loading;
     try {
       if (editing) edit(false);
-      if (dirty) await save();
+      if (dirty || saving) await save();
+      if (!current(epoch)) return false;
       /* the saved versions are already here: change at once, refresh them quietly after (a network wait made
          every swipe stall) */
       if (aiDraft && row?.source) {
@@ -727,11 +797,26 @@
         status('Original');
         return true;
       }
-      if (!row?.items?.length) row = await api();
-      else
+      const expected = row;
+      if (!row?.items?.length) {
+        const fresh = await api();
+        if (!current(epoch) || editing || dirty || row !== expected) return false;
+        row = fresh;
+      } else
         api()
           .then((fresh) => {
-            if (fresh?.items?.length) row = { ...fresh };
+            if (
+              current(epoch) &&
+              !editing &&
+              !dirty &&
+              !writing &&
+              row === expected &&
+              fresh?.items?.length
+            ) {
+              row = fresh;
+              genButton();
+              watch();
+            }
           })
           .catch(() => {});
       if (!row.items?.length) {
@@ -766,7 +851,8 @@
   $('focusNext').onclick = () => step(1);
   window.focusVersionStep = step;
   $('focusTest').onclick = async () => {
-    if (actionBusy) return;
+    if (actionBusy || !ready || rewriting) return;
+    const epoch = loading;
     actionBusy = true;
     $('focusTest').disabled = true;
     try {
@@ -779,6 +865,7 @@
         return;
       }
       await save();
+      if (!current(epoch)) return;
       // the message that is open: a DM test must never be written into the Group draft
       $(kind).value = row?.source || $('focusText').value;
       await window.sendTest(kind);
@@ -786,26 +873,14 @@
       status(error.message);
     } finally {
       actionBusy = false;
-      $('focusTest').disabled = false;
+      genButton();
     }
   };
   $('focusPoster').onclick = () => {
     $('posterDialog').dataset.returnRoute = 'preview';
     window.DonorHub.openPoster();
   };
-  $('focusRetry').onclick = oneWrite(async () => {
-    try {
-      if (editing) edit(false);
-      shownBecomesBase();
-      await save();
-      row = await api({ action: 'generate' });
-      showProgress(0);
-      genButton();
-      watch();
-    } catch (e) {
-      status(e.message);
-    }
-  });
+  $('focusRetry').onclick = () => generate('generate', loading);
   screen.querySelectorAll('[data-mark],[data-emoji]').forEach((b) => {
     b.onmousedown = (e) => e.preventDefault();
     b.onclick = () => {
@@ -845,7 +920,15 @@
   }
   const fixBtn = $('focusStyleFix');
   const busy = () => fixBtn.disabled || styleButtons().some((x) => x.disabled);
-  const lock = (on) => [...styleButtons(), fixBtn].forEach((x) => (x.disabled = on));
+  const lock = (on) => {
+    rewriting = on;
+    for (const x of [...styleButtons(), fixBtn]) {
+      x.disabled = on || !ready;
+      if (!on) x.removeAttribute('aria-busy');
+    }
+    screen.toggleAttribute('data-rewriting', on);
+    genButton();
+  };
   /* Put a written or fixed text in front of the owner: replaced in place when typing (one Undo away), otherwise shown
      in the preview as an unsaved draft. Nothing is saved until Save Base (or Edit, then Done). */
   function showText(text, message, version) {
@@ -873,6 +956,7 @@
   async function writeStyle(lang, trig, b) {
     if (busy()) return;
     const startKind = kind,
+      epoch = loading,
       startText = $('focusText').value,
       label = STYLE_NAME[lang] + (trig ? ' Trigger' : '');
     lock(true);
@@ -892,7 +976,7 @@
         d = await r.json().catch(() => ({}));
       if (!r.ok || !d.text)
         throw Error(d.error || 'Could not write a message. Your text is unchanged.');
-      if (kind !== startKind) return; /* the owner switched screens while it was writing */
+      if (!current(epoch) || kind !== startKind) return;
       // the owner changed or saved the message while it was writing: a late answer never replaces it
       if (editing || baseDialog.open || writing || $('focusText').value !== startText)
         return void note(
@@ -908,11 +992,14 @@
           : label + ' ✓ · press Generate or Save base to keep it',
       );
     } catch (e) {
+      if (!current(epoch)) return;
       status(e.message || 'Could not write a message. Your text is unchanged.');
       note(e.message || 'Could not write a message. Your text is unchanged.', true);
     } finally {
-      lock(false);
-      b.removeAttribute('aria-busy');
+      if (current(epoch)) {
+        lock(false);
+        b.removeAttribute('aria-busy');
+      }
     }
   }
   /* Style fix: the SAME words laid out in the owner's structure (bold hook, italic story, plain verse, amount line,
@@ -932,6 +1019,7 @@
   fixBtn.onclick = async () => {
     if (busy()) return;
     const startKind = kind,
+      epoch = loading,
       t = $('focusText'),
       startText = t.value;
     if (!t.value.trim())
@@ -948,7 +1036,7 @@
         d = await r.json().catch(() => ({}));
       if (!r.ok || typeof d.text !== 'string')
         throw Error(d.error || 'Could not fix the style. Your text is unchanged.');
-      if (kind !== startKind) return; /* the owner switched screens meanwhile */
+      if (!current(epoch) || kind !== startKind) return;
       if (editing || baseDialog.open || writing || t.value !== startText)
         return void note('Your message changed while Style fix was working, so it was not used.');
       if (!d.changed) {
@@ -958,11 +1046,14 @@
       fixSays('Fixed ✓');
       showText(d.text, 'Style fixed: ' + (d.changes || []).join(' · ') + '.', 'Fixed · not saved');
     } catch (e) {
+      if (!current(epoch)) return;
       status(e.message || 'Could not fix the style. Your text is unchanged.');
       note(e.message || 'Could not fix the style. Your text is unchanged.', true);
     } finally {
-      lock(false);
-      fixBtn.removeAttribute('aria-busy');
+      if (current(epoch)) {
+        lock(false);
+        fixBtn.removeAttribute('aria-busy');
+      }
     }
   };
   /* Paste (owner, 2026-12-01: "copy from ChatGPT, Edit, paste, Done is too many steps"): one tap puts the copied
@@ -996,7 +1087,8 @@
   };
   pasteBtn.onmousedown = (e) => e.preventDefault();
   pasteBtn.onclick = async () => {
-    if (busy() || pasteBtn.disabled) return;
+    if (busy() || pasteBtn.disabled || !ready) return;
+    const epoch = loading;
     if (undoText !== null) {
       const back = undoText;
       undoText = null;
@@ -1015,6 +1107,7 @@
     } catch {
       text = '';
     }
+    if (!current(epoch)) return;
     text = String(text || '')
       .replace(/\r\n/g, '\n')
       .trim();
@@ -1029,6 +1122,7 @@
     pasteBtn.textContent = 'Pasting…';
     try {
       await putSaved(text);
+      if (!current(epoch)) return;
       undoText = before;
       pasteSays('Undo', true);
       note('Pasted and saved. Tap Undo to go back.');

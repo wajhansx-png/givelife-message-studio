@@ -214,6 +214,18 @@ class GikiList(Fixture):
         self.g.jobs.stop.clear()
         self.g.jobs.send = self.send
 
+    def test_stopped_receipt_can_offer_resume_while_worker_is_releasing_its_id(self):
+        self._stopped_after_first()
+        jobs = self.g.jobs
+        stopped = jobs.export_jobs()["jobs"][-1]
+        with patch.object(jobs, "active", stopped["id"]):
+            view = self.g.view()
+            self.assertEqual(view["delivery"]["state"], "Stopped")
+            self.assertEqual(view["resumable"], 2)
+        with patch.object(jobs, "active", "a-different-worker"):
+            self.assertEqual(self.g.resumable(), 0)
+        self.assertEqual(len(self.sent), 2)
+
     def test_stop_then_resume_goes_on_with_only_the_people_still_waiting(self):
         self._stopped_after_first()
         self.assertEqual(self.g.view()["resumable"], 2)

@@ -179,6 +179,8 @@ for (const [width, height] of [
       const n = sent.length;
       await page.locator('#ui2RewriteRow ' + sel).click();
       await expect.poll(() => sent.length, { message: sel }).toBeGreaterThan(n);
+      // A request starting does not mean the rewritten text is on screen.
+      await expect(page.locator('#ui2RewriteRow ' + sel)).toBeEnabled();
     }
     // Test with a new, unsaved text on screen does not send it (it would have to replace the base): it says why
     await idle(page);

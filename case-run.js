@@ -3689,6 +3689,12 @@
     input.min = '0';
     input.inputMode = 'numeric';
     input.value = data.case.left;
+    const update = () => {
+      const left = caseAmount(input.value);
+      if (!Number.isFinite(left) || left < 0 || left > 100000000)
+        throw Error('Enter an amount. Use 0 only when nothing is left.');
+      return post({ action: 'left', left });
+    };
     /* opened from the Case step: Save and Cancel go back to it */
     openSheet(
       'Amount still needed',
@@ -3699,7 +3705,7 @@
               'Save',
               'cr-go',
               async () => {
-                take(await post({ action: 'left', left: Number(input.value) }));
+                take(await update());
                 back();
               },
               true,
@@ -3707,7 +3713,7 @@
             ['Cancel', 'cr-soft', () => back(), true],
           ]
         : [
-            ['Save', 'cr-go', () => post({ action: 'left', left: Number(input.value) })],
+            ['Save', 'cr-go', update],
             ['Cancel', 'cr-soft', null],
           ],
     );
@@ -3744,7 +3750,15 @@
     /* delete: never the open case; two taps; the case is kept as a backup and can be restored below */
     const del = btn('Delete this case', 'cr-more');
     const why = make('p', 'cr-sub');
+    let armed = 0;
+    const disarm = () => {
+      clearTimeout(armed);
+      armed = 0;
+      del.textContent = 'Delete this case';
+      del.classList.remove('cr-armed');
+    };
     const paintDel = () => {
+      disarm();
       const open = (data.cases || []).find((c) => c.id === pick.value)?.current;
       del.disabled = !!open;
       why.textContent = open
@@ -3752,25 +3766,21 @@
         : 'A deleted case is kept as a backup and can be restored.';
     };
     pick.onchange = paintDel;
-    let armed = 0;
     del.onclick = async () => {
       if (!armed) {
         del.textContent = 'Tap again to delete';
         del.classList.add('cr-armed');
-        armed = setTimeout(() => {
-          armed = 0;
-          del.textContent = 'Delete this case';
-          del.classList.remove('cr-armed');
-        }, 4000);
+        armed = setTimeout(disarm, 4000);
         return;
       }
-      clearTimeout(armed);
-      del.disabled = true;
+      disarm();
+      del.disabled = pick.disabled = true;
       try {
         caseSheet('✓ ' + (await caseChange({ action: 'delete', id: pick.value })));
       } catch (e) {
         $('csError').textContent = e.message;
-        del.disabled = false;
+        pick.disabled = false;
+        paintDel();
       }
     };
     paintDel();
@@ -3823,7 +3833,13 @@
       [
         'Start new case',
         'cr-go',
-        () => cases({ action: 'new', name: name.value, left: Number(left.value) }),
+        () => {
+          const amount = caseAmount(left.value);
+          if (!name.value.trim()) throw Error('Enter the case name.');
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000)
+            throw Error('Enter a valid positive amount.');
+          return cases({ action: 'new', name: name.value.trim(), left: amount });
+        },
       ],
       ['Close', 'cr-soft', null],
     ]);
@@ -3831,19 +3847,15 @@
 
   /* ---------------------------------------------------------------- tools menu (the existing tools) */
   const press = (id) => () => document.getElementById(id)?.click();
-  /* Nav.go only records a route; each page opens from its own button, so press the same buttons the tabs press. */
-  const donors = (tab) => () => {
-    document.getElementById('openDonors')?.click();
-    if (tab)
-      setTimeout(() => document.querySelector(`#donorsPage [data-tab="${tab}"]`)?.click(), 700);
-  };
+  // Open the selected tab immediately. A delayed synthetic tap can override the user's next choice.
+  const donors = (tab) => () => Nav.visit('donors/' + tab);
   const TOOLS = [
     ['Daily'],
-    ['Donors', donors()],
+    ['Donors', press('openDonors')],
     ['Message and send', () => Nav.go('')],
     ['Chat', press('chatOpen')],
     ['Notes', press('donorNotesShortcut')],
-    ['Thank donors', () => window.DonorThanks?.open?.()],
+    ['Thank donors', donors('donated/thanks')],
     ['Reports', () => document.querySelector('.report-open')?.click()],
     ['Messages'],
     ['Message versions and tests', () => Nav.go('preview')],
@@ -3938,16 +3950,20 @@
     timer = setInterval(() => page.open && !document.hidden && !busy && !inflight && load(), 3000);
   }
   function show() {
-    if (!page.open) page.showModal();
+    if (!page.open) {
+      page.returnValue = '';
+      page.showModal();
+    }
     load();
     poll();
   }
   function sync() {
     const p = path();
-    if (p === 'case') show();
+    if (p === 'case' || p === 'case/notes') show();
     else if ((p === '' || p === 'preview') && page.open) page.close('route');
   }
   page.addEventListener('close', () => {
+    if (page.open) return; // A later tap already reopened it.
     clearInterval(timer);
     if (page.returnValue !== 'route') Nav.leave('case');
   });
@@ -3968,7 +3984,7 @@
     },
     true,
   );
-  $('crBack').onclick = () => page.close();
+  $('crBack').onclick = () => page.close('back');
   $('crPrepare').onclick = () => data && prepareSheet();
   /* Build message lives inside the Group and Donor steps (no second Build row on the Case page) */
   $('crTools').onclick = toolsSheet;

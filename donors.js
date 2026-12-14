@@ -1509,6 +1509,9 @@
     flag.matches = mq.matches;
     mq.addEventListener('change', (e) => {
       flag.matches = e.matches;
+      if (flag === narrow600 && redesigned)
+        for (const menu of page.querySelectorAll('.donor-more[open]'))
+          menu.dispatchEvent(new Event('toggle'));
       updateCounts();
       if (page.open) revealSelectedTab();
     });
@@ -1616,7 +1619,7 @@
       (d.important ? 'Remove Important from ' : 'Make Important: ') + d.name,
     );
     const top = row.querySelector('.donor-top-chip');
-    if (top) {
+    if (top && tab !== 'today') {
       top.textContent = d.top_donor ? 'Top ✓' : '+ Top';
       top.setAttribute('aria-pressed', !!d.top_donor);
       top.setAttribute(
@@ -1626,7 +1629,13 @@
     }
     const topMenu = row.querySelector('.donor-menu-top');
     if (topMenu) topMenu.textContent = d.top_donor ? 'Remove from Top donors' : 'Add to Top donors';
-    row.querySelector('.donor-name').textContent = d.name;
+    const name = row.querySelector('.donor-name');
+    name.textContent = name.title = d.name;
+    row.querySelector('.donor-more > summary').setAttribute('aria-label', 'Manage ' + d.name);
+    for (const control of row.querySelectorAll('.dp-switch-row[data-field]'))
+      control.setAttribute('aria-checked', String(!!d[control.dataset.field]));
+    const menuAmount = row.querySelector('.donor-menu-amount-input');
+    if (menuAmount && document.activeElement !== menuAmount) menuAmount.value = d.amount || '';
     {
       const ident = row.querySelector('.donor-identity');
       let tag = ident?.querySelector('.donor-normal-tag');
@@ -1898,6 +1907,9 @@
     lastJob = null,
     seenSent = null;
   const waitingToday = (d) => !!d.dm_today && !d.dm_sent;
+  function toggleTop(d) {
+    return change(d.id, d.top_donor ? { top_donor: false } : { important: true, top_donor: true });
+  }
   /* Phone donor sheet (owner, 2026-12-12; Apple grouped list): name + Done, DM now, [Donated, Amount, Top donor],
      [Name, Greeting, Usually gives, Number], Delete (two taps). The forms are the menu's own; each opens under its row. */
   function phoneMenu(menu, d, p) {
@@ -1915,40 +1927,29 @@
       p.dm.dataset.again = '1'; // asked for in the sheet: no second tap needed
       p.dm.click();
     };
-    const toggle = (label, on, act) => {
+    const toggle = (label, field, act) => {
       const b = make('button', 'dp-switch-row');
       b.type = 'button';
       b.setAttribute('role', 'switch');
-      b.setAttribute('aria-checked', String(!!on));
+      b.dataset.field = field;
+      b.setAttribute('aria-checked', String(!!d[field]));
       b.append(make('span', '', label), make('span', 'dp-switch'));
       b.onclick = async () => {
         if (b.disabled) return;
         b.disabled = true;
-        b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         try {
           await act();
         } finally {
           b.disabled = false;
         }
-        requestAnimationFrame(() => {
-          const again = el('donorRows').querySelector(
-            '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
-          );
-          if (again && !again.open) again.open = true;
-        });
       };
       return b;
     };
-    const donated = toggle('Donated', d.donated, () => {
+    const donated = toggle('Donated', 'donated', () => {
       cancelAmount(d.id);
       return change(d.id, { donated: !cur().donated });
     });
-    const top = toggle('Top donor', d.top_donor, async () => {
-      const c = cur();
-      if (c.top_donor) return change(d.id, { top_donor: false });
-      if (!c.important) await change(d.id, { important: true });
-      return change(d.id, { top_donor: true });
-    });
+    const top = toggle('Top donor', 'top_donor', () => toggleTop(cur()));
     if (p.donatedBox.firstChild?.nodeType === 3) p.donatedBox.firstChild.nodeValue = 'Amount';
     const amountInput = p.donatedBox.querySelector('input');
     if (amountInput) amountInput.placeholder = 'Rs';
@@ -3438,11 +3439,9 @@
               'aria-label',
               (d.top_donor ? 'Remove from Top donors: ' : 'Add to Top donors: ') + d.name,
             );
-            best.onclick = async (e) => {
+            best.onclick = (e) => {
               e.stopPropagation();
-              if (d.top_donor) return change(d.id, { top_donor: false });
-              if (!d.important) await change(d.id, { important: true });
-              await change(d.id, { top_donor: true });
+              toggleTop(d);
             };
             ident.append(best);
           }
@@ -3524,11 +3523,13 @@
                 if (dm.dataset.again !== '1') return;
                 delete dm.dataset.again;
                 paintDelivery(row, row.dataset.delivery || 'Sent');
-                dm.setAttribute('aria-label', 'Send saved DM to ' + d.name);
               }, 3000);
               return;
             }
-            delete dm.dataset.again;
+            if (dm.dataset.again) {
+              delete dm.dataset.again;
+              paintDelivery(row, row.dataset.delivery || 'Sent');
+            }
             return send('selected', [d.id]);
           };
           if (d.has_number === false) {
@@ -3552,10 +3553,15 @@
           });
           const summary = make('summary', '', '···');
           summary.setAttribute('aria-label', 'Manage ' + d.name);
-          let menuBuilt = false;
           const buildMenu = () => {
-            if (menuBuilt) return;
-            menuBuilt = true;
+            // Read fresh donor values on open. Preserve edits when switching layouts mid-edit.
+            const previous = more.querySelector(':scope > div');
+            const drafts = new Map();
+            if (previous) {
+              for (const field of previous.querySelectorAll('input, select'))
+                drafts.set(field.name || field.className, field.value);
+              previous.remove();
+            }
             const menu = make('div', '');
             menu.setAttribute('role', 'group');
             menu.setAttribute('aria-label', 'Options for ' + d.name);
@@ -3607,12 +3613,14 @@
             const dmNameLabel = make('label', '', 'DM first name');
             const dmFirst = make('input', 'donor-normal');
             dmFirst.type = 'text';
+            dmFirst.name = 'dm_name';
             dmFirst.maxLength = 30;
             dmFirst.value = d.dm_name || '';
             dmFirst.placeholder = 'Name, or blank';
             dmNameLabel.append(dmFirst);
             const dmTitleLabel = make('label', '', 'DM greeting');
             const dmTitle = make('select', 'donor-normal');
+            dmTitle.name = 'dm_salutation';
             for (const [value, title] of [
               ['Brother', 'Bhai'],
               ['Sister', 'Sister'],
@@ -3744,6 +3752,7 @@
             const donatedBox = make('label', 'donor-menu-amount', 'Donated amount (PKR)');
             const donatedInput = amount.cloneNode();
             donatedInput.className = 'donor-menu-amount-input';
+            donatedInput.value = d.amount || '';
             donatedInput.setAttribute('aria-label', 'Edit donated rupees for ' + d.name);
             donatedInput.onchange = () => {
               amount.value = donatedInput.value;
@@ -3756,7 +3765,7 @@
               d.top_donor ? 'Remove from Top donors' : 'Add to Top donors',
             );
             topInMenu.type = 'button';
-            topInMenu.onclick = () => ident.querySelector('.donor-top-chip').click();
+            topInMenu.onclick = () => toggleTop(d);
             const todayInMenu = make(
               'button',
               'donor-menu-today',
@@ -3779,10 +3788,17 @@
                 dm,
               });
             else menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+            for (const field of menu.querySelectorAll('input, select')) {
+              const key = field.name || field.className;
+              if (drafts.has(key)) field.value = drafts.get(key);
+            }
             more.append(menu);
           };
           more.ontoggle = () => {
-            if (!more.open) return;
+            if (!more.open) {
+              more.querySelector(':scope > div')?.remove();
+              return;
+            }
             // A phone-sized bottom sheet should never stack on another donor's sheet.
             for (const other of rows.querySelectorAll('.donor-more[open]'))
               if (other !== more) other.open = false;
@@ -3790,7 +3806,7 @@
             /* Desktop: the menu never runs off the bottom of the screen; it scrolls inside instead. */
             requestAnimationFrame(() => {
               const m = more.querySelector(':scope > div');
-              if (!m || !more.open || innerWidth <= 560) return;
+              if (!m || !more.open || phoneSheet() || innerWidth <= 560) return;
               m.style.maxHeight = '';
               const top = m.getBoundingClientRect().top;
               m.style.maxHeight = Math.max(200, innerHeight - Math.max(top, 8) - 8) + 'px';
@@ -3998,8 +4014,9 @@
      has already been dealt with, so a late event must not step the history again; only a close the browser did
      itself (the Esc key) needs Nav.leave here. */
   page.addEventListener('close', () => {
-    clearTimeout(pollTimer);
     if (closedByCode > 0) return void closedByCode--;
+    if (page.open) return;
+    clearTimeout(pollTimer);
     if (typeof Nav !== 'undefined') Nav.leave('donors');
   });
   async function send(scope, ids, limit = 20, fresh = false) {
@@ -4326,12 +4343,16 @@
     }
   }
   /* ---- Volunteers: people who help share the case. A name, a private number, one message you write, and a DM to share it. ---- */
+  let volunteerRead = 0;
   async function loadVolunteers() {
+    const read = ++volunteerRead;
     try {
-      vols = await api(VOL);
+      const result = await api(VOL);
+      if (read !== volunteerRead) return;
+      vols = result;
       updateCounts();
     } catch (e) {
-      notice(e.message, true);
+      if (read === volunteerRead) notice(e.message, true);
     }
   }
   async function volAct(body, okText) {
@@ -4721,7 +4742,14 @@
     pause.setAttribute('aria-label', 'Stop DMs');
     pause.type = 'button';
     pause.hidden = !active;
-    pause.onclick = () => volAct({ action: 'stop' }, 'Pausing…');
+    pause.onclick = async () => {
+      pause.disabled = true;
+      try {
+        await volAct({ action: 'stop' }, 'Pausing…');
+      } finally {
+        pause.disabled = false;
+      }
+    };
     const back = make('button', 'tool vol-back', '← Back');
     back.type = 'button';
     back.setAttribute('aria-label', 'Back to donors');

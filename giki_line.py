@@ -360,7 +360,14 @@ class GikiVolunteers(Volunteers):
         Resume DMs. 0 while sending, or when nothing was stopped."""
         jobs = self.jobs.export_jobs().get("jobs", [])
         j = jobs[-1] if jobs else None
-        if not j or self.jobs.active:
+        # The final receipt is committed just before the worker releases its active ID.
+        # A stopped job can already offer Resume in that gap. resume() waits for the worker.
+        if not j or (
+            self.jobs.active
+            and (
+                self.jobs.active != j.get("id") or j.get("state") not in ("Stopped", "Interrupted")
+            )
+        ):
             return 0
         stopped = j.get("state") in ("Stopped", "Interrupted") and (
             time.time() - j.get("updated_at", 0) <= self.jobs.AUTO_WINDOW

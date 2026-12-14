@@ -151,10 +151,13 @@ async function main() {
     setEditing() {},
     refreshNextActions() {},
   });
-  vm.runInContext(part('function openChat(', '/* ---- message preview'), ctx);
+  node('histCmd').placeholder = 'Ask a question';
+  vm.runInContext(part('const chatPlaceholder =', '/* ---- message preview'), ctx);
+  node('histCmd').placeholder = 'Amount left';
   events.length = 0;
   ctx.openChat();
   assert(node('hist').open);
+  assert.equal(node('histCmd').placeholder, 'Ask a question');
   assert(events.includes('focus:histMain'));
   assert(!events.includes('focus:histCmd'), 'Opening chat must not open keyboard');
   ctx.saveChatDraft('Keep this');

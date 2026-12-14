@@ -536,7 +536,7 @@ function ui2Observe(run, options) {
         'thanks',
         ICONS.thanks,
         'Thank donors',
-        () => (typeof Nav !== 'undefined' ? Nav.go('donors/donated/thanks') : null),
+        () => (typeof Nav !== 'undefined' ? Nav.visit('donors/donated/thanks') : null),
       ],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
@@ -627,7 +627,8 @@ function ui2Observe(run, options) {
       else if (k === 'chat' && typeof closeChat === 'function') closeChat();
       else document.querySelector(SIDE_PAGES[k])?.close();
     }
-    setTimeout(fn, 80);
+    // close() is synchronous. A delayed action could undo the next tap.
+    return fn();
   }
   document.addEventListener(
     'click',
@@ -684,8 +685,9 @@ function ui2Observe(run, options) {
       d.addEventListener('click', (e) => e.target === d && d.close());
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (go.disabled) return;
         const name = $('ui2NcName').value.trim(),
-          left = Number(String($('ui2NcLeft').value).replace(/[^\d.]/g, ''));
+          left = caseAmount($('ui2NcLeft').value);
         err.textContent = '';
         if (!name || name.length > 60)
           return void (err.textContent = 'Write the case name (up to 60 letters).');
@@ -798,6 +800,7 @@ function ui2Observe(run, options) {
           (sel?.selectedOptions[0]?.textContent || 'Current case').trim() + ' ▾');
       name();
       sel?.addEventListener('change', name);
+      d.addEventListener('close', () => sel?.removeEventListener('change', name), { once: true });
       t.append(pick);
       grid.append(t);
     }
@@ -1314,8 +1317,8 @@ function ui2Observe(run, options) {
         /* While 5 versions are being written the sparkle becomes the live count: 0/5, 1/5 … 5/5 */
         const icon = writeBtn.innerHTML;
         const sync = () => {
-          const busy = $('focusRetry').disabled;
-          writeBtn.disabled = busy;
+          const busy = $('focusRetry').disabled && !screen.hasAttribute('data-rewriting');
+          writeBtn.disabled = $('focusRetry').disabled;
           writeBtn.dataset.busy = busy ? '1' : '';
           const count = busy
             ? $('focusState')?.querySelector('.fx-count')?.textContent || '0/5'
@@ -3600,13 +3603,14 @@ document.addEventListener(
   const note = (b, w) => {
     const small = b.querySelector('.last-sent') || b.querySelector('.lbl');
     if (!small) return;
-    const was = small.textContent;
+    if (!small.classList.contains('ui2-why')) b._beforeWhy = small.textContent;
     small.textContent = w;
     small.classList.add('ui2-why');
     clearTimeout(b._why);
     b._why = setTimeout(() => {
       small.classList.remove('ui2-why');
-      if (small.textContent === w) small.textContent = was;
+      if (small.textContent === w) small.textContent = b._beforeWhy;
+      delete b._beforeWhy;
     }, 2500);
   };
   document.addEventListener(
@@ -3702,7 +3706,11 @@ document.addEventListener(
     const main = document.createElement('button');
     main.type = 'button';
     main.id = 'dpStatusMain';
-    main.addEventListener('click', () => $('donorResumeAtInline')?.click()); // paused: pick a resume time
+    main.addEventListener('click', () => {
+      const resume = $('donorResumeNowInline');
+      if (resume?.dataset.sure === '1') resume.click();
+      else $('donorResumeAtInline')?.click();
+    });
     const act = document.createElement('button');
     act.type = 'button';
     act.id = 'dpStatusAct';
@@ -3731,6 +3739,11 @@ document.addEventListener(
       const nav = $('donorNavMore');
       if (nav) nav.open = !nav.open;
     });
+    const nav = $('donorNavMore');
+    more.setAttribute('aria-controls', 'donorNavMore');
+    const syncMore = () => more.setAttribute('aria-expanded', String(!!nav?.open));
+    nav?.addEventListener('toggle', syncMore);
+    syncMore();
     head.append(title, msgs, search, more);
     shell.prepend(head);
     buildDock(shell.querySelector('.donor-bottom'));
@@ -3857,7 +3870,11 @@ document.addEventListener(
       setAttr(
         main,
         'aria-label',
-        mode === 'run' ? done + ' of ' + whole + ' sent' : 'Pick a time to resume the DMs',
+        mode === 'run'
+          ? done + ' of ' + whole + ' sent'
+          : sure
+            ? 'Confirm resume now'
+            : 'Pick a time to resume the DMs',
       );
       const act = $('dpStatusAct'),
         icon = mode === 'run' ? 'pause' : 'play';

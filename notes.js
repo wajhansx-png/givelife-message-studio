@@ -52,8 +52,9 @@
         <div id="notesEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your foundation notes" data-placeholder="" spellcheck="true"></div>
        </main>
       </div>
-      <footer class="notes-foot"><span id="notesHint">Your ideas are private · Saved to GiveLife</span><button type="button" id="notesRetry" hidden>Retry save</button></footer>
+      <footer class="notes-foot"><span id="notesHint">Your ideas are private · Saved to GiveLife</span></footer>
     </section>
+    <button type="button" id="notesRetry" hidden>Retry save</button>
     <footer class="notes-back-dock" hidden></footer>
    </section>`;
   document.body.append(page);
@@ -77,7 +78,8 @@
   let revision = 0,
     loaded = false,
     dirty = false,
-    saving = false,
+    saving = null,
+    loadEpoch = 0,
     saveTimer = null;
   // Writing mode is fully quiet. Hover the top 125px (desktop), tap the top
   // edge (touch), or press Alt+T (keyboard) to reveal actions. Editor focus
@@ -415,9 +417,21 @@
     if (dirty) save();
   });
   async function load() {
+    const epoch = ++loadEpoch;
+    retry.hidden = true;
     setStatus('Loading…');
+    // Don't expose a previous session's editor before the server confirms it is unlocked.
+    if (!dirty) {
+      loaded = false;
+      page.dataset.mode = 'loading';
+      el('notesWorkspace').hidden = true;
+      el('notesLocked').hidden = true;
+      el('notesLock').hidden = true;
+      editor.replaceChildren();
+    }
     try {
       const r = await request();
+      if (epoch !== loadEpoch || !page.open) return;
       if (r.locked) {
         loaded = false;
         screen(true);
@@ -435,7 +449,9 @@
       setStatus(dirty ? 'Unsaved changes' : 'Saved');
       restoreScroll();
     } catch (e) {
+      if (epoch !== loadEpoch || !page.open) return;
       setStatus(e.message, true);
+      retry.textContent = 'Retry loading';
       retry.hidden = false;
     }
   }
@@ -446,7 +462,10 @@
     notesParentState = restoring ? window.history.state?.notesParent || null : window.history.state;
     const parent = Nav.path().replace(/(^|\/)notes$/, '');
     notesRoute = parent ? parent + '/notes' : 'notes'; // opened from the main screen: its own `notes` route
-    el('notesBack').setAttribute('aria-label', parent ? 'Back to Donors' : 'Back');
+    el('notesBack').setAttribute(
+      'aria-label',
+      parent === 'case' ? 'Back to Case' : parent ? 'Back to Donors' : 'Back',
+    );
     Nav.go(notesRoute);
     if (!restoring)
       window.history.replaceState(
@@ -471,8 +490,14 @@
   };
   async function save() {
     clearTimeout(saveTimer);
-    if (saving || !dirty || !loaded) return;
-    saving = true;
+    if (saving) return saving;
+    if (!dirty || !loaded) return;
+    saving = persist().finally(() => {
+      saving = null;
+    });
+    return saving;
+  }
+  async function persist() {
     const html = editor.innerHTML,
       base = revision;
     try {
@@ -484,9 +509,9 @@
     } catch (e) {
       dirty = true;
       setStatus(e.message, true);
+      retry.textContent = 'Retry save';
       retry.hidden = false;
     } finally {
-      saving = false;
       if (dirty && retry.hidden) saveTimer = setTimeout(save, 350);
     }
   }
@@ -496,8 +521,10 @@
       submit = el('notesUnlockButton');
     submit.disabled = true;
     el('notesError').textContent = '';
+    const epoch = ++loadEpoch;
     try {
       const r = await request({ action: 'unlock', password: pin });
+      if (epoch !== loadEpoch || !page.open) return;
       el('notesPassword').value = '';
       revision = r.revision || 0;
       editor.innerHTML = r.html || '';
@@ -509,7 +536,7 @@
       scheduleSize();
       if (!mobileNotes.matches) editor.focus({ preventScroll: true });
     } catch (err) {
-      el('notesError').textContent = err.message;
+      if (epoch === loadEpoch && page.open) el('notesError').textContent = err.message;
     } finally {
       submit.disabled = false;
     }
@@ -671,12 +698,21 @@
 
   retry.onclick = () => {
     retry.hidden = true;
-    save();
+    if (loaded) save();
+    else load();
   };
+  // If typing continued during autosave, flush the newer draft after that request finishes.
+  async function flush() {
+    if (saving) {
+      await saving;
+      if (!retry.hidden) return;
+    }
+    if (dirty) await save();
+  }
   async function back(allowed = () => true) {
     if (dirty) {
       clearTimeout(saveTimer);
-      await save();
+      await flush();
       if (!allowed()) return false;
       if (dirty) {
         setStatus('Save failed. Use Retry save before leaving.', true);
@@ -687,6 +723,9 @@
     if (!allowed()) return false;
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     if (!allowed()) return false;
+    ++loadEpoch;
+    el('notesPassword').value = '';
+    el('notesError').textContent = '';
     page.close();
     page.dataset.keyboard = 'closed';
     page.dataset.controls = 'closed';
@@ -700,7 +739,7 @@
   };
   el('notesLock').onclick = async () => {
     if (dirty) {
-      await save();
+      await flush();
       if (dirty) {
         setStatus('Save changes before locking.', true);
         return;
@@ -709,6 +748,7 @@
     try {
       await request({ action: 'lock' });
       loaded = false;
+      editor.replaceChildren();
       screen(true);
       setStatus('Locked');
     } catch (e) {

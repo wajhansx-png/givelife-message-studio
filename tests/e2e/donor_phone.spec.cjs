@@ -142,7 +142,11 @@ test('phone donors: the dock shows 5/20 and ▶ while paused; Resume asks twice;
 }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   const job = { ...JOB, state: 'Stopped', paused: true };
-  await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: job }));
+  const resumes = [];
+  await page.route(/\/donor-delivery$/, (route) => {
+    if (route.request().method() === 'POST') resumes.push(route.request().postDataJSON());
+    return route.fulfill({ json: job });
+  });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new#/donors');
   await expect(page.locator('#dpStatusMain')).toHaveText('5/20');
@@ -156,6 +160,10 @@ test('phone donors: the dock shows 5/20 and ▶ while paused; Resume asks twice;
   await expect(page.locator('#dpStatusMain')).toHaveText('Tap again');
   await expect(page.getByRole('button', { name: 'Tap again to resume the DMs' })).toBeVisible();
   await expect(page.locator('#dpStatus')).toBeVisible();
+  expect(resumes).toHaveLength(0);
+  await page.locator('#dpStatusMain').click();
+  await expect.poll(() => resumes.length).toBe(1);
+  expect(resumes[0].resume).toBe(true);
 });
 for (const width of [412, 360, 320, 280]) {
   test(`phone donors: "Tap again" is read whole on the pill at ${width}px, and the pill goes back`, async ({
@@ -269,4 +277,137 @@ test('phone donors: rows', async ({ page }) => {
   });
   expect(rows).toBeGreaterThanOrEqual(9);
   expect((await page.locator('.donor-row').first().boundingBox()).height).toBeCloseTo(38, 0);
+});
+
+async function openList(page, width = 360) {
+  await page.setViewportSize({ width, height: 680 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/donors/all');
+  return page.locator('#donorRows .donor-row').first();
+}
+
+test('donor options adapt across rotation, keep drafts and refresh saved labels', async ({
+  page,
+}) => {
+  const row = await openList(page);
+  await row.locator('.donor-name').click();
+  await row.locator('.dp-acc summary').first().click();
+  const input = row.locator('[name=donor_name]');
+  await input.fill('New donor name');
+  for (const width of [600, 1200, 599, 320]) {
+    await page.setViewportSize({ width, height: 630 });
+    if (width >= 600) {
+      await expect(row.locator('.donor-menu-today')).toBeVisible();
+      await expect(page.locator('#dpBack')).toBeHidden();
+      await expect(page.locator('#dpInfo')).toBeHidden();
+    } else {
+      await expect(row.locator('.dp-sheet')).toBeVisible();
+      if (!(await input.isVisible())) await row.locator('.dp-acc summary').first().click();
+    }
+    await expect(input).toHaveValue('New donor name');
+  }
+  await row.getByRole('button', { name: 'Save name' }).click();
+  await expect(row.locator('.dp-sheet')).toBeHidden();
+  await row.locator('.donor-name').click();
+  await expect(row.locator('.dp-sheet-head strong')).toHaveText('New donor name');
+});
+
+test('rejected updates reset donor switches and amount and never reopen a dismissed sheet', async ({
+  page,
+}) => {
+  const row = await openList(page);
+  await row.locator('.donor-name').click();
+  const updates = [];
+  await page.route('**/donors', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    updates.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: { error: 'Save rejected' } });
+  });
+  for (const name of ['Donated', 'Top donor']) {
+    const control = row.getByRole('switch', { name });
+    await control.click();
+    await expect(control).toBeEnabled();
+    await expect(control).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('#donorNotice')).toContainText('Save rejected');
+  }
+  expect(updates).toHaveLength(2);
+  expect(updates[1]).toMatchObject({ important: true, top_donor: true });
+  const amount = row.locator('.donor-menu-amount-input');
+  await amount.fill('440');
+  await amount.blur();
+  await expect.poll(() => updates.length).toBe(3);
+  await expect(amount).toHaveValue('');
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/donors', async (route) => {
+    await pending;
+    await route.fulfill({ status: 409, json: { error: 'Delayed rejection' } });
+  });
+  await row.getByRole('switch', { name: 'Donated' }).click();
+  await row.getByRole('button', { name: 'Done' }).click();
+  release();
+  await expect(page.locator('#donorNotice')).toContainText('Delayed rejection');
+  await expect(row.locator('.dp-sheet')).toBeHidden();
+});
+
+test('Today menu adds a Top donor without removing them from Today', async ({ page }) => {
+  const first = await openList(page, 1280);
+  const row = page.locator('#donorRows .donor-row').last();
+  await expect(first).toBeVisible();
+  const id = await row.getAttribute('data-donor-id');
+  const person = page.locator('[data-donor-id="' + id + '"]');
+  await row.locator('.donor-more summary').click();
+  await row.locator('.donor-menu-today').click();
+  const today = page.locator('.donor-tabs [data-tab=today]');
+  await expect(today).toContainText(/[1-9]/);
+  await today.click();
+  await person.locator('.donor-more summary').click();
+  await person.locator('.donor-menu-top').click();
+  await expect(person.locator('.donor-menu-top')).toHaveText('Remove from Top donors');
+  await expect(person.locator('.donor-top-chip')).toHaveText('Today ✓');
+  await page.keyboard.press('Escape');
+  await page.locator('.donor-tabs [data-tab=top]').click();
+  await page.reload();
+  await expect(person).toBeVisible();
+  await today.click();
+  await expect(person).toBeVisible();
+});
+
+test('tablet progress leaves list tabs clickable and desktop pause leaves space for donors', async ({
+  page,
+}) => {
+  let job = { ...JOB, state: 'Sending', current: 'Ali' };
+  await page.route(/\/donor-delivery$/, (route) => route.fulfill({ json: job }));
+  await openList(page, 600);
+  const progress = page.locator('#donorProgress');
+  await expect(progress).toBeVisible();
+  for (const width of [600, 820, 899]) {
+    await page.setViewportSize({ width, height: 600 });
+    if (await progress.isHidden()) await page.locator('#donorProgressShow').click();
+    await expect(progress).toBeVisible();
+    const tabs = page.locator('.donor-tabs');
+    await expect
+      .poll(async () => {
+        const box = await progress.boundingBox();
+        return box.y + box.height - (await tabs.boundingBox()).y;
+      })
+      .toBeLessThanOrEqual(0);
+    await tabs.locator('[data-tab=important]').click();
+    await tabs.locator('[data-tab=all]').click();
+  }
+  job = { ...JOB, state: 'Stopped', paused: true };
+  await page.setViewportSize({ width: 900, height: 620 });
+  await page.reload();
+  const paused = page.locator('#donorResumeStatus');
+  await expect(paused).toBeVisible();
+  for (const width of [900, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 620 });
+    await expect.poll(async () => (await paused.boundingBox()).height).toBeLessThan(110);
+    await expect
+      .poll(async () => (await page.locator('#donorTable').boundingBox()).height)
+      .toBeGreaterThan(150);
+    await expect(page.locator('#donorResumeNowInline')).toBeInViewport();
+  }
 });

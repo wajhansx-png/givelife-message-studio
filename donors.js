@@ -4342,12 +4342,16 @@
     }
   }
   /* ---- Volunteers: people who help share the case. A name, a private number, one message you write, and a DM to share it. ---- */
+  let volunteerRead = 0;
   async function loadVolunteers() {
+    const read = ++volunteerRead;
     try {
-      vols = await api(VOL);
+      const result = await api(VOL);
+      if (read !== volunteerRead) return;
+      vols = result;
       updateCounts();
     } catch (e) {
-      notice(e.message, true);
+      if (read === volunteerRead) notice(e.message, true);
     }
   }
   async function volAct(body, okText) {
@@ -4737,7 +4741,14 @@
     pause.setAttribute('aria-label', 'Stop DMs');
     pause.type = 'button';
     pause.hidden = !active;
-    pause.onclick = () => volAct({ action: 'stop' }, 'Pausing…');
+    pause.onclick = async () => {
+      pause.disabled = true;
+      try {
+        await volAct({ action: 'stop' }, 'Pausing…');
+      } finally {
+        pause.disabled = false;
+      }
+    };
     const back = make('button', 'tool vol-back', '← Back');
     back.type = 'button';
     back.setAttribute('aria-label', 'Back to donors');

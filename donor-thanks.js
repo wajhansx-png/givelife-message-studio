@@ -402,8 +402,13 @@
         dialog.showModal();
         refresh();
       } catch (error) {
+        if (version !== viewVersion || path !== Nav.path() || !window.DonorHub?.isOpen()) return;
+        if (path.endsWith('/thanks')) Nav.returnTo(path.split('/').slice(0, -1).join('/'));
         const status = document.getElementById('donorNotice');
-        if (status) status.textContent = error.message;
+        if (status) {
+          status.dataset.error = 'true';
+          status.textContent = error.message;
+        }
       }
     },
   };

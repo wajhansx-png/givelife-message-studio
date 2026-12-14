@@ -67,9 +67,18 @@ const Nav = {
   },
   /* The chat log below owns the name `history`, so the browser's is always reached as window.history. */
   valid(path) {
-    return /^(?:case|chat|notes|settings(?:\/(?:memory|poster))?|keyboard|preview|whatsapp|donors\/(?:all|important|top|donated|not_donated|not_contacted|volunteers|messages)(?:\/(?:notes|add|bulk|pace|numbers|thanks|base|resume|volunteer_timing))?)$/.test(
+    return /^(?:case(?:\/notes)?|chat|notes|settings(?:\/(?:memory|poster))?|keyboard|preview|whatsapp|donors\/(?:all|important|top|donated|not_donated|not_contacted|today|giki|fast|lse|volunteers|messages)(?:\/(?:notes|add|bulk|pace|numbers|thanks|base|resume|volunteer_timing))?)$/.test(
       path,
     );
+  },
+  // Use when a shortcut has no dialog of its own and needs the deep-link renderer.
+  visit(path) {
+    if (Nav.pending) {
+      Nav.pending.next = () => Nav.visit(path);
+      return;
+    }
+    Nav.go(path);
+    return renderNav();
   },
   go(path, { replace = false } = {}) {
     if (Nav.rendering || Nav.path() === path) return;
@@ -542,8 +551,10 @@ document.addEventListener('visibilitychange', () => {
 function isPhone() {
   return matchMedia('(max-width:899px)').matches;
 }
+const chatPlaceholder = $('histCmd').placeholder;
 function openChat() {
   if ($('hist').open) return;
+  $('histCmd').placeholder = chatPlaceholder;
   if (editing) setEditing(false);
   rememberScroll();
   $('hist')._returnFocus = document.activeElement;
@@ -2208,13 +2219,24 @@ $('feedbackForm').onsubmit = async (e) => {
     !!d.warning,
   );
 };
+let memoryVersion = 0;
 async function showMemory() {
+  const version = ++memoryVersion;
   Nav.go('settings/memory');
   if (!$('memoryDialog').open) $('memoryDialog').showModal();
-  const r = await fetch('/knowledge'),
-    d = await r.json();
-  if (Nav.path() !== 'settings/memory') return;
+  const current = () => version === memoryVersion && $('memoryDialog').open && Nav.path() === 'settings/memory';
   const box = $('memoryContent');
+  box.textContent = 'Loading…';
+  let d;
+  try {
+    const response = await fetch('/knowledge');
+    d = await response.json();
+    if (!response.ok || !Array.isArray(d.entries)) throw Error(d.error || 'Could not load memory.');
+  } catch (error) {
+    if (current()) box.textContent = error.message || 'Could not load memory. Close and try again.';
+    return;
+  }
+  if (!current()) return;
   box.textContent = '';
   const stats = document.createElement('p');
   stats.textContent =
@@ -2235,20 +2257,31 @@ async function showMemory() {
     remove.type = 'button';
     remove.textContent = 'Forget';
     remove.onclick = async () => {
-      await post('/knowledge', { forget: item.id });
-      showMemory();
+      remove.disabled = true;
+      try {
+        const response = await post('/knowledge', { forget: item.id });
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || 'Could not forget this entry.');
+        if (current()) await showMemory();
+      } catch (error) {
+        if (!current()) return;
+        remove.disabled = false;
+        const message = row.querySelector('[role=alert]') || document.createElement('span');
+        message.setAttribute('role', 'alert');
+        message.textContent = error.message;
+        row.append(message);
+      }
     };
     row.append(label, remove);
     box.append(row);
   }
-  if (!$('memoryDialog').open) $('memoryDialog').showModal();
-  Nav.go('settings/memory');
 }
 if ($('openMemory'))
   $('openMemory').onclick = () => showMemory().catch((e) => status(e.message, 1));
 $('memoryClose').onclick = () => {
+  ++memoryVersion;
   $('memoryDialog').close();
-  Nav.go('settings', { replace: true });
+  Nav.returnTo('settings');
 };
 $('memoryDialog').addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -2296,21 +2329,36 @@ if ($('runChatEval'))
 
 /* ---- autopilot ---- */
 let aiAvailable = false;
+let autoChange = 0, autoSaving = false;
 function paintAuto(on) {
   autoKnown = true;
   autoOn = !!on;
   $('auto').setAttribute('aria-checked', String(autoOn));
   $('auto').querySelector('.lbl').textContent = autoOn ? 'ON' : 'OFF';
-  $('auto').disabled = false;
+  $('auto').disabled = autoSaving;
   $('live').dataset.on = autoOn ? '1' : '0';
   paintStatusLine();
 }
 async function toggleAuto(on) {
-  const r = await post('/autopilot', { on }),
-    d = await r.json();
-  paintAuto(d.on);
-  say(d.on || !on ? 'auto' : 'app', d.reply, !d.on && on);
-  if (d.on) pollAuto();
+  if (autoSaving) return;
+  const control = $('auto');
+  autoSaving = true;
+  autoChange++;
+  control.disabled = true;
+  control.setAttribute('aria-busy', 'true');
+  try {
+    const r = await post('/autopilot', { on }),
+      d = await r.json();
+    if (!r.ok || typeof d.on !== 'boolean') throw Error(d.error || 'Could not confirm the Auto setting.');
+    paintAuto(d.on);
+    say(d.on || !on ? 'auto' : 'app', d.reply, !d.on && on);
+  } finally {
+    autoSaving = false;
+    control.disabled = false;
+    control.removeAttribute('aria-busy');
+    autoChange++;
+    pollAuto();
+  }
 }
 const FREE_KEYS = ['community', 'fiverr', 'upwork', 'uet', 'toprated'];
 let freeSummary = null;
@@ -2527,7 +2575,8 @@ async function pollAuto() {
   autoPolling = true;
   const payload = JSON.stringify({ group: $('group').value, dm: $('dm').value }),
     baseline = { payload, wasSaved: payload === draftSaved, left },
-    rev = timerRev;
+    rev = timerRev,
+    autoAtStart = autoChange;
   try {
     const r = await fetch('/autopilot');
     if (!r.ok) throw Error('Status unavailable. Tap for details.');
@@ -2542,7 +2591,7 @@ async function pollAuto() {
     pollError = '';
     aiAvailable = !!d.ai;
     liveSnapshot = d.status || null;
-    paintAuto(d.on);
+    if (!autoSaving && autoAtStart === autoChange && typeof d.on === 'boolean') paintAuto(d.on);
     paintFreeAuto(d.summary);
     paintLive(d.status);
     refreshLiveDrafts(d, baseline);
@@ -2648,14 +2697,39 @@ const setNote = (id, text, cls) => {
   e.textContent = text;
   e.className = cls || '';
 };
+let settingsRead = 0, dmSaving = false;
+function setDmControls(summary) {
+  $('swDm').checked = !!summary.dm_enabled;
+  $('swNew').checked = summary.dm_new === true;
+  $('set').dataset.daily = summary.dm_daily ?? 30;
+  $('swDm').disabled = false;
+  $('swNew').disabled = !$('swDm').checked;
+}
+function dmSettingsNotice(text) {
+  let note = $('dmSettingsNotice');
+  if (!note) {
+    note = document.createElement('p');
+    note.id = 'dmSettingsNotice';
+    note.setAttribute('role', 'alert');
+    $('swNew').closest('label').after(note);
+  }
+  note.hidden = !text;
+  note.textContent = text;
+}
 async function loadSet() {
+  if (dmSaving) return;
+  const read = ++settingsRead;
+  $('swDm').disabled = $('swNew').disabled = true;
+  dmSettingsNotice('');
   try {
-    const s = (await (await fetch('/autopilot')).json()).summary || {};
-    $('swDm').checked = !!s.dm_enabled;
-    $('swNew').checked = s.dm_new === true;
-    $('swNew').disabled = !s.dm_enabled;
-    $('set').dataset.daily = s.dm_daily || 30;
-  } catch (e) {}
+    const r = await fetch('/autopilot');
+    const { summary } = await r.json();
+    if (settingsRead !== read) return;
+    if (!r.ok || typeof summary?.dm_enabled !== 'boolean') throw Error();
+    setDmControls(summary);
+  } catch (e) {
+    if (settingsRead === read) dmSettingsNotice('Could not load DM settings. Reopen Settings to retry.');
+  }
 }
 async function checkWa() {
   setNote('waRes', 'Checking the groups…');
@@ -2701,10 +2775,20 @@ $('set').addEventListener('cancel', (e) => {
   e.preventDefault();
   closeSettings();
 });
-$('set').addEventListener('close', () => Nav.leave('settings'));
-async function saveDms() {
+$('set').addEventListener('close', () => {
+  clearTimeout(outT);
+  $('waOut').classList.remove('arm');
+  $('waOut').textContent = 'Log out';
+  if (!$('set').open) Nav.leave('settings');
+});
+async function saveDms(event) {
+  if (dmSaving) return;
+  ++settingsRead;
+  dmSaving = true;
+  const changed = event.currentTarget;
   const on = $('swDm').checked;
-  $('swNew').disabled = !on;
+  $('swDm').disabled = $('swNew').disabled = true;
+  dmSettingsNotice('');
   try {
     const r = await post('/autopilot-settings', {
         action: 'dms',
@@ -2713,11 +2797,16 @@ async function saveDms() {
         new_people: $('swNew').checked,
       }),
       d = await r.json();
-    if (!r.ok) throw Error(d.error);
+    if (!r.ok || !d.summary) throw Error(d.error || 'Could not confirm DM settings.');
+    setDmControls(d.summary);
     status('✓ ' + d.reply);
   } catch (e) {
-    status(e.message || 'Could not save', 1);
-    loadSet();
+    changed.checked = !changed.checked;
+    dmSettingsNotice(e.message || 'Could not save DM settings.');
+  } finally {
+    dmSaving = false;
+    $('swDm').disabled = false;
+    $('swNew').disabled = !$('swDm').checked;
   }
 }
 $('swDm').onchange = saveDms;
@@ -3042,7 +3131,7 @@ async function renderNav() {
     path = Nav.path(),
     parts = path.split('/'),
     top = parts[0],
-    notes = top === 'notes' || (top === 'donors' && parts[2] === 'notes');
+    notes = top === 'notes' || path === 'case/notes' || (top === 'donors' && parts[2] === 'notes');
   if (window.FoundationNotes?.isOpen() && !notes) {
     const closed = await window.FoundationNotes.hide(() => epoch === navigationEpoch);
     if (epoch !== navigationEpoch) return;
@@ -3084,7 +3173,7 @@ async function renderNav() {
       if (notes && !window.FoundationNotes?.isOpen()) window.FoundationNotes?.show();
     }
     /* Notes opened from the main screen has its own route, so a refresh stays on Notes. */
-    if (top === 'notes' && !window.FoundationNotes?.isOpen()) window.FoundationNotes?.show();
+    if (notes && top !== 'donors' && !window.FoundationNotes?.isOpen()) window.FoundationNotes?.show();
     if (top === 'whatsapp' && !$('whatsappDialog')?.open) $('whatsappConnection').click();
   } finally {
     Nav.rendering = false;
@@ -3273,6 +3362,13 @@ document
   ?.addEventListener('click', () => document.getElementById('openDonors')?.click());
 /* Desktop: Settings sits in the centred footer beside Keyboard shortcuts instead of the far corner. */
 
+/* Accept plain rupees or properly grouped amounts. Never silently strip a minus sign or a suffix. */
+function caseAmount(raw) {
+  const text = String(raw).trim().replace(/^(?:rs\.?|pkr)\s*/i, '');
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?$/.test(text)) return NaN;
+  return Number(text.replaceAll(',', ''));
+}
+
 /* ---- Cases: save a finished case, open an old one, start a new one from zero ---- */
 async function loadCases() {
   try {
@@ -3328,7 +3424,8 @@ $('caseSelect')?.addEventListener('change', async (e) => {
         await loadCases();
         return;
       }
-      const n = Number(String(left).replace(/[^\d.]/g, ''));
+      const n = caseAmount(left);
+      if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw Error('Enter a valid positive amount.');
       if (
         !confirm(
           'Start "' +

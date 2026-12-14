@@ -536,7 +536,7 @@ function ui2Observe(run, options) {
         'thanks',
         ICONS.thanks,
         'Thank donors',
-        () => (typeof Nav !== 'undefined' ? Nav.go('donors/donated/thanks') : null),
+        () => (typeof Nav !== 'undefined' ? Nav.visit('donors/donated/thanks') : null),
       ],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
@@ -684,8 +684,9 @@ function ui2Observe(run, options) {
       d.addEventListener('click', (e) => e.target === d && d.close());
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (go.disabled) return;
         const name = $('ui2NcName').value.trim(),
-          left = Number(String($('ui2NcLeft').value).replace(/[^\d.]/g, ''));
+          left = caseAmount($('ui2NcLeft').value);
         err.textContent = '';
         if (!name || name.length > 60)
           return void (err.textContent = 'Write the case name (up to 60 letters).');
@@ -798,6 +799,7 @@ function ui2Observe(run, options) {
           (sel?.selectedOptions[0]?.textContent || 'Current case').trim() + ' ▾');
       name();
       sel?.addEventListener('change', name);
+      d.addEventListener('close', () => sel?.removeEventListener('change', name), { once: true });
       t.append(pick);
       grid.append(t);
     }
@@ -3600,13 +3602,14 @@ document.addEventListener(
   const note = (b, w) => {
     const small = b.querySelector('.last-sent') || b.querySelector('.lbl');
     if (!small) return;
-    const was = small.textContent;
+    if (!small.classList.contains('ui2-why')) b._beforeWhy = small.textContent;
     small.textContent = w;
     small.classList.add('ui2-why');
     clearTimeout(b._why);
     b._why = setTimeout(() => {
       small.classList.remove('ui2-why');
-      if (small.textContent === w) small.textContent = was;
+      if (small.textContent === w) small.textContent = b._beforeWhy;
+      delete b._beforeWhy;
     }, 2500);
   };
   document.addEventListener(

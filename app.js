@@ -3256,6 +3256,8 @@ addEventListener('studio-navigate', rememberRoute);
 addEventListener('popstate', rememberRoute);
 addEventListener('hashchange', rememberRoute);
 function rememberRoute() {
+  // GIKI uses the Volunteers screen internally. Keep the main app's last page intact.
+  if (window.GIKI_LINE) return;
   const path = Nav.path();
   try {
     if (!path || (Nav.valid(path) && !/^(keyboard|whatsapp)$/.test(path)))

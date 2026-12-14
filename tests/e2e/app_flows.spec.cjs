@@ -499,3 +499,22 @@ test('A failed message load leaves the draft untouched and Back still works', as
     'Unsaved local text',
   );
 });
+
+test('GIKI pages do not change the page restored in a new GiveLife tab', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/new#/donors/important');
+  await expect(page.locator('#donorsPage')).toHaveAttribute('data-list', 'important');
+  for (const url of ['/giki', '/giki2']) {
+    await page.goto(url);
+    await expect(page.locator('#donorVolunteers')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('givelife-last-route'))).toBe(
+      'donors/important',
+    );
+  }
+  const tab = await context.newPage();
+  await tab.goto('/new');
+  await expect(tab.locator('#donorsPage')).toHaveAttribute('data-list', 'important');
+  await tab.close();
+});

@@ -202,3 +202,20 @@ class TopDragTests(unittest.TestCase):
         self.book.update(gone, top_donor=False)
         self.book.update(gone, top_donor=True)
         self.assertEqual(self.ids_for("top")[-1], gone)
+
+    def test_a_group_donor_is_dragged_like_any_other_and_stays_where_it_is_put(self):
+        from private_top_names import merge_top_group
+
+        self.make_top(3)
+        merge_top_group(self.book, [("Giki One", "923002220001")])
+        start = self.ids_for("top")
+        giki = start[-1]  # a named group sits after the others until it is dragged
+        self.assertEqual(self.book.list("top")["items"][-1].get("group"), "GIKI")
+        new = [giki] + start[:-1]
+        self.book.set_top_order(new)
+        self.assertEqual(self.ids_for("top"), new)
+        self.assertEqual(
+            [r["id"] for r in self.book.recipients("top")][0], giki
+        )  # DM Top follows the same order
+        self.book = DonorBook(self.tmp.name, self.store)
+        self.assertEqual(self.ids_for("top"), new)

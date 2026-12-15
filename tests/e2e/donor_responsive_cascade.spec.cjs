@@ -96,7 +96,7 @@ for (const base of ['/new']) {
     );
     for (const width of [900, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(row.locator('.donor-top-chip')).toBeVisible();
+      await expect(row.locator('.donor-top-chip')).toBeHidden(); // computer: lean row, the name menu holds Top donor
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       ).toBe(true);

@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
 
 /* The Donors dock has ONE DM button. In every tab Important stays Important and Top stays Top:
-   the Top tab shows "DM Top donors" and picks the Top list; All and Not DMed send to everyone not DMed yet
-   ("DM not contacted", scope not_donated); Important (and Donated, which shows Thank donors) keep "DM ★ Important".
+   the Top tab shows "DM Top" and picks the Top list; All and Not DMed send to everyone not DMed yet
+   ("DM all", scope not_donated); Important (and Donated, which shows Thank donors) keep "DM Important".
    The start request is stubbed, so nothing is ever sent (fake WhatsApp only). */
 const PORT = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 203;
 let server;
@@ -23,11 +23,11 @@ test.afterAll(() => server && server.kill());
 
 let everyone = 0; // people not DMed and not donated: what All and Not DMed send to
 const TABS = () => [
-  ['all', 'DM not contacted', 'not_donated', String(everyone)],
-  ['important', 'DM ★ Important', 'important', '3'],
-  ['top', 'DM Top donors', 'top', '2'],
-  ['donated', 'DM ★ Important', 'important', '3'],
-  ['not_contacted', 'DM not contacted', 'not_donated', String(everyone)],
+  ['all', 'DM all', 'not_donated', String(everyone)],
+  ['important', 'DM Important', 'important', '3'],
+  ['top', 'DM Top', 'top', '2'],
+  ['donated', 'DM Important', 'important', '3'],
+  ['not_contacted', 'DM all', 'not_donated', String(everyone)],
 ];
 
 for (const [width, height] of [

@@ -13,7 +13,7 @@
   const page = make('dialog', 'donor-page');
   page.id = 'donorsPage';
   page.setAttribute('aria-label', 'Donor Hub');
-  page.innerHTML = `<div class="donor-shell"><header class="donor-head"><div class="donor-title"><h1>Donors <span class="donor-count" id="donorTotal"></span></h1></div><span class="donor-total"><small>Total donated</small> <strong id="donorTotalAmount">PKR 0</strong></span><span class="donor-total"><small>Normal total</small> <strong id="donorNormalTotal">PKR 0</strong></span><span class="donor-message-tablist" role="tablist" aria-label="Message bank"><button role="tab" class="donor-msgs" id="donorMessagesTab" data-tab="messages" aria-selected="false" aria-label="Messages">Messages</button></span><button class="donor-bulk" id="donorBulk">Bulk message</button><button class="donor-bulk" id="donorNumbers" type="button">Add numbers</button><button class="donor-add" id="donorAdd">+ Add</button></header><div class="donor-toolbar"><div class="donor-tabs" role="tablist" tabindex="-1" aria-label="Donor filters"><button role="tab" data-tab="all" aria-selected="true">All</button><button role="tab" data-tab="important" aria-selected="false">★ Important</button><button role="tab" data-tab="top" aria-selected="false">Top donors</button><button role="tab" data-tab="giki" aria-selected="false">Giki</button><button role="tab" data-tab="fast" aria-selected="false">Fast</button><button role="tab" data-tab="lse" aria-selected="false">LSE</button><button role="tab" data-tab="donated" aria-selected="false">Donated</button><button role="tab" data-tab="not_contacted" aria-selected="false">Not contacted</button><button role="tab" data-tab="today" aria-selected="false">To DM today</button><button role="tab" data-tab="volunteers" aria-selected="false">Volunteers</button></div><input class="donor-search" id="donorSearch" name="donor_search" type="search" autocomplete="off" placeholder="Search donors…" aria-label="Search donor names or private numbers"></div><div id="donorHideRow" class="hide-row" hidden><button type="button" id="donorHideSent" class="hide-chip"></button><button type="button" id="donorDeselectAll" class="hide-chip deselect-chip">Deselect all</button></div><div id="donorNotice" class="donor-notice" role="status" aria-live="polite"></div><div class="donor-table" id="donorTable" role="region" aria-label="Donor list" tabindex="0"><div class="donor-columns" aria-hidden="false"><span>★</span><span>Name</span><span>DM</span><span>Status</span><span>PKR</span><span><button type="button" class="donor-expand-btn" id="donorExpand" aria-label="Expand to full screen" title="Expand to full screen">⤢</button></span></div><div id="donorRows"></div></div><section id="donorMessages" class="donor-messages" aria-label="DM wording bank" hidden></section><section id="donorVolunteers" class="donor-volunteers" aria-label="Volunteers" hidden></section><div class="donor-progress" id="donorProgress" hidden><button type="button" class="dp-hide" id="donorProgressHide" aria-label="Hide sending details" title="Hide">Hide ⌄</button><span></span><div class="dp-facts" id="donorProgressFacts" aria-label="Batch plan"></div><button id="donorContinue" hidden>Restart</button><button id="donorEditBatch" title="Edit future sends without pausing the running batch">Edit settings</button><button id="donorStop">Pause</button></div><button type="button" class="dp-show" id="donorProgressShow" hidden aria-label="Show sending details" title="Show sending details">⌃ DM sending status</button><details id="donorBatchList" class="batch-list" hidden><summary id="donorBatchSummary"></summary><div class="batch-cols"><section><h3>Sent</h3><ol id="batchSent"></ol></section><section><h3>Next</h3><ol id="batchNext"></ol></section></div><p id="batchOther"></p></details><footer class="donor-bottom"><button type="button" class="donor-back-bottom back-action" id="donorMainBottom" aria-label="Back to main screen">← Back</button><button type="button" class="donor-gap" id="donorPace">Gap: 4 min ▾</button><input id="donorGap" type="hidden" value="240"><button type="button" class="donor-mini" id="donorTest" title="Send one clearly marked test DM to your own WhatsApp">Test DM</button><button type="button" class="donor-mini" id="donorToggle" title="Stop all DMs. Press again to resume everything.">Stop DMs</button><label class="donor-poster-toggle donor-auto-toggle" for="donorAuto" title="Auto: DM every Top donor not yet contacted, 10 per batch, 5 min apart, 15 min rest. Turn off to pause."><input type="checkbox" id="donorAuto"> Auto</label><label class="donor-poster-toggle" for="donorRowPoster" title="Attach the poster to the single-tap DM button beside each donor"><input type="checkbox" id="donorRowPoster" checked> Poster on DM</label><span class="donor-message-info">Saved DM · Important first</span><button class="send-important" id="donorSendImportant">DM ★ Important</button><button class="send-donors" id="donorSendAll">DM all</button></footer></div>`;
+  page.innerHTML = `<div class="donor-shell"><header class="donor-head"><div class="donor-title"><h1>Donors <span class="donor-count" id="donorTotal"></span></h1></div><span class="donor-total"><small>Total donated</small> <strong id="donorTotalAmount">PKR 0</strong></span><span class="donor-total"><small>Normal total</small> <strong id="donorNormalTotal">PKR 0</strong></span><span class="donor-message-tablist" role="tablist" aria-label="Message bank"><button role="tab" class="donor-msgs" id="donorMessagesTab" data-tab="messages" aria-selected="false" aria-label="Messages">Messages</button></span><button class="donor-bulk" id="donorBulk">Bulk message</button><button class="donor-bulk" id="donorNumbers" type="button">Add numbers</button><button class="donor-add" id="donorAdd">+ Add</button></header><div class="donor-toolbar"><div class="donor-tabs" role="tablist" tabindex="-1" aria-label="Donor filters"><button role="tab" data-tab="all" aria-selected="true">All</button><button role="tab" data-tab="important" aria-selected="false">★ Important</button><button role="tab" data-tab="top" aria-selected="false">Top donors</button><button role="tab" data-tab="giki" aria-selected="false">Giki</button><button role="tab" data-tab="fast" aria-selected="false">Fast</button><button role="tab" data-tab="lse" aria-selected="false">LSE</button><button role="tab" data-tab="donated" aria-selected="false">Donated</button><button role="tab" data-tab="not_contacted" aria-selected="false">Not contacted</button><button role="tab" data-tab="today" aria-selected="false">To DM today</button><button role="tab" data-tab="volunteers" aria-selected="false">Volunteers</button></div><input class="donor-search" id="donorSearch" name="donor_search" type="search" autocomplete="off" placeholder="Search donors…" aria-label="Search donor names or private numbers"></div><div id="donorHideRow" class="hide-row" hidden><button type="button" id="donorHideSent" class="hide-chip"></button><button type="button" id="donorDeselectAll" class="hide-chip deselect-chip">Deselect all</button></div><div id="donorNotice" class="donor-notice" role="status" aria-live="polite"></div><div class="donor-table" id="donorTable" role="region" aria-label="Donor list" tabindex="0"><div class="donor-columns" aria-hidden="false"><span>★</span><span>Name</span><span>DM</span><span>Status</span><span>PKR</span><span><button type="button" class="donor-expand-btn" id="donorExpand" aria-label="Expand to full screen" title="Expand to full screen">⤢</button></span></div><div id="donorRows"></div></div><section id="donorMessages" class="donor-messages" aria-label="DM wording bank" hidden></section><section id="donorVolunteers" class="donor-volunteers" aria-label="Volunteers" hidden></section><div class="donor-progress" id="donorProgress" hidden><button type="button" class="dp-hide" id="donorProgressHide" aria-label="Hide sending details" title="Hide">Hide ⌄</button><span></span><div class="dp-facts" id="donorProgressFacts" aria-label="Batch plan"></div><button id="donorContinue" hidden>Restart</button><button id="donorEditBatch" title="Edit future sends without pausing the running batch">Edit settings</button><button id="donorStop">Pause</button></div><button type="button" class="dp-show" id="donorProgressShow" hidden aria-label="Show sending details" title="Show sending details">⌃ DM sending status</button><details id="donorBatchList" class="batch-list" hidden><summary id="donorBatchSummary"></summary><div class="batch-cols"><section><h3>Sent</h3><ol id="batchSent"></ol></section><section><h3>Next</h3><ol id="batchNext"></ol></section></div><p id="batchOther"></p></details><footer class="donor-bottom"><button type="button" class="donor-back-bottom back-action" id="donorMainBottom" aria-label="Back to main screen">← Back</button><button type="button" class="donor-gap" id="donorPace" data-gap="4 min">Timer 4 min</button><input id="donorGap" type="hidden" value="240"><button type="button" class="donor-mini" id="donorTest" title="Send one clearly marked test DM to your own WhatsApp">Test DM</button><button type="button" class="donor-mini" id="donorToggle" title="Stop all DMs. Press again to resume everything.">Stop DMs</button><label class="donor-poster-toggle donor-auto-toggle" for="donorAuto" title="Auto: DM every Top donor not yet contacted, 10 per batch, 5 min apart, 15 min rest. Turn off to pause."><input type="checkbox" id="donorAuto"> Auto</label><label class="donor-poster-toggle" for="donorRowPoster" title="Attach the poster to the single-tap DM button beside each donor"><input type="checkbox" id="donorRowPoster" checked> Poster on DM</label><span class="donor-message-info">Saved DM · Important first</span><button class="send-important" id="donorSendImportant">DM ★ Important</button><button class="send-donors" id="donorSendAll">DM all</button></footer></div>`;
   document.body.append(page);
   /* The Hide / Deselect chips live in the top bar, so showing them never pushes the donor list down. */
   page
@@ -1498,6 +1498,7 @@
   const redesigned = document.body.classList.contains('ui2');
   /* Phone (owner, 2026-12-12): one-line rows; a name opens its own sheet. */
   const phoneSheet = () => redesigned && narrow600.matches;
+  const wideDesk = matchMedia('(min-width: 900px)'); // computer: lean rows, name opens the menu
   for (const [flag, q] of [
     [narrow560, '(max-width:559.98px)'],
     [narrow600, '(max-width:599.98px)'],
@@ -1708,24 +1709,25 @@
         tab === 'today'
           ? allDonors.filter((d) => waitingToday(d) && d.has_number !== false).length
           : 0;
+      /* How many people this button will DM (not DMed yet, in its own list). The button always names the list that is
+         open: "DM all", "DM Important", "DM Top", "DM Today", "DM Giki". New-ui.js adds " · N" after it. */
+      const left =
+        tab === 'today'
+          ? ready
+          : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length;
       const label =
         tab === 'today'
-          ? 'DM ' + ready + (ready === 1 ? ' person' : ' people')
+          ? 'DM Today'
           : tab === 'top'
-            ? 'DM Top donors'
+            ? 'DM Top'
             : tab in SCHOOLS
               ? 'DM ' + SCHOOLS[tab]
               : dmScope(tab) === 'not_donated'
-                ? 'DM not contacted'
-                : 'DM ★ Important';
+                ? 'DM all'
+                : 'DM Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
-      /* How many people this button will DM (not DMed yet, in its own list): the phone dock shows it as "DM 12". */
-      el('donorSendImportant').dataset.n = String(
-        tab === 'today'
-          ? ready
-          : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length,
-      );
+      el('donorSendImportant').dataset.n = String(left);
       if (tab in SCHOOLS) el('donorSendImportant').dataset.school = tab;
       else delete el('donorSendImportant').dataset.school;
       el('donorSendImportant').disabled =
@@ -2346,7 +2348,8 @@
       return;
     }
     el('donorGap').value = secs;
-    el('donorPace').textContent = 'Gap: ' + gapText(secs) + ' ▾';
+    el('donorPace').textContent = 'Timer ' + gapText(secs);
+    el('donorPace').dataset.gap = gapText(secs);
     if (!pickerScope) {
       picker.close();
       return;
@@ -3411,9 +3414,16 @@
           );
           star.onclick = () => change(d.id, { important: !d.important });
           const ident = make('div', 'donor-identity');
-          ident.onclick = () => {
-            if (!phoneSheet()) return star.click();
-            more.open = true; // phone: the name opens this donor's sheet; only the star marks Important
+          ident.onclick = (e) => {
+            /* Phone and computer (owner, 2026-12-15): a name opens this donor's menu; only the star marks Important.
+               A tap on the + Top chip keeps its own job. Tablet keeps the old tap (name = star). */
+            if (
+              !phoneSheet() &&
+              !(redesigned && wideDesk.matches && !page.classList.contains('donor-expanded'))
+            )
+              return star.click();
+            if (e && e.target.closest && e.target.closest('.donor-top-chip')) return;
+            more.open = !more.open || phoneSheet();
           };
           const nameEl = make('div', 'donor-name', d.name);
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
@@ -3778,7 +3788,88 @@
                 del,
                 dm,
               });
-            else menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+            else {
+              /* Computer: the row has no status column, so Donated is one clear line in the name menu. */
+              const statusInMenu = make(
+                'button',
+                'donor-menu-status',
+                d.donated ? 'Unmark donated' : 'Mark donated',
+              );
+              statusInMenu.type = 'button';
+              statusInMenu.onclick = () => {
+                more.open = false;
+                status.click();
+              };
+              if (redesigned && wideDesk.matches && !page.classList.contains('donor-expanded')) {
+                /* Computer menu (owner: "fix menu ui easier"): the person's name on top, four big lines with an icon each,
+                   the forms folded under Edit details. Delete is last and red. */
+                const IC = {
+                  today:
+                    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+                  donated: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',
+                  top: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+                  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+                  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+                  next: '<path d="m9 6 6 6-6 6"/>',
+                };
+                const line = (btn, icon, extra = '') => {
+                  const words = btn.textContent;
+                  btn.classList.add('dm-act');
+                  btn.textContent = '';
+                  btn.insertAdjacentHTML(
+                    'afterbegin',
+                    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                      icon +
+                      '</svg>',
+                  );
+                  const s = document.createElement('span');
+                  s.textContent = words;
+                  btn.append(s);
+                  if (extra)
+                    btn.insertAdjacentHTML(
+                      'beforeend',
+                      '<svg class="dm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        extra +
+                        '</svg>',
+                    );
+                  return s;
+                };
+                menu.className = 'dm-menu';
+                const head = make('div', 'dm-menu-head');
+                head.append(make('strong', 'dm-menu-title', d.name), closeMenu);
+                menu.prepend(head);
+                const group = make('div', 'dm-group');
+                line(todayInMenu, IC.today);
+                line(statusInMenu, IC.donated);
+                line(topInMenu, IC.top);
+                group.append(todayInMenu, statusInMenu, topInMenu);
+                const editBtn = make('button', 'dm-act donor-menu-edit-toggle', 'Edit details');
+                editBtn.type = 'button';
+                editBtn.setAttribute('aria-expanded', 'false');
+                const editWords = line(editBtn, IC.edit, IC.next);
+                const edit = make('div', 'dm-edit');
+                edit.hidden = true;
+                edit.append(rename, dmProfile, normal, donatedBox);
+                editBtn.onclick = () => {
+                  edit.hidden = !edit.hidden;
+                  editBtn.setAttribute('aria-expanded', String(!edit.hidden));
+                  editWords.textContent = edit.hidden ? 'Edit details' : 'Hide details';
+                  editBtn.classList.toggle('open', !edit.hidden);
+                  if (!edit.hidden) edit.scrollIntoView({ block: 'nearest' });
+                };
+                const gEdit = make('div', 'dm-group');
+                gEdit.append(editBtn, edit);
+                line(del, IC.trash);
+                const gDel = make('div', 'dm-group');
+                gDel.append(del);
+                menu.append(group, gEdit, gDel);
+                /* a tap on the dimmed area outside the box closes it */
+                more.addEventListener('click', (e) => {
+                  if (e.target === more) more.open = false;
+                });
+              } else
+                menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+            }
             more.append(menu);
           };
           more.ontoggle = () => {

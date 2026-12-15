@@ -223,36 +223,95 @@ function ui2Observe(run, options) {
   relabel();
 })();
 
-/* 3. Computer: Back (left), DM ★ Important (middle), Options (right) holding Gap, Test DM, Auto, Poster and
-   "Send with follow-up" (V4 page 40). Below 900px the controls go back where they were. */
+/* 3. Computer (owner, 2026-12-15 redesign): the bottom bar keeps what is used every run: Back, Test DM, Auto, Poster,
+   Timer (they stay in the bar) and the DM button of the open tab. "⋯" in the title row holds the rare options: the
+   follow-up message switch and the hide / deselect chips. Below 900px the phone and tablet layouts are unchanged. */
 (() => {
   const wide = matchMedia('(min-width: 900px)');
-  const IDS = ['donorPace', 'donorTest'];
-  const LABELS = ['donorAuto', 'donorRowPoster'];
-  let moved = [];
   let follow = null;
-  function nodes(bar) {
-    const out = IDS.map((id) => document.getElementById(id));
-    for (const id of LABELS) out.push(document.querySelector('label[for="' + id + '"]'));
-    return out.filter((n) => n && bar.contains(n));
+  let hideRow = null;
+  let searchHome = null;
+  let tabsHome = null;
+  let toolsHome = [];
+  let lastList = 'all';
+  /* Bottom centre (owner, 2026-12-15): two buttons, Donors and Messages. Messages is the real tab button; Donors goes
+     back to the list tab that was open before (All at first). */
+  function segBuild() {
+    const bar = document.querySelector('.donor-bottom');
+    const msgs = document.querySelector('.donor-message-tablist');
+    if (!bar || !msgs || document.getElementById('ddSeg')) return;
+    const seg = document.createElement('div');
+    seg.id = 'ddSeg';
+    seg.className = 'dd-seg';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Donors or Messages');
+    const donors = document.createElement('button');
+    donors.type = 'button';
+    donors.id = 'ddDonors';
+    donors.textContent = 'Donors';
+    donors.addEventListener('click', () => {
+      const on =
+        document.getElementById('donorMessagesTab')?.getAttribute('aria-selected') === 'true';
+      if (!on) return;
+      document.querySelector('.donor-tabs [data-tab="' + lastList + '"]')?.click();
+    });
+    tabsHome = [msgs, msgs.parentElement, msgs.nextSibling];
+    seg.append(donors, msgs);
+    bar.append(seg);
+    segPaint();
   }
-  function build(bar) {
+  function segPaint() {
+    const donors = document.getElementById('ddDonors');
+    if (!donors) return;
+    const on =
+      document.getElementById('donorMessagesTab')?.getAttribute('aria-selected') === 'true';
+    const pick = document.querySelector('.donor-tabs [data-tab][aria-selected="true"]');
+    if (pick && !['messages', 'volunteers'].includes(pick.dataset.tab)) lastList = pick.dataset.tab;
+    const v = String(!on);
+    if (donors.getAttribute('aria-pressed') !== v) donors.setAttribute('aria-pressed', v);
+  }
+  function build(head) {
     if (document.getElementById('ui2Options')) return;
     const box = document.createElement('details');
     box.id = 'ui2Options';
     box.className = 'ui2-options';
     box.innerHTML =
-      '<summary aria-label="Options">Options ▾</summary><div class="ui2-options-panel"></div>';
+      '<summary aria-label="More options"><span aria-hidden="true">⋯</span></summary><div class="ui2-options-panel"></div>';
     const panel = box.querySelector('div');
-    moved = nodes(bar).map((n) => [n, [...bar.children].indexOf(n)]);
-    for (const [n] of moved) panel.append(n);
     const fu = document.getElementById('donorFollowUpOpt');
     if (fu) {
       follow = [fu, fu.parentElement, fu.nextSibling];
       panel.append(fu);
     }
-    bar.append(box);
-    /* Escape closes only the Options list, never the Donors screen under it */
+    const hide = document.getElementById('donorHideRow');
+    if (hide) {
+      hideRow = [hide, hide.parentElement, hide.nextSibling];
+      panel.append(hide);
+    }
+    /* The search box moves up into the title row (computer); below 900px it goes back to the filter row. */
+    const find = document.getElementById('donorSearch');
+    if (find && find.parentElement !== head) {
+      searchHome = [find, find.parentElement, find.nextSibling];
+      head.insertBefore(find, document.getElementById('donorNavMore') || null);
+    }
+    /* The tools (Test DM, Auto, Poster, Timer) and the DM button of the open tab sit in the title row; the bottom
+       bar keeps only Donors | Messages and Back. */
+    const bar = document.querySelector('.donor-bottom');
+    if (bar) {
+      const want = [
+        document.getElementById('donorTest'),
+        document.querySelector('label[for="donorAuto"]'),
+        document.querySelector('label[for="donorRowPoster"]'),
+        document.getElementById('donorPace'),
+        document.getElementById('donorSendImportant'),
+        bar.querySelector(':scope > .donor-thanks'),
+      ].filter((n) => n && n.parentElement === bar);
+      toolsHome = want.map((n) => [n, [...bar.children].indexOf(n)]);
+      for (const [n] of toolsHome) head.append(n);
+    }
+    head.append(box);
+    segBuild();
+    /* Escape closes only this list, never the Donors screen under it */
     document.addEventListener(
       'keydown',
       (e) => {
@@ -268,24 +327,44 @@ function ui2Observe(run, options) {
       if (box.open && !box.contains(e.target)) box.open = false;
     });
   }
-  function restore(bar) {
+  /* Put a node back where it was. The sibling it sat before may have moved since: then it goes last, never throws. */
+  function put(node, parent, ref) {
+    if (!node || !parent?.isConnected) return;
+    parent.insertBefore(node, ref && ref.parentNode === parent ? ref : null);
+  }
+  function restore() {
     const box = document.getElementById('ui2Options');
     if (!box) return;
-    for (const [n, i] of moved.sort((a, b) => a[1] - b[1]))
-      bar.insertBefore(n, bar.children[i] || null);
-    if (follow) follow[1].insertBefore(follow[0], follow[2]);
+    if (follow) put(follow[0], follow[1], follow[2]);
+    if (hideRow) put(hideRow[0], hideRow[1], hideRow[2]);
+    if (tabsHome) put(tabsHome[0], tabsHome[1], tabsHome[2]);
+    tabsHome = null;
+    const home = document.querySelector('.donor-bottom');
+    if (home)
+      for (const [n, i] of toolsHome.sort((a, b) => a[1] - b[1]))
+        home.insertBefore(n, home.children[i] || null);
+    toolsHome = [];
+    document.getElementById('ddSeg')?.remove();
+    if (searchHome) put(searchHome[0], searchHome[1], searchHome[2]);
+    searchHome = null;
     follow = null;
+    hideRow = null;
     box.remove();
-    moved = [];
   }
   function sync() {
-    const bar = document.querySelector('.donor-bottom');
-    if (!bar) return;
-    if (wide.matches) build(bar);
-    else restore(bar);
+    const head = document.querySelector('.donor-head');
+    if (!head) return;
+    if (wide.matches) {
+      build(head);
+      segPaint();
+    } else restore();
   }
   wide.addEventListener('change', sync);
-  ui2Observe(ui2Frame(sync));
+  ui2Observe(ui2Frame(sync), {
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['aria-selected'],
+  });
   sync();
 })();
 
@@ -1754,7 +1833,7 @@ function ui2Observe(run, options) {
     if (panel && add.parentElement !== panel) numbers ? numbers.after(add) : panel.prepend(add);
     setText(add, 'Add one donor');
     if (panel && bulk && add.nextElementSibling !== bulk) add.after(bulk);
-    const msgs = document.querySelector('.donor-message-tablist');
+    const msgs = document.querySelector('.donor-head > .donor-message-tablist'); // computer: it sits in the bottom bar
     if (msgs && nav.parentElement === h && msgs.nextElementSibling !== nav)
       h.insertBefore(msgs, nav);
     if (!$('ui2DonorSearch')) {
@@ -1811,7 +1890,8 @@ function ui2Observe(run, options) {
       if (nav.parentElement !== bar) bar.append(nav);
       if (hide && panel && hide.parentElement !== panel) panel.append(hide);
     } else if (!phone) {
-      if (hide && hide.parentElement !== h) h.insertBefore(hide, msgs);
+      if (hide && hide.parentElement !== h && !hide.closest('#ui2Options'))
+        h.insertBefore(hide, msgs);
       if (search.parentElement !== h) h.insertBefore(search, msgs || null);
       if (nav.parentElement !== h) h.append(nav);
     }
@@ -1822,15 +1902,8 @@ function ui2Observe(run, options) {
       toggle = $('donorToggle'),
       prog = $('donorProgress');
     if (!bar || !dm || !toggle || !prog) return;
-    // The count beside the DM button is the count of the list it sends to (Important, or a school tab).
-    const src = /Important/.test(dm.textContent) ? 'important' : dm.dataset.school || '';
-    const n = /not contacted/.test(dm.textContent)
-      ? dm.dataset.n || '' // DM not contacted (N): everyone not DMed yet, counted by donors.js
-      : src
-        ? document
-            .querySelector(`.donor-tabs [data-tab="${src}"] .tab-count`)
-            ?.textContent.trim() || ''
-        : '';
+    // The count beside the DM button is the count of the list it sends to: people in the open tab not DMed yet.
+    const n = dm.dataset.n || '';
     if (dm.dataset.ui2Count !== n) dm.dataset.ui2Count = n;
     const running =
       prog.dataset.active === 'true' && !prog.hidden && toggle.textContent.trim() === 'Stop DMs';

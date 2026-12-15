@@ -171,7 +171,9 @@ test('/new desktop: the donor edit panel opens on top and its Close button can b
   for (const width of [768, 1024, 1440]) {
     await open(page, '/new#/donors/all', width);
     await expect(page.locator('.donor-row').first()).toBeVisible();
-    await page.locator('summary[aria-label^="Manage"]').nth(2).click();
+    // computer: a name tap opens the person's menu; tablet: the ··· button
+    if (width >= 900) await page.locator('.donor-row .donor-identity').nth(2).click();
+    else await page.locator('summary[aria-label^="Manage"]').nth(2).click();
     const close = page.locator('.donor-row details[open] button', { hasText: 'Close' }).first();
     await expect(close).toBeVisible();
     const onTop = await close.evaluate((b) => {
@@ -474,8 +476,12 @@ for (const width of [280, 360, 430, 1440]) {
       .evaluateAll((bs) =>
         bs.filter((b) => b.checkVisibility()).map((b) => Math.round(b.getBoundingClientRect().y)),
       );
-    expect(ys.length).toBe(4);
-    expect(new Set(ys).size).toBe(1); // one row
+    // computer: Back lives in the bottom bar and Next / Regenerate / More stand in one column
+    if (width >= 900) expect(ys.length).toBe(3);
+    else {
+      expect(ys.length).toBe(4);
+      expect(new Set(ys).size).toBe(1); // one row
+    }
     await page.locator('#ui2BankMore > summary').click();
     if (width >= 900) await expect(page.locator('.ui2-desktop-regenerate')).toBeVisible();
     else await expect(page.locator('.ui2-bank-nav [data-ui2-proxy]').first()).toBeVisible();
@@ -563,7 +569,7 @@ test("/new phone: the donor sheet's Donated switch marks a donor, and tapping ag
   }
 });
 
-test('/new computer: Back on the left, DM ★ Important (N) in the middle, Options on the right; phones are unchanged', async ({
+test('/new computer: tools and DM in the title row, Donors | Messages in the middle and Back on the right of the bottom bar; phones are unchanged', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 1440);
@@ -572,16 +578,27 @@ test('/new computer: Back on the left, DM ★ Important (N) in the middle, Optio
   const o = await opt.boundingBox();
   const dm = await page.locator('#donorSendImportant').boundingBox();
   const back = await page.locator('#donorMainBottom').boundingBox();
-  expect(back.x).toBeLessThan(dm.x);
-  expect(dm.x).toBeLessThan(o.x);
+  const donors = await page.locator('#ddDonors').boundingBox();
+  const msgs = await page.locator('#donorMessagesTab').boundingBox();
+  expect(dm.y).toBeLessThan(120); // the title row
+  expect(dm.x).toBeLessThan(o.x); // ⋯ is the last one
+  expect(back.y).toBeGreaterThan(dm.y + 300); // Back is in the bottom bar
+  expect(donors.x).toBeLessThan(msgs.x);
+  expect(msgs.x + msgs.width).toBeLessThan(back.x); // Back on the right
+  for (const id of [
+    '#donorTest',
+    'label[for="donorAuto"]',
+    'label[for="donorRowPoster"]',
+    '#donorPace',
+  ])
+    expect((await page.locator(id).boundingBox()).y, id).toBeLessThan(120);
   expect(
     await page
       .locator('#donorSendImportant')
       .evaluate((e) => getComputedStyle(e, '::after').content),
-  ).toMatch(/\(\d+\)/);
+  ).toMatch(/\d+/);
   await opt.click();
-  await expect(page.locator('#ui2Options #donorAuto')).toBeVisible();
-  await expect(page.locator('#ui2Options #donorRowPoster')).toBeVisible();
+  await expect(page.locator('#ui2Options #donorFollowUpOpt')).toBeVisible();
   const panel = await page.locator('.ui2-options-panel').boundingBox();
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(1440);
@@ -637,12 +654,14 @@ test('/new computer: Options items do not overlap and stay inside the screen', a
   await open(page, '/new#/donors/all', 1440);
   await page.locator('#ui2Options > summary').click();
   const boxes = await page.locator('.ui2-options-panel > *').evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      return [r.x, r.y, r.right, r.bottom];
-    }),
+    els
+      .filter((e) => e.checkVisibility())
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.x, r.y, r.right, r.bottom];
+      }),
   );
-  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  expect(boxes.length).toBeGreaterThanOrEqual(1); // follow-up switch (the hide / deselect chips show in their own tabs)
   for (let i = 0; i < boxes.length; i++) {
     expect(boxes[i][0]).toBeGreaterThanOrEqual(0);
     expect(boxes[i][2]).toBeLessThanOrEqual(1440);
@@ -650,22 +669,31 @@ test('/new computer: Options items do not overlap and stay inside the screen', a
   }
 });
 
-test('/new computer: donor list is centred and narrow, with a short amount box', async ({
+test('/new computer: list on the left, filter panel on the right, lean rows, details in the name menu', async ({
   page,
 }) => {
   await open(page, '/new#/donors/all', 1440);
   const t = await page.locator('#donorTable').boundingBox();
-  expect(t.width).toBeLessThanOrEqual(761);
-  // the left menu stays beside the page, so the list is centred in the space to the right of it
+  const tabs = await page.locator('.donor-tabs').boundingBox();
+  // the left menu stays beside the page; the list sits to the right of it and the filter panel is the last column
   const side = await page.evaluate(
     () =>
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui2-side')) || 0,
   );
   expect(side).toBeGreaterThan(100);
-  expect(Math.abs(t.x + t.width / 2 - (side + 1440) / 2)).toBeLessThan(40);
-  await page.locator('.donor-row .donor-status').first().click();
-  const amt = await page.locator('.donor-row .donor-amount').first().boundingBox();
-  expect(amt.width).toBeLessThanOrEqual(110);
+  expect(t.x).toBeGreaterThanOrEqual(side - 1);
+  expect(t.x + t.width).toBeLessThanOrEqual(tabs.x + 1);
+  expect(tabs.x + tabs.width).toBeLessThanOrEqual(1440);
+  // lean rows: no status or amount column
+  await expect(page.locator('.donor-row .donor-status').first()).toBeHidden();
+  await expect(page.locator('.donor-row .donor-amount').first()).toBeHidden();
+  // a name tap opens the person's menu: big action lines first, the forms (amount box) folded under Edit details
+  await page.locator('.donor-row .donor-identity').first().click();
+  await expect(page.locator('.donor-row details[open] .donor-menu-status')).toBeVisible();
+  await expect(page.locator('.donor-row details[open] .donor-menu-amount-input')).toBeHidden();
+  await page.locator('.donor-row details[open] .donor-menu-edit-toggle').click();
+  const amt = await page.locator('.donor-row details[open] .donor-menu-amount-input').boundingBox();
+  expect(amt.width).toBeLessThanOrEqual(340);
 });
 
 test('/new Notes: tool buttons are small, centred and fully on screen (no scroll)', async ({

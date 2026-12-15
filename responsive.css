@@ -17524,3 +17524,42 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     margin-right: 106px !important;
   }
 }
+
+/* ---- Computer Donors: the list box is as tall as the screen allows (owner: "it needs to be long height").
+   The search moves up into the title row, left of + Add; the empty strip above the list (the follow-up
+   option now lives in Options) shrinks to a thin gap. Phone and tablet are unchanged. ---- */
+@media (min-width: 900px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-toolbar {
+    position: relative !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-toolbar
+    > #donorSearch {
+    position: absolute !important;
+    top: -54px !important;
+    right: 96px !important;
+    left: auto !important;
+    z-index: 3 !important;
+    flex: none !important;
+    width: 300px !important;
+    max-width: calc(100% - 96px - 380px) !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-table-wrap {
+    padding-top: 10px !important;
+  }
+}

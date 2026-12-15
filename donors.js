@@ -1625,6 +1625,8 @@
         (d.top_donor ? 'Remove from Top donors: ' : 'Add to Top donors: ') + d.name,
       );
     }
+    const topBtn = row.querySelector('.donor-top-btn');
+    if (topBtn) paintTop(topBtn, d);
     const topMenu = row.querySelector('.donor-menu-top');
     if (topMenu) topMenu.textContent = d.top_donor ? 'Remove from Top donors' : 'Add to Top donors';
     row.querySelector('.donor-name').textContent = d.name;
@@ -1831,6 +1833,15 @@
       ? allDonors.filter((d) => (tab === 'today' ? waitingToday(d) : d[flag])).length
       : 0;
     box.hidden = !starred;
+    const tool = el('donorDeselectTool');
+    if (tool) {
+      tool.hidden = !starred;
+      if (starred) {
+        tool.dataset.n = String(starred);
+        tool.title = DESELECT[tab].title;
+        tool.setAttribute('aria-label', 'Deselect all ' + starred + '. ' + DESELECT[tab].title);
+      }
+    }
     if (box.hidden) return;
     el('donorHideSent').hidden = tab !== 'important' || !n;
     el('donorHideSent').textContent = hideSent
@@ -1995,6 +2006,24 @@
     menu.append(head, dmNow, caseGroup, details, p.del);
   }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
+  /* Computer rows (owner, 2026-12-15): a Top button that is always visible, in every tab (the hover chip stays for tablets). */
+  function paintTop(btn, d) {
+    btn.dataset.on = String(!!d.top_donor);
+    btn.textContent = d.top_donor ? 'Top ✓' : '+ Top';
+    btn.setAttribute('aria-pressed', String(!!d.top_donor));
+    btn.setAttribute(
+      'aria-label',
+      (d.top_donor ? 'Remove from Top donors: ' : 'Add to Top donors: ') + d.name,
+    );
+    btn.title = d.top_donor ? 'Remove from Top donors' : 'Add to Top donors';
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      const now = allDonors.find((x) => x.id === d.id) || d;
+      if (now.top_donor) return change(now.id, { top_donor: false });
+      if (!now.important) await change(now.id, { important: true });
+      await change(now.id, { top_donor: true });
+    };
+  }
   function paintToday(btn, d) {
     const listed = waitingToday(d),
       off = listed && tab === 'today';
@@ -2338,6 +2367,14 @@
       el('donorDeselectAll').disabled = false;
     }
   };
+  /* Computer (owner, 2026-12-15: "add deselect in top tab and imp"): the same Deselect all as a tool in the title row,
+     so it is not buried under ⋯ More. CSS shows it only on a computer and only in tabs that have something to deselect. */
+  const deselectTool = make('button', 'donor-deselect-tool', 'Deselect');
+  deselectTool.id = 'donorDeselectTool';
+  deselectTool.type = 'button';
+  deselectTool.hidden = true;
+  deselectTool.onclick = () => el('donorDeselectAll').click();
+  page.querySelector('.donor-head').append(deselectTool);
   el('donorBatchForm').onsubmit = async (e) => {
     e.preventDefault();
     const secs = gapSecs(),
@@ -3893,7 +3930,10 @@
           const todayBtn = make('button', 'donor-today');
           todayBtn.type = 'button';
           paintToday(todayBtn, d);
-          row.append(star, ident, dm, status, amount, todayBtn, more);
+          const topBtn = make('button', 'donor-top-btn');
+          topBtn.type = 'button';
+          paintTop(topBtn, d);
+          row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
           frag.append(row);
           paintDelivery(row, d.delivery || 'Not contacted');
         }

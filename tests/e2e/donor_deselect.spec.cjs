@@ -37,6 +37,8 @@ for (const width of [390, 1280])
       if (width < 600)
         await page.locator('#dpMore').click(); // phone: ⋯ in the header
       else if (width < 900) await page.locator('#donorNavMore > summary').click();
+      else if (!(await page.locator('#ui2Options').evaluate((d) => d.open)))
+        await page.locator('#ui2Options > summary').click(); // computer: the ⋯ menu in the title row
       const chip = page.locator('#donorDeselectAll');
       await expect(chip).toBeVisible();
       await expect(chip).toHaveText(/^Deselect all \d+$/);
@@ -60,6 +62,8 @@ test('Donated tab: unmarking one donor takes that row out of the tab at once', a
   const rows = page.locator('.donor-row');
   await expect(rows.first()).toBeVisible();
   const before = await rows.count();
-  await rows.first().locator('.donor-status').click();
+  // Computer: the row has no status column; the name menu has the line Unmark donated.
+  await rows.first().locator('.donor-identity').click();
+  await rows.first().locator('.donor-menu-status').click();
   await expect(rows).toHaveCount(before - 1);
 });

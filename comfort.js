@@ -70,7 +70,10 @@
       toggle = document.getElementById('donorToggle');
     if (!head || !more || !bottom || !tabs) return;
     if (tabs.parentElement !== head)
-      head.insertBefore(tabs, document.getElementById('donorAdd') || more);
+      head.insertBefore(
+        tabs,
+        [document.getElementById('donorAdd'), more].find((n) => n && n.parentNode === head) || null,
+      );
     const panel = more.querySelector('.compact-nav-panel');
     if (phone.matches && panel) {
       /* More keeps only Bulk message. Test DM lives in the Send DMs setup (More options) and the
@@ -79,7 +82,7 @@
       if (test) (setup || panel).append(test);
       if (poster) bottom.append(poster);
     } else if (toggle) {
-      if (test) bottom.insertBefore(test, toggle);
+      if (test) bottom.insertBefore(test, toggle.parentNode === bottom ? toggle : null);
       if (poster) toggle.after(poster);
     }
   }

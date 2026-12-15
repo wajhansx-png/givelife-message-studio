@@ -166,7 +166,7 @@ for (const [w, h] of [
   }) => {
     const posts = await open(page, w, h, true);
     const dm = page.locator('#donorSendImportant');
-    await expect(dm).toHaveText('DM not contacted'); // All sends to everyone not DMed yet
+    await expect(dm).toHaveText('DM all'); // All sends to everyone not DMed yet
     for (const [tab, label, count] of [
       ['giki', 'DM Giki', 3],
       ['fast', 'DM Fast', 2],
@@ -179,7 +179,7 @@ for (const [w, h] of [
       // what you read (phone: the small pill "DM 3", which opens the send sheet first)
       await expect
         .poll(() => shown(dm), { message: tab })
-        .toBe(w < 600 ? `DM ${count}` : `${label} (${count})`);
+        .toBe(w < 600 ? `DM ${count}` : w < 900 ? `${label} (${count})` : `${label} · ${count}`);
       await dm.click();
       await expect(page.locator('#batchAudience'), tab).toContainText(`${count} not contacted yet`);
       await expect(page.locator('#batchCount'), tab).toHaveValue(String(count));
@@ -192,12 +192,12 @@ for (const [w, h] of [
       await expect(page.locator('#batchStart')).toBeHidden();
     }
     await goTab(page, 'all');
-    await expect(dm).toHaveText('DM not contacted'); // back on All
-    await expect.poll(() => shown(dm)).toMatch(w < 600 ? /^DM \d+$/ : /^DM not contacted \(\d+\)$/);
+    await expect(dm).toHaveText('DM all'); // back on All
+    await expect.poll(() => shown(dm)).toMatch(w < 600 ? /^DM \d+$/ : /^DM all\b.*\d+\)?$/);
     await goTab(page, 'important');
-    await expect(dm).toHaveText('DM ★ Important'); // Important keeps its own list
+    await expect(dm).toHaveText('DM Important'); // Important keeps its own list
     await goTab(page, 'top');
-    await expect(dm).toHaveText('DM Top donors');
+    await expect(dm).toHaveText('DM Top');
   });
 
 test('a person in a school tab has the same options as in All', async ({ page }) => {
@@ -210,10 +210,12 @@ test('a person in a school tab has the same options as in All', async ({ page })
       ),
     );
   const menu = async () => {
-    await row().locator('.donor-more summary').click();
-    return row()
+    await row().locator('.donor-identity').click(); // computer: a name tap opens the person's menu
+    const text = await row()
       .locator('.donor-more')
       .evaluate((m) => m.innerText.replace(/\s+/g, ' ').trim());
+    await page.keyboard.press('Escape'); // close it again
+    return text;
   };
   const inAll = await options();
   expect(inAll.length).toBeGreaterThan(4); // star, DM, donated, calendar, ···
@@ -256,7 +258,7 @@ test('a school DM leaves out people already contacted unless Include contacted i
   expect(posts[1].limit).toBe(3);
 });
 
-test('wide screen: the tab row slides inside its box, the mouse wheel moves it, the search stays on screen', async ({
+test('wide screen: the tabs are a side list inside the screen, every tab is reachable, the search stays on screen', async ({
   page,
 }) => {
   await open(page, 1280, 720, false);
@@ -266,12 +268,25 @@ test('wide screen: the tab row slides inside its box, the mouse wheel moves it, 
   const search = await page.locator('#donorSearch').boundingBox();
   expect(search.x + search.width, 'search on screen').toBeLessThanOrEqual(1280);
   const over = await strip.evaluate((e) => e.scrollWidth - e.clientWidth);
-  expect(over, '11 tabs are wider than the row').toBeGreaterThan(0);
-  await page.mouse.move(box.x + 80, box.y + box.height / 2);
-  await page.mouse.wheel(0, 200);
-  await expect.poll(() => strip.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
-  await page.mouse.wheel(0, -2000);
-  await expect.poll(() => strip.evaluate((e) => e.scrollLeft)).toBe(0);
+  expect(over, 'the side list never slides sideways').toBeLessThanOrEqual(0);
+  for (const tab of [
+    'all',
+    'important',
+    'today',
+    'top',
+    'not_contacted',
+    'giki',
+    'fast',
+    'lse',
+    'donated',
+    'volunteers',
+  ]) {
+    const b = strip.locator(`[data-tab="${tab}"]`);
+    await b.scrollIntoViewIfNeeded();
+    const r = await b.boundingBox();
+    expect(r.x + r.width, tab).toBeLessThanOrEqual(1280);
+    expect(r.height, tab).toBeGreaterThanOrEqual(40);
+  }
 });
 
 /* Donors phone look (owner, 2026-12-13): one colour per meaning. A school donor's row carries data-school and shows a

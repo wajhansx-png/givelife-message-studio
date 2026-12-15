@@ -17525,41 +17525,4205 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
   }
 }
 
-/* ---- Computer Donors: the list box is as tall as the screen allows (owner: "it needs to be long height").
-   The search moves up into the title row, left of + Add; the empty strip above the list (the follow-up
-   option now lives in Options) shrinks to a thin gap. Phone and tablet are unchanged. ---- */
+/* ======== Computer Donors redesign (owner, 2026-12-15;
+ approved pictures final_desk_*) ======== Title row: Donors | Messages, Search, + Add, ⋯. Body: the list (left, full height) and a filter panel (right: Show / School). Bottom bar: ‹ Back, Test DM, Auto, Poster, Timer, then the DM button of the open tab (blue, right). While DMs run or are paused the four tools make room for the status bar. Phone and tablet are unchanged. */
 @media (min-width: 900px) {
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
-    ):not(#l)
+    ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
-    .donor-toolbar {
-    position: relative !important;
+    .donor-shell {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 254px !important;
+    grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+    column-gap: 16px !important;
+    row-gap: 10px !important;
+    align-items: stretch !important;
+    max-width: 1060px !important;
+    padding: 12px 20px !important;
   }
+  /* title row */
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
-    ):not(#l)
+    ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
-    .donor-toolbar
-    > #donorSearch {
-    position: absolute !important;
-    top: -54px !important;
-    right: 96px !important;
-    left: auto !important;
-    z-index: 3 !important;
-    flex: none !important;
-    width: 300px !important;
-    max-width: calc(100% - 96px - 380px) !important;
+    .donor-head {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    padding: 0 !important;
     margin: 0 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
-    ):not(#l)
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSearch {
+    order: 1 !important;
+    flex: 0 1 340px !important;
+    width: 340px !important;
+    min-width: 120px !important;
+    height: 44px !important;
+    margin: 0 auto 0 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 12px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore {
+    order: 6 !important;
+    flex: none !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options {
+    order: 7 !important;
+    position: relative !important;
+    flex: none !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary {
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #2c2c2e !important;
+    color: #fff !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    list-style: none !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary::-webkit-details-marker {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary::after {
+    content: none !important;
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options:not([open])
+    > .ui2-options-panel {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options[open]
+    > .ui2-options-panel {
+    position: absolute !important;
+    top: 52px !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: auto !important;
+    z-index: 30 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 280px !important;
+    padding: 12px !important;
+    border: 1px solid #38383a !important;
+    border-radius: 14px !important;
+    background: #1c1c1e !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .ui2-options-panel
+    #donorHideRow:not([hidden]) {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .ui2-options-panel
+    #donorHideRow
+    > button {
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+  /* body: list (left) and filter panel (right) */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-toolbar {
+    display: contents !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-table-wrap,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorMessages,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-table-wrap {
-    padding-top: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-table-wrap
+    > #donorTable {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+    background: #1c1c1e !important;
+    border: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorsPage#donorsPage
+    .donor-tabs,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    align-self: stretch !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8px 6px !important;
+    overflow: hidden auto !important;
+    border-radius: 16px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab] {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex: none !important;
+    width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #e5e5ea !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][aria-selected='true'] {
+    background: #0a66e8 !important;
+    color: #fff !important;
+    font-weight: 650 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-name {
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-count {
+    flex: none !important;
+    margin-left: 8px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: #0a84ff !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][aria-selected='true']
+    .tab-count {
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='all'] {
+    order: 1 !important;
+    margin-top: 20px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='important'] {
+    order: 2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='today'] {
+    order: 3 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='top'] {
+    order: 4 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='not_contacted'] {
+    order: 5 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='giki'] {
+    order: 6 !important;
+    margin-top: 28px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='fast'] {
+    order: 7 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='lse'] {
+    order: 8 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='donated'] {
+    order: 9 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='volunteers'] {
+    order: 10 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='all']::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='giki']::before {
+    position: absolute !important;
+    left: 12px !important;
+    top: -20px !important;
+    color: #8e8e93 !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='all']::before {
+    content: 'Show' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='giki']::before {
+    content: 'School' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > :is(
+      [data-tab='giki'],
+      [data-tab='fast'],
+      [data-tab='lse'],
+      [data-tab='donated'],
+      [data-tab='volunteers']
+    )
+    .tab-name::before {
+    content: '' / '' !important;
+    display: inline-block !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin-right: 10px !important;
+    border-radius: 50% !important;
+    background: #8e8e93 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='giki']
+    .tab-name::before {
+    background: #4fc8e6 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='fast']
+    .tab-name::before {
+    background: #ffa03a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='lse']
+    .tab-name::before {
+    background: #b886ff !important;
+  }
+  /* Messages screen: no filter panel, the page takes the whole width */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-tabs {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages {
+    grid-column: 1 / -1 !important;
+  }
+  /* rows: ★ · name (+ school dot) · DM pill · calendar */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row {
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) auto 48px !important;
+    align-items: center !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px 0 4px !important;
+    border-bottom: 1px solid #2c2c2e !important;
+    background: transparent !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-star {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #8e8e93 !important;
+    font-size: 19px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-star[aria-pressed='true'] {
+    color: #ffd60a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-identity {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-name {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 17px !important;
+    font-weight: 500 !important;
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-name::before {
+    content: none !important;
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school]:not([data-school=''])
+    .donor-name::after {
+    content: '' !important;
+    display: inline-block !important;
+    flex: none !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin-left: 9px !important;
+    border-radius: 50% !important;
+    background: var(--sch, #8f97b3) !important;
+    vertical-align: middle !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school='giki'] {
+    --sch: #4fc8e6;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school='fast'] {
+    --sch: #ffa03a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school='lse'] {
+    --sch: #b886ff;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-identity
+    > .donor-top-chip,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > :is(.donor-status, .donor-amount),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-more
+    > summary {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-more {
+    position: absolute !important;
+    right: 56px !important;
+    top: 0 !important;
+    width: 0 !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row {
+    position: relative !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-dm {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 84px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 8px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 17px !important;
+    background: rgba(10, 132, 255, 0.22) !important;
+    color: #0a84ff !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-dm::after {
+    content: attr(data-mobile-label) !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-sent='true']
+    > .donor-dm:not([data-again='1']) {
+    background: transparent !important;
+    color: #30d158 !important;
+    opacity: 0.8 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-sent='true']
+    > .donor-dm:not([data-again='1'])::after {
+    font-weight: 500 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-no-number='true']
+    > .donor-dm {
+    background: #2c2c2e !important;
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #8e8e93 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today[data-on='true'] {
+    color: #0a84ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today
+    .dt-tile {
+    display: grid !important;
+    place-items: center !important;
+    width: auto !important;
+    height: auto !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today
+    svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  /* bottom bar: ‹ Back · Test DM · Auto · Poster · Timer ········ DM <tab> · N */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > :is(#donorMainBottom, #donorPace, #donorTest, .donor-poster-toggle) {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    width: auto !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    border: 1px solid #38383a !important;
+    border-radius: 12px !important;
+    background: #1c1c1e !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom {
+    order: 9 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorTest {
+    order: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-auto-toggle {
+    order: 2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle:not(.donor-auto-toggle) {
+    order: 3 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorPace {
+    order: 4 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorResumeStatus {
+    order: 5 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorToggle:not([hidden]) {
+    order: 6 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorSendImportant {
+    order: 8 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle {
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle
+    > input {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle::after {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #8e8e93 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-auto-toggle::after {
+    content: 'Auto OFF' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-auto-toggle:has(input:checked) {
+    border-color: #1f6b3a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-auto-toggle:has(input:checked)::after {
+    content: '● Auto ON' / '' !important;
+    color: #30d158 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle:not(.donor-auto-toggle)::after {
+    content: 'Poster off' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle:not(.donor-auto-toggle):has(input:checked)::after {
+    content: 'Poster ✓' / '' !important;
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorSendImportant {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    width: 220px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: #0a66e8 !important;
+    color: #fff !important;
+    font-size: 16px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorSendImportant[data-ui2-count]:not([data-ui2-count=''])::after {
+    content: ' · ' attr(data-ui2-count) !important;
+    white-space: pre !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorSendImportant:disabled {
+    background: #2c2c2e !important;
+    color: #8e8e93 !important;
+  }
+  /* sending or paused: the tools make room for the status bar;
+ DM turns grey */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(.donor-bottom[data-ui2-running])
+    .donor-head
+    > :is(#donorTest, .donor-poster-toggle, #donorPace),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorResumeStatus:not([hidden]))
+    .donor-head
+    > :is(#donorTest, .donor-poster-toggle, #donorPace) {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(.donor-bottom[data-ui2-running])
+    .donor-head
+    > #donorSendImportant,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorResumeStatus:not([hidden]))
+    .donor-head
+    > #donorSendImportant {
+    background: #2c2c2e !important;
+    color: #8e8e93 !important;
+  }
+  /* bottom centre: Donors | Messages */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #ddSeg {
+    order: 7 !important;
+    display: flex !important;
+    flex: none !important;
+    gap: 0 !important;
+    height: 48px !important;
+    margin: 0 auto !important;
+    padding: 3px !important;
+    box-sizing: border-box !important;
+    border-radius: 12px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > #donorSendImportant {
+    margin-left: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > :is(#ddDonors, .donor-message-tablist) {
+    display: grid !important;
+    place-items: center !important;
+    flex: none !important;
+    width: 112px !important;
+    height: 42px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors {
+    color: #8e8e93 !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors
+    > span,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors
+    > small {
+    display: inline !important;
+    font-size: inherit !important;
+    color: inherit !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors
+    > small {
+    margin-left: 4px !important;
+    font-weight: 500 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors[aria-pressed='true'] {
+    background: #3a3a3c !important;
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > .donor-message-tablist:has(#donorMessagesTab[aria-selected='true']) {
+    background: #3a3a3c !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > .donor-message-tablist
+    > #donorMessagesTab {
+    width: 100% !important;
+    height: 42px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #8e8e93 !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > .donor-message-tablist
+    > #donorMessagesTab[aria-selected='true'] {
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-title {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors:not(#x) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+}
+
+/* narrower computer windows: Test DM and Poster live in the Timer window (More options) so the bar still fits */
+@media (min-width: 900px) and (max-width: 1259.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > :is(#donorTest, .donor-poster-toggle:not(.donor-auto-toggle)) {
+    display: none !important;
+  }
+}
+@media (min-width: 900px) and (max-width: 1079.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 56px !important;
+    row-gap: 8px !important;
+    padding: 6px 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #ddSeg {
+    margin: 0 auto 0 0 !important;
+  }
+}
+@media (min-width: 900px) {
+  /* ---- Messages screen (owner: "fix message screen UI"): no title row, one clean column; the bottom bar keeps only
+   Donors | Messages in the middle and Back on the right ---- */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-head {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    grid-row: 1 / 3 !important;
+    grid-column: 1 / -1 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 2px 0 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-bottom
+    > :is(#donorSendImportant, #donorTest, #donorPace, .donor-poster-toggle) {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-bottom
+    > #ddSeg {
+    margin: 0 auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-followup {
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-subtabs {
+    display: inline-flex !important;
+    gap: 0 !important;
+    width: auto !important;
+    height: 44px !important;
+    padding: 3px !important;
+    border-radius: 12px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-subtabs
+    > button {
+    height: 38px !important;
+    min-height: 0 !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #8e8e93 !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-subtabs
+    > button[aria-selected='true'] {
+    background: #3a3a3c !important;
+    color: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px 12px !important;
+    width: min(760px, 100%) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-current {
+    flex: none !important;
+    font-size: 18px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-write-case {
+    flex: none !important;
+    height: 38px !important;
+    min-height: 0 !important;
+    padding: 0 14px !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-extras {
+    flex: 1 1 280px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    gap: 4px !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-label {
+    color: #8e8e93 !important;
+    font-size: 13px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-progress {
+    width: min(760px, 100%) !important;
+    flex: none !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: min(640px, 100%) !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    .ui2-bank-back {
+    display: none !important;
+  }
+  /* the tools and the DM button sit in the title row (owner: no buttons in the bottom bar but Donors | Messages and Back) */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSearch {
+    order: 1 !important;
+    flex: 0 1 220px !important;
+    width: 220px !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest {
+    order: 2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-auto-toggle {
+    order: 3 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-poster-toggle:not(.donor-auto-toggle) {
+    order: 4 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace {
+    order: 5 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant {
+    order: 8 !important;
+    margin: 0 0 0 auto !important;
+    width: 190px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore {
+    order: 9 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options {
+    order: 10 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #ddSeg {
+    margin: 0 auto !important;
+  }
+  /* resets for old rules that moved the bar buttons around */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary {
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary
+    > span {
+    font-size: 22px !important;
+    line-height: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-star::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-star::after {
+    content: none !important;
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > :is(#donorMainBottom, #donorPace, #donorTest, .donor-poster-toggle, #donorSendImportant) {
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    inset-inline: auto !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle {
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > .donor-poster-toggle
+    > * {
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom {
+    order: 9 !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-title {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > label.donor-poster-toggle:not(#x):not(#y) {
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    :is(.donor-head, .donor-bottom)
+    > label.donor-poster-toggle:not(#x):not(#y)::after {
+    font-size: 15px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row:not(#x) {
+    border-left: 0 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    #donorMessagesTab
+    svg,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    #donorMessagesTab::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    #donorMessagesTab::after {
+    display: none !important;
+    content: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSearch {
+    flex: 1 1 150px !important;
+    min-width: 130px !important;
+    max-width: 260px !important;
+    width: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant {
+    width: 170px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle {
+    padding: 0 12px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    row-gap: 6px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-current {
+    order: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-write-case {
+    order: 2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-heading
+    > .bank-extras {
+    order: 3 !important;
+    flex: 1 1 320px !important;
+    align-items: flex-end !important;
+    margin-left: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    flex-wrap: nowrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-label {
+    margin-right: 2px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    flex-wrap: wrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    :is(.bm-chip, .bank-extras-label) {
+    white-space: nowrap !important;
+    flex: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > .bank-order {
+    flex: 0 0 100% !important;
+    text-align: right !important;
+    color: #8e8e93 !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    white-space: normal !important;
+  }
+  /* ---- Messages screen v2 (owner: "message screen sucks"): the same two-column shape as Donors. The message sits big on
+   the left like in WhatsApp; the right column is one calm panel (number, Write Case, Also send) and one action panel
+   (Next, Regenerate, More). No progress bar, no boxes inside boxes. ---- */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 270px !important;
+    grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+    column-gap: 16px !important;
+    row-gap: 12px !important;
+    align-items: start !important;
+    justify-items: stretch !important;
+    padding: 0 0 4px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-followup {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-progress {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-workspace {
+    display: contents !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    article.bank-message {
+    grid-column: 1 !important;
+    grid-row: 2 / span 3 !important;
+    align-self: stretch !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+    border-radius: 16px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-current {
+    order: 1 !important;
+    font-size: 19px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case {
+    order: 2 !important;
+    width: 100% !important;
+    height: 42px !important;
+    border-radius: 10px !important;
+    background: #2c2c2e !important;
+    border: 0 !important;
+    font-size: 15px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-extras {
+    order: 3 !important;
+    flex: none !important;
+    width: 100% !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-label {
+    flex: 0 0 100% !important;
+    color: #8e8e93 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip {
+    height: 36px !important;
+    min-height: 0 !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: #2c2c2e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > .bank-order {
+    flex: 0 0 100% !important;
+    text-align: left !important;
+    color: #8e8e93 !important;
+    font-size: 12.5px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-next {
+    order: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-regenerate {
+    order: 2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more {
+    order: 3 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > :is(.ui2-desktop-next, .ui2-desktop-regenerate, .ui2-bank-more > summary) {
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    article.bank-message {
+    align-self: start !important;
+  }
+  /* Volunteers: its own screen (people, message, Back / DM all / + Add) fills the left column; the tools do not apply */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers:not([hidden])
+    > .vol-workspace {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers:not([hidden])
+    > .vol-foot {
+    flex: none !important;
+    width: auto !important;
+    position: static !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-panel='volunteers']
+    .donor-head
+    > :is(#donorTest, .donor-poster-toggle, #donorPace, #donorSendImportant, #donorSearch) {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-panel='volunteers']
+    .donor-head
+    > #donorNavMore {
+    margin-left: auto !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks {
+    order: 7 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    height: 48px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: #5e5ce6 !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks[hidden] {
+    display: none !important;
+  }
+  /* ---- Icons over words (owner: "prefer icons over text"). Names stay for screen readers (the words keep their place in
+   the button, only drawn at size 0). ---- */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .ddi:not(#x):not(#y)::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .ddi2:not(#x):not(#y)::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: currentColor !important;
+    -webkit-mask: var(--ddi) center / contain no-repeat !important;
+    mask: var(--ddi) center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary:not(#x):not(#y) {
+    font-size: 0 !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 3h6M10 3v6l-5.2 9.3A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.7L14 9V3%22/%3E%3Cpath d=%22M7.5 15h9%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 12a9 9 0 0 0-15.5-6.2L3 8%22/%3E%3Cpath d=%22M3 3v5h5%22/%3E%3Cpath d=%22M3 12a9 9 0 0 0 15.5 6.2L21 16%22/%3E%3Cpath d=%22M21 21v-5h-5%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle)::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2216%22 rx=%223%22/%3E%3Ccircle cx=%229%22 cy=%2210%22 r=%221.7%22/%3E%3Cpath d=%22m21 16-5-5-9 9%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2213.5%22 r=%227.5%22/%3E%3Cpath d=%22M12 9.5v4l2.5 2M9.5 2.5h5%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m15 5-7 7 7 7%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5v14M5 12h14%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 12v9H4v-9%22/%3E%3Cpath d=%22M2 7h20v5H2zM12 22V7%22/%3E%3Cpath d=%22M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z%22/%3E%3C/svg%3E');
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m22 2-7 20-4-9-9-4z%22/%3E%3Cpath d=%22M22 2 11 13%22/%3E%3C/svg%3E');
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z%22/%3E%3C/svg%3E');
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 7px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    #donorMessagesTab::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.9 20A9 9 0 1 0 4 16.1L2 22z%22/%3E%3Cpath d=%22M8.5 10.5h7M8.5 13.5h4.5%22/%3E%3C/svg%3E');
+    width: 20px !important;
+    height: 20px !important;
+    margin-right: 7px !important;
+    display: inline-block !important;
+    content: '' !important;
+    vertical-align: middle !important;
+    background: currentColor !important;
+    -webkit-mask: var(--ddi) center / contain no-repeat !important;
+    mask: var(--ddi) center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > :is(#donorTest, label.donor-poster-toggle, .donor-thanks, #donorSendImportant),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > #ddDonors::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 24px;
+    height: 24px;
+    background: currentColor !important;
+    -webkit-mask: var(--ddi) center / contain no-repeat !important;
+    mask: var(--ddi) center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 22px !important;
+    height: 22px !important;
+    margin-right: 8px !important;
+    background: currentColor !important;
+    -webkit-mask: var(--ddi) center / contain no-repeat !important;
+    mask: var(--ddi) center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y) {
+    font-size: 0 !important;
+    padding: 0 14px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace::after {
+    content: attr(data-gap) !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle::after {
+    content: none !important;
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle:not(:has(input:checked)),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle):not(:has(input:checked)) {
+    color: #6c6c70 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle:has(input:checked) {
+    color: #30d158 !important;
+    border-color: #1f6b3a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle:has(input:checked)::after {
+    content: '' !important;
+    display: block !important;
+    position: absolute !important;
+    top: 7px !important;
+    right: 7px !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #30d158 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle):has(input:checked)::after {
+    content: '✓' !important;
+    display: grid !important;
+    place-items: center !important;
+    position: absolute !important;
+    top: 5px !important;
+    right: 5px !important;
+    width: 14px !important;
+    height: 14px !important;
+    border-radius: 50% !important;
+    background: #30d158 !important;
+    color: #000 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle):not(:has(input:checked))::after {
+    content: '' !important;
+    display: block !important;
+    position: absolute !important;
+    left: 11px !important;
+    right: 11px !important;
+    top: 50% !important;
+    height: 2px !important;
+    background: #6c6c70 !important;
+    transform: rotate(-35deg) !important;
+  }
+  /* ---- Messages: the message in the exact middle, narrow like a WhatsApp bubble; options left, actions right; no scroll ---- */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 430px) minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    column-gap: 20px !important;
+    overflow: hidden !important;
+    align-items: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-followup {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    article.bank-message {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    align-self: center !important;
+    width: 100% !important;
+    max-width: 430px !important;
+    justify-self: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+    align-self: center !important;
+    width: 210px !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions {
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+    align-self: center !important;
+    width: 64px !important;
+    padding: 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > :is(.ui2-desktop-next, .ui2-desktop-regenerate, .ui2-bank-more > summary) {
+    font-size: 0 !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more {
+    width: 48px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more
+    > summary:not(#x):not(#y) {
+    font-size: 0 !important;
+    line-height: 0 !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+  }
+  /* Donated tab: people who already gave are thanked, not asked again (Thank donors replaces DM) */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-panel='donated']
+    .donor-head
+    > #donorSendImportant:not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+  /* pair buttons: a little air between icon and word */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > button:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    .donor-message-tablist
+    > button:not(#x):not(#y) {
+    gap: 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-next::before {
+    content: '' !important;
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: currentColor !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14M13 6l6 6-6 6%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+    mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14M13 6l6 6-6 6%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-regenerate::before {
+    content: '' !important;
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: currentColor !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 12a9 9 0 0 0-15.5-6.2L3 8%22/%3E%3Cpath d=%22M3 3v5h5%22/%3E%3Cpath d=%22M3 12a9 9 0 0 0 15.5 6.2L21 16%22/%3E%3Cpath d=%22M21 21v-5h-5%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+    mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 12a9 9 0 0 0-15.5-6.2L3 8%22/%3E%3Cpath d=%22M3 3v5h5%22/%3E%3Cpath d=%22M3 12a9 9 0 0 0 15.5 6.2L21 16%22/%3E%3Cpath d=%22M21 21v-5h-5%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more
+    > summary::before {
+    content: '' !important;
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: currentColor !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%225%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3Ccircle cx=%2219%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+    mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%225%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3Ccircle cx=%2219%22 cy=%2212%22 r=%221.2%22 fill=%22black%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-label,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > .bank-order {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    gap: 8px !important;
+    justify-content: flex-end !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip {
+    position: relative !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    align-items: center !important;
+    border-radius: 14px !important;
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip
+    > input {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip
+    > span {
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip::before {
+    content: '' !important;
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: #8e8e93 !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 14 4 9l5-5%22/%3E%3Cpath d=%22M20 20v-7a4 4 0 0 0-4-4H4%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+    mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 14 4 9l5-5%22/%3E%3Cpath d=%22M20 20v-7a4 4 0 0 0-4-4H4%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(#msgPdf)::before {
+    -webkit-mask-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z%22/%3E%3Cpath d=%22M14 2v6h6M9 13h6M9 17h6%22/%3E%3C/svg%3E') !important;
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z%22/%3E%3Cpath d=%22M14 2v6h6M9 13h6M9 17h6%22/%3E%3C/svg%3E') !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(#msgVideo)::before {
+    -webkit-mask-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%222.5%22 y=%225%22 width=%2214%22 height=%2214%22 rx=%223%22/%3E%3Cpath d=%22m16.5 10 5-3v10l-5-3%22/%3E%3C/svg%3E') !important;
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%222.5%22 y=%225%22 width=%2214%22 height=%2214%22 rx=%223%22/%3E%3Cpath d=%22m16.5 10 5-3v10l-5-3%22/%3E%3C/svg%3E') !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(input:checked) {
+    background: #0a66e8 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(input:checked)::before {
+    background: #fff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case {
+    font-size: 0 !important;
+    width: 48px !important;
+    height: 48px !important;
+    align-self: flex-end !important;
+    border-radius: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case::before {
+    content: '' !important;
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: currentColor !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22/%3E%3Crect x=%228%22 y=%222%22 width=%228%22 height=%224%22 rx=%221.2%22/%3E%3Cpath d=%22M12 11v6M9 14h6%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+    mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22/%3E%3Crect x=%228%22 y=%222%22 width=%228%22 height=%224%22 rx=%221.2%22/%3E%3Cpath d=%22M12 11v6M9 14h6%22/%3E%3C/svg%3E')
+      center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-current {
+    text-align: right !important;
+    font-size: 17px !important;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 700px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab] {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* ---- Clear words (owner: "clear CTA of each button"): every icon carries its short word. Tools = icon over word,
+   like the phone bar; the real names stay for screen readers (the drawn words have an empty alt). ---- */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary:not(#x):not(#y) {
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y) {
+    width: 84px !important;
+    min-width: 84px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks::before,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary::before {
+    width: 22px !important;
+    height: 22px !important;
+    margin: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary:not(#x):not(#y)::after {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    color: inherit !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 13px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorTest:not(#x):not(#y)::after {
+    content: 'Test DM' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle:not(#x):not(#y)::after {
+    content: 'Auto off' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-auto-toggle:has(input:checked):not(#x):not(#y)::after {
+    content: 'Auto on' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle):not(#x):not(#y)::after {
+    content: 'Poster off' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > label.donor-poster-toggle:not(.donor-auto-toggle):has(input:checked):not(#x):not(#y)::after {
+    content: 'Poster on' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y)::after {
+    content: 'Timer ' attr(data-gap) / '' !important;
+    font-size: 11px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > .donor-thanks:not(#x):not(#y)::after {
+    content: 'Thank' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary:not(#x):not(#y)::after {
+    content: 'Add' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary:not(#x):not(#y)::after {
+    content: 'More' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary
+    > span {
+    font-size: 18px !important;
+    line-height: 22px !important;
+    height: 22px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorNavMore
+    > summary {
+    background: #1c3a66 !important;
+    color: #5eaaff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom:not(#x):not(#y) {
+    width: 96px !important;
+    min-width: 96px !important;
+    height: 48px !important;
+    gap: 4px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > #donorMainBottom:not(#x):not(#y)::after {
+    content: 'Back' / '' !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #fff !important;
+  }
+  /* row: the calendar icon says Today, and Remove inside the To DM today tab */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto 92px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today:not(#x):not(#y) {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 84px !important;
+    height: 44px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today:not(#x):not(#y)::after {
+    content: 'Today' / '';
+    font-size: 12.5px;
+    font-weight: 600;
+    color: inherit;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today[data-on='true']:not(#x):not(#y)::after {
+    content: 'Listed' / '';
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today:has(.dt-x):not(#x):not(#y)::after {
+    content: 'Remove' / '';
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-today
+    svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  /* Messages: words under the icons */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > :is(.ui2-desktop-next, .ui2-desktop-regenerate, .ui2-bank-more > summary):not(#x):not(#y) {
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 72px !important;
+    height: 56px !important;
+    font-size: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions {
+    width: 88px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more {
+    width: 72px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > :is(.ui2-desktop-next, .ui2-desktop-regenerate, .ui2-bank-more > summary):not(#x):not(
+      #y
+    )::after {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 13px !important;
+    color: inherit !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-next:not(#x):not(#y)::after {
+    content: 'Next' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-desktop-regenerate:not(#x):not(#y)::after {
+    content: 'Regenerate' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more
+    > summary:not(#x):not(#y)::after {
+    content: 'More' / '' !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:not(#x):not(#y),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case:not(#x):not(#y) {
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 64px !important;
+    height: 56px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:not(#x):not(#y)::after,
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case:not(#x):not(#y)::after {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 13px !important;
+    color: inherit !important;
+    white-space: nowrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:not(#x):not(#y)::after {
+    content: 'Follow-up' / '';
+    color: #aeaeb2;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(#msgPdf):not(#x):not(#y)::after {
+    content: 'PDF' / '';
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(#msgVideo):not(#x):not(#y)::after {
+    content: 'Video' / '';
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip:has(input:checked):not(#x):not(#y)::after {
+    color: #fff;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    > .bank-heading
+    > .bank-write-case:not(#x):not(#y)::after {
+    content: 'Write case' / '';
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel {
+    gap: 6px !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* second pass: names stay but take no room; More and the pair get their size; Thank only on Donated */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):not([data-panel='donated'])
+    .donor-head
+    > .donor-thanks:not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-extras-panel
+    > label.bm-chip
+    > span:not(#x):not(#y):not(#z) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more
+    > summary:not(#x):not(#y):not(#z) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    width: 72px !important;
+    height: 56px !important;
+    border-radius: 14px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .ui2-desktop-edit:not(#x):not(#y):not(#z),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .ui2-desktop-copy:not(#x):not(#y):not(#z) {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-width: 34px !important;
+    padding: 0 10px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .ui2-desktop-edit:not(#x):not(#y):not(#z)::after {
+    content: 'Edit' / '';
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .ui2-desktop-copy:not(#x):not(#y):not(#z)::after {
+    content: 'Copy' / '';
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > button:not(#x):not(#y):not(#z),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    .donor-message-tablist
+    > button:not(#x):not(#y):not(#z) {
+    padding: 0 18px !important;
+    gap: 8px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #ui2Options
+    > summary:not(#x):not(#y):not(#z) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* third pass */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    #donorMessages
+    .bank-actions
+    > .ui2-bank-more
+    > summary:not(#x):not(#y):not(#z)::after {
+    content: 'More' / '' !important;
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 13px !important;
+    color: #dfe5ee !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg:not(#x):not(#y):not(#z) {
+    width: max-content !important;
+    min-width: 0 !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* fourth pass: the pair is as wide as its words */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > :is(#ddDonors, .donor-message-tablist):not(#x):not(#y):not(#z) {
+    width: auto !important;
+    min-width: 132px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #ddSeg
+    > .donor-message-tablist
+    > #donorMessagesTab:not(#x):not(#y):not(#z) {
+    width: 100% !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* fifth pass: the list box steps aside on the Volunteers and Messages screens (it must not sit on top of them) */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-panel='volunteers']
+    .donor-table-wrap:not(#x):not(#y):not(#z),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-table-wrap:not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* sixth pass: the phone dock's leftovers (built at a narrow width) stay out of the computer bar */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-bottom
+    > :is(#dpBack, #dpInfo, #dpStatus):not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* seventh pass: the Add volunteer box opens above its own button again */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers
+    .vol-foot
+    > .vol-add-panel:not(#x):not(#y):not(#z) {
+    position: relative !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* eighth pass: the Volunteers Back wears the same dark button as the donor Back */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    #donorVolunteers
+    .vol-back:not(#x):not(#y):not(#z) {
+    background: #1c1c1e !important;
+    color: #fff !important;
+    border-color: #38383a !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* ninth pass: the name menu sits above the title row and carries the lines the lean row no longer shows */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more[open]
+    > div:not(#x):not(#y):not(#z) {
+    z-index: 80 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .donor-menu-top:not(#x):not(#y):not(#z) {
+    display: block !important;
+    min-height: 44px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .donor-menu-amount:not(#x):not(#y):not(#z) {
+    display: grid !important;
+    gap: 6px !important;
+    margin: 4px 0 !important;
+    padding: 8px 12px !important;
+    border-radius: 12px !important;
+    background: #2c2c2e !important;
+    color: #fff !important;
+    font-size: 14px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .donor-menu-amount-input:not(#x):not(#y):not(#z) {
+    display: block !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    font-size: 16px !important;
+  }
+}
+/* narrow computer windows: the fallbacks come back after the icon block (it re-showed the two tools) */
+@media (min-width: 900px) and (max-width: 1259.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > :is(#donorTest, .donor-poster-toggle:not(.donor-auto-toggle)):not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+}
+@media (min-width: 900px) and (max-width: 1079.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant:not(#x):not(#y):not(#z) {
+    width: 136px !important;
+    padding: 0 10px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant:not(#x):not(#y):not(#z)::before {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorPace:not(#x):not(#y):not(#z) {
+    width: 76px !important;
+    min-width: 76px !important;
+  }
+}
+
+@media (min-width: 900px) {
+  /* tenth pass: the person menu (owner: "fix menu ui easier"): name on top, four big lines, forms folded away */
+  /* the row with an open menu rises above the title row (the row is its own layer, z 40, the title row is 50) */
+  /* name and Close stay on top while the details scroll */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .dm-menu
+    .dm-menu-head:not(#x):not(#y):not(#z) {
+    position: sticky !important;
+    top: -14px !important;
+    z-index: 3 !important;
+    margin: -14px -14px 12px !important;
+    padding: 14px !important;
+    background: #1c1c1e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row:has(.donor-more[open]):not(#x):not(#y):not(#z) {
+    z-index: 100 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more[open]:not(#x):not(#y):not(#z)::before {
+    content: '' !important;
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.5) !important;
+    z-index: 79 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more[open]
+    > .dm-menu:not(#x):not(#y):not(#z) {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    display: block !important;
+    width: 360px !important;
+    max-width: calc(100vw - 48px) !important;
+    max-height: calc(100vh - 48px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    border: 1px solid #38383a !important;
+    border-radius: 20px !important;
+    background: #1c1c1e !important;
+    box-shadow: none !important;
+    z-index: 80 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-menu-head:not(#x):not(#y):not(#z) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 0 12px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-menu-title:not(#x):not(#y):not(#z) {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-menu
+    .donor-menu-close:not(#x):not(#y):not(#z) {
+    flex: none !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: #2c2c2e !important;
+    color: #fff !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-group:not(#x):not(#y):not(#z) {
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 0 12px !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+    background: #2c2c2e !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act:not(#x):not(#y):not(#z) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #3a3a3c !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-group
+    > .dm-act:last-of-type:not(#x):not(#y):not(#z) {
+    border-bottom: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act:active:not(#x):not(#y):not(#z) {
+    background: #3a3a3c !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act
+    > svg:first-child:not(#x):not(#y):not(#z) {
+    flex: none !important;
+    color: #0a84ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act
+    > span:not(#x):not(#y):not(#z) {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act.remove:not(#x):not(#y):not(#z),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act.remove
+    > svg:first-child:not(#x):not(#y):not(#z) {
+    color: #ff453a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-chev:not(#x):not(#y):not(#z) {
+    flex: none !important;
+    color: #8e8e93 !important;
+    transition: transform 0.2s ease !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-act.open
+    .dm-chev:not(#x):not(#y):not(#z) {
+    transform: rotate(90deg) !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-edit:not(#x):not(#y):not(#z) {
+    display: grid !important;
+    gap: 10px !important;
+    padding: 10px !important;
+    background: #232325 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-edit[hidden]:not(#x):not(#y):not(#z) {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    .donor-more
+    .dm-edit
+    .donor-normal-box:not(#x):not(#y):not(#z) {
+    margin: 0 !important;
+    padding: 10px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: #2c2c2e !important;
   }
 }

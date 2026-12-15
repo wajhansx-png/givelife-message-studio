@@ -29,24 +29,24 @@ for (const width of [390, 1280])
       expect(box.height).toBeGreaterThanOrEqual(44);
       await row.locator('.donor-today').click();
     } else {
-      await expect(row.locator('.donor-today')).toBeHidden();
-      await row.locator('summary').click();
-      await row.getByRole('button', { name: 'Add to To DM today' }).click();
+      // Computer: the calendar icon at the end of the row is the same one-tap button.
+      await expect(row.locator('.donor-today')).toBeVisible();
+      await row.locator('.donor-today').click();
     }
     await expect
       .poll(async () => (await api(port, '/donors?tab=today')).items.map((d) => d.name))
       .toEqual(['Today One']);
     await page.goto('/new#/donors/today');
     await expect(page.locator('.donor-row')).toHaveCount(1);
-    await expect(page.locator('#donorSendImportant')).toHaveText('DM 1 person');
+    await expect(page.locator('#donorSendImportant')).toHaveText('DM Today');
     await expect(page.locator('#donorSendAll')).toHaveJSProperty('hidden', false); // like the other tabs
     if (width < 900) {
       // Phone: the icon on the row turns into ✕ in this tab.
       await expect(page.locator('.donor-row .donor-today .dt-x')).toBeVisible();
       await page.locator('.donor-row .donor-today').click();
     } else {
-      await page.locator('.donor-row').hover();
-      await page.locator('.donor-row .donor-top-chip').click();
+      // Computer: the same row icon takes the person off the list.
+      await page.locator('.donor-row .donor-today').click();
     }
     await expect(page.locator('.donor-row')).toHaveCount(0);
     await expect(page.locator('#donorSendImportant')).toBeDisabled();
@@ -71,7 +71,7 @@ test('DM N people sends the whole list as one selected batch', async ({ page }) 
   });
   await page.goto('/new#/donors/today');
   await expect(page.locator('.donor-row')).toHaveCount(2);
-  await expect(page.locator('#donorSendImportant')).toHaveText('DM 2 people');
+  await expect(page.locator('#donorSendImportant')).toHaveText('DM Today');
   await page.locator('#donorSendImportant').click();
   await expect(page.locator('#batchAudience')).toContainText('2 not contacted yet');
   await page.locator('#batchStart').click();
@@ -93,7 +93,7 @@ test('To DM today: a person with no number shows Add #, and is not counted in DM
   const row = page.locator('.donor-row', { hasText: 'No Number Yet' });
   await expect(row.locator('.donor-dm')).toHaveText('Add #');
   await expect(row.locator('.donor-dm')).toHaveAttribute('data-mobile-label', 'Add #');
-  await expect(page.locator('#donorSendImportant')).toHaveText('DM 0 people');
+  await expect(page.locator('#donorSendImportant')).toHaveText('DM Today');
   await expect(page.locator('#donorSendImportant')).toBeDisabled();
   await api(port, '/donors', { action: 'today_clear' });
 });
@@ -139,9 +139,9 @@ test('phone: DM is a blue pill, a sent row is a green tick', async ({ page }) =>
 });
 for (const [width, bg, fg] of [
   [768, 'rgba(10, 132, 255, 0.15)', 'rgb(77, 163, 255)'],
-  [1280, 'rgb(0, 102, 224)', 'rgb(255, 255, 255)'],
+  [1280, 'rgba(0, 0, 0, 0)', 'rgb(48, 209, 88)'], // computer: a sent row goes quiet and green, the word says Sent ✓
 ])
-  test(`a sent DM button is blue at ${width}px`, async ({ page }) => {
+  test(`a sent DM button is quiet blue/green at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
     await api(port, '/donors', { action: 'add', name: 'Blue Sent', phone: '03001114001' });
@@ -150,7 +150,7 @@ for (const [width, bg, fg] of [
     await expect(row).toBeVisible();
     const dm = row.locator('.donor-dm');
     expect(await dm.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(bg);
-    await row.evaluate((r) => (r.dataset.delivery = 'Sent'));
+    await row.evaluate((r) => ((r.dataset.delivery = 'Sent'), (r.dataset.sent = 'true')));
     await expect.poll(() => dm.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(bg);
     expect(await dm.evaluate((b) => getComputedStyle(b).color)).toBe(fg);
     if (width < 900) expect((await dm.boundingBox()).height).toBeGreaterThanOrEqual(37.5); // the row is 38px high

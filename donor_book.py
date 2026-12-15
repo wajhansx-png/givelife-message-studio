@@ -645,16 +645,13 @@ class DonorBook:
             rows += sorted(
                 left.values(), key=self.rank_key
             )  # anyone not sent keeps their place, after
-            now = time.time()
             changed = 0
             for n, r in enumerate(rows, 1):
                 if r.get("top_order") == n and r.get("top_pinned"):
                     continue
                 r.update(
-                    top_order=n,
-                    top_pinned=True,
-                    updated_at=max(now, math.nextafter(float(r.get("updated_at", 0)), math.inf)),
-                )
+                    top_order=n, top_pinned=True
+                )  # the order is not a donor edit: updated_at stays
                 changed += 1
             data.setdefault("ranking_next", {})["top_donor"] = max(
                 int(data["ranking_next"].get("top_donor", 0) or 0), len(rows)

@@ -22366,3 +22366,44 @@ html
     min-height: 40px !important;
   }
 }
+
+/* ---- Donor sheet (phone): a grabber and "Swipe down to close" at the top; a swipe down on it closes the sheet ---- */
+@media (max-width: 599.98px) {
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-height: 30px !important;
+    margin: -4px 0 -8px !important;
+    padding: 2px 0 0 !important;
+    touch-action: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab .dp-grab-bar {
+    display: block !important;
+    width: 44px !important;
+    height: 5px !important;
+    border-radius: 3px !important;
+    background: #8e8e93 !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab .dp-grab-hint {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    color: #8e8e93 !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-sheet-head {
+    touch-action: none !important;
+  }
+  /* the dim behind the sheet fades while it is pulled down */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row
+    > .donor-more[open]::before {
+    background: rgba(0, 0, 0, calc(0.6 * (1 - var(--dp-drag, 0)))) !important;
+  }
+}

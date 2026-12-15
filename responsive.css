@@ -21727,3 +21727,209 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     background: #2c2c2e !important;
   }
 }
+
+/* eleventh pass (owner: "add dm and today in center", "top button is missing", "add deselect in top tab and imp") */
+#donorsPage .donor-row > .donor-top-btn {
+  display: none;
+}
+@media (min-width: 900px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row:not(#x):not(#y):not(#z) {
+    grid-template-columns: 48px minmax(180px, 1fr) 92px 92px 84px minmax(0, 1fr) !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-top-btn:not(#x):not(#y):not(#z) {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 76px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 17px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #aeaeb2 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-top-btn[data-on='true']:not(#x):not(#y):not(#z) {
+    background: rgba(255, 214, 10, 0.16) !important;
+    color: #ffd60a !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-top-btn:active:not(#x):not(#y):not(#z) {
+    background: rgba(255, 255, 255, 0.16) !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorDeselectTool:not([hidden]):not(#x):not(#y):not(#z) {
+    order: 6 !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    gap: 3px !important;
+    width: 76px !important;
+    min-width: 76px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    border: 1px solid #38383a !important;
+    border-radius: 12px !important;
+    background: #1c1c1e !important;
+    color: #ff453a !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorDeselectTool:not(#x):not(#y):not(#z)::before {
+    --ddi: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22m9 9 6 6M15 9l-6 6%22/%3E%3C/svg%3E');
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 22px !important;
+    height: 22px !important;
+    margin: 0 !important;
+    background: currentColor !important;
+    -webkit-mask: var(--ddi) center / contain no-repeat !important;
+    mask: var(--ddi) center / contain no-repeat !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorDeselectTool:not(#x):not(#y):not(#z)::after {
+    content: 'Deselect ' attr(data-n) / '' !important;
+    display: block !important;
+    color: inherit !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 13px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
+    .donor-head
+    > #donorDeselectTool:not(#x):not(#y):not(#z):not(#w),
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-panel='volunteers']
+    .donor-head
+    > #donorDeselectTool:not(#x):not(#y):not(#z):not(#w) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row:not(#x):not(#y):not(#z):not(#w) {
+    padding: 0 52px 0 4px !important;
+  }
+}
+@media (min-width: 1260px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorSendImportant:not(#x):not(#y):not(#z):not(#w) {
+    width: auto !important;
+    min-width: 190px !important;
+    padding: 0 18px !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1079.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorDeselectTool:not([hidden]):not(#x):not(#y):not(#z):not(#w) {
+    width: 48px !important;
+    min-width: 48px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-head
+    > #donorDeselectTool:not(#x):not(#y):not(#z):not(#w)::after {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1079.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row:not(#x):not(#y):not(#z):not(#w) {
+    grid-template-columns: 48px minmax(0, 1fr) auto 92px !important;
+    padding: 0 8px 0 4px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-top-btn:not(#x):not(#y):not(#z):not(#w) {
+    display: none !important;
+  }
+}

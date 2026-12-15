@@ -1596,12 +1596,58 @@
     }
     if (name.textContent !== label) {
       name.textContent = '';
-      if (label.startsWith('★ ')) name.append('★ ', make('span', 'tab-word', label.slice(2)));
+      if (label.startsWith('★ '))
+        name.append(make('span', 'tab-star', '★'), ' ', make('span', 'tab-word', label.slice(2)));
       else name.textContent = label;
     }
     const value = count == null ? '' : String(count);
     if (n.textContent !== value) n.textContent = value;
+    b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
+  /* Top donors: hold ≡ and drag. The donor is inserted where it lands and the ones between shift by one (never
+     swapped). The order is saved once, on drop, and DM Top sends in it. */
+  sortable(
+    el('donorRows'),
+    () => [...el('donorRows').querySelectorAll('.donor-row[data-sort]')],
+    (shownRows, moved) => {
+      const id = moved.dataset.donorId;
+      const ids = shownRows.map((r) => r.dataset.donorId);
+      const byId = new Map(allDonors.map((d) => [d.id, d]));
+      const rest = allDonors
+        .filter((d) => d.top_donor && !d.group)
+        .sort(topCmp)
+        .map((d) => d.id)
+        .filter((x) => x !== id);
+      const at = ids.indexOf(id);
+      const next = ids[at + 1],
+        prev = ids[at - 1];
+      rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
+      rest.forEach((x, n) => {
+        const mark = { top_order: n + 1, top_pinned: true };
+        Object.assign(byId.get(x), mark);
+        const saved = confirmedRows.get(x);
+        if (saved) Object.assign(saved, mark);
+      });
+      const fromKeys = document.activeElement?.classList.contains('donor-grip');
+      applyFilters(); // the rows are drawn in the new order at once
+      if (fromKeys)
+        requestAnimationFrame(() =>
+          el('donorRows')
+            .querySelector('[data-donor-id="' + id + '"] .donor-grip')
+            ?.focus({ preventScroll: true }),
+        );
+      notice(
+        byId.get(id).name +
+          ' is now number ' +
+          (rest.indexOf(id) + 1) +
+          '. DM Top sends in this order.',
+      );
+      return api('/donors', { action: 'top_order', ids: rest }).catch((e) => {
+        notice(e.message, true);
+        return refresh(true); // the saved order comes back
+      });
+    },
+  );
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
@@ -1652,9 +1698,13 @@
     if (document.activeElement !== amount) amount.value = d.amount || '';
     paintDelivery(row, d.delivery || 'Not contacted');
   }
-  /* Top donors: highest known total first, then more records, then the saved manual order. */
+  /* Top donors: the owner's dragged order first (top_pinned, 1..N); anyone added after that follows, highest known
+     total first, then more records, then the saved manual order. */
   function topCmp(a, b) {
+    const pin = (d) => (d.top_pinned && d.top_order ? d.top_order : 0);
     return (
+      (pin(a) ? 0 : 1) - (pin(b) ? 0 : 1) ||
+      pin(a) - pin(b) ||
       (b.known_total || 0) - (a.known_total || 0) ||
       (b.activity || 0) - (a.activity || 0) ||
       (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER) ||
@@ -3934,6 +3984,16 @@
           topBtn.type = 'button';
           paintTop(topBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
+          if (tab === 'top' && !d.group && !el('donorSearch').value) {
+            /* Top donors only (not while searching): ≡ at the far right, hold and drag to change the order */
+            const grip = make('button', 'gl-grip donor-grip');
+            grip.type = 'button';
+            grip.title = 'Drag to change the order';
+            grip.setAttribute('aria-label', 'Move ' + d.name + ' (drag, or the arrow keys)');
+            grip.append(icon('grip'));
+            row.dataset.sort = '1';
+            row.append(grip);
+          }
           frag.append(row);
           paintDelivery(row, d.delivery || 'Not contacted');
         }

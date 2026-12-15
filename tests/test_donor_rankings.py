@@ -140,3 +140,65 @@ class AutoRankTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in self.book.recipients("top")], [r["id"] for r in rows])
         self.book = DonorBook(self.tmp.name, self.store)
         self.assertEqual(self.ids_for("top"), [r["id"] for r in rows])
+
+
+class TopDragTests(unittest.TestCase):
+    """The owner drags a Top donor: it is inserted there and the ones between shift by one (never swapped)."""
+
+    setUp, tearDown, ids_for = RankingTests.setUp, RankingTests.tearDown, RankingTests.ids_for
+
+    def make_top(self, n=10):
+        ids = [
+            self.book.add("Donor %02d" % i, "923001112%02d" % i)["donor"]["id"] for i in range(n)
+        ]
+        for i in ids:
+            self.book.update(i, important=True)
+            self.book.update(i, top_donor=True)
+        return ids
+
+    def test_ten_to_five_shifts_the_others_down_by_one(self):
+        self.make_top()
+        start = self.ids_for("top")
+        moved = start[9]
+        new = start[:4] + [moved] + start[4:9]
+        self.book.set_top_order(new)
+        self.assertEqual(self.ids_for("top"), new)
+        self.assertEqual(
+            self.ids_for("top")[5], start[4]
+        )  # the old 5th is now 6th, not swapped to 10th
+        self.assertEqual(
+            [r["top_rank"] for r in self.book.list("top")["items"]], list(range(1, 11))
+        )
+        self.assertEqual(
+            [r["id"] for r in self.book.recipients("top")], new
+        )  # DM Top sends in this order
+        self.book = DonorBook(self.tmp.name, self.store)  # survives a restart
+        self.assertEqual(self.ids_for("top"), new)
+
+    def test_money_does_not_undo_the_drag_and_a_new_top_donor_joins_last(self):
+        ids = self.make_top(4)
+        order = [ids[0], ids[1], ids[2], ids[3]]
+        self.book.set_top_order(order)
+        self.book.update(ids[3], normal_amount=9000)  # the biggest, but placed last by the owner
+        self.assertEqual(self.ids_for("top"), order)
+        late = self.book.add("Late", "92300999888")["donor"]["id"]
+        self.book.update(late, important=True)
+        self.book.update(late, top_donor=True)
+        self.book.update(late, normal_amount=50000)
+        self.assertEqual(self.ids_for("top"), order + [late])
+
+    def test_unknown_missing_and_repeated_ids_are_safe(self):
+        self.make_top(3)
+        before = self.ids_for("top")
+        self.book.set_top_order([before[2], "nobody", before[2]])
+        self.assertEqual(self.ids_for("top"), [before[2]] + before[:2])
+        with self.assertRaises(ValueError):
+            self.book.set_top_order("bad")
+
+    def test_taken_off_top_and_back_on_is_not_pinned(self):
+        self.make_top(3)
+        self.book.set_top_order(list(reversed(self.ids_for("top"))))
+        gone = self.ids_for("top")[0]
+        self.book.update(gone, top_donor=False)
+        self.book.update(gone, top_donor=True)
+        self.assertEqual(self.ids_for("top")[-1], gone)

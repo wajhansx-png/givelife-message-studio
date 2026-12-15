@@ -1614,8 +1614,8 @@
       const ids = shownRows.map((r) => r.dataset.donorId);
       const byId = new Map(allDonors.map((d) => [d.id, d]));
       const rest = allDonors
-        .filter((d) => d.top_donor && !d.group)
-        .sort(topCmp)
+        .filter((d) => d.top_donor)
+        .sort(topListCmp)
         .map((d) => d.id)
         .filter((x) => x !== id);
       const at = ids.indexOf(id);
@@ -1711,6 +1711,19 @@
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     );
   }
+  /* The Top tab is one list (owner, 2026-12-15: no group headings): the dragged order first, a Giki / Fast / LSE donor
+     included; then the others by what they gave; then a named group's donors in their own order. */
+  function topListCmp(a, b) {
+    const pin = (d) => (d.top_pinned && d.top_order ? 1 : 0);
+    const last = Number.MAX_SAFE_INTEGER;
+    return (
+      pin(b) - pin(a) ||
+      (pin(a) ? a.top_order - b.top_order : 0) ||
+      Number(!!a.group) - Number(!!b.group) ||
+      (a.group || '').localeCompare(b.group || '') ||
+      (a.group ? (a.group_order ?? last) - (b.group_order ?? last) : topCmp(a, b))
+    );
+  }
   /* Sort = the server's sending order: Important first, not-yet-sent before sent, sent sink in the order sent; the top row is always next. */
   function applyFilters() {
     const switched = page.dataset.panel !== tab;
@@ -1736,25 +1749,12 @@
             (b.important_order ?? Number.MAX_SAFE_INTEGER),
         )
         .forEach((d, i) => (d.important_rank = i + 1));
-    /* A named group (e.g. GIKI) sits under its own heading and is numbered 1.. in its own order. */
-    if (tab === 'top') {
-      const byGroup = (a, b) =>
-        (a.group_order ?? Number.MAX_SAFE_INTEGER) - (b.group_order ?? Number.MAX_SAFE_INTEGER);
-      let n = 0;
+    /* Top donors: the number is the place in the one list, a group's donors included. */
+    if (tab === 'top')
       allDonors
-        .filter((d) => d.top_donor && !d.group)
-        .sort(topCmp)
-        .forEach((d) => (d.top_rank = ++n));
-      for (const g of [
-        ...new Set(allDonors.filter((d) => d.top_donor && d.group).map((d) => d.group)),
-      ]) {
-        n = 0;
-        allDonors
-          .filter((d) => d.top_donor && d.group === g)
-          .sort(byGroup)
-          .forEach((d) => (d.top_rank = ++n));
-      }
-    }
+        .filter((d) => d.top_donor)
+        .sort(topListCmp)
+        .forEach((d, i) => (d.top_rank = i + 1));
     {
       // Only people with a saved number can be sent to.
       const ready =
@@ -1804,14 +1804,7 @@
       )
       .sort(
         (a, b) =>
-          (tab === 'top'
-            ? Number(!!a.group) - Number(!!b.group) ||
-              (a.group || '').localeCompare(b.group || '') ||
-              (a.group
-                ? (a.group_order ?? Number.MAX_SAFE_INTEGER) -
-                  (b.group_order ?? Number.MAX_SAFE_INTEGER)
-                : topCmp(a, b))
-            : 0) ||
+          (tab === 'top' ? topListCmp(a, b) : 0) ||
           Number(b.important) - Number(a.important) ||
           // Top is an owner-controlled priority, not a receipt requirement.
           (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
@@ -3562,9 +3555,7 @@
       return;
     }
     const items = data.items,
-      epoch = drawEpoch,
-      /* Top donors has no group headings (the Giki / Fast / LSE tabs hold them): a group's numbers carry on after the others. */
-      topPlain = allDonors.filter((x) => x.top_donor && !x.group).length;
+      epoch = drawEpoch;
     let next = 0;
     /* Paint the first screenful now. Prepare the following rows as the reader approaches them. */ const paintChunk =
       () => {
@@ -3612,11 +3603,7 @@
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
           ident.append(nameEl);
           ident.firstChild.dataset.rank =
-            tab === 'top'
-              ? (d.top_rank || 0) + (d.group ? topPlain : 0) || ''
-              : tab === 'important'
-                ? d.important_rank || ''
-                : '';
+            tab === 'top' ? d.top_rank || '' : tab === 'important' ? d.important_rank || '' : '';
           if (tab === 'today') {
             const off = make('button', 'donor-top-chip', 'Today ✓');
             off.type = 'button';
@@ -4089,7 +4076,7 @@
           topBtn.type = 'button';
           paintTop(topBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
-          if (tab === 'top' && !d.group && !el('donorSearch').value) {
+          if (tab === 'top' && !el('donorSearch').value) {
             /* Top donors only (not while searching): ≡ at the far right, hold and drag to change the order */
             const grip = make('button', 'gl-grip donor-grip');
             grip.type = 'button';

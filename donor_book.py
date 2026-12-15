@@ -156,6 +156,15 @@ class DonorBook:
             return (0, r["top_order"], 0, 0, r["id"])
         return (1,) + cls.money_key(r)
 
+    @classmethod
+    def top_list_key(cls, r):
+        """The Top tab, one list: the owner's dragged order first (any donor, a group's too), then the others biggest first,
+        then a named group's donors in its own saved order."""
+        k = cls.rank_key(r)
+        if k[0] == 0:
+            return (0,) + k
+        return ((2,) + cls.group_key(r)) if r.get("group") else (1,) + k
+
     # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics): a donor belongs when the WORD is in the saved name (or the group name), in any
     # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
     SCHOOLS = (
@@ -346,15 +355,7 @@ class DonorBook:
                     and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
             ]
-            rows.sort(
-                key=(
-                    lambda r: (
-                        ((1,) + self.group_key(r)) if r.get("group") else (0,) + self.rank_key(r)
-                    )
-                )
-                if tab == "top"
-                else self.queue_key
-            )
+            rows.sort(key=self.top_list_key if tab == "top" else self.queue_key)
             return {"items": [self._public(r) for r in rows], "counts": counts}
 
     def add(self, name="", phone="", text="", source="Added in studio"):
@@ -634,16 +635,14 @@ class DonorBook:
         with self.lock:
             data = self._load()
             left = {
-                r["id"]: r
-                for r in data["records"]
-                if r.get("top_donor") and not r.get("deleted") and not r.get("group")
+                r["id"]: r for r in data["records"] if r.get("top_donor") and not r.get("deleted")
             }
             rows = []
             for i in ids:
                 if isinstance(i, str) and i in left:
                     rows.append(left.pop(i))
             rows += sorted(
-                left.values(), key=self.rank_key
+                left.values(), key=self.top_list_key
             )  # anyone not sent keeps their place, after
             changed = 0
             for n, r in enumerate(rows, 1):

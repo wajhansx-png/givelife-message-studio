@@ -1963,11 +1963,100 @@
   const waitingToday = (d) => !!d.dm_today && !d.dm_sent;
   /* Phone donor sheet (owner, 2026-12-12; Apple grouped list): name + Done, DM now, [Donated, Amount, Top donor],
      [Name, Greeting, Usually gives, Number], Delete (two taps). The forms are the menu's own; each opens under its row. */
+  /* The sheet's closes are counted: a switch that was still saving when Done was tapped must not open it again,
+     and a name tap right after a close (a ghost click) is ignored. */
+  let sheetSeq = 0,
+    sheetClosedAt = 0;
+  /* Swipe down to close (owner, 2026-12-15): the grabber strip, the title, or any empty part of a short sheet follows the
+     finger; a pull past a third of the sheet (or a quick flick) slides it away, a short pull springs back. No shadow;
+     Reduce Motion = no travel. A pull never taps the button it started on. */
+  function swipeToClose(sheet, more) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const put = (dy, ease) => {
+      sheet.style.setProperty(
+        'transition',
+        ease && !reduce.matches ? 'transform 0.2s ease-out' : 'none',
+        'important',
+      );
+      sheet.style.setProperty('transform', 'translateY(' + dy + 'px)', 'important');
+      more.style.setProperty('--dp-drag', String(Math.min(1, dy / (sheet.offsetHeight || 1))));
+    };
+    const clear = () => {
+      for (const k of ['transition', 'transform']) sheet.style.removeProperty(k);
+      more.style.removeProperty('--dp-drag');
+    };
+    let st = null;
+    const end = (e) => {
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', end, true);
+      document.removeEventListener('pointercancel', end, true);
+      const was = st;
+      st = null;
+      if (!was || !was.drag) return;
+      const dy = Math.max(0, e.clientY - was.y0);
+      const gone =
+        e.type !== 'pointercancel' && (dy > sheet.offsetHeight / 3 || (was.vy > 0.6 && dy > 24));
+      const stopTap = (ev) => ev.stopPropagation();
+      sheet.addEventListener('click', stopTap, { capture: true, once: true });
+      setTimeout(() => sheet.removeEventListener('click', stopTap, true), 80);
+      if (gone) {
+        put(sheet.offsetHeight, true);
+        setTimeout(
+          () => {
+            more.open = false;
+            clear();
+          },
+          reduce.matches ? 0 : 200,
+        );
+      } else {
+        put(0, true);
+        setTimeout(clear, reduce.matches ? 0 : 220);
+      }
+    };
+    const move = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const dy = e.clientY - st.y0;
+      if (!st.drag) {
+        if (Math.abs(dy) < 8) return;
+        if (dy < 0) return end(e); // upwards: the sheet's own scroll, not a pull
+        st.drag = true;
+        try {
+          sheet.setPointerCapture(e.pointerId);
+        } catch {
+          /* a pointer the browser no longer tracks: the document listeners still follow it */
+        }
+      }
+      const dt = e.timeStamp - st.lt;
+      if (dt > 0) st.vy = (e.clientY - st.ly) / dt;
+      st.ly = e.clientY;
+      st.lt = e.timeStamp;
+      put(Math.max(0, dy), false);
+      e.preventDefault();
+    };
+    sheet.addEventListener('pointerdown', (e) => {
+      if (st || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      const handle = e.target.closest('.dp-grab, .dp-sheet-head');
+      if (!handle && sheet.scrollTop > 0) return; // reading further down the sheet: it scrolls
+      st = { id: e.pointerId, y0: e.clientY, ly: e.clientY, lt: e.timeStamp, vy: 0, drag: false };
+      document.addEventListener('pointermove', move, { capture: true, passive: false });
+      document.addEventListener('pointerup', end, true);
+      document.addEventListener('pointercancel', end, true);
+    });
+    /* A sheet that fits needs no scrolling, so a finger anywhere on it may pull it down; a long one scrolls
+       (the grabber strip and the title still pull it). */
+    const fit = () => {
+      sheet.style.touchAction = sheet.scrollHeight > sheet.clientHeight + 1 ? 'pan-y' : 'none';
+    };
+    sheet.addEventListener('toggle', () => requestAnimationFrame(fit), true);
+    return fit;
+  }
   function phoneMenu(menu, d, p) {
     const cur = () => allDonors.find((x) => x.id === d.id) || d;
     const head = make('div', 'dp-sheet-head');
     p.closeMenu.textContent = 'Done';
     p.closeMenu.setAttribute('aria-label', 'Done');
+    p.closeMenu.addEventListener('click', (e) => e.stopPropagation());
     head.append(make('strong', '', d.name), p.closeMenu);
     const dmNow = make('button', 'dp-dm-now', d.dm_sent ? 'DM again' : 'DM now');
     dmNow.type = 'button';
@@ -1986,6 +2075,7 @@
       b.append(make('span', '', label), make('span', 'dp-switch'));
       b.onclick = async () => {
         if (b.disabled) return;
+        const seq = sheetSeq; // closed while it saved (Done, swipe, dim area): it must stay closed
         b.disabled = true;
         b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         try {
@@ -1994,6 +2084,7 @@
           b.disabled = false;
         }
         requestAnimationFrame(() => {
+          if (seq !== sheetSeq) return;
           const again = el('donorRows').querySelector(
             '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
           );
@@ -2052,8 +2143,12 @@
       }
       return remove(e);
     };
+    const grab = make('div', 'dp-grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grab.append(make('span', 'dp-grab-bar'), make('span', 'dp-grab-hint', 'Swipe down to close'));
     menu.classList.add('dp-sheet');
-    menu.append(head, dmNow, caseGroup, details, p.del);
+    menu.append(grab, head, dmNow, caseGroup, details, p.del);
+    menu.fitSwipe = swipeToClose(menu, p.more);
   }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
   /* Computer rows (owner, 2026-12-15): a Top button that is always visible, in every tab (the hover chip stays for tablets). */
@@ -3467,7 +3562,9 @@
       return;
     }
     const items = data.items,
-      epoch = drawEpoch;
+      epoch = drawEpoch,
+      /* Top donors has no group headings (the Giki / Fast / LSE tabs hold them): a group's numbers carry on after the others. */
+      topPlain = allDonors.filter((x) => x.top_donor && !x.group).length;
     let next = 0;
     /* Paint the first screenful now. Prepare the following rows as the reader approaches them. */ const paintChunk =
       () => {
@@ -3482,8 +3579,6 @@
           next++
         ) {
           const d = items[next];
-          if (tab === 'top' && d.group && (next === 0 || items[next - 1].group !== d.group))
-            frag.append(make('div', 'donor-group-head', d.group + ' Donors'));
           const row = make('article', 'donor-row');
           row.dataset.donorId = d.id;
           row.dataset.important = !!d.important;
@@ -3510,13 +3605,18 @@
             )
               return star.click();
             if (e && e.target.closest && e.target.closest('.donor-top-chip')) return;
+            if (phoneSheet() && Date.now() - sheetClosedAt < 450) return; // the tap that closed the sheet is not a new tap
             more.open = !more.open || phoneSheet();
           };
           const nameEl = make('div', 'donor-name', d.name);
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
           ident.append(nameEl);
           ident.firstChild.dataset.rank =
-            tab === 'top' ? d.top_rank || '' : tab === 'important' ? d.important_rank || '' : '';
+            tab === 'top'
+              ? (d.top_rank || 0) + (d.group ? topPlain : 0) || ''
+              : tab === 'important'
+                ? d.important_rank || ''
+                : '';
           if (tab === 'today') {
             const off = make('button', 'donor-top-chip', 'Today ✓');
             off.type = 'button';
@@ -3960,11 +4060,16 @@
             more.append(menu);
           };
           more.ontoggle = () => {
-            if (!more.open) return;
+            if (!more.open) {
+              sheetSeq++;
+              sheetClosedAt = Date.now();
+              return;
+            }
             // A phone-sized bottom sheet should never stack on another donor's sheet.
             for (const other of rows.querySelectorAll('.donor-more[open]'))
               if (other !== more) other.open = false;
             buildMenu();
+            requestAnimationFrame(() => more.querySelector(':scope > .dp-sheet')?.fitSwipe?.());
             /* Desktop: the menu never runs off the bottom of the screen; it scrolls inside instead. */
             requestAnimationFrame(() => {
               const m = more.querySelector(':scope > div');

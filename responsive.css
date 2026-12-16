@@ -22100,7 +22100,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
 }
 
 /* 1280-1439 wide: the message sits in the middle of the page (the same room on both sides, the Today and order cards on
-   the right); the card is narrower, so the send line takes two rows: Timer & groups + Test group, then Send to GiveLife */
+   the right). The card is narrower, so the send line stays ONE line by being tighter: the "not sent yet" note leaves the
+   Send button (the Today card shows it). */
 @media (min-width: 1280px) and (max-width: 1439.98px) {
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22143,7 +22144,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .app.ui2-message-home
     #main-workspace:has(#ui2Today.is-side)
     .group-send {
-    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22152,10 +22154,10 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .app.ui2-message-home
     #main-workspace:has(#ui2Today.is-side)
     .group-send
-    > :is(#ui2GroupMore, .group-two) {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    > #ui2GroupMore {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    gap: 12px !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22165,9 +22167,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #main-workspace:has(#ui2Today.is-side)
     .group-send
     > #ui2GroupMore
-    > * {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
+    > :is(#ui2GroupPicker, .test-row) {
+    padding: 0 14px !important;
+    font-size: 14px !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22177,7 +22179,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #main-workspace:has(#ui2Today.is-side)
     .group-send
     > .group-two {
-    display: flex !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22186,11 +22190,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .app.ui2-message-home
     #main-workspace:has(#ui2Today.is-side)
     .group-send
-    > .group-two
-    > * {
-    flex: 1 1 100% !important;
+    .grp-card {
     width: 100% !important;
-    max-width: none !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
@@ -22214,9 +22215,22 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .group-send
     .grp-card
     > .send-row
-    > :is(#btnGivelife, .group-drop-btn, button:first-child) {
+    > #btnGivelife {
     flex: 1 1 auto !important;
     width: 100% !important;
+    min-width: 0 !important;
     max-width: none !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  html
+    body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(
+      #m10
+    ):not(#m11):not(#m12):not(#m13):not(#m14):not(#m15):not(#m16):not(#m17):not(#m18)
+    .app.ui2-message-home
+    #main-workspace:has(#ui2Today.is-side)
+    #btnGivelife
+    .last-sent {
+    display: none !important;
   }
 }

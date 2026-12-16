@@ -1145,7 +1145,8 @@ class CaseRun:
         if not people:
             return
         try:
-            chats = [p for p, _ in self.app.recent_chats() if p in people]
+            # every donor this case messaged, whatever name they are saved under (a "Done" from "Ali Bhai" counts)
+            chats = [p for p, _ in self.app.recent_chats(personal=True) if p in people]
         except Exception:
             return
         chats = list(

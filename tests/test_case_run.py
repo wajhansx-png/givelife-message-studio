@@ -49,7 +49,7 @@ class Base(tac.Base):
                 "send_custom_text",
                 lambda *args, **kwargs: {"code": "SUCCESS", "results": {"message_id": "fake-text"}},
             ),
-            ("recent_chats", lambda: [(p, "Person") for p in self.replies]),
+            ("recent_chats", lambda **_: [(p, "Person") for p in self.replies]),
             (
                 "scan_messages",
                 lambda jid, fresh=False: list(self.replies.get(jid.split("@")[0], [])),
@@ -672,6 +672,41 @@ class Money(Base):
         self.assertEqual(
             [i for i in self.cr.view()["needs"] if i["type"] == "payment"], []
         )  # seen once
+
+    def test_a_donor_saved_under_a_family_word_is_still_read(self):
+        # WhatsApp lists "Kashif Bhai" only when family names are kept: the case must still see his "Done"
+        def chats(personal=False):
+            return [(p, "Kashif Bhai") for p in self.replies] if personal else []
+
+        with patch.object(app, "recent_chats", chats):
+            did, item = self.claim()
+        self.assertEqual(item["actions"], ["check_payment", "not_paid"])
+
+    def test_donor_names_are_not_family_words(self):
+        for name in (
+            "Muhammad Ali",
+            "Mohammad Giki",
+            "Hammad",
+            "Ammar Khan",
+            "Babar Azam",
+            "Hasnani",
+            "Momina",
+        ):
+            self.assertIsNone(app.PERSONAL.search(name), name)
+        for name in (
+            "Ammi Jaan",
+            "Abbu",
+            "Ali Bhai",
+            "Bhaijaan",
+            "Wife",
+            "Khala Ji",
+            "Nani Amma",
+            "Grandmother",
+            "Aunty",
+            "Jr Accounts",
+            "Love ❤",
+        ):
+            self.assertIsNotNone(app.PERSONAL.search(name), name)
 
     def test_a_bad_amount_changes_nothing(self):
         did, item = self.claim()

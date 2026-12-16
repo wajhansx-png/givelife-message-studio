@@ -5055,8 +5055,21 @@
     pause.onclick = () => volAct({ action: 'stop' }, 'Pausing…');
     const back = make('button', 'tool vol-back', '← Back');
     back.type = 'button';
-    back.setAttribute('aria-label', 'Back to donors');
-    back.onclick = () => (GIKI ? (location.href = '/') : selectDonorTab('all'));
+    back.setAttribute('aria-label', GIKI ? 'Back to main screen' : 'Back to donors');
+    back.onclick = () => {
+      if (!GIKI) return selectDonorTab('all');
+      /* Giki is its own page: go back to the main screen the page came from (no new history entry, so the phone's
+         Back never returns here); opened on its own, the main screen replaces it. */
+      let cameFromApp = false;
+      try {
+        cameFromApp = new URL(document.referrer).origin === location.origin;
+      } catch (e) {}
+      // window.history: the bare name `history` is the chat log (app.js)
+      if (!cameFromApp || window.history.length < 2) return location.replace('/');
+      const here = location.pathname;
+      window.history.back();
+      setTimeout(() => location.pathname === here && location.replace('/'), 500);
+    };
     foot.append(addPanel, all, ...(resume.hidden ? [] : [resume]), pause, back);
     const workspace = make('div', 'vol-workspace');
     workspace.append(msg, people);

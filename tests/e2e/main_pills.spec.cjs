@@ -107,13 +107,20 @@ for (const [w, h] of [
     const r = await page.evaluate(() => {
       const b = (id) => document.getElementById(id).getBoundingClientRect();
       const ws = b('main-workspace');
-      return { line: b('ui2SetupCase'), card: b('card'), msg: b('groupPreview'), ws };
+      return {
+        line: b('ui2SetupCase'),
+        card: b('card'),
+        msg: b('groupPreview'),
+        ws,
+        vw: innerWidth,
+      };
     });
     expect(r.line.height).toBeGreaterThanOrEqual(44);
     expect(r.msg.top - r.line.bottom, 'right above the message').toBeLessThanOrEqual(26);
     expect(r.msg.top - r.line.bottom).toBeGreaterThanOrEqual(4);
     if (w >= 1440) {
-      const mid = r.ws.left + r.ws.width / 2;
+      // centred on the SCREEN, not on the page beside the left menu (owner, 2026-12-16)
+      const mid = r.vw / 2;
       expect(
         Math.abs(r.card.left + r.card.width / 2 - mid),
         'the box is centred',

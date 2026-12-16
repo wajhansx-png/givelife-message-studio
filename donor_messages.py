@@ -97,6 +97,9 @@ class MessageBank:
         # the legacy message bank; generic drafts are used until facts are entered.
         if case_name.casefold() in ("yousuf", "current case"):
             messages = [dm_templates.build(i, left) for i in range(dm_templates.COUNT)]
+        elif dm_composer.complete(source) and "yousuf" not in str(source).casefold():
+            # the case's own donor message (the one Prepare case shows and the owner approves) is what donors get
+            messages = [str(source)]
         else:
             messages = [self.app.build_dm(i, left, case_name) for i in range(dm_templates.COUNT)]
         entries = self._entries(messages)

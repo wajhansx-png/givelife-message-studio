@@ -281,6 +281,47 @@ class OneRow(Base):
     def only(self, key):
         return {k: {"enabled": k == key} for k in case_run.ROWS}
 
+    def test_start_says_up_front_when_donors_would_get_one_wording(self):
+        self.people(3, 0)
+        self.cr.set_plan(self.only("top"))
+        with patch.object(self.h.messages, "_rotation_texts", return_value=["Only one wording"]):
+            blockers = self.cr.summary()["blockers"]
+        self.assertIn(
+            "Make 2 or more donor message versions first: Prepare case › Donor message › ↻.",
+            blockers,
+        )
+        self.assertEqual(self.cr.summary()["blockers"], [])  # 2+ versions: nothing in the way
+
+    def test_a_row_the_sender_refuses_stops_with_the_reason_never_shows_sending(self):
+        self.people(3, 0)
+        self.cr.set_plan(self.only("top"))
+        # the live store claims a request once (persist.claim): the sender takes the request, then refuses it (its
+        # own text check), and a retry of the same request only hears "already tracked"
+        store = self.h.jobs.store
+
+        def claim(key, value):
+            with store.lock:
+                if key in store.data:
+                    return False
+                store.data[key] = value
+                return True
+
+        refuse = ValueError(
+            "Save at least 2 different messages in Messages before starting this batch."
+        )
+        with (
+            patch.object(store, "claim", claim, create=True),
+            patch.object(self.h.jobs, "reserve", side_effect=refuse),
+        ):
+            self.approve()
+            self.addCleanup(self.stop_everything)
+            self.assertTrue(
+                self.tick_until(lambda: self.state()["rows"]["top"]["state"] == "stopped")
+            )
+        row = self.state()["rows"]["top"]
+        self.assertIn("2 different messages", row["error"])
+        self.assertEqual((self.h.jobs.export_jobs()["jobs"], self.sent), ([], []))
+
     def test_starting_one_row_runs_only_that_row_and_the_others_stay_off(self):
         top, giki = self.people(2, 1)
         self.cr.set_plan(self.only("top"))

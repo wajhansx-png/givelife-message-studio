@@ -541,6 +541,21 @@ class CaseRun:
         dm_rows = [k for k in ("giki1", "giki2", "top", "important") if plan[k]["enabled"]]
         if dm_rows and not m["dm"]["text"].strip():
             blockers.append("The donor message is empty.")
+        elif any(
+            (key is None or k == key)
+            and len(aud[k]) > 1
+            and int(plan[k].get("batch_size") or 1) > 1
+            for k in dm_rows
+        ):
+            # the sender never gives one wording to a whole batch: say so here, not after Start
+            try:
+                few = len(self.hub.messages._rotation_texts()) < 2
+            except Exception:
+                few = True
+            if few:
+                blockers.append(
+                    "Make 2 or more donor message versions first: Prepare case › Donor message › ↻."
+                )
         if any(plan[k]["enabled"] for k in GIKI_GROUPS) and not m["question"]["text"].strip():
             blockers.append("Write the share question first (Messages → Follow-Up Message).")
         if plan["volunteers"]["enabled"] and not m["volunteers"]["text"].strip():
@@ -912,9 +927,18 @@ class CaseRun:
             if row["tries"] >= 40:
                 row["state"] = "stopped"
             return  # stays queued: it is tried again on the next tick
-        row.update(state="running", request_id=rid, error="", tries=0)
+        row["request_id"] = rid
         job = self._job(row)
-        row["job"] = (job or {}).get("id")
+        if not job:
+            # An earlier try of this same request failed after the sender reserved it, so it can never start (the
+            # sender only answers "already tracked"). Say why instead of showing the row as sending; switching the
+            # row on again starts a new request.
+            row.update(
+                state="stopped", error=row.get("error") or "It could not start. Switch it on again."
+            )
+            self._log(st, f"{TITLES[key]} could not start: {row['error']}")
+            return
+        row.update(state="running", error="", tries=0, job=job.get("id"))
 
     def _follow(self, st, key, row):
         job = self._job(row)

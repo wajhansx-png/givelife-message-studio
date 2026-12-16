@@ -1310,6 +1310,8 @@
   };
   /* Looks right, Next and Done go on to the next step by themselves; after the last one, back to the list */
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
+  /* the plain starting text the server writes for a new case (build_group / build_dm): no story in it yet */
+  const STARTER = /Please review the case details (?:and help if you can|before donating)\./;
   const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : caseReady());
   /* after the last step: the case is ready (each line opens its step), then choose where to send */
   function caseReady() {
@@ -1344,7 +1346,9 @@
       [
         todo.length
           ? ['Continue', 'cr-go', () => void openStep(todo[0]), true]
-          : ['Choose where to send', 'cr-go', null],
+          : // the sending plan is on the Case page under this sheet: stay there, even when Prepare was opened from
+            // the main screen (Close, and the phone's Back, still go back to where it was opened from)
+            ['Choose where to send', 'cr-go', () => void (fromMain = false)],
       ],
       true,
     );
@@ -1746,7 +1750,9 @@
     function paintPath(done) {
       if (!o.check) return;
       const ch = changed() || !!o.extra?.changed();
-      const has = !!text.value.trim();
+      // the app's plain starting text of a new case (no story yet) counts as not written: Write a new one, not Next
+      const starter = STARTER.test(text.value);
+      const has = !!text.value.trim() && !starter;
       const t = has && !ch && tested();
       const st = {
         write: has && !ch ? 'ok' : 'now',
@@ -1772,7 +1778,9 @@
         hint.textContent = !loaded
           ? 'Loading the message…'
           : !has
-            ? 'Write it: Paste what you copied, or tap Write a new one.'
+            ? starter
+              ? 'Only a starting text. Paste yours, or tap Write a new one.'
+              : 'Write it: Paste what you copied, or tap Write a new one.'
             : ch
               ? 'Changed. Undo, or Save & Next.'
               : STEP[o.key].hint;

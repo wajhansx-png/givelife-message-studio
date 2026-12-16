@@ -177,3 +177,68 @@ test('a new case opens Prepare case by itself, and Done there goes back to the m
   await atMain(page);
   await expect(page.locator('#ui2SetupCase')).toContainText('Baby Test');
 });
+
+async function newCase(page, name) {
+  await moreRow(page, 'New case');
+  await page.locator('#ui2NcName').fill(name);
+  await page.locator('#ui2NcLeft').fill('30000');
+  await page.locator('.ui2-nc-go').click();
+  await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case', { timeout: 20000 });
+}
+
+test("a new case's plain starting messages ask for the owner's own: Write a new one, never Next", async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await newCase(page, 'Sara Test');
+  for (const k of ['group', 'donor']) {
+    await page.locator(`#caseSheet .cr-srow[data-k="${k}"]`).click();
+    await expect(page.locator('#csFoot .cr-go')).toHaveText(/Write a new one/);
+    await expect(page.locator('#csBody .cr-hint')).toContainText('Only a starting text');
+    await page.locator('#csFoot .cr-back').click();
+    await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case');
+  }
+});
+
+test('Case ready: Choose where to send stays on the sending plan; Back from it goes to the main screen', async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await newCase(page, 'Zara Test');
+  await page.locator('#csFoot .cr-go').click(); // Done
+  await atMain(page);
+  // the poster and both messages are done (through the app's own calls), so the last step reaches "Case ready"
+  await page.evaluate(async (k) => {
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 50;
+    c.getContext('2d').fillRect(0, 0, 40, 50);
+    const post = (path, body) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    await post('/upload-image', { data: c.toDataURL('image/jpeg', 0.8), use: 'poster' });
+    await post('/case-run', { action: 'check', name: 'group' });
+    await post('/case-run', { action: 'check', name: 'donor' });
+  }, KEY);
+  await page.reload();
+  const ready = async () => {
+    await page.locator('#ui2SetupCase').click();
+    await page.locator('#caseSheet .cr-srow[data-k="volunteers"]').click();
+    await page.locator('#caseSheet .cr-skip').click();
+    await expect(page.locator('#caseSheet #csTitle')).toHaveText('Case ready');
+  };
+  await ready();
+  await page.goBack(); // the phone's Back on "Case ready" (it did nothing before): back where it was opened
+  await atMain(page);
+  await ready();
+  await page.locator('#csFoot .cr-go', { hasText: 'Choose where to send' }).click();
+  await expect.poll(() => openDialogs(page)).toEqual(['casePage']);
+  await expect(page.locator('.cr-row[data-key="group"] .cr-sw')).toBeVisible();
+  await page.waitForTimeout(400); // a late jump to the main screen would show here
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/case');
+  await page.goBack();
+  await atMain(page);
+});

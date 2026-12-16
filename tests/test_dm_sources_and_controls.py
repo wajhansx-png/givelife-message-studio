@@ -21,6 +21,25 @@ class SourceAndControlTests(unittest.TestCase):
             fb.save("group", app.get_message("group")["text"] + " EDITED")
         self.assertEqual([r["text"] for r in hub.messages.get()["items"]], before)
 
+    def test_a_new_case_sends_donors_the_donor_message_prepare_case_shows(self):
+        group = (
+            "🚨 *Little Sara needs heart surgery now* 🔴\n\n_A hole in her heart makes her breathless._\n\n"
+            "*_Rs. 40,000 LEFT_*\n\n*_20 people donating Rs. 2,000_*\n*_OR 40 people donating Rs. 1,000_* 🤲\n\n"
+            "*03097458815*\nEASYPAISA ONLY (Wajdan Khan)\n\nReply *Done* after you donate.\n- GiveLife Foundation"
+        )
+        hub, fb = app.donors(), app.focus_bank()
+        with patch.object(app, "active_case_name", return_value="Sara"), patch.object(fb, "start"):
+            fb.save("group", group)  # Prepare case, step 2: the owner's group message
+            # what the Donor message step shows and the owner approves
+            shown = hub.messages.get()["origin"]
+            self.assertEqual(shown, "Brother, " + group)
+            self.assertEqual(hub.messages._rotation_texts(), [shown])  # exactly what donors get
+            # no complete donor message yet: the plain starter, never another child's words
+            for draft in ("Brother, please help.", shown.replace("Sara", "Yousuf")):
+                app.save_draft("dm", draft)
+                texts = hub.messages._rotation_texts()
+                self.assertTrue(texts and all("collecting support for Sara" in t for t in texts))
+
     def test_auto_dms_use_the_saved_donor_messages_not_built_in_templates(self):
         hub = app.donors()
         texts = [r["text"] for r in hub.messages.get()["items"]]

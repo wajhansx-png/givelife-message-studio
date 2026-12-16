@@ -144,9 +144,26 @@ class DonorBook:
         }
 
     @classmethod
-    def rank_key(cls, r):
+    def money_key(cls, r):
+        """Everyone by what they gave: biggest first (the donor rank)."""
         w = cls.worth(r)
         return (-(w["known_total"] or 0), -w["activity"], r.get("top_order") or 10**9, r["id"])
+
+    @classmethod
+    def rank_key(cls, r):
+        """Top donors: the owner's dragged order first (top_pinned, 1..N); a donor added after that follows, biggest first."""
+        if r.get("top_pinned") and r.get("top_order"):
+            return (0, r["top_order"], 0, 0, r["id"])
+        return (1,) + cls.money_key(r)
+
+    @classmethod
+    def top_list_key(cls, r):
+        """The Top tab, one list: the owner's dragged order first (any donor, a group's too), then the others biggest first,
+        then a named group's donors in its own saved order."""
+        k = cls.rank_key(r)
+        if k[0] == 0:
+            return (0,) + k
+        return ((2,) + cls.group_key(r)) if r.get("group") else (1,) + k
 
     # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics): a donor belongs when the WORD is in the saved name (or the group name), in any
     # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
@@ -179,6 +196,7 @@ class DonorBook:
             "group_order",
             "top_donor",
             "top_order",
+            "top_pinned",
             "important_order",
             "top_rank",
             "important_rank",
@@ -304,7 +322,7 @@ class DonorBook:
                 1,
             ):
                 row["top_rank"] = index
-            for index, row in enumerate(sorted(records, key=self.rank_key), 1):
+            for index, row in enumerate(sorted(records, key=self.money_key), 1):
                 row["donor_rank"] = index
             q = str(query).strip().casefold()
             digits = re.sub(r"\D", "", q)
@@ -337,15 +355,7 @@ class DonorBook:
                     and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
             ]
-            rows.sort(
-                key=(
-                    lambda r: (
-                        ((1,) + self.group_key(r)) if r.get("group") else (0,) + self.rank_key(r)
-                    )
-                )
-                if tab == "top"
-                else self.queue_key
-            )
+            rows.sort(key=self.top_list_key if tab == "top" else self.queue_key)
             return {"items": [self._public(r) for r in rows], "counts": counts}
 
     def add(self, name="", phone="", text="", source="Added in studio"):
@@ -586,6 +596,8 @@ class DonorBook:
                     changes[field] = counters[flag]
                 elif changes.get(flag) is False:
                     changes[field] = None
+                    if flag == "top_donor":
+                        changes["top_pinned"] = False
             if (
                 changes.get("donated") is True
                 and not row.get("donated")
@@ -614,6 +626,37 @@ class DonorBook:
                 "donor": self._public(row),
                 "reply": "Updated " + hide_numbers(row["name"]) + ".",
             }
+
+    def set_top_order(self, ids):
+        """The owner's drag in Top donors: `ids` is the whole list in its new order. A moved donor is inserted there and
+        the ones between shift by one (never swapped). Saved as 1..N; a Top donor added later joins after them."""
+        if not isinstance(ids, list):
+            raise ValueError("Send the Top donors in their new order.")
+        with self.lock:
+            data = self._load()
+            left = {
+                r["id"]: r for r in data["records"] if r.get("top_donor") and not r.get("deleted")
+            }
+            rows = []
+            for i in ids:
+                if isinstance(i, str) and i in left:
+                    rows.append(left.pop(i))
+            rows += sorted(
+                left.values(), key=self.top_list_key
+            )  # anyone not sent keeps their place, after
+            changed = 0
+            for n, r in enumerate(rows, 1):
+                if r.get("top_order") == n and r.get("top_pinned"):
+                    continue
+                r.update(
+                    top_order=n, top_pinned=True
+                )  # the order is not a donor edit: updated_at stays
+                changed += 1
+            data.setdefault("ranking_next", {})["top_donor"] = max(
+                int(data["ranking_next"].get("top_donor", 0) or 0), len(rows)
+            )
+            self._save(data)
+            return {"changed": changed, "reply": "Top donors order saved."}
 
     def delete(self, donor):
         r = self.resolve(donor)
@@ -667,6 +710,7 @@ class DonorBook:
                         important_order=None,
                         top_donor=False,
                         top_order=None,
+                        top_pinned=False,
                         updated_at=max(
                             now, math.nextafter(float(r.get("updated_at", 0)), math.inf)
                         ),
@@ -692,7 +736,11 @@ class DonorBook:
                 if r.get(flag) and not r.get("deleted"):
                     r.update(
                         {flag: False},
-                        **({"top_order": None} if flag == "top_donor" else {"amount": 0}),
+                        **(
+                            {"top_order": None, "top_pinned": False}
+                            if flag == "top_donor"
+                            else {"amount": 0}
+                        ),
                     )
                     r["updated_at"] = max(
                         now, math.nextafter(float(r.get("updated_at", 0)), math.inf)
@@ -834,6 +882,7 @@ class DonorBook:
         "follow_up_state": None,
         "top_donor": False,
         "top_order": None,
+        "top_pinned": False,
         "important_order": None,
         "important": False,
         "donated": False,

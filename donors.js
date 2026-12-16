@@ -1596,12 +1596,58 @@
     }
     if (name.textContent !== label) {
       name.textContent = '';
-      if (label.startsWith('★ ')) name.append('★ ', make('span', 'tab-word', label.slice(2)));
+      if (label.startsWith('★ '))
+        name.append(make('span', 'tab-star', '★'), ' ', make('span', 'tab-word', label.slice(2)));
       else name.textContent = label;
     }
     const value = count == null ? '' : String(count);
     if (n.textContent !== value) n.textContent = value;
+    b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
+  /* Top donors: hold ≡ and drag. The donor is inserted where it lands and the ones between shift by one (never
+     swapped). The order is saved once, on drop, and DM Top sends in it. */
+  sortable(
+    el('donorRows'),
+    () => [...el('donorRows').querySelectorAll('.donor-row[data-sort]')],
+    (shownRows, moved) => {
+      const id = moved.dataset.donorId;
+      const ids = shownRows.map((r) => r.dataset.donorId);
+      const byId = new Map(allDonors.map((d) => [d.id, d]));
+      const rest = allDonors
+        .filter((d) => d.top_donor)
+        .sort(topListCmp)
+        .map((d) => d.id)
+        .filter((x) => x !== id);
+      const at = ids.indexOf(id);
+      const next = ids[at + 1],
+        prev = ids[at - 1];
+      rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
+      rest.forEach((x, n) => {
+        const mark = { top_order: n + 1, top_pinned: true };
+        Object.assign(byId.get(x), mark);
+        const saved = confirmedRows.get(x);
+        if (saved) Object.assign(saved, mark);
+      });
+      const fromKeys = document.activeElement?.classList.contains('donor-grip');
+      applyFilters(); // the rows are drawn in the new order at once
+      if (fromKeys)
+        requestAnimationFrame(() =>
+          el('donorRows')
+            .querySelector('[data-donor-id="' + id + '"] .donor-grip')
+            ?.focus({ preventScroll: true }),
+        );
+      notice(
+        byId.get(id).name +
+          ' is now number ' +
+          (rest.indexOf(id) + 1) +
+          '. DM Top sends in this order.',
+      );
+      return api('/donors', { action: 'top_order', ids: rest }).catch((e) => {
+        notice(e.message, true);
+        return refresh(true); // the saved order comes back
+      });
+    },
+  );
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
@@ -1652,13 +1698,30 @@
     if (document.activeElement !== amount) amount.value = d.amount || '';
     paintDelivery(row, d.delivery || 'Not contacted');
   }
-  /* Top donors: highest known total first, then more records, then the saved manual order. */
+  /* Top donors: the owner's dragged order first (top_pinned, 1..N); anyone added after that follows, highest known
+     total first, then more records, then the saved manual order. */
   function topCmp(a, b) {
+    const pin = (d) => (d.top_pinned && d.top_order ? d.top_order : 0);
     return (
+      (pin(a) ? 0 : 1) - (pin(b) ? 0 : 1) ||
+      pin(a) - pin(b) ||
       (b.known_total || 0) - (a.known_total || 0) ||
       (b.activity || 0) - (a.activity || 0) ||
       (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+  }
+  /* The Top tab is one list (owner, 2026-12-15: no group headings): the dragged order first, a Giki / Fast / LSE donor
+     included; then the others by what they gave; then a named group's donors in their own order. */
+  function topListCmp(a, b) {
+    const pin = (d) => (d.top_pinned && d.top_order ? 1 : 0);
+    const last = Number.MAX_SAFE_INTEGER;
+    return (
+      pin(b) - pin(a) ||
+      (pin(a) ? a.top_order - b.top_order : 0) ||
+      Number(!!a.group) - Number(!!b.group) ||
+      (a.group || '').localeCompare(b.group || '') ||
+      (a.group ? (a.group_order ?? last) - (b.group_order ?? last) : topCmp(a, b))
     );
   }
   /* Sort = the server's sending order: Important first, not-yet-sent before sent, sent sink in the order sent; the top row is always next. */
@@ -1686,25 +1749,12 @@
             (b.important_order ?? Number.MAX_SAFE_INTEGER),
         )
         .forEach((d, i) => (d.important_rank = i + 1));
-    /* A named group (e.g. GIKI) sits under its own heading and is numbered 1.. in its own order. */
-    if (tab === 'top') {
-      const byGroup = (a, b) =>
-        (a.group_order ?? Number.MAX_SAFE_INTEGER) - (b.group_order ?? Number.MAX_SAFE_INTEGER);
-      let n = 0;
+    /* Top donors: the number is the place in the one list, a group's donors included. */
+    if (tab === 'top')
       allDonors
-        .filter((d) => d.top_donor && !d.group)
-        .sort(topCmp)
-        .forEach((d) => (d.top_rank = ++n));
-      for (const g of [
-        ...new Set(allDonors.filter((d) => d.top_donor && d.group).map((d) => d.group)),
-      ]) {
-        n = 0;
-        allDonors
-          .filter((d) => d.top_donor && d.group === g)
-          .sort(byGroup)
-          .forEach((d) => (d.top_rank = ++n));
-      }
-    }
+        .filter((d) => d.top_donor)
+        .sort(topListCmp)
+        .forEach((d, i) => (d.top_rank = i + 1));
     {
       // Only people with a saved number can be sent to.
       const ready =
@@ -1754,14 +1804,7 @@
       )
       .sort(
         (a, b) =>
-          (tab === 'top'
-            ? Number(!!a.group) - Number(!!b.group) ||
-              (a.group || '').localeCompare(b.group || '') ||
-              (a.group
-                ? (a.group_order ?? Number.MAX_SAFE_INTEGER) -
-                  (b.group_order ?? Number.MAX_SAFE_INTEGER)
-                : topCmp(a, b))
-            : 0) ||
+          (tab === 'top' ? topListCmp(a, b) : 0) ||
           Number(b.important) - Number(a.important) ||
           // Top is an owner-controlled priority, not a receipt requirement.
           (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
@@ -1913,11 +1956,100 @@
   const waitingToday = (d) => !!d.dm_today && !d.dm_sent;
   /* Phone donor sheet (owner, 2026-12-12; Apple grouped list): name + Done, DM now, [Donated, Amount, Top donor],
      [Name, Greeting, Usually gives, Number], Delete (two taps). The forms are the menu's own; each opens under its row. */
+  /* The sheet's closes are counted: a switch that was still saving when Done was tapped must not open it again,
+     and a name tap right after a close (a ghost click) is ignored. */
+  let sheetSeq = 0,
+    sheetClosedAt = 0;
+  /* Swipe down to close (owner, 2026-12-15): the grabber strip, the title, or any empty part of a short sheet follows the
+     finger; a pull past a third of the sheet (or a quick flick) slides it away, a short pull springs back. No shadow;
+     Reduce Motion = no travel. A pull never taps the button it started on. */
+  function swipeToClose(sheet, more) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const put = (dy, ease) => {
+      sheet.style.setProperty(
+        'transition',
+        ease && !reduce.matches ? 'transform 0.2s ease-out' : 'none',
+        'important',
+      );
+      sheet.style.setProperty('transform', 'translateY(' + dy + 'px)', 'important');
+      more.style.setProperty('--dp-drag', String(Math.min(1, dy / (sheet.offsetHeight || 1))));
+    };
+    const clear = () => {
+      for (const k of ['transition', 'transform']) sheet.style.removeProperty(k);
+      more.style.removeProperty('--dp-drag');
+    };
+    let st = null;
+    const end = (e) => {
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', end, true);
+      document.removeEventListener('pointercancel', end, true);
+      const was = st;
+      st = null;
+      if (!was || !was.drag) return;
+      const dy = Math.max(0, e.clientY - was.y0);
+      const gone =
+        e.type !== 'pointercancel' && (dy > sheet.offsetHeight / 3 || (was.vy > 0.6 && dy > 24));
+      const stopTap = (ev) => ev.stopPropagation();
+      sheet.addEventListener('click', stopTap, { capture: true, once: true });
+      setTimeout(() => sheet.removeEventListener('click', stopTap, true), 80);
+      if (gone) {
+        put(sheet.offsetHeight, true);
+        setTimeout(
+          () => {
+            more.open = false;
+            clear();
+          },
+          reduce.matches ? 0 : 200,
+        );
+      } else {
+        put(0, true);
+        setTimeout(clear, reduce.matches ? 0 : 220);
+      }
+    };
+    const move = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const dy = e.clientY - st.y0;
+      if (!st.drag) {
+        if (Math.abs(dy) < 8) return;
+        if (dy < 0) return end(e); // upwards: the sheet's own scroll, not a pull
+        st.drag = true;
+        try {
+          sheet.setPointerCapture(e.pointerId);
+        } catch {
+          /* a pointer the browser no longer tracks: the document listeners still follow it */
+        }
+      }
+      const dt = e.timeStamp - st.lt;
+      if (dt > 0) st.vy = (e.clientY - st.ly) / dt;
+      st.ly = e.clientY;
+      st.lt = e.timeStamp;
+      put(Math.max(0, dy), false);
+      e.preventDefault();
+    };
+    sheet.addEventListener('pointerdown', (e) => {
+      if (st || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      const handle = e.target.closest('.dp-grab, .dp-sheet-head');
+      if (!handle && sheet.scrollTop > 0) return; // reading further down the sheet: it scrolls
+      st = { id: e.pointerId, y0: e.clientY, ly: e.clientY, lt: e.timeStamp, vy: 0, drag: false };
+      document.addEventListener('pointermove', move, { capture: true, passive: false });
+      document.addEventListener('pointerup', end, true);
+      document.addEventListener('pointercancel', end, true);
+    });
+    /* A sheet that fits needs no scrolling, so a finger anywhere on it may pull it down; a long one scrolls
+       (the grabber strip and the title still pull it). */
+    const fit = () => {
+      sheet.style.touchAction = sheet.scrollHeight > sheet.clientHeight + 1 ? 'pan-y' : 'none';
+    };
+    sheet.addEventListener('toggle', () => requestAnimationFrame(fit), true);
+    return fit;
+  }
   function phoneMenu(menu, d, p) {
     const cur = () => allDonors.find((x) => x.id === d.id) || d;
     const head = make('div', 'dp-sheet-head');
     p.closeMenu.textContent = 'Done';
     p.closeMenu.setAttribute('aria-label', 'Done');
+    p.closeMenu.addEventListener('click', (e) => e.stopPropagation());
     head.append(make('strong', '', d.name), p.closeMenu);
     const dmNow = make('button', 'dp-dm-now', d.dm_sent ? 'DM again' : 'DM now');
     dmNow.type = 'button';
@@ -1936,6 +2068,7 @@
       b.append(make('span', '', label), make('span', 'dp-switch'));
       b.onclick = async () => {
         if (b.disabled) return;
+        const seq = sheetSeq; // closed while it saved (Done, swipe, dim area): it must stay closed
         b.disabled = true;
         b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         try {
@@ -1944,6 +2077,7 @@
           b.disabled = false;
         }
         requestAnimationFrame(() => {
+          if (seq !== sheetSeq) return;
           const again = el('donorRows').querySelector(
             '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
           );
@@ -2002,8 +2136,12 @@
       }
       return remove(e);
     };
+    const grab = make('div', 'dp-grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grab.append(make('span', 'dp-grab-bar'), make('span', 'dp-grab-hint', 'Swipe down to close'));
     menu.classList.add('dp-sheet');
-    menu.append(head, dmNow, caseGroup, details, p.del);
+    menu.append(grab, head, dmNow, caseGroup, details, p.del);
+    menu.fitSwipe = swipeToClose(menu, p.more);
   }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
   /* Computer rows (owner, 2026-12-15): a Top button that is always visible, in every tab (the hover chip stays for tablets). */
@@ -3432,8 +3570,6 @@
           next++
         ) {
           const d = items[next];
-          if (tab === 'top' && d.group && (next === 0 || items[next - 1].group !== d.group))
-            frag.append(make('div', 'donor-group-head', d.group + ' Donors'));
           const row = make('article', 'donor-row');
           row.dataset.donorId = d.id;
           row.dataset.important = !!d.important;
@@ -3460,6 +3596,7 @@
             )
               return star.click();
             if (e && e.target.closest && e.target.closest('.donor-top-chip')) return;
+            if (phoneSheet() && Date.now() - sheetClosedAt < 450) return; // the tap that closed the sheet is not a new tap
             more.open = !more.open || phoneSheet();
           };
           const nameEl = make('div', 'donor-name', d.name);
@@ -3910,11 +4047,16 @@
             more.append(menu);
           };
           more.ontoggle = () => {
-            if (!more.open) return;
+            if (!more.open) {
+              sheetSeq++;
+              sheetClosedAt = Date.now();
+              return;
+            }
             // A phone-sized bottom sheet should never stack on another donor's sheet.
             for (const other of rows.querySelectorAll('.donor-more[open]'))
               if (other !== more) other.open = false;
             buildMenu();
+            requestAnimationFrame(() => more.querySelector(':scope > .dp-sheet')?.fitSwipe?.());
             /* Desktop: the menu never runs off the bottom of the screen; it scrolls inside instead. */
             requestAnimationFrame(() => {
               const m = more.querySelector(':scope > div');
@@ -3934,6 +4076,16 @@
           topBtn.type = 'button';
           paintTop(topBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
+          if (tab === 'top' && !el('donorSearch').value) {
+            /* Top donors only (not while searching): ≡ at the far right, hold and drag to change the order */
+            const grip = make('button', 'gl-grip donor-grip');
+            grip.type = 'button';
+            grip.title = 'Drag to change the order';
+            grip.setAttribute('aria-label', 'Move ' + d.name + ' (drag, or the arrow keys)');
+            grip.append(icon('grip'));
+            row.dataset.sort = '1';
+            row.append(grip);
+          }
           frag.append(row);
           paintDelivery(row, d.delivery || 'Not contacted');
         }

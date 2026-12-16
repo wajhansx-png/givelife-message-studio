@@ -22233,4 +22233,476 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .last-sent {
     display: none !important;
   }
+/* Donors, computer: the right tab is big and quiet (owner, 2026-12-15): the name on one left line, its number right
+   after it in a highlighted box, the picked tab solid blue, empty tabs faded. Same for Giki, Fast, LSE. */
+@media (min-width: 900px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs:not(#x):not(#y):not(#z):not(#w) {
+    gap: 8px !important;
+    padding: 0 8px 12px !important;
+    background: transparent !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
+    justify-content: flex-start !important;
+    gap: 9px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    padding: 0 10px 0 28px !important;
+    border-radius: 15px !important;
+    background: #2a2a30 !important;
+    color: #f5f5f7 !important;
+    font-size: 19px !important;
+    font-weight: 650 !important;
+    transition: background-color 0.2s ease !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]:active:not(#x):not(#y):not(#z):not(#w) {
+    background: #36363d !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][aria-selected='true']:not(#x):not(#y):not(#z):not(#w) {
+    background: #0066e0 !important;
+    color: #fff !important;
+    font-weight: 750 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-name:not(#x):not(#y):not(#z):not(#w) {
+    flex: 0 1 auto !important;
+    font-size: 19px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-count:not(#x):not(#y):not(#z):not(#w) {
+    flex: none !important;
+    min-width: 32px !important;
+    margin-left: 0 !important;
+    padding: 3px 10px !important;
+    border-radius: 11px !important;
+    background: rgba(10, 132, 255, 0.3) !important;
+    color: #a8d2ff !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    font-variant-numeric: tabular-nums !important;
+    text-align: center !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-zero]
+    .tab-count:not(#x):not(#y):not(#z):not(#w) {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #8a8a92 !important;
+    font-weight: 700 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-zero]:not([aria-selected='true']):not(#x):not(#y):not(#z):not(#w) {
+    color: #b8b8c0 !important;
+    font-weight: 600 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][aria-selected='true']
+    .tab-count:not(#x):not(#y):not(#z):not(#w) {
+    background: #fff !important;
+    color: #0057c2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-tab='all']:not(#x):not(#y):not(#z):not(#w) {
+    margin-top: 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-tab='all']:not(#x):not(#y):not(#z):not(#w)::before {
+    content: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-tab='giki']:not(#x):not(#y):not(#z):not(#w) {
+    margin-top: 42px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-tab='giki']:not(#x):not(#y):not(#z):not(#w)::before {
+    left: 30px !important;
+    top: -28px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: #9a9aa2 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab][data-tab='donated']:not(#x):not(#y):not(#z):not(#w) {
+    margin-top: 14px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > :is([data-tab='giki'], [data-tab='fast'], [data-tab='lse'])
+    .tab-name:not(#x):not(#y):not(#z):not(#w)::before {
+    position: absolute !important;
+    left: 9px !important;
+    top: 50% !important;
+    width: 12px !important;
+    height: 12px !important;
+    margin: -6px 0 0 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > :is([data-tab='donated'], [data-tab='volunteers'])
+    .tab-name:not(#x):not(#y):not(#z):not(#w)::before {
+    display: none !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-star:not(#x):not(#y):not(#z):not(#w) {
+    position: absolute !important;
+    left: 8px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #ffd60a !important;
+    font-size: 15px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-sort]:not(#x):not(#y):not(#z):not(#w) {
+    padding-right: 56px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-grip:not(#x):not(#y):not(#z):not(#w) {
+    right: 4px !important;
+  }
+}
+
+/* Top donors: ≡ at the far right to drag a donor up or down (inserted, the others shift by one); the order shows as 1, 2, 3 */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  .donor-row[data-sort]:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  .donor-row
+  > .donor-grip:not(#x):not(#y):not(#z):not(#w) {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #8e8e93 !important;
+  box-shadow: none !important;
+  cursor: grab !important;
+  touch-action: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  .donor-row
+  > .donor-grip
+  svg:not(#x):not(#y):not(#z):not(#w) {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  .donor-row
+  > .donor-grip:hover:not(#x):not(#y):not(#z):not(#w) {
+  color: #fff !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  .donor-row.gl-dragging:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+  z-index: 3 !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  ):not(.giki)
+  #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+  #donorRows.gl-sorting:not(#x):not(#y):not(#z):not(#w) {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+@media (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-sort]:not(#x):not(#y):not(#z):not(#w) {
+    padding-right: 46px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row
+    > .donor-grip:not(#x):not(#y):not(#z):not(#w) {
+    right: 0 !important;
+  }
+}
+@media (min-width: 900px), (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)[data-list='top']
+    .donor-row
+    .donor-name[data-rank]:not([data-rank='']):not(#x):not(#y):not(#z):not(#w)::before {
+    content: attr(data-rank) !important;
+    display: inline-block !important;
+    min-width: 24px !important;
+    margin-right: 6px !important;
+    color: #c9a85a !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* A short computer window: the tab rows come down so all ten still show */
+@media (min-width: 900px) and (max-height: 860px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
+    height: 48px !important;
+    min-height: 48px !important;
+    font-size: 18px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-name:not(#x):not(#y):not(#z):not(#w) {
+    font-size: 18px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]
+    .tab-count:not(#x):not(#y):not(#z):not(#w) {
+    font-size: 18px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='giki']:not(#x):not(#y):not(#z):not(#w) {
+    margin-top: 36px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab='donated']:not(#x):not(#y):not(#z):not(#w) {
+    margin-top: 8px !important;
+  }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs:not(#x):not(#y):not(#z):not(#w) {
+    gap: 6px !important;
+  }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs:not(#x):not(#y):not(#z):not(#w) {
+    gap: 5px !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+}
+
+/* ---- Donor sheet (phone): a grabber and "Swipe down to close" at the top; a swipe down on it closes the sheet ---- */
+@media (max-width: 599.98px) {
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-height: 30px !important;
+    margin: -4px 0 -8px !important;
+    padding: 2px 0 0 !important;
+    touch-action: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab .dp-grab-bar {
+    display: block !important;
+    width: 44px !important;
+    height: 5px !important;
+    border-radius: 3px !important;
+    background: #8e8e93 !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-grab .dp-grab-hint {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    color: #8e8e93 !important;
+  }
+  #donorsPage#donorsPage.gl-dp .dp-sheet .dp-sheet-head {
+    touch-action: none !important;
+  }
+  /* the dim behind the sheet fades while it is pulled down */
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-row
+    > .donor-more[open]::before {
+    background: rgba(0, 0, 0, calc(0.6 * (1 - var(--dp-drag, 0)))) !important;
+  }
 }

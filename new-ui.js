@@ -784,6 +784,10 @@ function ui2Observe(run, options) {
           const r = await post('/cases', { action: 'new', name, left, keep_lists: true }),
             j = await r.json().catch(() => ({}));
           if (!r.ok) throw Error(j.error || 'Could not start the new case.');
+          // the next thing to do is Prepare case: it opens by itself after the reload (one tap less)
+          try {
+            sessionStorage.setItem('givelife-prepare-new', '1');
+          } catch (x) {}
           location.reload();
         } catch (x) {
           err.textContent = x.message;
@@ -805,6 +809,23 @@ function ui2Observe(run, options) {
     d.querySelector('.ui2-nc-err').textContent = '';
     d.showModal();
     $('ui2NcName').focus({ preventScroll: true });
+  }
+  /* Just started a new case: open Prepare case at once (Done there comes back to the main screen). */
+  {
+    let fresh = false;
+    try {
+      fresh = sessionStorage.getItem('givelife-prepare-new') === '1';
+      sessionStorage.removeItem('givelife-prepare-new');
+    } catch (x) {}
+    if (fresh) {
+      const t0 = Date.now();
+      const tryOpen = () => {
+        if (window.CaseRun?.prepare && typeof Nav !== 'undefined' && Nav.path() === '')
+          return void window.CaseRun.prepare();
+        if (Date.now() - t0 < 8000) setTimeout(tryOpen, 150);
+      };
+      setTimeout(tryOpen, 300);
+    }
   }
   /* The old "＋ New case from zero…" choice asks three browser pop-ups and clears the stars; here it opens the form. */
   $('caseSelect')?.addEventListener(

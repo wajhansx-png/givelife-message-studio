@@ -161,3 +161,19 @@ test.describe('computer 1440x900', () => {
     await atMain(page);
   });
 });
+
+test('a new case opens Prepare case by itself, and Done there goes back to the main screen', async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await moreRow(page, 'New case');
+  await page.locator('#ui2NcName').fill('Baby Test');
+  await page.locator('#ui2NcLeft').fill('40000');
+  await page.locator('.ui2-nc-go').click();
+  const title = page.locator('#caseSheet #csTitle');
+  await expect(title).toHaveText('Prepare case', { timeout: 20000 });
+  await expect(page.locator('#caseSheet')).toContainText('Rs. 40,000');
+  await page.locator('#csFoot .cr-go').click();
+  await atMain(page);
+  await expect(page.locator('#ui2SetupCase')).toContainText('Baby Test');
+});

@@ -1134,7 +1134,7 @@
     volunteers: {
       n: 5,
       title: 'Volunteer request',
-      hint: 'Asks volunteers to share. Tap Done to save.',
+      hint: 'Asks volunteers to share. Tap Finish to save.',
     },
   };
   const MUST = ['case', 'poster', 'group', 'donor']; // what "2 of 4 ready" counts

@@ -171,7 +171,7 @@ for (const [width, height] of [
       );
       return { panelTop: panel.top, panelBottom: panel.bottom, tabs };
     });
-    expect(info.tabs).toHaveLength(10);
+    expect(info.tabs).toHaveLength(11);
     for (const t of info.tabs) {
       expect(t.h, t.tab + ' height').toBeGreaterThanOrEqual(41.9); // 42px rows, a sub-pixel rounding may show 41.99999
       expect(t.fs, t.tab + ' text size').toBeGreaterThanOrEqual(18);

@@ -3435,10 +3435,6 @@ document.addEventListener(
     if (!wide) {
       today.style.top = today.style.left = '';
       today.hidden = false;
-      if (files) {
-        files.classList.remove('is-side');
-        files.style.top = files.style.left = '';
-      }
       return;
     }
     // the column moved left to make room: measure once it has
@@ -3449,16 +3445,6 @@ document.addEventListener(
       today.style.top = Math.round(cr.top - pr.top - par.clientTop + par.scrollTop) + 'px';
       today.style.left = Math.round(cr.right + 24 - pr.left - par.clientLeft) + 'px';
       today.hidden = cr.right + 24 + (today.offsetWidth || 260) > window.innerWidth - 12; // never over the edge
-      /* The "Sends in this order" tiles stand in a card under Today (owner, 2026-12-16: "main screen sucks, no scroll"),
-         so the column under the message keeps only the send buttons and a long message never pushes them off screen. */
-      if (files) {
-        const side = !today.hidden;
-        files.classList.toggle('is-side', side);
-        if (side) {
-          files.style.left = today.style.left;
-          files.style.top = parseFloat(today.style.top) + today.offsetHeight + 12 + 'px';
-        } else files.style.top = files.style.left = '';
-      }
     });
   }
   function add() {
@@ -3499,7 +3485,7 @@ document.addEventListener(
     addEventListener('resize', place);
     if (typeof ResizeObserver === 'function') {
       const ro = new ResizeObserver(place);
-      for (const el of [card, files, today, $('ui2VerRow')]) if (el) ro.observe(el); // the row above appearing moves the card
+      for (const el of [card, files, $('ui2VerRow')]) if (el) ro.observe(el); // the row above appearing moves the card
     }
     for (const ms of [600, 1500, 3000]) setTimeout(place, ms);
     // the timer buttons change when a send is scheduled or done: the Today line follows

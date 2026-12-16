@@ -3283,8 +3283,13 @@ FEMALE |= dm_composer.FEMALE_NAMES
 NOT_NAME = re.compile(
     r"(?i)\b(web|develop|graphic|entrepreneur|official|store|shop|studio|agency|design|market|services?|tech|digital|freelanc|admin|group|team|seo|business|donor|member|upwork|fiverr)"
 )
+# Family words count only as whole words (a jaan / ji / s ending allowed): "amma" inside Muhammad, Hammad or Ammar,
+# "baba" inside Babar and "nani" inside Hasnani are donors' names, not family.
 PERSONAL = re.compile(
-    r"(?i)(wife|wifey|\bmom\b|\bmum\b|mother|\bdad\b|father|baba|papa|\babu\b|abbu|ammi|amma|family|bhai|\bbro\b|\bsis\b|baji|uncle|aunt|chacha|mama|khala|dada|nani|nana|\bhome\b|\blove\b|jaan|janu|honey|dear|hubby|husband|\bson\b|daughter|boss|jr account)|[\u2764\U0001F495\U0001F60D\U0001F496\U0001F48B]"
+    r"(?i)\b(?:grand|step)?(?:wife|wifey|mom|mum|mother|dad|father|grandma|grandpa|granny|baba|papa|abu|abbu|ammi|amma|"
+    r"family|bhai|bhaiya|bro|sis|baji|uncle|aunt|aunty|auntie|chacha|mama|khala|dada|nani|nana|home|love|jaan|jaanu|"
+    r"jaani|janu|honey|dear|dearest|hubby|husband|son|daughter|boss)(?:s|jaan|jan|ji|jee|g)?\b|jr account"
+    r"|[\u2764\U0001F495\U0001F60D\U0001F496\U0001F48B]"
 )
 
 
@@ -4064,7 +4069,9 @@ def job_message():
     return j.get("message", "") if j else ""
 
 
-def recent_chats():
+def recent_chats(personal=False):
+    """Recent one-to-one chats. `personal=True` also keeps chats saved under a family word: the case run reads the
+    replies of the donors it messaged, whatever they are saved as ("Ali Bhai" can donate too)."""
     out = []
     try:
         items = _items(api("/chats?limit=60"))
@@ -4074,9 +4081,9 @@ def recent_chats():
         n = _norm_item(it)
         if n and not n["group"] and n["id"].endswith("@s.whatsapp.net"):
             phone = n["id"].split("@")[0]
-            if phone != OWNER_PHONE and not PERSONAL.search(n["name"]):
+            if phone != OWNER_PHONE and (personal or not PERSONAL.search(n["name"])):
                 out.append((phone, n["name"]))
-    return out[:40]
+    return out if personal else out[:40]
 
 
 def group_members(key="main"):

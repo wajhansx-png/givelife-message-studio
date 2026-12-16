@@ -129,7 +129,7 @@ test('every step says what to do in one easy line, and shows which step it is', 
     case: 'How much is still needed? Check it, then tap Next.',
     group: 'Read it. Change it if you need to.',
     donor: 'Read it. Change it if you need to.',
-    volunteers: 'Asks volunteers to share. Tap Done to save.',
+    volunteers: 'Asks volunteers to share. Tap Finish to save.',
   };
   // 5 steps: Case (the amount), Poster, Group, Donor, Volunteers; "Step N of 5" and one white bar on each
   const stepNo = { case: 1, group: 3, donor: 4, volunteers: 5 };

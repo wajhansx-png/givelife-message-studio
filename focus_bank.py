@@ -90,7 +90,9 @@ class FocusBank:
         # A chat edit is a new source too; never resurrect an older bank over it.
         return self.save(kind, current) if changed else result
 
-    def save(self, kind, text, revision=None):
+    def save(self, kind, text, revision=None, mirror=True):
+        """`mirror=False` only files the text that is already the message (no owner edit), so the donor message is
+        left exactly as it is."""
         if (
             kind not in ("group", "dm")
             or not isinstance(text, str)
@@ -123,7 +125,7 @@ class FocusBank:
             }
             self.app.save_draft(kind, text)
             data[kind] = row
-            if kind == "group" and not data.get("dm", {}).get("custom"):
+            if kind == "group" and mirror and not data.get("dm", {}).get("custom"):
                 dm = "Brother, " + text
                 self.app.save_draft("dm", dm)
                 data["dm"] = {

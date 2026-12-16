@@ -3999,7 +3999,8 @@ def saved_auto_group_caption():
         bank = focus_bank()
         row = bank.get("group")
         if not row.get("revision"):
-            row = bank.save("group", caption)
+            # the first post of a case files the message it already has: the approved donor message stays as it is
+            row = bank.save("group", caption, mirror=False)
         return row["source"]
     return caption
 

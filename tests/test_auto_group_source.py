@@ -38,6 +38,17 @@ class AutoGroupSourceTests(unittest.TestCase):
             app.auto_post_saved_to_all("legacy text")
             self.assertEqual(send.call_args.args, (list(app.GROUPS),))
 
+    def test_first_auto_post_of_a_new_case_keeps_the_approved_donor_message(self):
+        # a new case: the wording bank has no group row yet, and the owner approved this donor message
+        app.STORE.put("focus_wording", {})
+        app.save_draft("group", "Group message of the new case")
+        app.save_draft("dm", "The donor message the owner approved")
+        self.assertEqual(app.saved_auto_group_caption(), "Group message of the new case")
+        self.assertEqual(app.get_message("dm")["text"], "The donor message the owner approved")
+        # filed in the bank: the next post reads it from there
+        self.assertTrue(app.focus_bank().get("group")["revision"])
+        self.assertEqual(app.get_message("dm")["text"], "The donor message the owner approved")
+
     def test_blank_saved_group_message_does_not_fall_back_to_templates(self):
         with (
             patch.object(app, "get_message", return_value={"text": " "}),

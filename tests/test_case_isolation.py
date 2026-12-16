@@ -198,7 +198,8 @@ class CaseIsolation(unittest.TestCase):
     def test_donor_bank_and_auto_messages_never_contain_old_patient_name(self):
         self.app.donors().cases.new("Another child", 32000)
         bank = self.app.donors().messages.get()
-        self.assertEqual(len(bank["items"]), 20)
+        # the new case's own donor message (the one Prepare case shows) is what donors get
+        self.assertEqual([row["text"] for row in bank["items"]], [bank["origin"]])
         for row in bank["items"]:
             self.assertIn("Another child", row["text"])
             self.assertNotIn("Yousuf", row["text"])

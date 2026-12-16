@@ -13800,8 +13800,8 @@ html
     ):not(#z10):not(#z11):not(#z12):not(#z13)
     .app.ui2-message-home
     #main-workspace:has(#ui2Today.is-side) {
-    padding-left: 264px !important;
-    padding-right: 264px !important;
+    padding-left: 166px !important;
+    padding-right: 362px !important;
   }
   html
     body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
@@ -22109,8 +22109,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#m11):not(#m12):not(#m13):not(#m14):not(#m15):not(#m16):not(#m17):not(#m18)
     .app.ui2-message-home
     #main-workspace:has(#ui2Today.is-side) {
-    padding-left: 248px !important;
-    padding-right: 248px !important;
+    padding-left: 150px !important;
+    padding-right: 346px !important;
   }
   html
     body.ui2:not(#m1):not(#m2):not(#m3):not(#m4):not(#m5):not(#m6):not(#m7):not(#m8):not(#m9):not(

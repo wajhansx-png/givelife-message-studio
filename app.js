@@ -83,7 +83,12 @@ const Nav = {
     try {
       (replace ? h.replaceState : h.pushState).call(
         h,
-        { nav: 1, from: Nav.valid(from) ? from : '', ...(back === undefined ? {} : { back }) },
+        {
+          nav: 1,
+          from: Nav.valid(from) ? from : '',
+          ...(back === undefined ? {} : { back }),
+          sheets: liveSheets(), // a sheet still open under this page stays open when Back returns to it
+        },
         '',
         path ? '#/' + path : location.pathname + location.search,
       );
@@ -120,7 +125,8 @@ const Nav = {
         );
         finish();
       }, 1000);
-      window.history.back();
+      // a sheet still open on this page has its own entries on top: one jump passes them all
+      window.history.go(-1 - (window.history.state?.depth || 0));
       return;
     }
     Nav.go(target, { replace: true });
@@ -3019,11 +3025,14 @@ addEventListener('DOMContentLoaded', () => {
         if (dialog.open) Nav.go(smallRoute(screen));
       }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
       dialog.addEventListener('close', () => {
-        const target = smallRoute(screen);
+        const target = smallRoute(screen),
+          main = dialog.dataset.returnRoute === 'main'; // opened from the main screen: closing goes back there
+        if (main) delete dialog.dataset.returnRoute;
         if (Nav.path() === target) {
-          const parent =
-            dialog.dataset.returnRoute ||
-            (screen.path ? 'settings' : target.split('/').slice(0, 2).join('/'));
+          const parent = main
+            ? ''
+            : dialog.dataset.returnRoute ||
+              (screen.path ? 'settings' : target.split('/').slice(0, 2).join('/'));
           delete dialog.dataset.returnRoute;
           Nav.returnTo(parent);
         }
@@ -3142,6 +3151,120 @@ addEventListener(
 );
 addEventListener('hashchange', (e) => picking() && e.stopImmediatePropagation(), true);
 window.GLPicking = picking;
+/* The phone's Back closes the sheet on top, one step at a time (owner, 2026-12-16: "getting back from a page should be
+   easy, not multiple steps"). Pages with their own address (Settings, Chat, Donors, Case, Notes, the Donors forms) are
+   handled by renderNav. Every other full sheet (Report, Reply, New case, Pictures, Prepare case, the More list, the
+   Donors action sheets…) gets one history entry while it is open, so Back closes it instead of leaving the app. A
+   sheet that blocks Esc (its cancel is stopped) is not closed: its own `onBack` runs instead (e.g. Prepare case: ‹ Back). */
+const Sheets = (() => {
+  const ROUTED =
+    '#set,#hist,#memoryDialog,#keyboardDialog,#whatsappDialog,#casePage,#donorsPage,#foundationNotes,' +
+    smallScreens.map((s) => '#' + s.id).join(',');
+  const RUN = Math.random().toString(36).slice(2, 7);
+  let n = 0,
+    leaving = false;
+  const live = []; // [{ d, token }] in the order they opened
+  const tokens = () => live.map((g) => g.token);
+  addEventListener('beforeunload', () => (leaving = true));
+  window.navigation?.addEventListener?.('navigate', (e) => {
+    if (!e.destination?.sameDocument) leaving = true;
+  });
+  // the phone donor menu and the message page's ⋯ More are sheets too (they are <details>)
+  const MENUS = 'details.donor-more,details.focus-rail-more';
+  const guarded = (d) =>
+    d.tagName === 'DIALOG'
+      ? !d.matches(ROUTED) && !d.querySelector('#cloudLogin')
+      : d.matches(MENUS);
+  const shut = (d) => (d.tagName === 'DIALOG' ? d.close() : (d.open = false));
+  function push(d) {
+    if (!d.open || live.some((g) => g.d === d)) return;
+    // never in the middle of another Back: that Back would take this new entry instead
+    if (Nav.pending) return void setTimeout(() => push(d), 60);
+    if (d.tagName === 'DIALOG' && !d.matches(':modal')) return;
+    const token = RUN + ++n;
+    live.push({ d, token });
+    try {
+      window.history.pushState(
+        {
+          ...(window.history.state || {}),
+          sheet: token,
+          sheets: tokens(),
+          dead: 0,
+          depth: (window.history.state?.sheet ? window.history.state.depth || 0 : 0) + 1,
+        },
+        '',
+        location.href,
+      );
+    } catch (e) {}
+  }
+  // Take a closed sheet's entry off the history, so the next Back is a real step back.
+  function drop(token) {
+    if (leaving || window.history.state?.dead !== token) return;
+    if (Nav.pending) return void setTimeout(() => drop(token), 60);
+    const pending = { target: Nav.path(), next: null };
+    const finish = () => {
+      if (Nav.pending !== pending) return;
+      clearTimeout(pending.timer);
+      removeEventListener('popstate', finish);
+      Nav.pending = null;
+      pending.next?.();
+    };
+    Nav.pending = pending;
+    addEventListener('popstate', finish);
+    pending.timer = setTimeout(finish, 1000);
+    window.history.back();
+  }
+  new MutationObserver((list) => {
+    for (const m of list) if (guarded(m.target) && m.target.open) push(m.target);
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  const closed = (e) => {
+    if (e.type === 'toggle' && e.target.open) return;
+    const i = live.findIndex((g) => g.d === e.target);
+    if (i < 0) return;
+    const [g] = live.splice(i, 1);
+    if (g.byBack || window.history.state?.sheet !== g.token) return;
+    // closed by its own button: its entry is marked spent now, and taken off right after
+    try {
+      window.history.replaceState(
+        { ...window.history.state, sheets: tokens(), dead: g.token },
+        '',
+        location.href,
+      );
+    } catch (err) {}
+    setTimeout(() => drop(g.token), 0);
+  };
+  document.addEventListener('close', closed, true);
+  document.addEventListener('toggle', closed, true);
+  addEventListener('popstate', () => {
+    const st = window.history.state || {};
+    // a spent entry (its sheet already closed, or from before a refresh) is passed over: one Back is one visible step
+    if (st.dead || (st.sheet && !live.some((g) => g.token === st.sheet)))
+      return void window.history.back();
+    const keep = new Set(st.sheets || []);
+    for (const g of [...live].reverse()) {
+      if (keep.has(g.token)) continue;
+      const cancel = new Event('cancel', { cancelable: true });
+      g.d.dispatchEvent(cancel);
+      if (cancel.defaultPrevented) {
+        // the sheet stays: it gets its entry back, and its own Back button decides
+        live.splice(live.indexOf(g), 1);
+        push(g.d);
+        g.d.onBack?.();
+        break;
+      }
+      g.byBack = true;
+      shut(g.d);
+    }
+  });
+  return { live: tokens };
+})();
+function liveSheets() {
+  try {
+    return Sheets.live();
+  } catch (e) {
+    return []; // before the sheet guard is set up
+  }
+}
 // Both popstate and hashchange can fire for the same navigation. Coalesce them.
 let navigationFrame = 0;
 function scheduleNavigation() {

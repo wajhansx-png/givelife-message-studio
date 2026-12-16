@@ -98,6 +98,7 @@
     })();
     return inflight;
   }
+  let directStep = false; // a step opened straight from the main screen (its Back goes back there)
   const take = (d) => {
     if (d && d.rows) {
       data = d;
@@ -198,6 +199,15 @@
      never happen"): no click on the dark side area closes it, and Esc (the dialog's native cancel) is ignored. Only the
      buttons on the screen (Back, Close, Done, Finish) leave it. */
   sheet.addEventListener('cancel', (e) => e.preventDefault());
+  /* The phone's Back gesture is a real Back: it does what the screen's own ‹ Back (or Close / Cancel) does, so a
+     changed text is saved first. */
+  sheet.onBack = () => {
+    const foot = [...$('csFoot').querySelectorAll('button:not(:disabled)')];
+    const b =
+      foot.find((x) => x.classList.contains('cr-back')) ||
+      foot.find((x) => /^(Close|Cancel|Done)$/.test(x.textContent.trim()));
+    b?.click();
+  };
 
   /* ---------------------------------------------------------------- painting */
   /* the top line says what is happening, in words */
@@ -1194,6 +1204,7 @@
     return posterWords;
   }
   function prepareSheet() {
+    directStep = false;
     const body = make('div', 'cr-prepare');
     const todo = MUST.filter((k) => stepState(k) !== 'ok'); // a poster with the wrong amount is To do too
     const top = make('p', 'cr-prep-top');
@@ -1359,7 +1370,9 @@
         }, 5000);
         return;
       }
-      prepareSheet();
+      // opened straight from the main screen's message: Back goes back there, not to the list
+      if (directStep) sheet.close();
+      else prepareSheet();
     };
     for (const b of body.querySelectorAll('.cr-stepnav[data-go], .cr-pill[data-go]'))
       b.onclick = () => {
@@ -3982,7 +3995,22 @@
   addEventListener('hashchange', sync);
   /* From the main page, one tap: the five steps of Prepare case open at once (the Case page is skipped; it shows
      behind them and comes back when they are closed). */
+  /* Opened from the main screen: closing Prepare case (or the Group message step) goes straight back to the main
+     screen in one step, not to the Case page behind it (owner, 2026-12-16). */
+  let fromMain = false;
+  sheet.addEventListener('close', () =>
+    setTimeout(() => {
+      if (!fromMain || sheet.open || !page.open) return;
+      // the poster step (or any page opened from a step) comes back to Prepare case
+      if (document.querySelector('dialog[open]:not(#casePage)')) return;
+      if ($('posterDialog')?.dataset.returnRoute === 'case') return;
+      fromMain = false;
+      page.close();
+    }, 0),
+  );
+  page.addEventListener('close', () => (fromMain = false));
   const prepare = async () => {
+    fromMain = Nav.path() === '';
     Nav.go('case');
     try {
       if (!data) await load();
@@ -3994,13 +4022,17 @@
   /* the Group message step on its own (owner, 2026-12-05: tapping the main screen's message opens this page, not the
      old message page) */
   const groupStep = async () => {
+    fromMain = Nav.path() === '';
     Nav.go('case');
     try {
       if (!data) await load();
     } catch (e) {
       /* the page below still opens with what the phone last saw */
     }
-    if (data) openStep('group');
+    if (data) {
+      openStep('group');
+      directStep = fromMain;
+    }
   };
   document.addEventListener(
     'click',

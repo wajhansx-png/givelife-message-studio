@@ -849,10 +849,11 @@ for (const [w, h] of [
     await expect(sheet).toBeVisible({ timeout: 20000 });
     await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
     await expect(sheet.locator('.cr-srow')).toHaveCount(5);
-    // it is not on the other pages
+    // it is not on the other pages; Done goes straight back to the main screen (one step, not the Case page)
     await sheet.locator('#csFoot .cr-go').click();
-    await page.locator('#crBack').click();
+    await expect(page.locator('#casePage')).toBeHidden();
     await expect(pill).toBeVisible();
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
   });
 }
 

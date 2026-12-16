@@ -552,6 +552,7 @@ test("/new phone: the donor sheet's Donated switch marks a donor, and tapping ag
 }) => {
   // Phone (< 600px): a name opens the donor sheet; its Donated switch is the circle's job now.
   for (const width of [280, 360, 430]) {
+    await page.goto('about:blank'); // a fresh page each time (the same address alone would not reload it)
     await open(page, '/new#/donors/all', width);
     const row = page.locator('.donor-row').nth(5);
     const status = row.locator('.donor-status');

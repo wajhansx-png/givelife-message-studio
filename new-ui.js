@@ -615,7 +615,15 @@ function ui2Observe(run, options) {
         'thanks',
         ICONS.thanks,
         'Thank donors',
-        () => (typeof Nav !== 'undefined' ? Nav.go('donors/donated/thanks') : null),
+        () => {
+          if (typeof Nav === 'undefined') return;
+          // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it from here goes
+          // straight back to the main screen (one step).
+          const d = document.getElementById('donorThanksDialog');
+          if (d && Nav.path() === '') d.dataset.returnRoute = 'main';
+          Nav.go('donors/donated/thanks');
+          if (typeof renderNav === 'function') renderNav();
+        },
       ],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */

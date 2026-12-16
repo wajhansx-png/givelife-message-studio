@@ -301,6 +301,8 @@ test('Needs you: a payment claim is confirmed once with the amount the owner typ
   expect(seen).toEqual([{ action: 'need', id: 'pay:1', op: 'check_payment', amount: 2000 }]);
   await expect(page.locator('.cr-need')).toHaveCount(0);
   await expect(page.locator('#crNeedsSec')).toBeHidden();
+  // closing the sheet takes its Back step off the history, and the page reloads its data: let that answer go
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('one page controls the amount, the case and WhatsApp, and Tools reaches every other tool', async ({

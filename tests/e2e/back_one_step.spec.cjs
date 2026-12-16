@@ -87,6 +87,21 @@ test.describe('phone 390x844', () => {
     await atMain(page);
   });
 
+  test('the main message box, then Back, 3 times in a row: each time one step back to the main screen', async ({
+    page,
+  }) => {
+    await home(page, 390, 844);
+    for (let round = 1; round <= 3; round++) {
+      await page.locator('#groupPreview').click();
+      await expect(page.locator('#csBody .cr-page[data-k="group"]')).toBeVisible({
+        timeout: 20000,
+      });
+      if (round === 2) await page.locator('#csFoot .cr-back').click();
+      else await page.goBack();
+      await atMain(page);
+    }
+  });
+
   test('a donor menu closes with Back, then the Donors page', async ({ page }) => {
     await home(page, 390, 844);
     await page.locator('.ui2-tab[data-tab="donors"]').click();

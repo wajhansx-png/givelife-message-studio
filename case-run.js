@@ -4001,11 +4001,16 @@
   sheet.addEventListener('close', () =>
     setTimeout(() => {
       if (!fromMain || sheet.open || !page.open) return;
-      // the poster step (or any page opened from a step) comes back to Prepare case
-      if (document.querySelector('dialog[open]:not(#casePage)')) return;
-      if ($('posterDialog')?.dataset.returnRoute === 'case') return;
+      // the poster step (or any page opened from a step) comes back to Prepare case: only a window really on
+      // screen counts (a hidden one, or an old poster mark, must not keep the Case page)
+      const onTop = [...document.querySelectorAll('dialog[open]')].some(
+        (d) => d !== page && d.matches(':modal'),
+      );
+      if (onTop) return;
       fromMain = false;
-      page.close();
+      // through the address, in turn with the sheet's own Back step (closing the page here raced it, and the page
+      // opened again on the second visit)
+      Nav.returnTo('');
     }, 0),
   );
   page.addEventListener('close', () => (fromMain = false));

@@ -22233,6 +22233,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .last-sent {
     display: none !important;
   }
+}
 /* Donors, computer: the right tab is big and quiet (owner, 2026-12-15): the name on one left line, its number right
    after it in a highlighted box, the picked tab solid blue, empty tabs faded. Same for Giki, Fast, LSE. */
 @media (min-width: 900px) {

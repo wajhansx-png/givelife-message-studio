@@ -1,5 +1,5 @@
 /* Desktop Message home (owner's final minimal pick): the menu down the left, one quiet column in the middle: the
-   whole message (mini read 14px, no scroll inside it) with Rewrite and ‹ › inside it, then one line under it:
+   whole message (mini read 12.5px, no scroll inside it) with Rewrite and ‹ › inside it, then one line under it:
    Timer & groups · Test group · Send to GiveLife (the blue one, right end). Fake WhatsApp only: nothing is sent. */
 const { test, expect } = require('@playwright/test');
 
@@ -56,7 +56,7 @@ for (const [width, height] of [
     const r = await measure();
     expect(r.inner).toBeLessThanOrEqual(1);
     expect(r.page).toBeLessThanOrEqual(1);
-    expect(r.size).toBeGreaterThanOrEqual(11); // mini read: 14px, a short screen steps down, never under 11px
+    expect(r.size).toBeGreaterThanOrEqual(11); // mini read: 12.5px, a short screen steps down, never under 11px
     expect(r.size).toBeLessThanOrEqual(16);
     // only Send to GiveLife and Test group stand out; the other groups and the Timer open under "Timer & groups"
     await expect(page.locator('#btnGivelife')).toBeVisible();
@@ -280,3 +280,45 @@ test('phones show the same Rewrite and ‹ › inside the message', async ({ pag
   await expect(page.locator('#ui2GnavMain #ui2VerNav')).toBeVisible();
   await expect(page.locator('#ui2GnavMain .ui2-rewrite')).toBeVisible();
 });
+
+/* Owner, 2026-12-16: "more left message, smaller font, in the centre of the screen". The message box is centred on the
+   WHOLE screen (not on the page beside the left menu); Today and the order tiles stand beside it; the font is 12.5px or less. */
+for (const [width, height] of [
+  [1280, 593],
+  [1366, 768],
+  [1536, 712],
+  [1920, 1080],
+])
+  test(`desktop home ${width}x${height}: the message is in the middle of the screen, 12.5px or less`, async ({
+    page,
+  }) => {
+    await open(page, width, height);
+    await page.evaluate((html) => {
+      document.getElementById('groupPreview').innerHTML = html;
+      window.dispatchEvent(new Event('resize'));
+    }, LONG);
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const card = document.getElementById('card').getBoundingClientRect();
+      const today = document.getElementById('ui2Today');
+      const menu = document.getElementById('ui2Tabs').getBoundingClientRect();
+      return {
+        mid: (card.left + card.right) / 2,
+        left: card.left,
+        right: card.right,
+        menuRight: menu.right,
+        todayShown: !today.hidden && today.getClientRects().length > 0,
+        todayLeft: today.getBoundingClientRect().left,
+        todayRight: today.getBoundingClientRect().right,
+        size: parseFloat(getComputedStyle(document.getElementById('groupPreview')).fontSize),
+      };
+    });
+    expect(Math.abs(r.mid - width / 2), 'message middle vs screen middle').toBeLessThanOrEqual(3);
+    expect(r.left).toBeGreaterThan(r.menuRight + 24); // clear of the left menu
+    expect(r.size).toBeLessThanOrEqual(12.5);
+    expect(r.size).toBeGreaterThanOrEqual(11);
+    if (r.todayShown) {
+      expect(r.todayLeft).toBeGreaterThanOrEqual(r.right + 12); // beside the message, not over it
+      expect(r.todayRight).toBeLessThanOrEqual(width - 12);
+    }
+  });

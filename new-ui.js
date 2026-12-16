@@ -2901,7 +2901,7 @@ document.addEventListener(
           }
         : () => chat.clientHeight - chat.scrollHeight + 2; // 2px for rounding
       app.classList.remove('ui2-msg-scroll');
-      let size = wide.matches ? 14 : 12.5; // mini read: one look, the eyes do not travel down
+      let size = 12.5; // mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too)
       app.style.setProperty('--home-msg-size', size + 'px');
       while (room() < 0 && size > 11) {
         size -= 0.5;

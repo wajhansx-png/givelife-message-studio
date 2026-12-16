@@ -185,6 +185,47 @@ class DonorBook:
         text = f"{r.get('name') or ''} {r.get('group') or ''}"
         return next((key for key, rx in cls.SCHOOLS if rx.search(text)), "")
 
+    # The Sorted tab: the amount the owner typed in the contact's name ("Ali 10k", "Aiman 1.5k", "Haris Giki 1500", "Rs 5,000",
+    # "2 lakh"). k = thousands, lakh / lac = 100,000. A plain number counts from 100 up and under 7 digits (a phone is longer);
+    # "Demo donor 19" has no amount. A range ("1k-1.5k") takes the bigger one. A number with k / lakh wins over a plain one
+    # (so "Hamza 1k 2023" is 1,000, not 2,023). Nothing found = None (these go last).
+    _AMOUNT = re.compile(
+        r"(?<!\w)(?<!\d\.)(\d{1,3}(?:,\d{2})*(?:,\d{3})+|\d+(?:\.\d+)?)(?:(k)|\s?(lakhs?|lacs?|lak))?(?![\w])",
+        re.I,
+    )
+    _RANGE = re.compile(r"\d{3,6}\s*-\s*\d{3,6}")
+
+    @classmethod
+    def name_amount(cls, r):
+        """The amount written in the name, as a whole number of rupees, or None."""
+        text = str(r.get("name") or "")
+        for m in list(PHONE.finditer(text)):
+            if len(re.sub(r"\D", "", m[0])) >= 8 and not cls._RANGE.fullmatch(m[0]):
+                text = text.replace(m[0], " ")
+        scaled, plain = [], []
+        for m in cls._AMOUNT.finditer(text):
+            raw = m[1].replace(",", "")
+            if m[2] or m[3]:
+                value = float(raw) * (1000 if m[2] else 100000)
+                scaled.append(value)
+            elif raw.isdigit() and 100 <= int(raw) < 10**6:
+                plain.append(float(raw))
+        found = scaled or plain
+        value = max(found) if found else 0
+        return int(round(value)) if 0 < value <= 10**8 else None
+
+    @classmethod
+    def sorted_key(cls, r):
+        """Sorted tab: the biggest amount in the name first; the same amount by what is saved as given, then A-Z; no amount last."""
+        amount = cls.name_amount(r)
+        return (
+            amount is None,
+            -(amount or 0),
+            -(cls.worth(r)["known_total"] or 0),
+            name_key(r["name"]),
+            r["id"],
+        )
+
     @staticmethod
     def group_key(r):
         return (str(r.get("group") or ""), r.get("group_order") or 10**9, r["id"])
@@ -232,6 +273,7 @@ class DonorBook:
             "number_hidden": True,
             "has_number": bool(r.get("phone")),
             "school": self.school(r),
+            "name_amount": self.name_amount(r),
             "dm_sent": sent,
             "sent_count": int(r.get("sent_count") or (1 if sent else 0)),
         }
@@ -267,6 +309,7 @@ class DonorBook:
             "not_donated",
             "not_contacted",
             "today",
+            "sorted",
             *(key for key, _ in self.SCHOOLS),
         ):
             raise ValueError("Choose a donor tab.")
@@ -275,6 +318,7 @@ class DonorBook:
             counts = {
                 "top": sum(bool(r.get("top_donor")) for r in records),
                 "all": len(records),
+                "sorted": len(records),
                 "important": sum(bool(r["important"]) for r in records),
                 "donated": sum(bool(r["donated"]) for r in records),
             }
@@ -330,7 +374,7 @@ class DonorBook:
                 r
                 for r in records
                 if (
-                    tab == "all"
+                    tab in ("all", "sorted")
                     or tab == "important"
                     and r["important"]
                     or tab == "top"
@@ -355,7 +399,13 @@ class DonorBook:
                     and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
             ]
-            rows.sort(key=self.top_list_key if tab == "top" else self.queue_key)
+            rows.sort(
+                key=self.top_list_key
+                if tab == "top"
+                else self.sorted_key
+                if tab == "sorted"
+                else self.queue_key
+            )
             return {"items": [self._public(r) for r in rows], "counts": counts}
 
     def add(self, name="", phone="", text="", source="Added in studio"):

@@ -236,6 +236,13 @@ class AutoAudience(hub.DeliveryTests):
             if top:
                 self.book.update(d["id"], top_donor=True)  # Top needs Important first
             out[name] = d["id"]
+        with (
+            self.book.lock
+        ):  # nobody placed yet by the owner (a star or a drag pins): richest first
+            data = self.book._load()
+            for r in data["records"]:
+                r["top_pinned"] = False
+            self.book._save(data)
         return out
 
     def run_auto(self):

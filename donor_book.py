@@ -226,6 +226,13 @@ class DonorBook:
             r["id"],
         )
 
+    @classmethod
+    def sorted_list_key(cls, r):
+        """Sorted tab: the owner's dragged order first (sorted_pinned, 1..N), then everyone else by the amount in the name."""
+        if r.get("sorted_pinned") and r.get("sorted_order"):
+            return (0, r["sorted_order"], r["id"])
+        return (1,) + cls.sorted_key(r)
+
     @staticmethod
     def group_key(r):
         return (str(r.get("group") or ""), r.get("group_order") or 10**9, r["id"])
@@ -238,6 +245,8 @@ class DonorBook:
             "top_donor",
             "top_order",
             "top_pinned",
+            "sorted_order",
+            "sorted_pinned",
             "important_order",
             "top_rank",
             "important_rank",
@@ -402,7 +411,7 @@ class DonorBook:
             rows.sort(
                 key=self.top_list_key
                 if tab == "top"
-                else self.sorted_key
+                else self.sorted_list_key
                 if tab == "sorted"
                 else self.queue_key
             )
@@ -637,13 +646,21 @@ class DonorBook:
                 raise ValueError(
                     "This donor changed since you opened it. Refresh before saving your edit."
                 )
-            if changes.get("top_donor") and not row.get("top_donor") and not row.get("important"):
+            if (
+                changes.get("top_donor")
+                and not row.get("top_donor")
+                and not (row.get("important") or changes.get("important") is True)
+            ):
                 raise ValueError("Mark this donor Important before adding them to Top donors.")
             for flag, field in (("important", "important_order"), ("top_donor", "top_order")):
                 if changes.get(flag) is True and not row.get(flag):
                     counters = data.setdefault("ranking_next", {})
                     counters[flag] = int(counters.get(flag, 0)) + 1
                     changes[field] = counters[flag]
+                    if flag == "top_donor":
+                        changes["top_pinned"] = (
+                            True  # added to Top: it joins after the others, in the order they were added
+                        )
                 elif changes.get(flag) is False:
                     changes[field] = None
                     if flag == "top_donor":
@@ -707,6 +724,45 @@ class DonorBook:
             )
             self._save(data)
             return {"changed": changed, "reply": "Top donors order saved."}
+
+    def set_sorted_order(self, ids):
+        """The owner's drag in the Sorted tab: `ids` is the whole list in its new order. Same rule as Top: the moved donor is
+        inserted there and the ones between shift by one. Saved as 1..N; a donor added later follows, by the amount in the name."""
+        if not isinstance(ids, list):
+            raise ValueError("Send the Sorted donors in their new order.")
+        with self.lock:
+            data = self._load()
+            left = {r["id"]: r for r in data["records"] if not r.get("deleted")}
+            rows = []
+            for i in ids:
+                if isinstance(i, str) and i in left:
+                    rows.append(left.pop(i))
+            rows += sorted(
+                left.values(), key=self.sorted_list_key
+            )  # anyone not sent keeps their place, after
+            changed = 0
+            for n, r in enumerate(rows, 1):
+                if r.get("sorted_order") == n and r.get("sorted_pinned"):
+                    continue
+                r.update(
+                    sorted_order=n, sorted_pinned=True
+                )  # the order is not a donor edit: updated_at stays
+                changed += 1
+            self._save(data)
+            return {"changed": changed, "reply": "Sorted order saved."}
+
+    def clear_sorted_order(self):
+        """Back to the amount-in-the-name order for everyone."""
+        with self.lock:
+            data = self._load()
+            changed = 0
+            for r in data["records"]:
+                if r.get("sorted_pinned") or r.get("sorted_order"):
+                    r.pop("sorted_order", None)
+                    r["sorted_pinned"] = False
+                    changed += 1
+            self._save(data)
+            return {"changed": changed, "reply": "Sorted is back in the amount order."}
 
     def delete(self, donor):
         r = self.resolve(donor)

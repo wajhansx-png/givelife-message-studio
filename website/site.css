@@ -138,7 +138,8 @@ button {
 .wrap {
   max-width: 1200px;
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
 }
 
 /* ---- type ---- */
@@ -291,7 +292,7 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--nav-h);
+  min-height: var(--nav-h);
   background: var(--nav-bg);
   -webkit-backdrop-filter: saturate(1.8) blur(20px);
   backdrop-filter: saturate(1.8) blur(20px);
@@ -302,7 +303,7 @@ h3 {
   border-bottom-color: var(--rule);
 }
 .nav-in {
-  height: 100%;
+  min-height: var(--nav-h);
   display: flex;
   align-items: center;
   gap: 24px;
@@ -328,7 +329,10 @@ h3 {
   gap: 4px;
 }
 .nav-links a {
-  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 999px;
   text-decoration: none;
   font-size: 0.9375rem;
@@ -398,6 +402,10 @@ h3 {
 .hero .lede {
   margin-inline: auto;
 }
+.hero h1 .nw {
+  display: inline-block;
+  white-space: normal;
+}
 .lede strong {
   color: var(--ink);
   font-weight: 600;
@@ -451,7 +459,6 @@ h3 {
   }
   .cta {
     margin-top: 24px;
-    gap: 4px 12px;
   }
 }
 .trust svg {
@@ -461,7 +468,7 @@ h3 {
   margin-top: 1px;
   fill: none;
   stroke: var(--red);
-  stroke-width: 2.5;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -469,7 +476,7 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 12px;
+  gap: 12px;
   margin-top: 32px;
 }
 /* twenty dots, one person each; they pop in from the tip, then a slow beat travels round the heart */
@@ -485,8 +492,8 @@ h3 {
   transform-origin: center;
   animation:
     pop 0.7s var(--spring) both,
-    beat 3.6s ease-in-out infinite;
-  animation-delay: calc(0.25s + var(--i) * 70ms), calc(1.6s + var(--k) * 0.18s);
+    beat 2.4s ease-in-out;
+  animation-delay: calc(0.25s + var(--i) * 70ms), calc(1.2s + var(--k) * 0.12s);
 }
 @keyframes pop {
   from {
@@ -549,6 +556,7 @@ h3 {
 /* ---- idea + calculator ---- */
 .idea {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 56px;
   align-items: start;
 }
@@ -568,7 +576,7 @@ h3 {
 }
 .seg {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -1341,5 +1349,12 @@ blockquote footer {
   }
   .slot {
     border-color: CanvasText;
+  }
+}
+
+/* Increase Contrast: grey text becomes full ink */
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: var(--ink);
   }
 }

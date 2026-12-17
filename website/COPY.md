@@ -193,3 +193,29 @@ Each rule was applied to the first screen. Only two things failed, and both were
 | Mohammad & Turney (2013), NRC Emotion Lexicon [24] | Trust words in the copy | The first tick had none. "verified" is on the trust list. | **Fixed** |
 
 Open: Cialdini's authority and social-proof principles need real facts (patients helped, rupees given, people who gave, who runs the foundation). They are left out until they are true.
+
+
+## First section against Apple's Human Interface Guidelines (2026-12-17)
+
+Read from developer.apple.com (Buttons, Typography, Color, Accessibility, Motion, Layout, Dark Mode, Writing) and measured on the real page. Numbers are for the 386 x 641 phone unless stated.
+
+| Apple rule | First section | Result |
+|---|---|---|
+| Buttons: hit region at least 44 x 44 pt | Smallest control 44 x 44 (Give). Desktop nav links were 43 high. | Nav links fixed to 44 |
+| Buttons: one or two prominent buttons per view; use style, not size, for the preferred choice | Two filled buttons (top bar Give, hero See how it works); the second hero button is plain text at the same height. | Pass |
+| Buttons: prefer capsule shapes; always have a press state | Capsules; `.btn:active` exists. | Pass |
+| Accessibility: about 12 pt around a button with a shape, about 24 pt around one without | Gap between the two hero buttons was 4 px on short phones. Now 12 px. | Fixed |
+| Writing: label buttons with a verb | "How it works" had no verb. Now "See how it works". | Fixed |
+| Writing: sentence case everywhere, same patterns | Sentence case throughout. | Pass |
+| Color: contrast of at least 4.5:1 in light and dark | Lowest text pair 5.29:1 (red headline, light); grey intro line 6.9:1 / 7.6:1. | Pass |
+| Color: do not rely on colour alone | Checks are shapes with words. | Pass |
+| Accessibility: support Increase Contrast | Added `prefers-contrast: more` (grey text becomes full ink). | Fixed |
+| Accessibility: text can grow by at least 200% | At 150% and 200% the hero fits. Before: "Together, we can." could not wrap and pushed the page sideways at 150%; the top bar clipped its name. | Fixed |
+| Motion: purposeful, not gratuitous; let people turn it off | The heart beat looped for ever. It now plays once (about 5 seconds), then rests. Reduce Motion already turns it off. | Fixed |
+| Layout: respect safe areas | Side padding now follows `env(safe-area-inset-left/right)` (notch in landscape). | Fixed |
+| Layout: most important first, aligned, consistent spacing | Headline, promise, proof ticks, buttons; 8 px grid. | Pass |
+| Typography: default 17 pt, minimum 11 pt; avoid thin weights | Intro line 18 px, ticks 16 px, buttons 17 px, nothing under 15 px; weights 400 to 600. | Pass (ticks are 1 px under the 17 pt default; wider would push the buttons off a 641 px screen) |
+| Dark Mode: follow the system, soft backgrounds | Follows the system; background is a warm near-black, not pure black; paper is cream, not white. | Pass |
+| Icons: match the weight of nearby text | Tick stroke 2.5 was heavier than 16 px regular text. Now 2. | Fixed |
+
+Still open (outside the first section): at 200% text the share picker and the Give card run about 15 px wider than a 386 px screen.

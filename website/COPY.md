@@ -21,9 +21,9 @@ Effects in this field are small. Most studies are from Europe and the US; none a
 
 ## Top of the page
 
-**Every case verified** (small line above the headline)
-Job: trust comes first. In one classroom experiment (almost 500 people, one charity), people gave about 10% more when told it held an independent quality seal, and said they trusted it more [10]. We have our own check, not a seal, so we say "verified", never "certified".
-Evidence: one experiment.
+**GiveLife Foundation** (small line above the headline)
+Job: says who we are before anything else.
+Evidence: Plain choice.
 
 **Many hands. Small gifts. One case at a time.**
 Job: three ideas in six words. Many people share the load. A small gift is welcome. One case keeps the focus: feeling for people is strongest for one case and fades as the number grows [1]. Saying small gifts are welcome gets more people to say yes [3].
@@ -33,17 +33,13 @@ Evidence: Lab (one case); Solid (small gifts).
 Job: twenty dots, one heart. In one test, describing many people as one unit brought back the feeling that a crowd loses [1]. A heart made of twenty dots shows a group as one thing.
 Evidence: Lab, applied by inference.
 
-**Twenty people giving PKR 2,000 each can cover a case together. Your share is small, and it counts.**
-Job: a need that can be fully covered. When people feel their gift is a drop in the bucket, the warm feeling drops [2]. "Your share" gives each reader a clear part.
-Evidence: Lab, applied by inference.
+**We help people in need. We check every case, share it with WhatsApp groups, and show the proof when money moves.**
+Job: a first-time visitor needs "what is this?" before "give". This says what we do in plain words, then the trust cue: we check every case. In one classroom experiment (almost 500 people, one charity), people gave about 10% more when told it held an independent quality seal, and said they trusted it more [10]. We have our own check, not a seal, so we say "check" and "verified", never "certified". The first version led with a Give button and the owner found it confusing.
+Evidence: Plain choice (order); one experiment (trust).
 
-**Give by Easypaisa** and **See the proof**
-Job: one clear action, named exactly, and a second path for people who want evidence first.
+**How it works** (main button) and **Give by Easypaisa** (second button)
+Job: learn first, then give. The "Give" button in the top bar is always there for people who already know us.
 Evidence: Plain choice.
-
-**Any amount helps.**
-Job: the "even a penny will help" line. More people say yes [3]. The average gift is a little smaller and the total about the same, so the PKR 2,000 guide stays on the page. One 2016 review found higher totals [3].
-Evidence: Solid.
 
 ## Reels
 
@@ -64,8 +60,8 @@ Job: honest placeholders. No sample or invented proof.
 Job: answers "my gift is too small" with the whole it belongs to [2].
 Evidence: Lab, applied by inference.
 
-**A need that is heavy for one person is light when many share it. Pick a share below and see how many people it takes.**
-Job: makes the need finite and countable, and puts the reader in control [2].
+**A need that is heavy for one person is light when many share it. Your share is small, and it counts.**
+Job: makes the need finite and countable, and gives each reader a clear part. When people feel their gift is a drop in the bucket, the warm feeling drops [2].
 Evidence: Lab, applied by inference.
 
 **Pick your share. Example case: PKR 40,000. Each person gives: ... 20 people cover it. You would be one of them.**
@@ -110,8 +106,8 @@ Job: people can match the name Easypaisa shows before they pay.
 Evidence: Plain choice.
 
 **Any amount is welcome. It is always your choice.**
-Job: same as "Any amount helps" [3], at the moment of paying. The "but you are free" wording [5] is used for respect, not as a trick: a careful re-analysis found no reliable effect.
-Evidence: Mixed.
+Job: the "even a penny will help" line, at the moment of paying: more people say yes [3]. The average gift is a little smaller and the total about the same, so the PKR 2,000 guide stays on the page; one 2016 review found higher totals [3]. The "but you are free" wording [5] is used for respect, not as a trick: a careful re-analysis found no reliable effect.
+Evidence: Solid (small gifts welcome); Mixed ("it is your choice").
 
 **Generosity can spread. Pass it on.**
 Job: kindness seen by others can pass on in groups [6]. "Can", because later work shows the effect depends on the setting.
@@ -129,7 +125,7 @@ Evidence: Lab.
 
 ## Keep the numbers in step
 
-The hero line, the two page descriptions (search and share preview) and the 20-dot heart all assume 20 people x PKR 2,000 = PKR 40,000, which is the example in `content.json` (`exampleNeed`, `defaultGift`). If you change those, change these lines too.
+The 20-dot heart and its label assume 20 people x PKR 2,000 = PKR 40,000, which is the example in `content.json` (`exampleNeed`, `defaultGift`). If you change those, change the heart too.
 
 ## Sources
 

@@ -405,11 +405,6 @@ h3 {
   gap: 8px 12px;
   margin-top: 32px;
 }
-.cta-note {
-  margin-top: 12px;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-}
 /* twenty dots, one person each; they pop in from the tip, then a slow beat travels round the heart */
 .heart {
   order: -1;

@@ -127,3 +127,25 @@ The 20-dot heart and its label assume 20 people x PKR 2,000 = PKR 40,000, the ex
 [12] Coulter & Pinto (1995). Guilt appeals in advertising. J. Applied Psychology (moderate guilt works best; strong guilt provokes anger; results not consistent).
 [13] Lee & Feeley (2016). The identifiable victim effect: a meta-analytic review. Social Influence. Maier, Wong & Feldman (2023) re-analysis: about zero.
 [14] Dunn, Aknin & Norton (2008), Science, and the mixed replications since (Aknin et al. 2020; Kim et al. 2022).
+
+## Word-by-word check (2026-12-17)
+
+Each line was scored word by word: how common the word is (wordfreq, Zipf scale), how concrete it is (Brysbaert et al. 2014, 40,000 English words rated 1–5), and its tone (VADER). Changes made:
+
+| Before | After | Why |
+|---|---|---|
+| Every case is checked before we share it. | We check every case before we share it. | Active voice names who checks. A hidden doer reads as less accountable. |
+| Proof of payment in our WhatsApp groups. | We post the payment proof in our WhatsApp groups. | A full sentence with a doer and an action, the same as the share preview. |
+| See where it goes. | See where your money goes. | "it" is vague; "money" is one of the most concrete words on the page (4.5 of 5) and "your" makes it personal. |
+| Will I hear how it ended? | Will I hear how the patient is doing? | "ended" can read as "the patient died". |
+| PKR | Rs. | The app and the WhatsApp messages say Rs.; "PKR" is a bank code, rare in everyday writing. |
+| You would be one of them. | You can be one of them. | "would" is the most abstract word on the page (1.1 of 5); "can" is concrete (4.6) and repeats the headline's "we can". |
+
+Kept on purpose:
+- "afford" (1.8, abstract) in the headline: it is the everyday word for "has no money for", and the headline already gets the most attention.
+- "sadaqah" is rare in English text but every Pakistani visitor knows it. It names the reason most people give: religious duty (58%, PCP 2025).
+- "Please don't think someone else will help." This is the owner's approved line. A sentence that says "don't think X" can bring X to mind (Wegner 1994), so watch how people react to it.
+
+Still open (needs the owner's facts):
+- "Keep your payment screenshot." The line gives no reason. Telling people why makes them more likely to do it (Langer et al. 1978). Add the true reason, e.g. what the screenshot is used for.
+- "Every case is checked": say what is checked (for example the hospital papers) if that is true.

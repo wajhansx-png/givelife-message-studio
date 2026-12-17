@@ -101,8 +101,8 @@
       people === 1 ? 'kind person completes it' : 'kind people complete it';
     const shown = Number.isInteger(raw) ? raw : Math.round(raw * 10) / 10;
     const up = Number.isInteger(raw) ? '' : `, rounded up to ${people}`;
-    const you = people === 1 ? 'You would be the one.' : 'You would be one of them.';
-    $('[data-math]').textContent = `PKR ${fmt(need)} ÷ ${fmt(gift)} = ${shown}${up}. ${you}`;
+    const you = people === 1 ? 'You can be the one.' : 'You can be one of them.';
+    $('[data-math]').textContent = `Rs. ${fmt(need)} ÷ ${fmt(gift)} = ${shown}${up}. ${you}`;
     const n = Math.min(people, 80);
     const step = n > 30 ? 0.4 : 1;
     dots.replaceChildren(

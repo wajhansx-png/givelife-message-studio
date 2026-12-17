@@ -398,6 +398,47 @@ h3 {
 .hero .lede {
   margin-inline: auto;
 }
+.lede strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* three checkable promises under the trust line: left-aligned, centred as a block on a phone */
+.trust {
+  display: inline-grid;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.trust li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.trust b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+  .hero .heart {
+    width: clamp(72px, 22vw, 112px);
+  }
+}
+.trust svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .cta {
   display: flex;
   flex-wrap: wrap;

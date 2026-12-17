@@ -1112,6 +1112,29 @@ class Commands(Base):
         # replies go to the owner only, and a new amount is not a "wording changed" alert
         self.assertEqual({team for _, team in self.alerts}, {False})
 
+    def test_an_answer_to_an_older_alert_never_reaches_a_different_donor(self):
+        self.fast.start()
+        self.addCleanup(self.fast.stop)
+        gap = patch.object(case_run, "ALERT_GAP", 0)  # every new item is told at once
+        gap.start()
+        self.addCleanup(gap.stop)
+        top = self.run_case()
+        self.assertTrue(self.tick_until(lambda: len(self.sent) >= 2))
+        self.reply(top[0], "I have donated", "payA")
+        self.reply(top[1], "I have donated too", "payB")
+        told = lambda: [t for t, team in self.alerts if team]  # noqa: E731
+        self.assertTrue(self.tick_until(lambda: any("\n2) " in t for t in told())))
+        one, two = self.state()["alerts"]["numbers"][:2]
+        names = {i["id"]: i["name"] for i in self.cr.needs()}
+        self.cr.need_act(one, "check_payment", amount=2000)  # item 1 handled on the Case page
+        first = next(i for i in top if self.h.book.resolve(i)["name"] == names[one])
+        self.reply(first, "I sent 500 more", "payA2")  # a new item while item 2 still waits
+        self.assertTrue(self.tick_until(lambda: "\n3) " in told()[-1]))
+        self.assertIn(f"\n2) {names[two]}", told()[-1])  # item 2 keeps its number
+        # "2 1000" typed under the first alert: it reaches item 2's donor, never the new item
+        self.assertTrue(self.say("2 1000").startswith(f"✓ Done: Rs. 1,000 from {names[two]}"))
+        self.assertEqual(self.say("1 2000"), "Item 1 is already handled.")
+
     def test_commands_typed_the_way_a_phone_types_them(self):
         self.run_case()
         # a full stop or "!" from the keyboard never hides a command: "stop." must stop

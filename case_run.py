@@ -111,7 +111,7 @@ LEFT_RE = re.compile(
     r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)? (?:left|remaining)"
     r"|(?:left|remaining):? (?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)?"
 )
-ANSWER_RE = re.compile(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
+ANSWER_RE = re.compile(r"(\d{1,3}) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
 WELCOME = "GiveLife Case: alerts are on. They reach you here.\n\n"
 ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
     ("payment", "no"): ("not_paid", "not received"),
@@ -170,6 +170,14 @@ def _count(n, word):
 def _wording(text):
     """A digest of the words only: amounts and counts in a message change by themselves when money comes."""
     return _digest(re.sub(r"\d[\d,.]*", "#", str(text or "")))
+
+
+def _numbered(numbers, items):
+    """Each item keeps the number it was first told with for the whole case, and a number is never reused: "2 1000"
+    typed under an older alert reaches that same donor, or says it is already handled, never a different donor."""
+    numbers = list(numbers or [])
+    numbers += [i["id"] for i in items[:6] if i["id"] not in numbers]
+    return numbers
 
 
 def _alertable(items):
@@ -1642,9 +1650,10 @@ class CaseRun:
         lines = [f"GiveLife Case: {state}", *self._row_lines(st)]
         lines.append(f"Rs. {self.app.read_left():,} left")
         items = _alertable(self.needs(st))
+        numbers = _numbered(st["alerts"].get("numbers"), items)
         if items:
-            lines += self._item_lines(items)
-        self._edit(lambda s: s["alerts"].update(numbers=[i["id"] for i in items[:6]]))
+            lines += self._item_lines(items, numbers)
+        self._edit(lambda s: s["alerts"].update(numbers=numbers))
         return "\n".join(lines)
 
     # ------------------------------------------------------------------ settles by itself
@@ -1870,10 +1879,10 @@ class CaseRun:
             awake
             and now - al["last"] >= ALERT_GAP
             and set(ids) - set(al["sent"])
-            and self.app.owner_alert(self._alert_text(items))
+            and self.app.owner_alert(self._alert_text(items, _numbered(al.get("numbers"), items)))
         ):
-            # "1 2000" answers item 1 of this message
-            al.update(sent=ids, last=now, numbers=ids[:6])
+            # "1 2000" answers item 1 (the numbers stay with their items for the whole case)
+            al.update(sent=ids, last=now, numbers=_numbered(al.get("numbers"), items))
         day = self._now().date().isoformat()
         if (
             DAY_SUMMARY <= minute < ALERT_SLEEP[0] * 60
@@ -1884,18 +1893,19 @@ class CaseRun:
         if al != old:
             self._edit(lambda s: s.__setitem__("alerts", al))
 
-    def _alert_text(self, items):
+    def _alert_text(self, items, numbers):
         head = (
             f"GiveLife Case: {_count(len(items), 'thing')} need{'s' if len(items) == 1 else ''} you"
         )
-        lines = [head, *self._item_lines(items)]
+        lines = [head, *self._item_lines(items, numbers)]
         lines.append(f"Rs. {self.app.read_left():,} left. Or open the Case page.")
         return "\n".join(lines)
 
-    def _item_lines(self, items):
-        """Numbered, at most 6, each with how to answer it from WhatsApp."""
+    def _item_lines(self, items, numbers):
+        """Numbered (each item keeps its number), at most 6, each with how to answer it from WhatsApp."""
         lines = []
-        for n, it in enumerate(items[:6], 1):
+        for it in items[:6]:
+            n = numbers.index(it["id"]) + 1
             who = ""
             if it["type"] == "uncertain" and it.get("donor_id"):
                 who = ((self._donor(it["donor_id"]) or {}).get("name") or "") + ": "

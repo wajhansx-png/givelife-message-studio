@@ -106,8 +106,12 @@ HELP = (
 )
 IDLE = "GiveLife Case: no case is running now. Start one on the Case page."
 WORDS = ("status", "?", "stop", "pause", "start", "resume", "wait", "finish")
-LEFT_RE = re.compile(r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)? left")
-ANSWER_RE = re.compile(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
+# "45k left", "Rs 45000 left", "2 lakh left", "45k remaining", "left 45k"
+LEFT_RE = re.compile(
+    r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)? (?:left|remaining)"
+    r"|(?:left|remaining):? (?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)?"
+)
+ANSWER_RE = re.compile(r"(\d{1,3}) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
 WELCOME = "GiveLife Case: alerts are on. They reach you here.\n\n"
 ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
     ("payment", "no"): ("not_paid", "not received"),
@@ -168,6 +172,14 @@ def _wording(text):
     return _digest(re.sub(r"\d[\d,.]*", "#", str(text or "")))
 
 
+def _numbered(numbers, items):
+    """Each item keeps the number it was first told with for the whole case, and a number is never reused: "2 1000"
+    typed under an older alert reaches that same donor, or says it is already handled, never a different donor."""
+    numbers = list(numbers or [])
+    numbers += [i["id"] for i in items[:6] if i["id"] not in numbers]
+    return numbers
+
+
 def _alertable(items):
     """What is worth a WhatsApp alert: a thank-you goes by itself (only one that could not go counts), and a wording
     change counts only when it is a change of words (an older approval also counted amount changes)."""
@@ -183,9 +195,9 @@ def _kind(item):
     return "giki_uncertain" if item["id"].startswith("giki-") else item["type"]
 
 
-def _rupees(number, thousand):
-    """'45' + 'k' -> 45000. Refuses what is not a sensible amount."""
-    value = round(float(number) * (1000 if thousand else 1))
+def _rupees(number, unit):
+    """'45' + 'k' -> 45000, '2' + 'lakh' -> 200000. Refuses what is not a sensible amount."""
+    value = round(float(number) * {"k": 1000, "lakh": 100000, "lac": 100000}.get(unit or "", 1))
     if not 0 <= value <= 100000000:
         raise ValueError("Write an amount from 0 to 100,000,000.")
     return value
@@ -1572,12 +1584,14 @@ class CaseRun:
     def command(self, text):
         """One owner command -> the reply ('' = not a command)."""
         t = " ".join(str(text).lower().replace(",", "").split())
+        # "stop." / "Stop!" / "45k left." are the same command ("?" alone is status)
+        t = t.rstrip(".!?") or t
         try:
             if t in ("help", "commands"):
                 return HELP
             m = LEFT_RE.fullmatch(t)
             if m:  # the amount can be set with or without a running case
-                left = _rupees(m[1], m[2])
+                left = _rupees(m[1] or m[3], m[2] or m[4])
                 self.set_left(left)
                 return f"✓ Done: Rs. {left:,} left."
             if self._read()["status"] not in ("running", "paused"):
@@ -1636,9 +1650,10 @@ class CaseRun:
         lines = [f"GiveLife Case: {state}", *self._row_lines(st)]
         lines.append(f"Rs. {self.app.read_left():,} left")
         items = _alertable(self.needs(st))
+        numbers = _numbered(st["alerts"].get("numbers"), items)
         if items:
-            lines += self._item_lines(items)
-        self._edit(lambda s: s["alerts"].update(numbers=[i["id"] for i in items[:6]]))
+            lines += self._item_lines(items, numbers)
+        self._edit(lambda s: s["alerts"].update(numbers=numbers))
         return "\n".join(lines)
 
     # ------------------------------------------------------------------ settles by itself
@@ -1864,10 +1879,10 @@ class CaseRun:
             awake
             and now - al["last"] >= ALERT_GAP
             and set(ids) - set(al["sent"])
-            and self.app.owner_alert(self._alert_text(items))
+            and self.app.owner_alert(self._alert_text(items, _numbered(al.get("numbers"), items)))
         ):
-            # "1 2000" answers item 1 of this message
-            al.update(sent=ids, last=now, numbers=ids[:6])
+            # "1 2000" answers item 1 (the numbers stay with their items for the whole case)
+            al.update(sent=ids, last=now, numbers=_numbered(al.get("numbers"), items))
         day = self._now().date().isoformat()
         if (
             DAY_SUMMARY <= minute < ALERT_SLEEP[0] * 60
@@ -1878,18 +1893,19 @@ class CaseRun:
         if al != old:
             self._edit(lambda s: s.__setitem__("alerts", al))
 
-    def _alert_text(self, items):
+    def _alert_text(self, items, numbers):
         head = (
             f"GiveLife Case: {_count(len(items), 'thing')} need{'s' if len(items) == 1 else ''} you"
         )
-        lines = [head, *self._item_lines(items)]
+        lines = [head, *self._item_lines(items, numbers)]
         lines.append(f"Rs. {self.app.read_left():,} left. Or open the Case page.")
         return "\n".join(lines)
 
-    def _item_lines(self, items):
-        """Numbered, at most 6, each with how to answer it from WhatsApp."""
+    def _item_lines(self, items, numbers):
+        """Numbered (each item keeps its number), at most 6, each with how to answer it from WhatsApp."""
         lines = []
-        for n, it in enumerate(items[:6], 1):
+        for it in items[:6]:
+            n = numbers.index(it["id"]) + 1
             who = ""
             if it["type"] == "uncertain" and it.get("donor_id"):
                 who = ((self._donor(it["donor_id"]) or {}).get("name") or "") + ": "

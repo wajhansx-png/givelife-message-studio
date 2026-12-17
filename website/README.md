@@ -27,3 +27,16 @@ Edit `content.json`: the example amount in the calculator (`exampleNeed`, PKR), 
 
 `audio: true` shows a sound button (reels start muted). `verified: true` adds the Verified badge.
 While the list is empty, the page shows three quiet empty frames.
+
+## The words
+`COPY.md` says why every line is written the way it is, with the research. Read it before you change a line. The hero line, the two page descriptions and the 20-dot heart assume 20 people x PKR 2,000 (the example in `content.json`).
+
+## Where it lives
+The main app serves this folder read-only at `/site/` (`site_files.py`; only listed file types, README and COPY are not served). The address in `index.html` (`canonical`, `og:url`, `og:image`, and the JSON-LD `url`) is the Oracle host: change those four places if the site moves to its own domain.
+
+## Fonts
+Both fonts are free (OFL) and served from `fonts/`, so no outside request is made. The Urdu font holds only the letters the hadith needs. If you change the Urdu text, make it again from the full Noto Nastaliq Urdu font (`pip install fonttools brotli`; `urdu.txt` holds the new Urdu text):
+
+```
+pyftsubset NotoNastaliqUrdu-full.woff2 --text-file=urdu.txt --layout-features='*' --flavor=woff2 --output-file=fonts/noto-nastaliq-urdu-hadith.woff2
+```

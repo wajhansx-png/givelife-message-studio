@@ -15,7 +15,7 @@
 }
 @font-face {
   font-family: 'Noto Nastaliq Urdu';
-  src: url(fonts/noto-nastaliq-urdu-arabic-400-normal.woff2) format('woff2');
+  src: url(fonts/noto-nastaliq-urdu-hadith.woff2) format('woff2');
   font-weight: 400;
   font-display: swap;
 }
@@ -44,6 +44,7 @@
     system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --gutter: clamp(20px, 5vw, 48px);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --nav-h: 56px;
 }
 @media (prefers-color-scheme: dark) {
@@ -153,7 +154,7 @@ blockquote .en {
   font-family: var(--serif);
 }
 h1 {
-  font-size: clamp(2.75rem, 7.4vw, 5rem);
+  font-size: clamp(2.25rem, 9.4vw, 4.75rem);
   line-height: 1.02;
   font-weight: 500;
   letter-spacing: -0.025em;
@@ -380,7 +381,12 @@ h3 {
 
 /* ---- hero ---- */
 .hero {
-  padding-block: clamp(56px, 11vw, 144px) clamp(56px, 9vw, 112px);
+  padding-block: clamp(24px, 6vw, 96px) clamp(48px, 9vw, 112px);
+}
+.hero-grid {
+  display: grid;
+  gap: clamp(16px, 4vw, 40px);
+  justify-items: center;
   text-align: center;
 }
 .hero-copy {
@@ -403,6 +409,84 @@ h3 {
   justify-content: center;
   gap: 8px 12px;
   margin-top: 32px;
+}
+.cta-note {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+/* twenty dots, one person each; they pop in from the tip, then a slow beat travels round the heart */
+.heart {
+  order: -1;
+  width: clamp(96px, 30vw, 160px);
+  height: auto;
+  overflow: visible;
+}
+.heart circle {
+  fill: var(--red);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    pop 0.7s var(--spring) both,
+    beat 3.6s ease-in-out infinite;
+  animation-delay: calc(0.25s + var(--i) * 70ms), calc(1.6s + var(--k) * 0.18s);
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes beat {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (min-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 48px;
+    justify-items: start;
+    text-align: left;
+  }
+  .hero-copy {
+    align-items: flex-start;
+  }
+  .hero .eyebrow,
+  .cta {
+    justify-content: flex-start;
+  }
+  .hero .lede {
+    margin-inline: 0;
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 6vw, 4.75rem);
+  }
+  .heart {
+    order: 0;
+    width: min(100%, 380px);
+    justify-self: center;
+  }
 }
 
 /* ---- idea + calculator ---- */
@@ -445,6 +529,7 @@ h3 {
   cursor: pointer;
 }
 .seg span {
+  border: 1px solid transparent;
   display: grid;
   place-items: center;
   min-height: 44px;
@@ -459,7 +544,7 @@ h3 {
 .seg input:checked + span {
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  border-color: var(--rule);
 }
 .seg input:focus-visible + span {
   outline: 2px solid var(--blue);
@@ -935,6 +1020,11 @@ blockquote footer {
   margin: 8px 0 28px;
   color: color-mix(in srgb, var(--paper) 72%, transparent);
 }
+.pay-note {
+  margin-top: 16px;
+  font-size: 0.9375rem;
+  color: color-mix(in srgb, var(--paper) 72%, transparent);
+}
 .pay .btn-blue {
   background: var(--blue);
 }
@@ -1008,6 +1098,13 @@ blockquote footer {
   opacity: 1;
   transform: none;
 }
+.hero .rv {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: rise 0.9s var(--ease) both;
+  animation-delay: calc(var(--d, 0) * 90ms + 60ms);
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -1033,10 +1130,130 @@ blockquote footer {
   }
 }
 @media (max-width: 359px) {
-  h1 {
-    font-size: 2.5rem;
-  }
   .seg span {
     font-size: 0.9375rem;
+  }
+}
+/* "One case at a time." never wraps, so on the narrowest phones the headline shrinks to keep it inside the gutters */
+@media (max-width: 319.98px) {
+  h1 {
+    font-size: calc((100vw - 2 * var(--gutter)) / 7.7);
+  }
+}
+
+/* ---- secondary button, share row ---- */
+.btn-line {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--rule);
+}
+.btn-line:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.btn .ic-share {
+  display: block;
+}
+.btn.done .ic-share {
+  display: none;
+}
+.btn-line.done {
+  color: #fff;
+  border-color: transparent;
+}
+.share {
+  margin-top: clamp(40px, 6vw, 72px);
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.share p {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+/* ---- the section you are in ---- */
+.nav-links a[aria-current='true'] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* ---- Give button that follows you on a phone (thumb zone); the page hides it when a real Give is on screen ---- */
+.float-give {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 15;
+  width: min(calc(100% - 32px), 360px);
+  min-height: 52px;
+  transform: translate(-50%, 140%);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    transform 0.45s var(--ease),
+    opacity 0.3s var(--ease),
+    visibility 0s 0.45s,
+    background-color 0.2s var(--ease);
+}
+.float-give.show {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  opacity: 1;
+  transition:
+    transform 0.45s var(--ease),
+    opacity 0.3s var(--ease),
+    visibility 0s,
+    background-color 0.2s var(--ease);
+}
+.float-give.btn:active {
+  transform: translate(-50%, 0) scale(0.97);
+}
+@media (min-width: 760px) {
+  .float-give {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .foot {
+    padding-bottom: calc(32px + 72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---- Windows contrast themes and other forced colours (Fluent) ---- */
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
+  }
+  .btn-blue,
+  .btn.done {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: HighlightText;
+  }
+  .seg input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .heart circle {
+    forced-color-adjust: none;
+    fill: Highlight;
+  }
+  .dots i {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .nav,
+  .calc,
+  .pay {
+    border: 1px solid CanvasText;
+  }
+  .slot {
+    border-color: CanvasText;
   }
 }

@@ -43,9 +43,9 @@ Evidence: Lab.
 Job: line 1 names why they give (sadaqah; religious duty 58% [A]) and says the gift is held in trust, which answers the fear of misuse [B]. Line 2 is the claim, in the same words as the preview title and the answers below, because a statement heard again is judged truer [17]. Line 3 is the absolute: telling donors that the running costs are covered raised the share who gave by about 80% in a field test [15]. Three short sentences are easy to read, and easy-to-read statements are judged truer [16].
 Evidence: Solid (survey); one field experiment [15]; Lab [16][17].
 
-**✓ We check every case before we share it. ✓ We post the payment proof in our WhatsApp groups. ✓ One account only: Easypaisa 0309 7458815**
-Job: each tick answers one doubt, in the order a visitor asks it: is it real, can I see where it went, who do I pay. The number sits last because that is where the thumb goes next. A message that names the doubt and answers it beats one that ignores it [D]; fear of misuse is the main barrier to giving to organisations [B]. "One account only" says it as a rule, and the page repeats it below with "If anyone asks you to pay another account, it is not us."
-Evidence: Inference from [B][D].
+**✓ We only share cases we have verified. ✓ We post the payment proof in our WhatsApp groups. ✓ One account only: Easypaisa 0309 7458815 · Wajdan Khan**
+Job: each tick answers one doubt, in the order a visitor asks it: is it real, can I see where it went, who do I pay. "Only" and "verified" make the first one an absolute with a trust word in it (the NRC lexicon lists "verified", "share", "proof" and "account" as trust words). The last tick is a testable credential [18]: the visitor can type the number into Easypaisa and see that the name matches before sending a rupee. A message that names the doubt and answers it beats one that ignores it [D]; fear of misuse is the main barrier to giving to organisations [B].
+Evidence: Inference from [B][D][18].
 
 **How it works** (main button) and **Give by Easypaisa**
 Job: most visitors came to check, so checking is the main button; Give is right under it and always in the top bar.
@@ -140,6 +140,13 @@ The 20-dot heart and its label assume 20 people x PKR 2,000 = PKR 40,000, the ex
 [15] Gneezy, Keenan & Gneezy (2014). Avoiding overhead aversion in charity. Science 346(6209). Field test with about 40,000 people: telling donors that the overhead was covered by someone else raised the share who gave by about 80% and the total by about 75%.
 [16] Reber & Schwarz (1999). Effects of perceptual fluency on judgments of truth. Consciousness and Cognition 8(3). Statements that were easier to read were judged truer.
 [17] Hasher, Goldstein & Toppino (1977). Frequency and the conference of referential validity. Journal of Verbal Learning and Verbal Behavior 16. Statements heard before were rated truer.
+[18] Heath & Heath (2007). Made to Stick. Random House. The SUCCESs list: Simple, Unexpected, Concrete, Credible, Emotional, Stories; "testable credentials" is one way to be credible.
+[19] Kahneman (2011). Thinking, Fast and Slow, chapter 5, Cognitive Ease.
+[20] Oppenheimer (2006). Consequences of erudite vernacular utilized irrespective of necessity: problems with using long words needlessly. Applied Cognitive Psychology 20(2).
+[21] Cialdini (2021). Influence, New and Expanded; Cialdini (2016). Pre-Suasion.
+[22] Luntz (2007). Words That Work.
+[23] Miller (2017). Building a StoryBrand.
+[24] Mohammad & Turney (2013). Crowdsourcing a word-emotion association lexicon. Computational Intelligence 29(3). Used here only to read the copy, not shipped.
 
 ## Word-by-word check (2026-12-17)
 
@@ -147,7 +154,7 @@ Each line was scored word by word: how common the word is (wordfreq, Zipf scale)
 
 | Before | After | Why |
 |---|---|---|
-| Every case is checked before we share it. | We check every case before we share it. | Active voice names who checks. A hidden doer reads as less accountable. |
+| Every case is checked before we share it. | We check every case before we share it. (later: "We only share cases we have verified.") | Active voice names who checks. A hidden doer reads as less accountable. |
 | Proof of payment in our WhatsApp groups. | We post the payment proof in our WhatsApp groups. | A full sentence with a doer and an action, the same as the share preview. |
 | See where it goes. | See where your money goes. | "it" is vague; "money" is one of the most concrete words on the page (4.5 of 5) and "your" makes it personal. |
 | Will I hear how it ended? | Will I hear how the patient is doing? | "ended" can read as "the patient died". |
@@ -162,3 +169,27 @@ Kept on purpose:
 Still open (needs the owner's facts):
 - "Keep your payment screenshot." The line gives no reason. Telling people why makes them more likely to do it (Langer et al. 1978). Add the true reason, e.g. what the screenshot is used for.
 - "Every case is checked": say what is checked (for example the hospital papers) if that is true.
+
+
+## Final check with books and tools (2026-12-17)
+
+Each rule was applied to the first screen. Only two things failed, and both were fixed (marked **fixed**).
+
+| Source | Rule | First screen | Result |
+|---|---|---|---|
+| Heath & Heath, *Made to Stick* (2007) [18] | Simple | One message: every rupee goes to the patient. | Pass |
+| | Unexpected | "We keep nothing." A charity that keeps nothing breaks the pattern. | Pass |
+| | Concrete | rupee, patient, WhatsApp, a real phone number. | Pass |
+| | Credible: testable credentials | The number and the name can be checked in Easypaisa. The name was missing from the first screen. | **Fixed** |
+| | Emotional / Story | One patient in the headline. Stories come with the reels. | Pass, reels still empty |
+| Kahneman, *Thinking, Fast and Slow* (2011) [19] | Cognitive ease: easy to read means easier to believe; plain words | Reading ease about 90; no word needs a dictionary for this audience. | Pass |
+| Oppenheimer (2006) [20] | Long, fancy words lower how smart and credible a writer looks | Shortest words used everywhere (the longest is "treatment"). | Pass |
+| Cialdini, *Influence* (2021) and *Pre-Suasion* (2016) [21] | Unity ("we") | "Together, we can." | Pass |
+| | Pre-suasion: what comes first sets the frame | The amanah line comes before the three promises. | Pass |
+| | Authority, social proof | A named account holder is now shown. No numbers or seals exist yet, so none are claimed. | Open: needs real numbers |
+| Luntz, *Words That Work* (2007) [22] | Simplicity, brevity, consistency, credibility | Same claim in the preview title, the hero and the answers. | Pass |
+| | Novelty, sound and texture, visualise | "can't … can" echo; the 20-dot heart. | Pass |
+| Miller, *Building a StoryBrand* (2017) [23] | The visitor is the hero; the guide shows empathy and proof; one clear call to action | "Your sadaqah", "Your share"; checks and proof; Give is the ink button in the top bar. | Pass |
+| Mohammad & Turney (2013), NRC Emotion Lexicon [24] | Trust words in the copy | The first tick had none. "verified" is on the trust list. | **Fixed** |
+
+Open: Cialdini's authority and social-proof principles need real facts (patients helped, rupees given, people who gave, who runs the foundation). They are left out until they are true.

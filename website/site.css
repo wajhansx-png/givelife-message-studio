@@ -402,6 +402,15 @@ h3 {
   color: var(--ink);
   font-weight: 600;
 }
+/* the promise: three short lines, one sentence each; the middle one is the claim */
+.vow span,
+.vow strong {
+  display: block;
+}
+.vow .claim {
+  color: var(--ink);
+  font-weight: 500;
+}
 /* three checkable promises under the trust line: left-aligned, centred as a block on a phone */
 .trust {
   display: inline-grid;
@@ -425,7 +434,24 @@ h3 {
 }
 @media (max-width: 599px) {
   .hero .heart {
-    width: clamp(72px, 22vw, 112px);
+    width: clamp(56px, 16vw, 96px);
+  }
+}
+/* short phones: keep both buttons on the first screen */
+@media (max-width: 599px) and (max-height: 700px) {
+  .hero {
+    padding-top: 16px;
+  }
+  .hero h1 {
+    margin-bottom: 16px;
+  }
+  .trust {
+    margin-top: 16px;
+    gap: 6px;
+  }
+  .cta {
+    margin-top: 24px;
+    gap: 4px 12px;
   }
 }
 .trust svg {

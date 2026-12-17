@@ -29,15 +29,23 @@ Effects in this field are small, and none of the experiments were run in WhatsAp
 Job: answers the biggest doubt [A][B] before the page even opens.
 Evidence: Solid (survey); Inference (that it raises taps).
 
+**We keep nothing. We check every case, post the payment proof, and use one account only: Easypaisa 0309 7458815.**
+Job: the picture already shows the headline, so this line carries what the picture does not: the three promises and the one number. A visitor can compare the number in the preview with the number anyone asks them to pay.
+Evidence: Inference [A][B].
+
 ## Top of the page
 
 **A patient can't afford treatment. Together, we can.**
 Job: one person, one feeling. Feeling for people is strongest for one and fades as the number grows [1]; "together" turns the many givers into one group, which brought the feeling back in a test [1]. The 20-dot heart shows the same: many dots, one heart.
 Evidence: Lab.
 
-**Every rupee of your sadaqah goes to the patient. We check each case first and post the payment proof in our WhatsApp groups.**
-Job: names the reason they give (sadaqah) [A], then kills the doubt [B][D]: the money reaches the patient, the case was checked, the proof is public. People gave about 10% more to a charity when told it held an independent quality seal, and trusted it more [10]; we have our own check, not a seal, so we never say "certified".
-Evidence: Solid (survey); one experiment (trust).
+**Your sadaqah is our amanah. Every rupee goes to the patient. We keep nothing.** (three short lines)
+Job: line 1 names why they give (sadaqah; religious duty 58% [A]) and says the gift is held in trust, which answers the fear of misuse [B]. Line 2 is the claim, in the same words as the preview title and the answers below, because a statement heard again is judged truer [17]. Line 3 is the absolute: telling donors that the running costs are covered raised the share who gave by about 80% in a field test [15]. Three short sentences are easy to read, and easy-to-read statements are judged truer [16].
+Evidence: Solid (survey); one field experiment [15]; Lab [16][17].
+
+**✓ We check every case before we share it. ✓ We post the payment proof in our WhatsApp groups. ✓ One account only: Easypaisa 0309 7458815**
+Job: each tick answers one doubt, in the order a visitor asks it: is it real, can I see where it went, who do I pay. The number sits last because that is where the thumb goes next. A message that names the doubt and answers it beats one that ignores it [D]; fear of misuse is the main barrier to giving to organisations [B]. "One account only" says it as a rule, and the page repeats it below with "If anyone asks you to pay another account, it is not us."
+Evidence: Inference from [B][D].
 
 **How it works** (main button) and **Give by Easypaisa**
 Job: most visitors came to check, so checking is the main button; Give is right under it and always in the top bar.
@@ -102,6 +110,8 @@ Evidence: Lab.
 - **Donor counts and totals raised.** Seeing what others gave raised giving by up to 12% in one field test [4]. Add them only when they are real.
 - **Registration or legal status.** None is claimed because none has been given. Add it, with a contact line and who runs the foundation, when you have the real details.
 - **"Your gift will save a life."** Not every case is life or death.
+- **"100%".** Same claim as "every rupee", but a bare number in a headline reads like an advert.
+- **Amanah is a promise, not a fact.** The page must stay true to it. If a rupee is ever kept back, say so on the page.
 
 ## Keep the numbers in step
 
@@ -127,6 +137,9 @@ The 20-dot heart and its label assume 20 people x PKR 2,000 = PKR 40,000, the ex
 [12] Coulter & Pinto (1995). Guilt appeals in advertising. J. Applied Psychology (moderate guilt works best; strong guilt provokes anger; results not consistent).
 [13] Lee & Feeley (2016). The identifiable victim effect: a meta-analytic review. Social Influence. Maier, Wong & Feldman (2023) re-analysis: about zero.
 [14] Dunn, Aknin & Norton (2008), Science, and the mixed replications since (Aknin et al. 2020; Kim et al. 2022).
+[15] Gneezy, Keenan & Gneezy (2014). Avoiding overhead aversion in charity. Science 346(6209). Field test with about 40,000 people: telling donors that the overhead was covered by someone else raised the share who gave by about 80% and the total by about 75%.
+[16] Reber & Schwarz (1999). Effects of perceptual fluency on judgments of truth. Consciousness and Cognition 8(3). Statements that were easier to read were judged truer.
+[17] Hasher, Goldstein & Toppino (1977). Frequency and the conference of referential validity. Journal of Verbal Learning and Verbal Behavior 16. Statements heard before were rated truer.
 
 ## Word-by-word check (2026-12-17)
 

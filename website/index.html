@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GiveLife Foundation</title>
+<meta name="description" content="Verified cases, shared with many people so everyone gives a little. When money moves, we show the proof.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="GiveLife Foundation">
+<meta property="og:description" content="Many hands, small gifts, one case at a time. Verified cases, shared with many people. When money moves, we show the proof.">
+<meta property="og:type" content="website">
+<link rel="icon" href="media/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="GiveLife Foundation, top of page">
+      <img src="media/logo.svg" width="30" height="30" alt="">
+      <span>GiveLife <em>Foundation</em></span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#idea">The idea</a>
+      <a href="#reels">Reels</a>
+      <a href="#how">How it works</a>
+      <a href="#why">Why</a>
+    </nav>
+    <a class="btn btn-blue btn-sm" href="#give">Give</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="wrap hero-copy">
+    <p class="eyebrow rv"><span class="dot"></span>GiveLife Foundation</p>
+    <h1 class="rv" style="--d:1">Many hands.<br>Small gifts.<br><span class="red">One case at a time.</span></h1>
+    <p class="lede rv" style="--d:2">We share verified cases with WhatsApp groups, so many people can give a little. When money moves, we show the proof.</p>
+    <div class="cta rv" style="--d:3">
+      <a class="btn btn-blue" href="#give">Give by Easypaisa</a>
+      <a class="btn btn-quiet" href="#reels">See the proof <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- REELS -->
+<section class="sec dark" id="reels" aria-labelledby="reelsT">
+  <div class="wrap">
+    <p class="eyebrow rv">Proof</p>
+    <h2 class="rv" id="reelsT">See it for yourself.</h2>
+    <p class="body rv">Short, honest reels: where the money went, how each case is going, and a thank-you when it is done.</p>
+  </div>
+
+  <div class="rail-wrap">
+    <div class="rail" id="rail" tabindex="-1">
+      <!-- shown until reels.json has reels (and when JavaScript is off) -->
+      <div class="slot" aria-hidden="false"><span class="slot-ico" aria-hidden="true"></span><b>Payment proof</b><small>Coming soon</small></div>
+      <div class="slot"><span class="slot-ico" aria-hidden="true"></span><b>Case update</b><small>Coming soon</small></div>
+      <div class="slot"><span class="slot-ico" aria-hidden="true"></span><b>Thank-you</b><small>Coming soon</small></div>
+    </div>
+    <div class="rail-ctl" id="railCtl" hidden>
+      <span class="rail-count" id="railCount" aria-live="polite"></span>
+      <button class="round" id="prev" type="button" aria-label="Previous reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="round" id="next" type="button" aria-label="Next reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- THE IDEA -->
+<section class="sec" id="idea">
+  <div class="wrap idea">
+    <div class="idea-copy">
+      <p class="eyebrow rv">The idea</p>
+      <h2 class="rv">Small gifts,<br>shared by many.</h2>
+      <p class="body rv">A big bill is heavy for one person and light for twenty. We split each case into gifts anyone can give, then ask enough people to give them.</p>
+    </div>
+
+    <div class="calc rv" role="group" aria-labelledby="calcT">
+      <h3 id="calcT">How many people does it take?</h3>
+      <p class="calc-sub">For a case that needs PKR <span data-need>40,000</span>, if each person gives:</p>
+      <div class="seg" role="radiogroup" aria-label="Your gift in PKR" id="seg">
+        <label><input type="radio" name="gift" value="500"><span>500</span></label>
+        <label><input type="radio" name="gift" value="1000"><span>1,000</span></label>
+        <label><input type="radio" name="gift" value="2000" checked><span>2,000</span></label>
+        <label><input type="radio" name="gift" value="5000"><span>5,000</span></label>
+      </div>
+      <div class="dots" id="dots" role="img" aria-label="20 people"></div>
+      <p class="out" aria-live="polite"><strong data-people>20</strong> <span data-people-word>people</span></p>
+      <p class="math" data-math>PKR 40,000 ÷ 2,000 = 20, so 20 people.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="sec" id="how">
+  <div class="wrap how">
+    <div class="how-head">
+      <p class="eyebrow rv">How it works</p>
+      <h2 class="rv">How a case moves.</h2>
+    </div>
+    <ol class="steps">
+      <li class="rv"><span class="n" aria-hidden="true">1</span><div><h3>Verified first</h3><p>A case is checked before it is shared. A shared case carries a Verified badge.</p></div></li>
+      <li class="rv"><span class="n" aria-hidden="true">2</span><div><h3>Shared with the groups</h3><p>The poster goes to our WhatsApp groups with the need, the amount left and how to give.</p></div></li>
+      <li class="rv"><span class="n" aria-hidden="true">3</span><div><h3>Given by Easypaisa</h3><p>One account, one number. Any amount helps; PKR 2,000 is only a guide.</p></div></li>
+      <li class="rv"><span class="n" aria-hidden="true">4</span><div><h3>The proof comes back</h3><p>When money moves, we post the payment proof to the groups so everyone can see it.</p></div></li>
+      <li class="rv"><span class="n" aria-hidden="true">5</span><div><h3>A thank-you</h3><p>When the case is complete, everyone who gave gets an update, with a photo or video.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- WHY -->
+<section class="sec alt" id="why">
+  <div class="wrap why">
+    <p class="eyebrow rv">Why we do this</p>
+    <blockquote class="rv">
+      <p class="ur" lang="ur" dir="rtl">نبی کریم ﷺ نے فرمایا: "جو شخص کسی مسلمان کی دنیاوی مشکل دور کرے گا، اللہ قیامت کے دن اس کی مشکل دور فرمائے گا۔"</p>
+      <p class="en">The Prophet (peace be upon him) said: “Whoever relieves a Muslim of a hardship in this world, Allah will relieve him of a hardship on the Day of Resurrection.”</p>
+      <footer>Sahih Muslim 2699</footer>
+    </blockquote>
+  </div>
+</section>
+
+<!-- GIVE -->
+<section class="sec" id="give">
+  <div class="wrap give">
+    <div class="give-copy">
+      <p class="eyebrow rv">Give</p>
+      <h2 class="rv">Give in a minute.</h2>
+      <ol class="mini rv">
+        <li>Open Easypaisa.</li>
+        <li>Send any amount to this number.</li>
+        <li>Keep your payment screenshot.</li>
+      </ol>
+    </div>
+    <div class="pay rv">
+      <p class="pay-k">Easypaisa only</p>
+      <p class="pay-num" id="payNum" translate="no">0309 7458815</p>
+      <p class="pay-acc" data-account>Wajdan Khan (GiveLife Foundation account)</p>
+      <button class="btn btn-blue btn-wide" id="copy" type="button">
+        <svg class="ic-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5C5 5.7 5.7 5 6.5 5H15"/></svg>
+        <svg class="ic-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        <span id="copyT">Copy number</span>
+      </button>
+      <span class="sr" role="status" id="copyS"></span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="#top"><img src="media/logo.svg" width="26" height="26" alt=""><span>GiveLife <em>Foundation</em></span></a>
+    <p>© <span id="yr">2026</span> GiveLife Foundation</p>
+    <a class="top" href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>

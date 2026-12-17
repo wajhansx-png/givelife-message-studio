@@ -1,0 +1,9 @@
+{
+  "exampleNeed": 40000,
+  "gifts": [500, 1000, 2000, 5000],
+  "defaultGift": 2000,
+  "easypaisa": {
+    "number": "03097458815",
+    "account": "Wajdan Khan (GiveLife Foundation account)"
+  }
+}

@@ -1,6 +1,7 @@
 import sys
 import hot_sync
 import ops
+import site_files
 from http_runtime import BoundedHTTPServer
 import caption_facts, case_plan, message_rules, team_rules
 import json, subprocess, urllib.request, urllib.parse, threading, time, uuid, datetime, math, re, secrets, os, base64, hashlib, gzip
@@ -6825,7 +6826,12 @@ class Handler(BaseHTTPRequestHandler):
             "/case-plan.js",
             "/case-plan.css",
         }
-        if path in public_pages or path in public_assets or path in SITE_ICONS:
+        if (
+            path in public_pages
+            or path in public_assets
+            or path in SITE_ICONS
+            or site_files.is_site_path(path)
+        ):
             return self.do_GET()
         if not self.authorized():
             return self.reply({"error": "Access key required"}, status=401)
@@ -6849,6 +6855,8 @@ class Handler(BaseHTTPRequestHandler):
                     pass
 
     def _get(self):
+        if site_files.is_site_path(self.path):  # the public one-page website, read-only
+            return site_files.serve(self)
         if self.path == "/health/busy" and self.client_address[0] == "127.0.0.1":
             return self.reply({"busy": sending_now()})  # for the launcher's memory guard only
         if self.path == "/health":

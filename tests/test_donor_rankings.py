@@ -40,7 +40,9 @@ class RankingTests(unittest.TestCase):
         self.book.update(self.ids[0], name="AAA", donated=True, amount=500)
         self.book = DonorBook(self.tmp.name, self.store)
         self.assertEqual(self.ids_for("important"), self.ids[1:] + self.ids[:1])
-        top = [self.ids[0], self.ids[2], self.ids[1]]  # known amount first, rest keep manual order
+        top = list(
+            reversed(self.ids)
+        )  # starred / added order: money does not move a donor the owner placed
         self.assertEqual(self.ids_for("top"), top)
         self.assertEqual(
             [r["id"] for r in self.book.recipients("important")], self.ids[1:] + self.ids[:1]
@@ -127,6 +129,13 @@ class AutoRankTests(unittest.TestCase):
         for i in self.ids:
             self.book.update(i, important=True)
             self.book.update(i, top_donor=True)
+        with (
+            self.book.lock
+        ):  # donors nobody has placed yet (not pinned): the biggest known total first
+            data = self.book._load()
+            for r in data["records"]:
+                r["top_pinned"] = False
+            self.book._save(data)
         self.book.update(self.ids[1], normal_amount=5000)
         self.book.update(self.ids[2], donated=True, amount=2000)
         rows = self.book.list("top")["items"]
@@ -219,3 +228,75 @@ class TopDragTests(unittest.TestCase):
         )  # DM Top follows the same order
         self.book = DonorBook(self.tmp.name, self.store)
         self.assertEqual(self.ids_for("top"), new)
+
+
+class SortedDragTests(unittest.TestCase):
+    """The Sorted tab: the amount in the name decides, until the owner drags (then the dragged order wins)."""
+
+    setUp, tearDown, ids_for = RankingTests.setUp, RankingTests.tearDown, RankingTests.ids_for
+
+    def make(self):
+        names = ["Ali 10k", "Zain 5k", "Aiman 1.5k", "Nina"]
+        return [self.book.add(n, "92300777%04d" % i)["donor"]["id"] for i, n in enumerate(names)]
+
+    def sorted_ids(self):
+        # the three setUp donors have no amount in the name: they go last, so look at ours only
+        return [i for i in self.ids_for("sorted") if i in self.mine]
+
+    def test_amount_order_then_the_drag_wins_and_a_new_donor_follows(self):
+        self.mine = self.make()
+        ali, zain, aiman, nina = self.mine
+        self.assertEqual(self.sorted_ids()[:3], [ali, zain, aiman])
+        everyone = self.ids_for("sorted")
+        new = [zain] + [i for i in everyone if i != zain]  # Zain 5k dragged to the very top
+        self.book.set_sorted_order(new)
+        self.assertEqual(self.ids_for("sorted"), new)
+        self.book = DonorBook(self.tmp.name, self.store)  # survives a restart
+        self.assertEqual(self.ids_for("sorted"), new)
+        big = self.book.add("Late 90k", "92300777999")["donor"]["id"]
+        self.assertEqual(self.ids_for("sorted"), new + [big])  # joins after the owner's order
+        with self.assertRaises(ValueError):
+            self.book.set_sorted_order("bad")
+
+    def test_reset_goes_back_to_the_amount_order(self):
+        self.mine = self.make()
+        everyone = self.ids_for("sorted")
+        self.book.set_sorted_order(list(reversed(everyone)))
+        self.assertNotEqual(self.ids_for("sorted"), everyone)
+        self.assertEqual(self.book.clear_sorted_order()["changed"], len(everyone))
+        self.assertEqual(self.ids_for("sorted"), everyone)
+
+    def test_top_and_all_orders_are_not_touched_by_a_sorted_drag(self):
+        self.mine = self.make()
+        before_all = self.ids_for("all")
+        self.book.set_sorted_order(list(reversed(self.ids_for("sorted"))))
+        self.assertEqual(self.ids_for("all"), before_all)
+
+
+class StarAddsToTopTests(unittest.TestCase):
+    """The star (owner, 2026-12-17): starring a donor adds them to Top donors, last, in the order they were starred."""
+
+    setUp, tearDown, ids_for = RankingTests.setUp, RankingTests.tearDown, RankingTests.ids_for
+
+    def test_one_update_makes_important_and_top_and_they_come_in_star_order(self):
+        first, second, third = self.ids[2], self.ids[0], self.ids[1]
+        self.book.update(third, normal_amount=90000)  # the biggest, but starred last
+        for i in (first, second, third):
+            self.book.update(i, important=True, top_donor=True)
+        self.assertEqual(self.ids_for("top"), [first, second, third])
+        self.assertEqual([r["top_rank"] for r in self.book.list("top")["items"]], [1, 2, 3])
+        self.assertEqual([r["id"] for r in self.book.recipients("top")], [first, second, third])
+
+    def test_unstar_takes_them_off_both_and_a_new_star_goes_last(self):
+        for i in self.ids:
+            self.book.update(i, important=True, top_donor=True)
+        gone = self.ids[0]
+        self.book.update(gone, important=False, top_donor=False)
+        self.assertNotIn(gone, self.ids_for("top"))
+        self.assertNotIn(gone, self.ids_for("important"))
+        self.book.update(gone, important=True, top_donor=True)
+        self.assertEqual(self.ids_for("top")[-1], gone)
+
+    def test_top_still_needs_important(self):
+        with self.assertRaises(ValueError):
+            self.book.update(self.ids[0], top_donor=True)

@@ -203,11 +203,12 @@ test('a delayed donor list cannot undo a saved star', async ({ page }) => {
     localStorage.setItem('givelife-cloud-key', 'manual-fix-preview-key'),
   );
   await page.goto('/#/donors/all');
-  const row = page.locator('#donorRows .donor-row').first();
+  // a donor that is not starred yet: starring adds them to Top donors and moves them up, still on screen
+  const row = page.locator('#donorRows .donor-row:has(.donor-star[aria-pressed="false"])').first();
   await expect(row).toBeVisible();
   const id = await row.getAttribute('data-donor-id');
   const star = page.locator(`[data-donor-id="${id}"] .donor-star`);
-  const expected = (await star.getAttribute('aria-pressed')) === 'true' ? 'false' : 'true';
+  const expected = 'true';
   let release;
   const hold = new Promise((resolve) => (release = resolve));
   let captured = false;

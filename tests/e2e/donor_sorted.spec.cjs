@@ -113,7 +113,9 @@ test('a person in Sorted has the same options as in All (star, DM, Today, Top)',
   expect(inSorted.length).toBeGreaterThan(4);
   await page.locator('#donorsPage .donor-tabs [data-tab="all"]').click();
   await expect(row()).toBeVisible();
-  expect(await options()).toEqual(inSorted);
+  // the only extra thing in Sorted is the ≡ that moves a donor (tests/e2e/sorted_drag.spec.cjs)
+  expect(inSorted.filter((o) => o.startsWith('Move '))).toHaveLength(1);
+  expect(await options()).toEqual(inSorted.filter((o) => !o.startsWith('Move ')));
 });
 
 test('a new donor, and a renamed one, land in the right place by themselves', async ({ page }) => {

@@ -158,7 +158,7 @@
           ),
         ),
       );
-      $('#seg').style.gridTemplateColumns = `repeat(${gifts.length},1fr)`;
+      $('#seg').style.setProperty('--n', gifts.length);
     }
     const pay = c.easypaisa || {};
     if (/^\d{10,13}$/.test(String(pay.number || ''))) {

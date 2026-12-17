@@ -214,8 +214,9 @@ Read from developer.apple.com (Buttons, Typography, Color, Accessibility, Motion
 | Motion: purposeful, not gratuitous; let people turn it off | The heart beat looped for ever. It now plays once (about 5 seconds), then rests. Reduce Motion already turns it off. | Fixed |
 | Layout: respect safe areas | Side padding now follows `env(safe-area-inset-left/right)` (notch in landscape). | Fixed |
 | Layout: most important first, aligned, consistent spacing | Headline, promise, proof ticks, buttons; 8 px grid. | Pass |
-| Typography: default 17 pt, minimum 11 pt; avoid thin weights | Intro line 18 px, ticks 16 px, buttons 17 px, nothing under 15 px; weights 400 to 600. | Pass (ticks are 1 px under the 17 pt default; wider would push the buttons off a 641 px screen) |
+| Typography: default 17 pt, minimum 11 pt; avoid thin weights | Intro line 18 px, ticks 17 px (were 16), buttons 17 px; smallest text is the 13 px section label (Apple's Footnote size); weights 400 to 600. To keep both buttons on a 641 px screen, short phones get slightly tighter spacing and Apple's 22 pt line height for the ticks. | Fixed |
+| Accessibility: text 200% on the whole page | The share picker and the Give card ran about 15 px wider than a 386 px screen at 200%. The picker now goes two by two at large text; the number size is capped by the screen width. | Fixed |
 | Dark Mode: follow the system, soft backgrounds | Follows the system; background is a warm near-black, not pure black; paper is cream, not white. | Pass |
 | Icons: match the weight of nearby text | Tick stroke 2.5 was heavier than 16 px regular text. Now 2. | Fixed |
 
-Still open (outside the first section): at 200% text the share picker and the Give card run about 15 px wider than a 386 px screen.
+Checked on the whole page: no control under 44 px (the skip link only shows on focus); contrast at least 4.5:1 for all text in light and dark; no sideways scroll at 150% or 200% text.

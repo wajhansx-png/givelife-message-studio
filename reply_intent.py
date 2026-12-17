@@ -11,12 +11,24 @@ SHARE = re.compile(
     r"(?:sent|send|bhej(?:a|i|\s*di(?:y|)a)?)\s+(?:it\s+)?(?:to|in|on|mein|me)\s+(?:my\s+|the\s+|\d+\s+|all\s+)?"
     r"(?:class|friends?|groups?|family|status|contacts?|people|batch|section|dept))"
 )
+PAYMENT_DONE = r"payment (?:done|sent|transferred|ho ?ga?ya|k(?:a)?r ?di\w*|bhej\w*)"
 DONATE = re.compile(
     r"(?i)\b(donated|donate kar|paid|transferred|transfer kar|sent (?:the )?(?:money|amount|payment|rs\.?|pkr)|"
     r"sent how much|how much i could|bhej diya|bhej di|send kar diya|kar diya|easypaisa|jazz ?cash|"
-    r"rs\.?\s*\d|\d[\d,]{2,}\s*(?:rs|pkr|rupees)?)"
+    rf"{PAYMENT_DONE}|rs\.?\s*\d|\d[\d,]{{2,}}\s*(?:rs|pkr|rupees)?)"
 )
-DONE = re.compile(r"(?i)^\W*(done|ho gaya|ho gya|kar diya|yes done|done brother|done bhai)\W*$")
+# "done" (or "kar diya", "ho gaya") with only polite words around it: "JazakAllah done", "done sir ✅", "done kr dia".
+# The DM itself asks "Reply *Done* after you donate", so these are the usual payment replies.
+_DONE_WORD = r"(?:done|ho ?gaya|ho ?gya|ho ?gia|k(?:a)?r ?di(?:y)?a)"
+_DONE_FILL = (
+    r"(?:yes|ok(?:ay)?|sir|bhai|bhaiya|brother|bro|sister|baji|ji|jee|g|it|jazak ?allah\w*|alhamdulill?ah|"
+    r"masha ?allah|thanks?|thank you|ameen)"
+)
+DONE = re.compile(
+    rf"(?i)^\W*(?:{_DONE_FILL}\W+)*{_DONE_WORD}(?:\W+(?:{_DONE_FILL}|{_DONE_WORD}))*\W*$"
+)
+# our message asked for "Done" after a donation: a "done" answers that, even when the message also mentions sharing
+DONATE_ASK = re.compile(r"(?i)\breply\W+done\W+after\b")
 NEGATE = re.compile(
     r"(?i)\b(not (?:yet )?(?:done|shared|sent|paid)|abhi nahi|nahi kiya|na(?:hi)? kar|haven'?t|didn'?t|couldn'?t|can'?t)\b"
 )
@@ -36,7 +48,7 @@ ACK = re.compile(
 # A payment CLAIM is a past-tense statement. Bare words like "easypaisa" or "Rs 500" are not claims.
 CLAIM = re.compile(
     r"(?i)\b(donated|paid|transferred|transfer kar (?:diya|di)|sent (?:the )?(?:money|amount|payment|rs\.?|pkr)|"
-    r"bhej diya|bhej di|bheje|bheji|send kar diya|kar diya|donate kar diya)\b"
+    rf"bhej diya|bhej di|bheje|bheji|send kar diya|kar diya|donate kar diya|{PAYMENT_DONE})\b"
 )
 FUTURE = re.compile(
     r"(?i)\b(will|i'?ll|shall|going to|dunga|dungi|karunga|karungi|bhejunga|bhejungi|"
@@ -82,7 +94,7 @@ def classify(text, media_type="", last_outgoing=""):
     if donated or media_type == "image":
         return "donated", "payment words" if donated else "picture (not verified)"
     if DONE.match(t):
-        if SHARE_ASK.search(last_outgoing or ""):
+        if SHARE_ASK.search(last_outgoing or "") and not DONATE_ASK.search(last_outgoing or ""):
             return "shared", '"done" after a share request'
         return "donated", '"done" after a donate request (not verified)'
     if t.endswith("?") or re.match(

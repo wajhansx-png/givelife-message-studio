@@ -192,6 +192,48 @@
    "last_outgoing": "",
    "media": "",
    "expect": "other"
+  },
+  {
+   "text": "JazakAllah done",
+   "last_outgoing": "Reply *Done* after you donate.",
+   "media": "",
+   "expect": "donated"
+  },
+  {
+   "text": "Alhamdulillah done bhai",
+   "last_outgoing": "",
+   "media": "",
+   "expect": "donated"
+  },
+  {
+   "text": "done kr dia",
+   "last_outgoing": "Reply *Done* after you donate.",
+   "media": "",
+   "expect": "donated"
+  },
+  {
+   "text": "Payment done",
+   "last_outgoing": "",
+   "media": "",
+   "expect": "donated"
+  },
+  {
+   "text": "Done",
+   "last_outgoing": "Please share it with your friends too. Reply *Done* after you donate.",
+   "media": "",
+   "expect": "donated"
+  },
+  {
+   "text": "done sir",
+   "last_outgoing": "Can you share this case in your class group?",
+   "media": "",
+   "expect": "shared"
+  },
+  {
+   "text": "done with my exams lol",
+   "last_outgoing": "",
+   "media": "",
+   "expect": "other"
   }
  ]
 }

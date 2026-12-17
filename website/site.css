@@ -950,6 +950,30 @@ blockquote footer {
   color: var(--ink-2);
   letter-spacing: 0.02em;
 }
+/* the two shorter hadith under the main one */
+.more {
+  display: grid;
+  gap: 40px;
+  margin-top: 56px;
+  padding-top: 48px;
+  border-top: 1px solid var(--rule);
+}
+.more blockquote {
+  gap: 16px;
+}
+.more .ur {
+  font-size: clamp(1.25rem, 3vw, 1.625rem);
+  line-height: 2.1;
+}
+.more blockquote .en {
+  font-size: 1.0625rem;
+}
+@media (min-width: 760px) {
+  .more {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+}
 
 /* ---- give ---- */
 .give {

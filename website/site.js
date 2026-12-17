@@ -97,7 +97,8 @@
     const people = Math.max(1, Math.ceil(raw));
     const word = people === 1 ? 'person' : 'people';
     $('[data-people]').textContent = people;
-    $('[data-people-word]').textContent = people === 1 ? 'person covers it' : 'people cover it';
+    $('[data-people-word]').textContent =
+      people === 1 ? 'kind person completes it' : 'kind people complete it';
     const shown = Number.isInteger(raw) ? raw : Math.round(raw * 10) / 10;
     const up = Number.isInteger(raw) ? '' : `, rounded up to ${people}`;
     const you = people === 1 ? 'You would be the one.' : 'You would be one of them.';

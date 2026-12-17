@@ -106,7 +106,11 @@ HELP = (
 )
 IDLE = "GiveLife Case: no case is running now. Start one on the Case page."
 WORDS = ("status", "?", "stop", "pause", "start", "resume", "wait", "finish")
-LEFT_RE = re.compile(r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)? left")
+# "45k left", "Rs 45000 left", "2 lakh left", "45k remaining", "left 45k"
+LEFT_RE = re.compile(
+    r"(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)? (?:left|remaining)"
+    r"|(?:left|remaining):? (?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k|lakh|lac)?"
+)
 ANSWER_RE = re.compile(r"(\d) (yes|no|(?:rs\.? ?)?(\d+(?:\.\d+)?) ?(k)?)")
 WELCOME = "GiveLife Case: alerts are on. They reach you here.\n\n"
 ANSWERS = {  # (item type, word) -> what the owner's "yes" / "no" means
@@ -183,9 +187,9 @@ def _kind(item):
     return "giki_uncertain" if item["id"].startswith("giki-") else item["type"]
 
 
-def _rupees(number, thousand):
-    """'45' + 'k' -> 45000. Refuses what is not a sensible amount."""
-    value = round(float(number) * (1000 if thousand else 1))
+def _rupees(number, unit):
+    """'45' + 'k' -> 45000, '2' + 'lakh' -> 200000. Refuses what is not a sensible amount."""
+    value = round(float(number) * {"k": 1000, "lakh": 100000, "lac": 100000}.get(unit or "", 1))
     if not 0 <= value <= 100000000:
         raise ValueError("Write an amount from 0 to 100,000,000.")
     return value
@@ -1572,12 +1576,14 @@ class CaseRun:
     def command(self, text):
         """One owner command -> the reply ('' = not a command)."""
         t = " ".join(str(text).lower().replace(",", "").split())
+        # "stop." / "Stop!" / "45k left." are the same command ("?" alone is status)
+        t = t.rstrip(".!?") or t
         try:
             if t in ("help", "commands"):
                 return HELP
             m = LEFT_RE.fullmatch(t)
             if m:  # the amount can be set with or without a running case
-                left = _rupees(m[1], m[2])
+                left = _rupees(m[1] or m[3], m[2] or m[4])
                 self.set_left(left)
                 return f"✓ Done: Rs. {left:,} left."
             if self._read()["status"] not in ("running", "paused"):

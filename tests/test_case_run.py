@@ -1112,6 +1112,15 @@ class Commands(Base):
         # replies go to the owner only, and a new amount is not a "wording changed" alert
         self.assertEqual({team for _, team in self.alerts}, {False})
 
+    def test_commands_typed_the_way_a_phone_types_them(self):
+        self.run_case()
+        # a full stop or "!" from the keyboard never hides a command: "stop." must stop
+        self.assertEqual(self.say("Stop."), "✓ Done: everything is paused. Send start to carry on.")
+        self.assertEqual(self.state()["status"], "paused")
+        self.assertEqual(self.say("Left: Rs 2 lakh"), "✓ Done: Rs. 200,000 left.")
+        self.assertEqual(self.say("45k remaining."), "✓ Done: Rs. 45,000 left.")
+        self.assertEqual(app.read_left(), 45000)
+
     def test_item_1_2000_confirms_the_money_and_the_thank_you_goes_by_itself(self):
         top = self.run_case()
         did = next(i for i in top if self.phone(i) in {m["phone"] for m in self.sent})

@@ -22858,3 +22858,726 @@ html
     margin-top: 24px !important;
   }
 }
+
+/* ===== Chat, new design (owner, 2026-12-19) =====
+   A page, not a floating box. Blue lines are yours, grey are the app's. One 640px column on a computer. Copy sits beside
+   a bubble (hover, or tap on a phone). The box grows to 5 lines; Send is grey until there is text, a ring while the app writes.
+   Your message jumps to the top after you send (app.js pinSpace); scrolling up stops it; "Latest reply" floats above the boxes.
+   The three quick buttons fold away while the keyboard is open. */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist {
+  --ch-user: #0a84ff;
+  --ch-bot: #2c2c2e;
+  --ch-row: #1c1c1e;
+  --ch-line: #38383a;
+  --ch-ink: #f5f5f7;
+  --ch-mute: #98989f;
+  --ch-tint: #4da3ff;
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme])
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist {
+    --ch-bot: #e9e9eb;
+    --ch-row: #f2f2f7;
+    --ch-line: #d1d1d6;
+    --ch-ink: #1c1c1e;
+    --ch-mute: #6c6c70;
+    --ch-tint: #0a6edb;
+  }
+}
+html[data-theme='light']
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist {
+  --ch-bot: #e9e9eb;
+  --ch-row: #f2f2f7;
+  --ch-line: #d1d1d6;
+  --ch-ink: #1c1c1e;
+  --ch-mute: #6c6c70;
+  --ch-tint: #0a6edb;
+}
+
+/* the log */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 8px 16px 12px !important;
+  background: none !important;
+  scrollbar-width: thin;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e:first-child {
+  margin-top: auto;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog:focus:not(:focus-visible) {
+  outline: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .pin-space {
+  flex: none;
+  pointer-events: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e {
+  position: relative;
+  width: fit-content !important;
+  max-width: min(84%, 560px) !important;
+  margin: 0;
+  text-align: start !important;
+  padding: 10px 16px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.you {
+  align-self: flex-end;
+  background: var(--ch-user) !important;
+  color: #fff !important;
+  border-radius: 20px 20px 6px 20px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.bot:not(.err) {
+  align-self: flex-start;
+  background: var(--ch-bot) !important;
+  color: var(--ch-ink) !important;
+  border-radius: 20px 20px 20px 6px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.bot.err {
+  align-self: flex-start;
+  border-radius: 20px 20px 20px 6px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.sys {
+  align-self: center;
+  background: transparent !important;
+  color: var(--ch-mute) !important;
+  font-size: 13px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.bot
+  + .e.you,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.you
+  + .e.bot,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.bot
+  + .e.sys {
+  margin-top: 12px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  .amt {
+  color: inherit !important;
+  font-weight: 700;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  strong {
+  font-weight: 650;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ch-mute);
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  .message-text {
+  display: block;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 12px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(48, 209, 88, 0.18);
+  color: #30d158;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 16px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  b {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  span {
+  display: block;
+  font-size: 14px;
+  color: var(--ch-mute);
+}
+/* Writing… */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px !important;
+  font-size: 14px !important;
+  color: var(--ch-mute) !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots
+  .wdots {
+  display: inline-flex;
+  gap: 5px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots
+  .wdots
+  i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: chPulse 1.2s ease-in-out infinite;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots
+  .wdots
+  i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots
+  .wdots
+  i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes chPulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* Copy: beside the bubble, never on the text */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  .message-copy,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.you
+  .message-copy {
+  position: absolute !important;
+  inset: 50% auto auto calc(100% + 8px) !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--ch-line) !important;
+  background: var(--ch-row) !important;
+  color: var(--ch-mute) !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.you
+  .message-copy {
+  inset: 50% calc(100% + 8px) auto auto !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e:hover
+  > .message-copy,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e:focus-within
+  > .message-copy,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.show-copy
+  > .message-copy {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e
+    .message-copy {
+    transition: none;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e.dots
+    .wdots
+    i {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* quick buttons */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  .ui2-hist-chips {
+  display: flex !important;
+  gap: 10px !important;
+  flex: none;
+  padding: 0 12px 12px !important;
+  max-height: 64px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition:
+    max-height 0.25s ease,
+    opacity 0.2s ease,
+    padding 0.25s ease;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  .ui2-hist-chips
+  .ui2-chip {
+  flex: none;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--ch-line) !important;
+  background: var(--ch-row) !important;
+  color: var(--ch-ink) !important;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  .ui2-hist-chips
+  .ui2-chip:last-child {
+  border-color: rgba(10, 132, 255, 0.45) !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  color: var(--ch-tint) !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist.ui2-kb
+  .ui2-hist-chips {
+  max-height: 0;
+  padding-block: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    max-height 0.25s ease,
+    opacity 0.2s ease,
+    padding 0.25s ease,
+    visibility 0s 0.25s;
+}
+
+/* the box */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm {
+  display: flex !important;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+  min-height: 56px;
+  margin: 0 12px max(12px, env(safe-area-inset-bottom)) !important;
+  padding: 9px !important;
+  border: 1px solid var(--ch-line) !important;
+  border-radius: 28px !important;
+  background: var(--ch-row) !important;
+  transition: border-color 0.2s ease;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm:focus-within {
+  border-color: #5e5e63 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm
+  .clip {
+  order: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 38px !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--ch-bot) !important;
+  color: var(--ch-ink) !important;
+  font-size: 22px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm
+  #histCmd {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 128px;
+  padding: 8px 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ch-ink);
+  font-size: 16px !important;
+  line-height: 22px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm
+  .go {
+  order: 2;
+  flex: none;
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 38px !important;
+  min-width: 0;
+  height: 38px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #3a3a3c !important;
+  color: #8e8e93 !important;
+  font-size: 20px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm.has-text
+  .go,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm.busy
+  .go {
+  background: var(--ch-user) !important;
+  color: #fff !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm.busy
+  .go {
+  font-size: 0;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histForm.busy
+  .go::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: chSpin 0.8s linear infinite;
+}
+@keyframes chSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histForm.busy
+    .go::after {
+    animation: none;
+    border-top-color: rgba(255, 255, 255, 0.3);
+    border-right-color: #fff;
+  }
+}
+
+/* Latest reply: a small button floating above the boxes */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  .chat-return {
+  display: block !important;
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 0;
+  padding: 0 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  #histLatest:not([hidden]) {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  right: 44px;
+  bottom: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #48484a;
+  border-radius: 20px;
+  background: var(--ch-bot);
+  color: var(--ch-ink);
+  font-size: 14.5px;
+  font-weight: 550;
+}
+
+/* header */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header {
+  gap: 10px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header
+  > span:first-child {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ch-ink) !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header
+  .sp {
+  display: none;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header
+  > #histClose.tool {
+  order: 3;
+  margin-left: auto !important;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--ch-tint) !important;
+  font-size: 17px;
+  font-weight: 500;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header
+  .ui2-hist-left {
+  order: 2;
+  margin-left: auto;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  > header
+  .ui2-hist-left
+  ~ #histClose.tool {
+  margin-left: 0 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist.ui2-kb
+  > header {
+  min-height: 44px;
+  padding-block: 0 !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist.ui2-kb
+  > header
+  > span:first-child {
+  font-size: 19px;
+}
+
+@media (min-width: 900px) {
+  /* a page beside the menu, not a floating box */
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist[open] {
+    inset: 0 0 0 var(--ui2-side, 0px) !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist::backdrop {
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    :is(header, #histLog, .ui2-chat-return, #histNextActions, .ui2-hist-chips) {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog {
+    padding-inline: 32px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e {
+    max-width: min(78%, 760px) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header {
+    align-items: flex-end;
+    min-height: 76px;
+    padding: 0 32px 10px !important;
+    border: 0 !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    > span:first-child {
+    font-size: 30px;
+    letter-spacing: -0.01em;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    > #histClose.tool {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .ui2-hist-chips {
+    padding-inline: 32px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .ui2-hist-chips
+    .ui2-chip {
+    min-height: 40px;
+    height: 40px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    :is(#histForm) {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 32px 20px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    #histLatest:not([hidden]) {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

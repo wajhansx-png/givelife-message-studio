@@ -876,7 +876,7 @@ test('/new phone: tapping anywhere on the Auto row switches Auto', async ({ page
   await page.mouse.click(box.x + 20, box.y + box.height / 2); // switch it back
 });
 
-test('/new phone: Chat has one Back at the top left, money left beside it, and three quick buttons', async ({
+test('/new phone: Chat has one Back at the top right, money left beside it, and three quick buttons', async ({
   page,
 }) => {
   await open(page, '/new#/chat', 390);
@@ -891,7 +891,7 @@ test('/new phone: Chat has one Back at the top left, money left beside it, and t
   ]);
   const back = await page.locator('#histClose').boundingBox();
   expect(back.y).toBeLessThan(80);
-  expect(back.x).toBeLessThan(60);
+  expect(back.x).toBeGreaterThan(200); // right-thumb reach (the owner's new Chat design)
   await page.locator('#histClose').click();
   await expect(page.locator('#hist')).toBeHidden();
 });

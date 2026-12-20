@@ -499,6 +499,7 @@
       const d = drag;
       if (!d) return;
       drag = null;
+      cancelAnimationFrame(d.raf);
       for (const x of d.all) {
         x.style.transform = '';
         x.style.transition = '';
@@ -511,37 +512,42 @@
       now.splice(d.at, 0, d.item);
       onDrop(now, d.item);
     };
-    list.addEventListener('pointerdown', (e) => {
-      const grip = e.target.closest?.('.gl-grip');
-      if (!grip || drag || e.button > 0 || grip.disabled || !list.contains(grip)) return;
-      const all = shown();
-      const item = all.find((x) => x.contains(grip));
-      if (!item || all.length < 2) return;
-      e.preventDefault();
-      const rects = all.map((x) => x.getBoundingClientRect());
-      const from = all.indexOf(item);
-      drag = {
-        item,
-        all,
-        rects,
-        from,
-        at: from,
-        y: pos(e),
-        id: e.pointerId,
-        room: len(rects[from]) + Math.max(0, at0(rects[1]) - at1(rects[0])),
-      };
-      grip.setPointerCapture?.(e.pointerId);
-      item.classList.add('gl-dragging');
-      list.classList.add('gl-sorting');
-      navigator.vibrate?.(8);
-    });
-    list.addEventListener('pointermove', (e) => {
+    /* A long list scrolls inside its own box: the nearest ancestor that scrolls up and down. */
+    const scrollerOf = () => {
+      if (X) return null;
+      for (let n = list.parentElement; n; n = n.parentElement) {
+        const o = getComputedStyle(n).overflowY;
+        if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+      }
+      return null;
+    };
+    /* Rows are drawn a few at a time as a long list is scrolled: the ones that appear below mid-drag join the drag. */
+    const grow = (d, sc) => {
+      const now = shown();
+      if (now.length <= d.all.length || !d.all.every((x, i) => now[i] === x)) return;
+      for (let i = d.all.length; i < now.length; i++) {
+        const r = now[i].getBoundingClientRect();
+        d.all.push(now[i]);
+        d.rects.push({
+          left: r.left,
+          right: r.right,
+          top: r.top + sc,
+          bottom: r.bottom + sc,
+          width: r.width,
+          height: r.height,
+        });
+      }
+    };
+    /* Where the finger is now: the picked row follows it, the others make room. `sc` = how far the list has scrolled
+       since the pick-up (the rows were measured then). */
+    const update = () => {
       const d = drag;
-      if (!d || e.pointerId !== d.id) return;
-      e.preventDefault();
+      if (!d) return;
+      const sc = d.box ? d.box.scrollTop - d.sc0 : 0;
+      grow(d, sc);
       const r0 = d.rects[d.from];
       const last = d.rects[d.rects.length - 1];
-      const dy = Math.max(at0(d.rects[0]) - at0(r0), Math.min(at1(last) - at1(r0), pos(e) - d.y));
+      const dy = Math.max(at0(d.rects[0]) - at0(r0), Math.min(at1(last) - at1(r0), d.p - d.y + sc));
       d.item.style.transform = move(dy);
       const mid = at0(r0) + len(r0) / 2 + dy;
       let at = d.from;
@@ -562,6 +568,60 @@
           : 'transform 0.2s ease';
         x.style.transform = up ? move(-d.room) : down ? move(d.room) : '';
       });
+    };
+    /* Near the top or bottom edge of the box the list scrolls by itself, faster the closer the finger is to the edge. */
+    const tick = () => {
+      const d = drag;
+      if (!d) return;
+      if (d.box) {
+        const b = d.box.getBoundingClientRect();
+        const edge = Math.min(80, b.height / 4);
+        const up = b.top + edge - d.p;
+        const down = d.p - (b.bottom - edge);
+        const v = up > 0 ? -Math.min(1, up / edge) : down > 0 ? Math.min(1, down / edge) : 0;
+        if (v && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const was = d.box.scrollTop;
+          d.box.scrollTop = was + v * 16;
+          if (d.box.scrollTop !== was) update();
+        }
+      }
+      d.raf = requestAnimationFrame(tick);
+    };
+    list.addEventListener('pointerdown', (e) => {
+      const grip = e.target.closest?.('.gl-grip');
+      if (!grip || drag || e.button > 0 || grip.disabled || !list.contains(grip)) return;
+      const all = shown();
+      const item = all.find((x) => x.contains(grip));
+      if (!item || all.length < 2) return;
+      e.preventDefault();
+      const rects = all.map((x) => x.getBoundingClientRect());
+      const from = all.indexOf(item);
+      const box = scrollerOf();
+      drag = {
+        item,
+        all,
+        rects,
+        from,
+        at: from,
+        y: pos(e),
+        p: pos(e),
+        id: e.pointerId,
+        box,
+        sc0: box ? box.scrollTop : 0,
+        room: len(rects[from]) + Math.max(0, at0(rects[1]) - at1(rects[0])),
+      };
+      grip.setPointerCapture?.(e.pointerId);
+      item.classList.add('gl-dragging');
+      list.classList.add('gl-sorting');
+      navigator.vibrate?.(8);
+      drag.raf = requestAnimationFrame(tick);
+    });
+    list.addEventListener('pointermove', (e) => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      e.preventDefault();
+      d.p = pos(e);
+      update();
     });
     list.addEventListener('pointerup', (e) => drag && e.pointerId === drag.id && settle(true));
     list.addEventListener('pointercancel', () => settle(false));
@@ -1607,8 +1667,8 @@
     if (n.textContent !== value) n.textContent = value;
     b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
-  /* Top donors and the Giki / Fast / LSE tabs: hold ≡ and drag. The donor is inserted where it lands and the ones
-     between shift by one (never swapped). The order is saved once, on drop; DM Top / DM Giki ... send in it. */
+  /* Top donors, Sorted and the Giki / Fast / LSE tabs: hold ≡ and drag. The donor is inserted where it lands and the
+     ones between shift by one (never swapped). The order is saved once, on drop; DM Top / DM Sorted / DM Giki ... send in it. */
   sortable(
     el('donorRows'),
     () => [...el('donorRows').querySelectorAll('.donor-row[data-sort]')],
@@ -1628,15 +1688,22 @@
     return (
       tab === 'top'
         ? allDonors.filter((d) => d.top_donor).sort(topListCmp)
-        : allDonors.filter((d) => d.school === tab).sort(listCmp)
+        : tab === 'sorted'
+          ? allDonors.slice().sort(sortedListCmp)
+          : allDonors.filter((d) => d.school === tab).sort(listCmp)
     ).map((d) => d.id);
   }
   /* Save a new order: `rest` is the whole list. The rows move at once; the server keeps it (1..N). */
   function commitOrder(rest, id) {
     const school = tab in SCHOOLS ? tab : '';
+    const sortedTab = tab === 'sorted';
     const byId = new Map(allDonors.map((d) => [d.id, d]));
     rest.forEach((x, n) => {
-      const mark = school ? { list_order: n + 1 } : { top_order: n + 1, top_pinned: true };
+      const mark = school
+        ? { list_order: n + 1 }
+        : sortedTab
+          ? { sorted_order: n + 1, sorted_pinned: true }
+          : { top_order: n + 1, top_pinned: true };
       Object.assign(byId.get(x), mark);
       const saved = confirmedRows.get(x);
       if (saved) Object.assign(saved, mark);
@@ -1654,12 +1721,14 @@
         ' is now number ' +
         (rest.indexOf(id) + 1) +
         '. ' +
-        (school ? 'DM ' + SCHOOLS[school] : 'DM Top') +
+        (school ? 'DM ' + SCHOOLS[school] : sortedTab ? 'DM Sorted' : 'DM Top') +
         ' sends in this order.',
     );
     return api(
       '/donors',
-      school ? { action: 'list_order', school, ids: rest } : { action: 'top_order', ids: rest },
+      school
+        ? { action: 'list_order', school, ids: rest }
+        : { action: sortedTab ? 'sorted_order' : 'top_order', ids: rest },
     ).catch((e) => {
       notice(e.message, true);
       return refresh(true); // the saved order comes back
@@ -1715,7 +1784,8 @@
     star.setAttribute('aria-pressed', !!d.important);
     star.setAttribute(
       'aria-label',
-      (d.important ? 'Remove Important from ' : 'Make Important: ') + d.name,
+      (d.important ? 'Remove star and take off Top donors: ' : 'Star and add to Top donors: ') +
+        d.name,
     );
     const top = row.querySelector('.donor-top-chip');
     if (top) {
@@ -1804,7 +1874,7 @@
   }
   /* Which tabs the owner can put in order by hand: Top donors, and each school tab (not while searching). */
   function orderable() {
-    return (tab === 'top' || tab in SCHOOLS) && !el('donorSearch').value;
+    return (tab === 'top' || tab === 'sorted' || tab in SCHOOLS) && !el('donorSearch').value;
   }
   /* The Sorted tab (owner, 2026-12-16): the amount written in the name ("Ali 10k", "Aiman 1.5k") decides, the biggest first;
      the same amount: what is saved as given, then A-Z; nobody with an amount in the name goes last. The server reads the
@@ -1818,6 +1888,12 @@
       a.name.localeCompare(b.name) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     );
+  }
+  /* Sorted, one list the owner can arrange (2026-12-17): the dragged order first (any donor), then everyone else by the
+     amount in the name. Same rule as Top: the moved donor is inserted, the ones between shift by one. */
+  function sortedListCmp(a, b) {
+    const pin = (d) => (d.sorted_pinned && d.sorted_order ? 1 : 0);
+    return pin(b) - pin(a) || (pin(a) ? a.sorted_order - b.sorted_order : sortedCmp(a, b));
   }
   /* Sort = the server's sending order: Important first, not-yet-sent before sent, sent sink in the order sent; the top row is always next. */
   function applyFilters() {
@@ -1902,7 +1978,7 @@
             numberHits.ids.has(d.id) ||
             (d.notes || '').toLocaleLowerCase().includes(q)),
       )
-      .sort((a, b) => (tab === 'sorted' ? sortedCmp(a, b) : listCmp(a, b)));
+      .sort((a, b) => (tab === 'sorted' ? sortedListCmp(a, b) : listCmp(a, b)));
     draw();
     paintHideRow();
     if (q && /^[+\d ()-]+$/.test(q) && q.replace(/\D/g, '').length >= 4) {
@@ -2374,7 +2450,7 @@
     const again = el('batchIncl').checked;
     const ids = allDonors
       .filter((d) => d.has_number !== false && !d.donated && (again || !d.dm_sent))
-      .sort(sortedCmp)
+      .sort(sortedListCmp)
       .map((d) => d.id);
     if (!ids.length)
       return notice(
@@ -3727,9 +3803,18 @@
           star.setAttribute('aria-pressed', !!d.important);
           star.setAttribute(
             'aria-label',
-            (d.important ? 'Remove Important from ' : 'Make Important: ') + d.name,
+            (d.important
+              ? 'Remove star and take off Top donors: '
+              : 'Star and add to Top donors: ') + d.name,
           );
-          star.onclick = () => change(d.id, { important: !d.important });
+          /* The star adds the donor to Top donors, last in the order they were starred (owner, 2026-12-17); starred again, it takes them off both. */
+          star.onclick = () =>
+            change(
+              d.id,
+              d.important
+                ? { important: false, top_donor: false }
+                : { important: true, top_donor: true },
+            );
           const ident = make('div', 'donor-identity');
           ident.onclick = (e) => {
             /* Phone and computer (owner, 2026-12-15): a name opens this donor's menu; only the star marks Important.

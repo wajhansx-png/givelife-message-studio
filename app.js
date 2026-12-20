@@ -245,6 +245,25 @@ let thinking = false,
   pendingChats = 0;
 const scrollState = { log: { top: 0, follow: true }, histLog: { top: 0, follow: true } };
 const unreadReplies = { log: false, histLog: false };
+/* After you send, your message sits at the top of Chat and the reply writes in below it, in room kept free for it,
+   so nothing jumps. Scrolling up ends it; a new send starts it again. */
+let pinTurn = false;
+function pinSpace(el) {
+  let gap = el._pinGap;
+  if (!gap) {
+    gap = document.createElement('div');
+    gap.className = 'pin-space';
+    gap.setAttribute('aria-hidden', 'true');
+    el._pinGap = gap;
+  }
+  if (gap.parentNode !== el || gap !== el.lastElementChild) el.append(gap);
+  gap.style.height = '0px';
+  const mine = [...el.children].filter((n) => n.classList.contains('you')).at(-1);
+  if (!pinTurn || !mine || !el.clientHeight) return;
+  const top = mine.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+  const need = top - 12 + el.clientHeight - el.scrollHeight;
+  gap.style.height = Math.max(0, Math.round(need)) + 'px';
+}
 function paintUnread() {
   for (const [id, button] of [
     ['log', 'chatLatest'],
@@ -271,7 +290,7 @@ function rememberScroll() {
 }
 function followChat(el, reply = false) {
   if (!el.clientHeight) return;
-  const last = el.querySelector('.e:last-of-type');
+  const last = [...el.children].filter((n) => n.classList.contains('e')).at(-1);
   const top =
     reply && last && last.classList.contains('bot') && last.offsetHeight > el.clientHeight - 32
       ? el.scrollTop + last.getBoundingClientRect().top - el.getBoundingClientRect().top - 16
@@ -390,7 +409,42 @@ function drawLog() {
           (h.err ? ' err' : '') +
           (fresh.has(key) ? ' enter' : '');
         d.dataset.t = h.t;
-        if (h.who === 'app' && typeof chatFormat === 'function') d.innerHTML = replyHtml(h.text);
+        const sent =
+            h.who === 'app' &&
+            /^Confirmed sent to (\d+)\/(\d+) groups?\.\s*([^:\n]+):\s*[✓✔]\s*Sent\s*$/.exec(h.text),
+          amount =
+            h.who === 'app' && /^(Rs\. ?[\d,]+ left)\.\s*(Captions updated)\.?\s*$/.exec(h.text);
+        if (sent) {
+          const when =
+            Number(h.t) > 1e9
+              ? new Date(Number(h.t) > 1e12 ? Number(h.t) : Number(h.t) * 1000)
+              : null;
+          d.classList.add('res');
+          d.textContent = '';
+          const tick = document.createElement('i'),
+            body = document.createElement('div'),
+            title = document.createElement('b'),
+            sub = document.createElement('span');
+          tick.textContent = '✓';
+          tick.setAttribute('aria-hidden', 'true');
+          title.textContent =
+            'Sent to ' + sent[1] + ' of ' + sent[2] + (sent[2] === '1' ? ' group' : ' groups');
+          sub.textContent =
+            sent[3].trim() +
+            (when
+              ? ' · ' + when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+              : '');
+          body.append(title, sub);
+          d.append(tick, body);
+        } else if (amount) {
+          d.textContent = '';
+          const title = document.createElement('strong'),
+            note = document.createElement('small');
+          title.textContent = amount[1];
+          note.textContent = amount[2];
+          d.append(title, note);
+        } else if (h.who === 'app' && typeof chatFormat === 'function')
+          d.innerHTML = replyHtml(h.text);
         else if (h.who === 'you') {
           d.textContent = '';
           const bubble = document.createElement('span');
@@ -432,16 +486,20 @@ function drawLog() {
         d = document.createElement('div');
         d._turnKey = 'thinking';
         d.className = 'e bot dots';
-        d.textContent = 'Thinking…';
+        d.setAttribute('role', 'status');
+        d.innerHTML =
+          '<span class="wdots" aria-hidden="true"><i></i><i></i><i></i></span><span>Writing…</span>';
       }
       wanted.push(d);
     }
     const keep = new Set(wanted);
-    for (const child of [...el.children]) if (!keep.has(child)) child.remove();
+    for (const child of [...el.children])
+      if (!keep.has(child) && !child.classList.contains('pin-space')) child.remove();
     wanted.forEach((child, i) => {
       if (el.children[i] !== child) el.insertBefore(child, el.children[i] || null);
     });
     if (conversationLayoutReady) fitConversation();
+    if (id === 'histLog') pinSpace(el);
     if (el.clientHeight) {
       if (state.follow) followChat(el, items.at(-1)?.who === 'app' && !thinking);
       else el.scrollTop = prev;
@@ -462,7 +520,7 @@ for (const id of Object.keys(scrollState))
       if (scrollState[id].follow) {
         unreadReplies[id] = false;
         paintUnread();
-      }
+      } else if (id === 'histLog') pinTurn = false;
       rememberScroll();
     },
     { passive: true },
@@ -477,6 +535,7 @@ function followReplies() {
 function think(on) {
   pendingChats = Math.max(0, pendingChats + (on ? 1 : -1));
   thinking = pendingChats > 0;
+  $('histForm').classList.toggle('busy', thinking);
   drawLog();
 }
 let logChain = Promise.resolve();
@@ -557,12 +616,13 @@ function openChat() {
   refreshNextActions();
   Nav.go('chat');
   // A navigation control receives focus. Opening chat never opens a soft keyboard.
-  (isPhone() ? $('histMain') : $('histClose')).focus({ preventScroll: true });
+  (isPhone() ? $('histMain') : $('histCmd')).focus({ preventScroll: true });
   syncChat();
   requestAnimationFrame(drawLog);
 }
 function closeChat() {
   if (!$('hist').open) return;
+  pinTurn = false;
   saveChatDraft($('histCmd').value);
   document.activeElement?.blur();
   rememberScroll();
@@ -572,6 +632,13 @@ function closeChat() {
   else (back?.isConnected ? back : $('chatExpand')).focus({ preventScroll: true });
   Nav.leave('chat');
 }
+$('histLog').addEventListener('click', (e) => {
+  const bubble = e.target.closest('.e');
+  if (!bubble || e.target.closest('.message-copy, a, button')) return;
+  const was = bubble.classList.contains('show-copy');
+  for (const n of $('histLog').querySelectorAll('.show-copy')) n.classList.remove('show-copy');
+  if (!was) bubble.classList.add('show-copy');
+});
 $('chatOpen').onclick = openChat;
 $('chatExpand').onclick = openChat;
 $('chatLatest').onclick = () => showLatest('log');
@@ -2023,7 +2090,19 @@ async function act(text) {
   if (!t) return;
   say('you', window.DonorHub?.privateChatText(t) || t);
   clearNextActions();
-  const q = await quick(t);
+  /* A slow direct command shows Writing… too (a fast one never flashes it). */
+  let showed = false;
+  const slow = setTimeout(() => {
+    showed = true;
+    think(true);
+  }, 350);
+  let q;
+  try {
+    q = await quick(t);
+  } finally {
+    clearTimeout(slow);
+    if (showed) think(false);
+  }
   if (q !== undefined) {
     if (q) say('app', q);
     refreshNextActions();
@@ -2116,12 +2195,13 @@ function saveChatDraft(value) {
     localStorage.setItem('givelife-chat-draft', value);
   } catch (e) {}
   resizeComposer();
+  $('histForm').classList.toggle('has-text', !!value.trim());
 }
 function resizeComposer() {
   for (const id of ['cmd', 'histCmd']) {
     const input = $(id);
     input.style.height = '40px';
-    input.style.height = Math.min(120, Math.max(40, input.scrollHeight)) + 'px';
+    input.style.height = Math.min(128, Math.max(40, input.scrollHeight)) + 'px';
   }
 }
 try {
@@ -2141,7 +2221,8 @@ async function submitChat(e, id) {
   const value = $(id).value;
   if (!value.trim()) return;
   saveChatDraft('');
-  hideKeys();
+  if (id === 'histCmd') pinTurn = true;
+  else hideKeys();
   followReplies();
   requestAnimationFrame(updateChatViewport);
   try {
@@ -2150,10 +2231,13 @@ async function submitChat(e, id) {
     if (!$('cmd').value.trim() && !$('histCmd').value.trim()) saveChatDraft(value);
     say('app', err.message, 1);
   } finally {
-    followReplies();
+    /* If you scrolled up while it was writing, the page stays where you are and Latest reply appears. */
+    const away = id === 'histCmd' && $('hist').open && !scrollState.histLog.follow;
+    if (!away) followReplies();
     requestAnimationFrame(() => {
       fitConversation();
-      for (const pane of ['log', 'histLog']) followChat($(pane), true);
+      for (const pane of ['log', 'histLog'])
+        if (!(away && pane === 'histLog')) followChat($(pane), true);
       rememberScroll();
     });
   }
@@ -2182,6 +2266,7 @@ function updateChatViewport() {
     );
     if ($('hist').open) {
       const el = $('histLog');
+      pinSpace(el);
       if (scrollState.histLog.follow) followChat(el, history.at(-1)?.who === 'app');
       else el.scrollTop = scrollState.histLog.top;
     }

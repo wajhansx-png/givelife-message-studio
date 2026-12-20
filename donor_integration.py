@@ -840,6 +840,10 @@ class DonorIntegration:
             return self.book.set_top_order(body.get("ids"))
         if action == "list_order":
             return self.book.set_list_order(body.get("ids"), body.get("school"))
+        if action == "sorted_order":
+            return self.book.set_sorted_order(body.get("ids"))
+        if action == "sorted_reset":
+            return self.book.clear_sorted_order()
         if action == "clear_donated":
             return self.book.clear_flag("donated")
         if action in ("today_add", "today_remove"):

@@ -10,6 +10,10 @@
   /* /giki: the same Volunteers screen, pointed at the Giki list and the Giki WhatsApp (see giki.js). */
   const GIKI = !!window.GIKI_LINE,
     VOL = GIKI ? (window.GIKI_BASE || '/giki') + '/volunteers' : '/volunteers';
+  /* Owner, 2026-12-20: on the donors page the Volunteers tab is now a simple list like the others (names, every row option,
+     one extra: a Uni name in front of the name). The old Volunteers screen (showVolunteers: batches, timing, its own
+     message) is kept below, not deleted, and still runs on the Giki pages. `tab` is read when called. */
+  const onVolScreen = () => GIKI && tab === 'volunteers';
   const page = make('dialog', 'donor-page');
   page.id = 'donorsPage';
   page.setAttribute('aria-label', 'Donor Hub');
@@ -322,7 +326,7 @@
       });
       volTiming.close();
       await loadVolunteers();
-      if (tab === 'volunteers') showVolunteers(true);
+      if (onVolScreen()) showVolunteers(true);
     } catch (error) {
       el('volTimingNote').textContent = error.message;
     } finally {
@@ -1622,7 +1626,8 @@
       volunteers: redesigned || !narrow700.matches ? 'Volunteers' : 'Helpers',
       messages: redesigned && narrow900.matches ? 'Msgs' : 'Messages',
     };
-    counts.volunteers = vols.items.length;
+    // OLD (kept): counts.volunteers = vols.items.length;
+    counts.volunteers = GIKI ? vols.items.length : allDonors.filter((d) => d.volunteer).length;
     for (const b of page.querySelectorAll('[data-tab]')) {
       paintTab(b, labels[b.dataset.tab], counts[b.dataset.tab]);
       b.setAttribute(
@@ -1771,6 +1776,25 @@
       return b;
     });
   }
+  /* The Uni name sits in front of the person's name, on every tab, phone and computer: a small tag inside .donor-name
+     (a CSS ::before is already used there for the rank numbers). Call it after the name text is set. */
+  function paintUni(nameEl, d) {
+    if (!nameEl) return;
+    let tag = nameEl.querySelector(':scope > .donor-uni');
+    if (d.uni) {
+      if (!tag) {
+        tag = make('span', 'donor-uni');
+        nameEl.prepend(tag);
+      }
+      if (tag.textContent !== d.uni) tag.textContent = d.uni;
+      nameEl.dataset.uni = d.uni;
+      nameEl.title = d.uni + ' · ' + d.name;
+    } else {
+      tag?.remove();
+      delete nameEl.dataset.uni;
+      nameEl.title = d.name;
+    }
+  }
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
@@ -1801,6 +1825,7 @@
     const topMenu = row.querySelector('.donor-menu-top');
     if (topMenu) topMenu.textContent = d.top_donor ? 'Remove from Top donors' : 'Add to Top donors';
     row.querySelector('.donor-name').textContent = d.name;
+    paintUni(row.querySelector('.donor-name'), d);
     {
       const ident = row.querySelector('.donor-identity');
       let tag = ident?.querySelector('.donor-normal-tag');
@@ -1903,7 +1928,9 @@
     const epoch = ++filterEpoch;
     updateCounts();
     if (switched) revealSelectedTab();
-    if (tab === 'volunteers') {
+    // OLD (kept): the donors page Volunteers tab was its own screen.
+    // if (tab === 'volunteers') { showVolunteers(); return; }
+    if (onVolScreen()) {
       showVolunteers();
       return;
     }
@@ -1937,7 +1964,9 @@
       const left =
         tab === 'today'
           ? ready
-          : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length;
+          : tab === 'volunteers' && !GIKI
+            ? 0 // no bulk DM for the Volunteers list yet: it must never fall back to "DM Important"
+            : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length;
       const label =
         tab === 'today'
           ? 'DM Today'
@@ -1945,17 +1974,20 @@
             ? 'DM Top'
             : tab === 'sorted'
               ? 'DM Sorted'
-              : tab in SCHOOLS
-                ? 'DM ' + SCHOOLS[tab]
-                : dmScope(tab) === 'not_donated'
-                  ? 'DM all'
-                  : 'DM Important';
+              : tab === 'volunteers' && !GIKI
+                ? 'DM Volunteers'
+                : tab in SCHOOLS
+                  ? 'DM ' + SCHOOLS[tab]
+                  : dmScope(tab) === 'not_donated'
+                    ? 'DM all'
+                    : 'DM Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
       el('donorSendImportant').dataset.n = String(left);
       if (tab in SCHOOLS) el('donorSendImportant').dataset.school = tab;
       else delete el('donorSendImportant').dataset.school;
       el('donorSendImportant').disabled =
+        (tab === 'volunteers' && !GIKI) ||
         (tab === 'today' && !ready) ||
         (tab === 'sorted' && !allDonors.some((d) => d.has_number !== false && !d.donated)) ||
         (tab in SCHOOLS && !allDonors.some((d) => schoolDm(d, tab)));
@@ -1969,6 +2001,7 @@
             (tab === 'important' && d.important) ||
             (tab === 'top' && d.top_donor) ||
             (tab in SCHOOLS && d.school === tab) ||
+            (tab === 'volunteers' && d.volunteer) ||
             (tab === 'donated' && d.donated) ||
             (tab === 'not_contacted' && !d.donated && !d.dm_sent) ||
             (tab === 'today' && waitingToday(d))) &&
@@ -1976,6 +2009,7 @@
           (!q ||
             plain(d.name).includes(plain(q)) ||
             numberHits.ids.has(d.id) ||
+            plain(d.uni).includes(plain(q)) ||
             (d.notes || '').toLocaleLowerCase().includes(q)),
       )
       .sort((a, b) => (tab === 'sorted' ? sortedListCmp(a, b) : listCmp(a, b)));
@@ -2298,6 +2332,7 @@
     const details = make('div', 'dp-group');
     details.append(
       open('Name', d.name, p.rename),
+      open('Uni name', d.uni || 'Add', p.uni),
       open('Greeting', (d.dm_name ? d.dm_name + ' · ' : '') + greet, p.dmProfile),
       open(
         'Usually gives',
@@ -3830,6 +3865,7 @@
           };
           const nameEl = make('div', 'donor-name', d.name);
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
+          paintUni(nameEl, d);
           ident.append(nameEl);
           ident.firstChild.dataset.rank =
             tab === 'top'
@@ -4021,6 +4057,40 @@
               }
             };
             rename.append(rlabel, rsave);
+            /* Uni name: the university shown in front of this person's name. A name puts them on the Volunteers tab, a
+               blank takes them off it (the server does that in one update). */
+            const uniBox = make('div', 'donor-normal-box donor-uni-box');
+            const ulabel = make('label', '', 'Uni name');
+            const uinput = make('input', 'donor-normal');
+            uinput.type = 'text';
+            uinput.name = 'donor_uni';
+            uinput.autocomplete = 'off';
+            uinput.maxLength = 40;
+            uinput.placeholder = 'e.g. LUMS · blank = not a volunteer';
+            uinput.value = d.uni || '';
+            ulabel.append(uinput);
+            const usave = make('button', 'donor-normal-save', 'Save Uni');
+            usave.type = 'button';
+            const saveUni = async () => {
+              if (usave.disabled) return;
+              const u = uinput.value.trim().replace(/\s+/g, ' ');
+              if (u !== (d.uni || '')) {
+                usave.disabled = true;
+                const saved = await change(d.id, { uni: u, volunteer: !!u });
+                usave.disabled = false;
+                if (!saved) return;
+                if (tab === 'volunteers') applyFilters(); // a cleared Uni leaves this tab at once
+              }
+              more.open = false;
+            };
+            usave.onclick = saveUni;
+            uinput.onkeydown = (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                saveUni();
+              }
+            };
+            uniBox.append(ulabel, usave);
             // DM greeting is editable: a name is not proof of someone's gender.
             const dmProfile = make('div', 'donor-normal-box donor-dm-profile');
             const dmNameLabel = make('label', '', 'DM first name');
@@ -4191,6 +4261,7 @@
                 more,
                 closeMenu,
                 rename,
+                uni: uniBox,
                 dmProfile,
                 normal,
                 donatedBox,
@@ -4265,7 +4336,7 @@
                 const editWords = line(editBtn, IC.edit, IC.next);
                 const edit = make('div', 'dm-edit');
                 edit.hidden = true;
-                edit.append(rename, dmProfile, normal, donatedBox);
+                edit.append(rename, uniBox, dmProfile, normal, donatedBox);
                 editBtn.onclick = () => {
                   edit.hidden = !edit.hidden;
                   editBtn.setAttribute('aria-expanded', String(!edit.hidden));
@@ -4287,6 +4358,7 @@
                 menu.append(
                   todayInMenu,
                   rename,
+                  uniBox,
                   dmProfile,
                   normal,
                   donatedBox,
@@ -4472,7 +4544,8 @@
   );
 
   function showSelectedTab() {
-    setPanel(tab);
+    /* The donors page Volunteers tab is a normal list: it uses the list panel (the old screen's styles key on "volunteers"). */
+    setPanel(tab === 'volunteers' && !GIKI ? 'all' : tab);
     for (const b of page.querySelectorAll('[data-tab]')) {
       const selected = String(tab === b.dataset.tab);
       if (b.getAttribute('aria-selected') !== selected) b.setAttribute('aria-selected', selected);
@@ -4480,11 +4553,11 @@
       const ti = b.dataset.tab === 'messages' || tab === b.dataset.tab ? '0' : '-1';
       if (b.getAttribute('tabindex') !== ti) b.setAttribute('tabindex', ti);
     }
-    const hideTable = tab === 'messages' || tab === 'volunteers';
+    const hideTable = tab === 'messages' || onVolScreen();
     el('donorTable').toggleAttribute('hidden', hideTable);
     el('donorFollowUpOpt')?.toggleAttribute('hidden', hideTable);
     el('donorMessages').toggleAttribute('hidden', tab !== 'messages');
-    el('donorVolunteers').toggleAttribute('hidden', tab !== 'volunteers');
+    el('donorVolunteers').toggleAttribute('hidden', !onVolScreen());
     if (tab === 'messages' && !el('donorMessages').textContent)
       el('donorMessages').textContent = 'Loading saved message variants…';
   }
@@ -4873,7 +4946,7 @@
     try {
       const r = await api(VOL, body);
       await loadVolunteers();
-      if (tab === 'volunteers') showVolunteers(true);
+      if (onVolScreen()) showVolunteers(true);
       if (okText) notice(okText);
       return r;
     } catch (e) {
@@ -4928,11 +5001,11 @@
     box.dataset.active = String(!!active);
     box.hidden = active && !scheduled && !j.error && !GIKI; // Giki shows it while sending too
     clearTimeout(volPoll);
-    if (active && tab === 'volunteers')
+    if (active && onVolScreen())
       volPoll = setTimeout(
         async () => {
           await loadVolunteers();
-          if (tab === 'volunteers') showVolunteers(true);
+          if (onVolScreen()) showVolunteers(true);
         },
         document.hidden ? 20000 : 3000, // a tab nobody looks at asks rarely: the host counts every byte sent
       );
@@ -4940,7 +5013,7 @@
   async function showVolunteers(keepDraft = false) {
     const box = el('donorVolunteers');
     if (!keepDraft || (!vols.items.length && !vols.message)) await loadVolunteers();
-    if (tab !== 'volunteers') return;
+    if (!onVolScreen()) return;
     const focused =
       keepDraft && box.contains(document.activeElement) ? document.activeElement : null;
     const focusState = focused?.id
@@ -5600,10 +5673,16 @@
     }
   };
   el('donorAdd').onclick = () => {
-    if (tab === 'volunteers') {
+    if (onVolScreen()) {
+      // OLD (kept): the old Volunteers screen has its own add panel (Giki pages)
       page.querySelector('.vol-add-panel > summary')?.click();
       return;
     }
+    /* On the Volunteers tab the same dialog adds a volunteer: the person joins that tab. */
+    const vol = tab === 'volunteers';
+    add.dataset.volunteer = vol ? '1' : '';
+    add.querySelector('h2').textContent = vol ? 'Add volunteer' : 'Add donor';
+    el('donorAddSave').textContent = vol ? 'Add volunteer' : 'Add donor';
     el('donorAddNote').textContent = '';
     add.showModal();
     el('donorNewName').focus();
@@ -5634,6 +5713,7 @@
         action: 'add',
         name: el('donorNewName').value,
         phone: el('donorNewPhone').value,
+        volunteer: add.dataset.volunteer === '1' ? true : undefined,
       });
       el('donorNewPhone').removeAttribute('aria-invalid');
       el('donorNewName').value = '';
@@ -6365,7 +6445,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
       refresh(true);
       poll();
       loadVolunteers().then(() => {
-        if (tab === 'volunteers') showVolunteers(true);
+        if (onVolScreen()) showVolunteers(true);
       });
     }
   });

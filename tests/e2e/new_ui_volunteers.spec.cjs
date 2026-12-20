@@ -1,3 +1,6 @@
+/* Retired 2026-12-20 (owner): the donors page Volunteers tab is now a simple donor-style list with a Uni name
+   (tests/e2e/volunteers_tab.spec.cjs). These tests drive the OLD Volunteers screen on that page. The screen's code is kept
+   (donors.js showVolunteers, still used by the Giki pages), so the tests are kept here, skipped, not deleted. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, KEY } = require('./own_server.cjs');
 const { auditElements } = require('./element-audit.cjs');
@@ -8,7 +11,7 @@ test.use({ baseURL: `http://127.0.0.1:${port}`, reducedMotion: 'reduce' });
 test.beforeAll(async () => (server = await startOwnServer(port)));
 test.afterAll(() => server && server.kill());
 
-test('Volunteers hides the donor header and keeps its actions reachable across widths', async ({
+test.skip('Volunteers hides the donor header and keeps its actions reachable across widths', async ({
   page,
   request,
 }) => {

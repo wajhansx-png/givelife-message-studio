@@ -773,7 +773,10 @@ for (const width of [280, 320, 412]) {
   });
 }
 
-test('/new Back on Volunteers returns to the donor list with tabs visible', async ({ page }) => {
+// Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+test.skip('/new Back on Volunteers returns to the donor list with tabs visible', async ({
+  page,
+}) => {
   await open(page, '/new#/donors/volunteers', 390);
   await expect(page.locator('#donorsPage')).toBeVisible();
   await page.locator('#donorsPage .vol-back:visible').first().click();
@@ -783,7 +786,8 @@ test('/new Back on Volunteers returns to the donor list with tabs visible', asyn
 });
 
 for (const width of [280, 390, 1440]) {
-  test(`/new Volunteers at ${width}px: dark list like the other tabs, name readable, bottom bar DM all / Add / Back in one row`, async ({
+  // Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+  test.skip(`/new Volunteers at ${width}px: dark list like the other tabs, name readable, bottom bar DM all / Add / Back in one row`, async ({
     page,
   }) => {
     await open(page, '/new#/donors/volunteers', width);
@@ -970,7 +974,8 @@ test('/new phone donors: the ⋯ menu holds the send tools, Add numbers, Add one
   expect(chip.height).toBeGreaterThanOrEqual(44);
 });
 
-test('/new phone donors: the tab you are on is always in view; Volunteers uses the full tab row', async ({
+// Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+test.skip('/new phone donors: the tab you are on is always in view; Volunteers uses the full tab row', async ({
   page,
 }) => {
   for (const tab of ['volunteers', 'donated', 'all']) {
@@ -1149,7 +1154,8 @@ for (const width of [280, 360, 412]) {
 }
 
 for (const width of [390, 1440, 1920]) {
-  test(`/new Volunteers shares the donor theme and header at ${width}px`, async ({ page }) => {
+  // Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+  test.skip(`/new Volunteers shares the donor theme and header at ${width}px`, async ({ page }) => {
     await open(page, '/new#/donors/all', width);
     await page.waitForFunction(() =>
       document

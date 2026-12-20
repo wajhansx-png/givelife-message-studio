@@ -245,6 +245,7 @@ class DonorBook:
             "top_donor",
             "top_order",
             "top_pinned",
+            "list_order",
             "sorted_order",
             "sorted_pinned",
             "important_order",
@@ -295,6 +296,13 @@ class DonorBook:
     def waiting_today(cls, r):
         """On the To DM today list and not DMed for this case yet: a sent person leaves by itself."""
         return bool(r.get("dm_today")) and not cls.contacted(r)
+
+    @staticmethod
+    def pinned_key(r):
+        """A list the owner ordered by hand (1..N, saved by `set_list_order`) comes first in that order; anyone not placed
+        yet follows."""
+        n = r.get("list_order")
+        return (0, n) if n else (1, 0)
 
     @staticmethod
     def queue_key(r):
@@ -413,6 +421,8 @@ class DonorBook:
                 if tab == "top"
                 else self.sorted_list_key
                 if tab == "sorted"
+                else (lambda r: self.pinned_key(r) + self.queue_key(r))
+                if tab in dict(self.SCHOOLS)
                 else self.queue_key
             )
             return {"items": [self._public(r) for r in rows], "counts": counts}
@@ -763,6 +773,34 @@ class DonorBook:
                     changed += 1
             self._save(data)
             return {"changed": changed, "reply": "Sorted is back in the amount order."}
+
+    def set_list_order(self, ids, school=None):
+        """The owner's drag in a Giki / Fast / LSE tab or in a volunteer list: `ids` is that whole list in its new order.
+        Saved as 1..N (a donor is in one school only, so one number is enough); anyone not sent follows, in the usual order."""
+        if not isinstance(ids, list):
+            raise ValueError("Send the list in its new order.")
+        if school is not None and school not in dict(self.SCHOOLS):
+            raise ValueError("Choose Giki, Fast or LSE.")
+        with self.lock:
+            data = self._load()
+            left = {
+                r["id"]: r
+                for r in data["records"]
+                if not r.get("deleted") and (school is None or self.school(r) == school)
+            }
+            rows = []
+            for i in ids:
+                if isinstance(i, str) and i in left:
+                    rows.append(left.pop(i))
+            rows += sorted(left.values(), key=lambda r: self.pinned_key(r) + self.queue_key(r))
+            changed = 0
+            for n, r in enumerate(rows, 1):
+                if r.get("list_order") == n:
+                    continue
+                r["list_order"] = n  # the order is not a donor edit: updated_at stays
+                changed += 1
+            self._save(data)
+            return {"changed": changed, "reply": "Order saved."}
 
     def delete(self, donor):
         r = self.resolve(donor)

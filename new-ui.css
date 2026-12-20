@@ -1021,9 +1021,15 @@
   opacity: 0;
 }
 .UI2 .ui2-case .case-pick select {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   cursor: pointer;
+}
+/* the hidden "Case" word must not take room on the left: that strip opened nothing (one tap = open, whole row) */
+.UI2 .ui2-case .case-pick > span {
+  pointer-events: none;
 }
 .UI2 .ui2-sheet-extra {
   display: flex;

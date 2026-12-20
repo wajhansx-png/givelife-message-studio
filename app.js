@@ -3600,17 +3600,22 @@ $('caseSelect')?.addEventListener('change', async (e) => {
       };
       pop.append(b);
     }
-    document.body.append(pop);
+    /* A modal dialog (the phone More sheet) sits above everything in the page, so the list goes inside it, or it opens hidden behind it */
+    (sel.closest('dialog[open]') || document.body).append(pop);
     const r = sel.getBoundingClientRect(),
       w = Math.min(Math.max(r.width, 240), innerWidth - 16);
     pop.style.width = w + 'px';
-    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
     const below = innerHeight - r.bottom - 8;
     pop.style.maxHeight = Math.max(160, Math.min(320, below > 180 ? below : r.top - 16)) + 'px';
-    pop.style.top =
-      (below > 180 ? r.bottom + 4 : Math.max(8, r.top - 4 - Math.min(pop.scrollHeight, 320))) +
-      'px';
-    pop.querySelector('button')?.focus();
+    const top =
+      below > 180 ? r.bottom + 4 : Math.max(8, r.top - 4 - Math.min(pop.scrollHeight, 320));
+    /* inside a sheet that moves, "fixed" is measured from the sheet, not the screen: take that offset away */
+    pop.style.left = pop.style.top = '0px';
+    const o = pop.getBoundingClientRect();
+    pop.style.left = left - o.left + 'px';
+    pop.style.top = top - o.top + 'px';
+    pop.querySelector('button')?.focus({ preventScroll: true });
   };
   sel.addEventListener('mousedown', (e) => {
     e.preventDefault();

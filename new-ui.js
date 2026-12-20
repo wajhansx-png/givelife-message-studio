@@ -716,18 +716,22 @@ function ui2Observe(run, options) {
     }
     setTimeout(fn, 80);
   }
+  /* Settings and the More / New case sheets sit in the middle with the menu still showing beside them (owner, 2026-12-20:
+     "desktop Donors not opening, not clickable"). Their dark backdrop is over the menu, so a tap on Donors only closed
+     the sheet. The sheet closes by its own backdrop click, then the menu button does its job. */
+  const SHEETS = '#set, dialog.ui2-sheet';
   document.addEventListener(
     'click',
     (e) => {
       const d = e.target;
-      if (
-        !ui2Wide.matches ||
-        !(d instanceof HTMLDialogElement) ||
-        !d.matches(Object.values(SIDE_PAGES).join(','))
-      )
-        return;
+      if (!ui2Wide.matches || !(d instanceof HTMLDialogElement)) return;
+      const side = d.matches(Object.values(SIDE_PAGES).join(','));
+      if (!side && !d.matches(SHEETS)) return;
       const f = sideFoot();
-      if (!f || e.clientX >= f.getBoundingClientRect().right) return;
+      if (!f) return;
+      const strip = f.getBoundingClientRect().right;
+      if (e.clientX >= strip) return;
+      if (!side && d.getBoundingClientRect().left < strip - 1) return; // it covers the menu: not a backdrop click
       const hit = [...f.querySelectorAll('button')].find((b) => {
         const r = b.getBoundingClientRect();
         return (
@@ -735,9 +739,14 @@ function ui2Observe(run, options) {
         );
       });
       if (!hit) return;
-      e.preventDefault();
-      e.stopPropagation();
-      hit.click();
+      if (side) {
+        e.preventDefault();
+        e.stopPropagation();
+        hit.click();
+      } else {
+        if (d.id === 'set') $('setClose')?.click(); // Settings closes by Done only; the others by their backdrop click
+        setTimeout(() => hit.click(), 150);
+      }
     },
     true,
   );

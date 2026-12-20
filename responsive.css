@@ -23719,3 +23719,17 @@ html
   background: #3a3a3c !important;
   transition: background-color 0.2s ease !important;
 }
+
+/* Uni name (owner, 2026-12-20): the university in front of a person's name, on every tab, phone and computer (donors.js
+   paintUni puts it inside .donor-name). A quiet blue tag, never under 11px. */
+#donorsPage .donor-name > .donor-uni {
+  display: inline;
+  margin-right: 6px;
+  color: #6cb0ff;
+  font-weight: 700;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+#donorsPage .donor-name > .donor-uni::after {
+  content: ' ·';
+}

@@ -1,3 +1,6 @@
+/* Retired 2026-12-20 (owner): the donors page Volunteers tab is now a simple donor-style list with a Uni name
+   (tests/e2e/volunteers_tab.spec.cjs). These tests drive the OLD Volunteers screen on that page. The screen's code is kept
+   (donors.js showVolunteers, still used by the Giki pages), so the tests are kept here, skipped, not deleted. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, KEY } = require('./own_server.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 213;
@@ -7,7 +10,7 @@ test.use({ baseURL: `http://127.0.0.1:${port}`, reducedMotion: 'reduce' });
 test.beforeAll(async () => (server = await startOwnServer(port)));
 test.afterAll(() => server && server.kill());
 
-test('case and unsaved share text reach only the selected volunteer through fake WhatsApp', async ({
+test.skip('case and unsaved share text reach only the selected volunteer through fake WhatsApp', async ({
   page,
   request,
 }) => {
@@ -38,7 +41,7 @@ test('case and unsaved share text reach only the selected volunteer through fake
   expect((await events())[1].fields).not.toHaveProperty('image');
 });
 
-test('empty page, add volunteer and save a share message on a small phone', async ({
+test.skip('empty page, add volunteer and save a share message on a small phone', async ({
   page,
   request,
 }) => {
@@ -77,7 +80,7 @@ test('empty page, add volunteer and save a share message on a small phone', asyn
   await expect(page.locator('#volMessage')).toHaveValue('Please share this update, {name}.');
 });
 
-test('delivery refresh keeps the message draft and caret without a poster checkbox', async ({
+test.skip('delivery refresh keeps the message draft and caret without a poster checkbox', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -103,7 +106,7 @@ test('delivery refresh keeps the message draft and caret without a poster checkb
   await expect(page.getByRole('button', { name: 'DM all volunteers', exact: true })).toBeVisible();
 });
 
-test('phone keyboard leaves the message and shared dock usable', async ({ page }) => {
+test.skip('phone keyboard leaves the message and shared dock usable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((key) => localStorage.setItem('givelife-cloud-key', key), KEY);
   await page.goto('/new#/donors/volunteers');

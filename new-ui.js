@@ -2799,6 +2799,7 @@ document.addEventListener(
   'click',
   (event) => {
     if (
+      !window.GIKI_LINE || // the donors page Volunteers tab is a normal list now (2026-12-20): ⋯ opens its menu
       !event.target.closest?.('#donorNavMore > summary') ||
       document.getElementById('donorsPage')?.dataset.panel !== 'volunteers'
     )
@@ -3928,7 +3929,10 @@ document.addEventListener(
       title?.lastChild,
       msgsOn ? '' : sel?.querySelector('.tab-count')?.textContent.trim() || '',
     );
-    if (shell.dataset.dpView !== key) shell.dataset.dpView = key;
+    /* The Volunteers tab is a normal list now (owner, 2026-12-20): it uses the list layout. The old Volunteers screen's
+       layout rules key on data-dp-view="volunteers" and stay in the CSS, unused. */
+    const view = key === 'volunteers' ? 'all' : key;
+    if (shell.dataset.dpView !== view) shell.dataset.dpView = view;
     /* The DM pill says how many people it will DM (donors.js puts the number in data-n): "DM 12". It opens the
        settings sheet first (Apple), so nothing sends by a single tap. */
     const dm = $('donorSendImportant');
@@ -3998,7 +4002,10 @@ document.addEventListener(
       status.style.setProperty('--p', (whole ? Math.min(100, (done / whole) * 100) : 0) + '%');
     }
     /* The grey line on the left: what is left, or when it resumes; an orange line says what needs you. */
-    const view = $('donorsPage')?.querySelector('.donor-shell')?.dataset.dpView || 'all',
+    const view =
+        $('donorsPage')?.dataset.list === 'volunteers'
+          ? 'volunteers'
+          : $('donorsPage')?.querySelector('.donor-shell')?.dataset.dpView || 'all',
       n = $('donorSendImportant')?.dataset.n;
     const info =
       mode === 'attention'

@@ -267,6 +267,8 @@ class DonorBook:
             "dm_name",
             "dm_salutation",
             "dm_profile_source",
+            "volunteer",
+            "uni",
             "receipt_total",
             "receipt_rank",
             "receipt_source",
@@ -275,7 +277,11 @@ class DonorBook:
         # A confirmed DM is never forgotten: a later failed or pending attempt cannot erase "DM sent".
         sent = bool(r.get("dm_sent") or r.get("delivery") == "Sent" or r.get("last_sent_at"))
         return {
-            **{k: (hide_numbers(r.get(k, "")) if k == "dm_name" else r.get(k)) for k in keys},
+            **{
+                k: (hide_numbers(r.get(k, "")) if k in ("dm_name", "uni") else r.get(k))
+                for k in keys
+            },
+            "volunteer": bool(r.get("volunteer") or r.get("uni")),
             **self.worth(r),
             "unverified": not self.worth(r)["known_total"],
             "name": hide_numbers(r["name"]),
@@ -287,6 +293,11 @@ class DonorBook:
             "dm_sent": sent,
             "sent_count": int(r.get("sent_count") or (1 if sent else 0)),
         }
+
+    @staticmethod
+    def is_volunteer(r):
+        """On the Volunteers tab: marked as a volunteer, or given a Uni name."""
+        return bool(r.get("volunteer") or r.get("uni"))
 
     @staticmethod
     def contacted(r):
@@ -327,6 +338,7 @@ class DonorBook:
             "not_contacted",
             "today",
             "sorted",
+            "volunteers",
             *(key for key, _ in self.SCHOOLS),
         ):
             raise ValueError("Choose a donor tab.")
@@ -339,6 +351,7 @@ class DonorBook:
                 "important": sum(bool(r["important"]) for r in records),
                 "donated": sum(bool(r["donated"]) for r in records),
             }
+            counts["volunteers"] = sum(self.is_volunteer(r) for r in records)
             counts["not_donated"] = counts["all"] - counts["donated"]
             counts["today"] = sum(self.waiting_today(r) for r in records)
             for key, _ in self.SCHOOLS:
@@ -405,6 +418,8 @@ class DonorBook:
                     and not self.contacted(r)
                     or tab == "today"
                     and self.waiting_today(r)
+                    or tab == "volunteers"
+                    and self.is_volunteer(r)
                     or tab in dict(self.SCHOOLS)
                     and self.school(r) == tab
                 )
@@ -412,6 +427,7 @@ class DonorBook:
                     not q
                     or name_key(q) in name_key(r["name"])  # fancy letters (𝓗𝓪𝓻𝓸𝓸𝓷) match plain ones
                     or q in r.get("notes", "").casefold()
+                    or q in str(r.get("uni") or "").casefold()
                     or len(digits) >= 4
                     and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
@@ -427,7 +443,7 @@ class DonorBook:
             )
             return {"items": [self._public(r) for r in rows], "counts": counts}
 
-    def add(self, name="", phone="", text="", source="Added in studio"):
+    def add(self, name="", phone="", text="", source="Added in studio", volunteer=False):
         if text:
             name, phone = parse_contact(text, name)
         phone = normalize_phone(phone) if str(phone or "").strip() else ""
@@ -453,6 +469,12 @@ class DonorBook:
                     old["deleted"] = False
                     old["updated_at"] = time.time()
                     self._save(data)
+                if volunteer and not old.get("volunteer"):
+                    old["volunteer"] = (
+                        True  # added on the Volunteers tab: an existing donor joins it
+                    )
+                    old["updated_at"] = time.time()
+                    self._save(data)
                 return {
                     "donor": self._public(old),
                     "duplicate": True,
@@ -475,6 +497,8 @@ class DonorBook:
                 "last_sent_at": None,
                 "delivery": "Not contacted",
             }
+            if volunteer:
+                r["volunteer"] = True
             data["records"].append(r)
             self._save(data)
             return {
@@ -588,6 +612,8 @@ class DonorBook:
             "phone",
             "dm_name",
             "dm_salutation",
+            "volunteer",
+            "uni",
         }
         if not changes or set(changes) - allowed:
             raise ValueError("Choose a donor field to update.")
@@ -616,6 +642,14 @@ class DonorBook:
             not isinstance(changes["notes"], str) or len(changes["notes"]) > 2000
         ):
             raise ValueError("Keep notes under 2,000 characters.")
+        if "volunteer" in changes and not isinstance(changes["volunteer"], bool):
+            raise ValueError("Use true or false for Volunteer.")
+        if "uni" in changes:
+            if not isinstance(changes["uni"], str) or len(changes["uni"].strip()) > 40:
+                raise ValueError("Keep the Uni name under 40 characters.")
+            changes["uni"] = " ".join(changes["uni"].split())
+            # One option runs the tab: a Uni name puts the person on Volunteers, clearing it takes them off.
+            changes.setdefault("volunteer", bool(changes["uni"]))
         if expected_updated_at is not None and (
             type(expected_updated_at) not in (int, float)
             or not math.isfinite(expected_updated_at)

@@ -1607,56 +1607,108 @@
     if (n.textContent !== value) n.textContent = value;
     b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
-  /* Top donors: hold ≡ and drag. The donor is inserted where it lands and the ones between shift by one (never
-     swapped). The order is saved once, on drop, and DM Top sends in it. */
+  /* Top donors and the Giki / Fast / LSE tabs: hold ≡ and drag. The donor is inserted where it lands and the ones
+     between shift by one (never swapped). The order is saved once, on drop; DM Top / DM Giki ... send in it. */
   sortable(
     el('donorRows'),
     () => [...el('donorRows').querySelectorAll('.donor-row[data-sort]')],
     (shownRows, moved) => {
       const id = moved.dataset.donorId;
       const ids = shownRows.map((r) => r.dataset.donorId);
-      const byId = new Map(allDonors.map((d) => [d.id, d]));
-      const rest = allDonors
-        .filter((d) => d.top_donor)
-        .sort(topListCmp)
-        .map((d) => d.id)
-        .filter((x) => x !== id);
+      const rest = fullOrder().filter((x) => x !== id);
       const at = ids.indexOf(id);
       const next = ids[at + 1],
         prev = ids[at - 1];
       rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
-      rest.forEach((x, n) => {
-        const mark = { top_order: n + 1, top_pinned: true };
-        Object.assign(byId.get(x), mark);
-        const saved = confirmedRows.get(x);
-        if (saved) Object.assign(saved, mark);
-      });
-      const fromKeys = document.activeElement?.classList.contains('donor-grip');
-      applyFilters(); // the rows are drawn in the new order at once
-      if (fromKeys)
-        requestAnimationFrame(() =>
-          el('donorRows')
-            .querySelector('[data-donor-id="' + id + '"] .donor-grip')
-            ?.focus({ preventScroll: true }),
-        );
-      notice(
-        byId.get(id).name +
-          ' is now number ' +
-          (rest.indexOf(id) + 1) +
-          '. DM Top sends in this order.',
-      );
-      return api('/donors', { action: 'top_order', ids: rest }).catch((e) => {
-        notice(e.message, true);
-        return refresh(true); // the saved order comes back
-      });
+      return commitOrder(rest, id);
     },
   );
+  /* The whole list of the tab in its saved order (the drawn rows can be a first screenful only). */
+  function fullOrder() {
+    return (
+      tab === 'top'
+        ? allDonors.filter((d) => d.top_donor).sort(topListCmp)
+        : allDonors.filter((d) => d.school === tab).sort(listCmp)
+    ).map((d) => d.id);
+  }
+  /* Save a new order: `rest` is the whole list. The rows move at once; the server keeps it (1..N). */
+  function commitOrder(rest, id) {
+    const school = tab in SCHOOLS ? tab : '';
+    const byId = new Map(allDonors.map((d) => [d.id, d]));
+    rest.forEach((x, n) => {
+      const mark = school ? { list_order: n + 1 } : { top_order: n + 1, top_pinned: true };
+      Object.assign(byId.get(x), mark);
+      const saved = confirmedRows.get(x);
+      if (saved) Object.assign(saved, mark);
+    });
+    const fromKeys = document.activeElement?.classList.contains('donor-grip');
+    applyFilters(); // the rows are drawn in the new order at once
+    if (fromKeys)
+      requestAnimationFrame(() =>
+        el('donorRows')
+          .querySelector('[data-donor-id="' + id + '"] .donor-grip')
+          ?.focus({ preventScroll: true }),
+      );
+    notice(
+      byId.get(id).name +
+        ' is now number ' +
+        (rest.indexOf(id) + 1) +
+        '. ' +
+        (school ? 'DM ' + SCHOOLS[school] : 'DM Top') +
+        ' sends in this order.',
+    );
+    return api(
+      '/donors',
+      school ? { action: 'list_order', school, ids: rest } : { action: 'top_order', ids: rest },
+    ).catch((e) => {
+      notice(e.message, true);
+      return refresh(true); // the saved order comes back
+    });
+  }
+  /* Move up / Move down in a donor's name menu: the same order as the ≡ drag, one place at a time. */
+  function moveStep(id, step) {
+    const list = fullOrder();
+    const from = list.indexOf(id),
+      to = from + step;
+    if (from < 0 || to < 0 || to >= list.length) return false;
+    list.splice(from, 1);
+    list.splice(to, 0, id);
+    commitOrder(list, id);
+    requestAnimationFrame(() =>
+      el('donorRows')
+        .querySelector('[data-donor-id="' + CSS.escape(id) + '"]')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+    return true;
+  }
+  /* The two lines for the menus (computer and phone): only where the tab has an order. */
+  function moveLines(d, after, phone = false) {
+    if (!orderable()) return [];
+    const list = fullOrder(),
+      at = list.indexOf(d.id);
+    if (at < 0) return [];
+    return [
+      ['Move up', 'up', -1, at === 0],
+      ['Move down', 'down', 1, at === list.length - 1],
+    ].map(([label, kind, step, off]) => {
+      const b = make('button', 'donor-menu-move' + (phone ? ' dp-switch-row' : ''), label);
+      b.type = 'button';
+      b.dataset.move = kind;
+      b.disabled = off;
+      b.setAttribute('aria-label', label + ': ' + d.name);
+      b.onclick = () => {
+        if (moveStep(d.id, step)) after?.(b);
+      };
+      return b;
+    });
+  }
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
     row.dataset.important = !!d.important;
     row.dataset.donated = !!d.donated;
     row.dataset.sent = !!d.dm_sent;
+    row.dataset.today = String(waitingToday(d)); // lighter row: picked for To DM today
     row.dataset.count = d.sent_count || 0;
     const star = row.querySelector('.donor-star');
     star.textContent = d.important ? '★' : '☆';
@@ -1726,6 +1778,33 @@
       (a.group || '').localeCompare(b.group || '') ||
       (a.group ? (a.group_order ?? last) - (b.group_order ?? last) : topCmp(a, b))
     );
+  }
+  /* Giki / Fast / LSE tabs (owner, 2026-12-20): the owner's dragged order (list_order, 1..N) first, then the usual order;
+     a donor added later joins after them. */
+  function pinCmp(a, b) {
+    const n = (d) => d.list_order || 0;
+    return (n(a) ? 0 : 1) - (n(b) ? 0 : 1) || n(a) - n(b);
+  }
+  function listCmp(a, b) {
+    return (
+      (tab === 'top' ? topListCmp(a, b) : 0) ||
+      (tab in SCHOOLS ? pinCmp(a, b) : 0) ||
+      Number(b.important) - Number(a.important) ||
+      // Top is an owner-controlled priority, not a receipt requirement.
+      (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
+      (tab === 'all' && a.top_donor && b.top_donor
+        ? (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER)
+        : 0) ||
+      Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
+      (a.dm_sent ? (a.last_sent_at || 0) - (b.last_sent_at || 0) : 0) ||
+      (a.important_order ?? Number.MAX_SAFE_INTEGER) -
+        (b.important_order ?? Number.MAX_SAFE_INTEGER) ||
+      a.name.localeCompare(b.name)
+    );
+  }
+  /* Which tabs the owner can put in order by hand: Top donors, and each school tab (not while searching). */
+  function orderable() {
+    return (tab === 'top' || tab in SCHOOLS) && !el('donorSearch').value;
   }
   /* The Sorted tab (owner, 2026-12-16): the amount written in the name ("Ali 10k", "Aiman 1.5k") decides, the biggest first;
      the same amount: what is saved as given, then A-Z; nobody with an amount in the name goes last. The server reads the
@@ -1824,22 +1903,6 @@
             (d.notes || '').toLocaleLowerCase().includes(q)),
       )
       .sort((a, b) => (tab === 'sorted' ? sortedCmp(a, b) : listCmp(a, b)));
-    function listCmp(a, b) {
-      return (
-        (tab === 'top' ? topListCmp(a, b) : 0) ||
-        Number(b.important) - Number(a.important) ||
-        // Top is an owner-controlled priority, not a receipt requirement.
-        (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
-        (tab === 'all' && a.top_donor && b.top_donor
-          ? (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER)
-          : 0) ||
-        Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
-        (a.dm_sent ? (a.last_sent_at || 0) - (b.last_sent_at || 0) : 0) ||
-        (a.important_order ?? Number.MAX_SAFE_INTEGER) -
-          (b.important_order ?? Number.MAX_SAFE_INTEGER) ||
-        a.name.localeCompare(b.name)
-      );
-    }
     draw();
     paintHideRow();
     if (q && /^[+\d ()-]+$/.test(q) && q.replace(/\D/g, '').length >= 4) {
@@ -2124,6 +2187,28 @@
     if (amountInput) amountInput.placeholder = 'Rs';
     const caseGroup = make('div', 'dp-group');
     caseGroup.append(donated, p.donatedBox, top);
+    /* Giki / Fast / LSE / Top: Move up / Move down, so a name picked in the sheet can still be put in order. The sheet
+       stays open (the rows are drawn again) so the donor can be moved more than once. */
+    const moves = moveLines(
+      d,
+      () => {
+        const seq = sheetSeq;
+        requestAnimationFrame(() => {
+          if (seq !== sheetSeq) return;
+          const again = el('donorRows').querySelector(
+            '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
+          );
+          if (again && !again.open) again.open = true;
+        });
+      },
+      true,
+    );
+    if (moves.length) {
+      const orderGroup = make('div', 'dp-group');
+      orderGroup.append(...moves);
+      menu.dataset.orderGroup = '1';
+      p.orderGroup = orderGroup;
+    }
     const open = (label, value, box) => {
       const det = make('details', 'dp-acc');
       const sum = make('summary', '');
@@ -2163,7 +2248,15 @@
     grab.setAttribute('aria-hidden', 'true');
     grab.append(make('span', 'dp-grab-bar'), make('span', 'dp-grab-hint', 'Swipe down to close'));
     menu.classList.add('dp-sheet');
-    menu.append(grab, head, dmNow, caseGroup, details, p.del);
+    menu.append(
+      grab,
+      head,
+      dmNow,
+      caseGroup,
+      ...(p.orderGroup ? [p.orderGroup] : []),
+      details,
+      p.del,
+    );
     menu.fitSwipe = swipeToClose(menu, p.more);
   }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
@@ -2189,6 +2282,8 @@
     const listed = waitingToday(d),
       off = listed && tab === 'today';
     btn.dataset.on = String(listed);
+    const rowEl = btn.closest('.donor-row');
+    if (rowEl) rowEl.dataset.today = String(listed);
     btn.innerHTML = off
       ? '<span class="dt-tile dt-x" aria-hidden="true">✕</span>'
       : '<span class="dt-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>' +
@@ -2259,6 +2354,7 @@
       .filter((d) => schoolDm(d, school) && (again || !d.dm_sent))
       .sort(
         (a, b) =>
+          pinCmp(a, b) ||
           Number(b.important) - Number(a.important) ||
           Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
           (a.important_order ?? Number.MAX_SAFE_INTEGER) -
@@ -3622,6 +3718,7 @@
           row.dataset.important = !!d.important;
           row.dataset.donated = !!d.donated;
           row.dataset.sent = !!d.dm_sent;
+          row.dataset.today = String(waitingToday(d)); // lighter row: picked for To DM today
           row.dataset.count = d.sent_count || 0;
           row.dataset.noNumber = d.has_number === false;
           row.dataset.school = d.school || '';
@@ -3650,7 +3747,13 @@
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
           ident.append(nameEl);
           ident.firstChild.dataset.rank =
-            tab === 'top' ? d.top_rank || '' : tab === 'important' ? d.important_rank || '' : '';
+            tab === 'top'
+              ? d.top_rank || ''
+              : tab === 'important'
+                ? d.important_rank || ''
+                : tab in SCHOOLS && orderable()
+                  ? String(next + 1)
+                  : '';
           if (tab === 'today') {
             const off = make('button', 'donor-top-chip', 'Today ✓');
             off.type = 'button';
@@ -4032,6 +4135,8 @@
                   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
                   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
                   next: '<path d="m9 6 6 6-6 6"/>',
+                  up: '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/>',
+                  down: '<path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/>',
                 };
                 const line = (btn, icon, extra = '') => {
                   const words = btn.textContent;
@@ -4064,6 +4169,11 @@
                 line(statusInMenu, IC.donated);
                 line(topInMenu, IC.top);
                 group.append(todayInMenu, statusInMenu, topInMenu);
+                /* Giki / Fast / LSE / Top: move this donor up or down the list (the same order as the ≡ drag). */
+                for (const mv of moveLines(d, () => (more.open = false))) {
+                  line(mv, mv.dataset.move === 'up' ? IC.up : IC.down);
+                  group.append(mv);
+                }
                 const editBtn = make('button', 'dm-act donor-menu-edit-toggle', 'Edit details');
                 editBtn.type = 'button';
                 editBtn.setAttribute('aria-expanded', 'false');
@@ -4089,7 +4199,16 @@
                   if (e.target === more) more.open = false;
                 });
               } else
-                menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+                menu.append(
+                  todayInMenu,
+                  rename,
+                  dmProfile,
+                  normal,
+                  donatedBox,
+                  topInMenu,
+                  ...moveLines(d, () => (more.open = false)),
+                  del,
+                );
             }
             more.append(menu);
           };
@@ -4123,8 +4242,8 @@
           topBtn.type = 'button';
           paintTop(topBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
-          if (tab === 'top' && !el('donorSearch').value) {
-            /* Top donors only (not while searching): ≡ at the far right, hold and drag to change the order */
+          if (orderable()) {
+            /* Top donors and the Giki / Fast / LSE tabs (not while searching): ≡ at the far right, hold and drag */
             const grip = make('button', 'gl-grip donor-grip');
             grip.type = 'button';
             grip.title = 'Drag to change the order';
@@ -4988,8 +5107,48 @@
                 : ''),
       );
       row.append(nameEl, GIKI && d.dmed ? dmedNote : dmCase, ...(GIKI ? [] : [dmShare]), more);
+      if (shown.length > 1 && !d.fixed) {
+        /* ≡ at the far right: hold and drag the person up or down (the order is saved; DM all sends in it).
+           A running batch keeps the order it started with, so the handle rests until it stops. */
+        const grip = make('button', 'gl-grip vol-grip');
+        grip.type = 'button';
+        grip.disabled = !!active;
+        grip.title = active ? 'Stop the DMs to change the order' : 'Drag to change the order';
+        grip.setAttribute('aria-label', 'Move ' + d.name + ' (drag, or the arrow keys)');
+        grip.append(icon('grip'));
+        row.dataset.sort = '1';
+        row.append(grip);
+      }
       list.append(row);
     });
+    sortable(
+      list,
+      () => [...list.querySelectorAll('.vol-row[data-sort]')],
+      async (rows, moved) => {
+        const id = moved.dataset.volId;
+        const ids = rows.map((r) => r.dataset.volId);
+        const rest = vols.items.map((x) => x.id).filter((x) => x !== id);
+        const at = ids.indexOf(id);
+        const next = ids[at + 1],
+          prev = ids[at - 1];
+        rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
+        const byId = new Map(vols.items.map((x) => [x.id, x]));
+        const fromKeys = document.activeElement?.classList.contains('vol-grip');
+        vols.items = rest.map((x) => byId.get(x));
+        showVolunteers(true); // the rows are drawn in the new order at once
+        if (fromKeys)
+          requestAnimationFrame(() =>
+            el('donorVolunteers')
+              .querySelector('[data-vol-id="' + CSS.escape(id) + '"] .vol-grip')
+              ?.focus({ preventScroll: true }),
+          );
+        const saved = await volAct({ action: 'order', ids: rest });
+        if (!saved) {
+          await loadVolunteers(); // not saved: the saved order comes back
+          showVolunteers(true);
+        }
+      },
+    );
     // A real scroll closes an open ··· menu; the small scroll that opening it near the edge causes does not.
     list.onscroll = () =>
       list.querySelectorAll(':popover-open').forEach((menu) => {

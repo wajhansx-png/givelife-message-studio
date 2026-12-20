@@ -22858,3 +22858,140 @@ html
     margin-top: 24px !important;
   }
 }
+
+/* Giki / Fast / LSE tabs: the place in the list shows before the name, like Top donors (the ≡ drag rules above are shared) */
+@media (min-width: 900px), (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):is(
+      [data-list='giki'],
+      [data-list='fast'],
+      [data-list='lse']
+    )
+    .donor-row
+    .donor-name[data-rank]:not([data-rank='']):not(#x):not(#y):not(#z):not(#w)::before {
+    content: attr(data-rank) !important;
+    display: inline-block !important;
+    min-width: 24px !important;
+    margin-right: 6px !important;
+    color: #c9a85a !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* Giki and Volunteers rows: ≡ at the far right, hold and drag a person up or down (44px target; the row keeps room for it) */
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row[data-sort]:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+  padding-right: 50px !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip:not(#x):not(#y):not(#z):not(#w) {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #8e8e93 !important;
+  box-shadow: none !important;
+  cursor: grab !important;
+  touch-action: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip:disabled:not(#x):not(#y):not(#z):not(#w) {
+  opacity: 0.35 !important;
+  cursor: default !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip
+  svg:not(#x):not(#y):not(#z):not(#w) {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row.gl-dragging:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+  z-index: 3 !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-list.gl-sorting:not(#x):not(#y):not(#z):not(#w) {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Name menu, phone sheet: Move up / Move down as two quiet rows with an arrow at the right (computer uses the icon lines) */
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move:not(#x):not(#y):not(#z):not(#w)::after {
+  color: #0a84ff !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move[data-move='up']:not(#x):not(#y):not(#z):not(#w)::after {
+  content: '↑' !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move[data-move='down']:not(#x):not(#y):not(#z):not(#w)::after {
+  content: '↓' !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .donor-menu-move:disabled:not(#x):not(#y):not(#z):not(#w) {
+  opacity: 0.35 !important;
+}
+
+/* A donor picked for To DM today shows a lighter row in every tab except To DM today itself (where everyone is picked) */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  )
+  #donorsPage#donorsPage:not([data-list='today'])
+  .donor-row[data-today='true']:not(#x):not(#y):not(#z):not(#w) {
+  background: #3a3a3c !important;
+  transition: background-color 0.2s ease !important;
+}

@@ -11,6 +11,11 @@ class VolunteerBook(DonorBook):
     KEY = "volunteer_book"
     FILE = "volunteer-book.json"
 
+    @staticmethod
+    def queue_key(r):
+        """The owner's dragged order first (1..N), then everyone as before; DM all sends in the order shown."""
+        return DonorBook.pinned_key(r) + DonorBook.queue_key(r)
+
 
 class VolunteerDelivery(DonorDelivery):
     KEY = "volunteer_delivery"
@@ -130,6 +135,8 @@ class Volunteers:
             return self.book.delete(body.get("id", ""))
         if action == "restore":
             return self.book.restore(body.get("id", ""))
+        if action == "order":
+            return self.book.set_list_order(body.get("ids"))
         if action == "message":
             return self.set_message(body.get("text"))
         if action == "stop":

@@ -16299,6 +16299,14 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       #k
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
+    .donor-row[data-school='lums'] {
+    --sch: #ff6b7a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row
     > .donor-dm::after {
     background: rgba(61, 139, 255, 0.22) !important;
@@ -16373,7 +16381,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     border: 1px solid var(--tb, #2b2e41) !important;
     background: var(--tf, #1a1c26) !important;
@@ -16435,9 +16444,29 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs
+    > [data-tab='lums'] {
+    --tf: color-mix(in srgb, #ff6b7a 13%, #0e0f15);
+    --tb: color-mix(in srgb, #ff6b7a 32%, #0e0f15);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
     > [data-tab='lse']:not([aria-selected='true'])
     > .tab-count {
     color: #b886ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='lums']:not([aria-selected='true'])
+    > .tab-count {
+    color: #ff6b7a !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -16641,7 +16670,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex: 0 0 calc((100% - 20px) / 5) !important;
     flex-direction: column !important;
@@ -16710,12 +16740,23 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs
+    > [data-tab='lums'] {
+    order: 16 !important;
+    --tc: #ff6b7a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
     > :is(
       [data-tab='donated'],
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-name {
     font-size: 12px !important;
@@ -16734,7 +16775,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-count {
     font-size: 16px !important;
@@ -16753,7 +16795,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )[aria-selected='true'] {
     border-color: var(--tc) !important;
     background: color-mix(in srgb, var(--tc) 22%, #0c0c0e) !important;
@@ -16771,7 +16814,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )[aria-selected='true']
     > .tab-count {
     color: var(--tc) !important;
@@ -17356,7 +17400,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-name {
     font-size: 11.5px !important;
@@ -17415,7 +17460,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex-basis: calc((100% - 16px) / 5) !important;
   }
@@ -17433,7 +17479,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex: 1 1 calc(33.33% - 4px) !important;
     height: 44px !important;
@@ -17950,6 +17997,15 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
+    > button[data-tab='lums'] {
+    order: 9 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
     > button[data-tab='donated'] {
     order: 9 !important;
   }
@@ -18013,6 +18069,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='donated'],
       [data-tab='volunteers']
     )
@@ -18054,6 +18111,16 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     > [data-tab='lse']
     .tab-name::before {
     background: #b886ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='lums']
+    .tab-name::before {
+    background: #ff6b7a !important;
   }
   /* Messages screen: no filter panel, the page takes the whole width */
   html
@@ -18197,6 +18264,14 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-row[data-school='lse'] {
     --sch: #b886ff;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school='lums'] {
+    --sch: #ff6b7a;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22408,7 +22483,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
-    > :is([data-tab='giki'], [data-tab='fast'], [data-tab='lse'])
+    > :is([data-tab='giki'], [data-tab='fast'], [data-tab='lse'], [data-tab='lums'])
     .tab-name:not(#x):not(#y):not(#z):not(#w)::before {
     position: absolute !important;
     left: 9px !important;
@@ -22745,6 +22820,7 @@ html
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='sorted']
     ) {
     flex: 1 1 44px !important;
@@ -22782,6 +22858,7 @@ html
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='sorted']
     )
     > .tab-name {
@@ -22799,8 +22876,8 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
-    height: clamp(40px, calc((100vh - 292px) / 11), 56px) !important;
-    min-height: clamp(40px, calc((100vh - 292px) / 11), 56px) !important;
+    height: clamp(40px, calc((100vh - 292px) / 12), 56px) !important;
+    min-height: clamp(40px, calc((100vh - 292px) / 12), 56px) !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22837,8 +22914,8 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
-    height: clamp(40px, calc((100vh - 254px) / 11), 56px) !important;
-    min-height: clamp(40px, calc((100vh - 254px) / 11), 56px) !important;
+    height: clamp(40px, calc((100vh - 254px) / 12), 56px) !important;
+    min-height: clamp(40px, calc((100vh - 254px) / 12), 56px) !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22846,7 +22923,7 @@ html
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs:not(#x):not(#y):not(#z):not(#w) {
-    gap: 5px !important;
+    gap: 3px !important;
     padding-bottom: 2px !important;
   }
   html
@@ -22856,7 +22933,7 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab][data-tab='giki']:not(#x):not(#y):not(#z):not(#w) {
-    margin-top: 24px !important;
+    margin-top: 20px !important;
   }
 }
 
@@ -23592,7 +23669,8 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded):is(
       [data-list='giki'],
       [data-list='fast'],
-      [data-list='lse']
+      [data-list='lse'],
+      [data-list='lums']
     )
     .donor-row
     .donor-name[data-rank]:not([data-rank='']):not(#x):not(#y):not(#z):not(#w)::before {
@@ -23732,4 +23810,25 @@ html
 }
 #donorsPage .donor-name > .donor-uni::after {
   content: ' ·';
+}
+
+/* LUMS tab (owner, 2026-12-21): seven tiles (Sorted, Donated, Volunteers, Giki, Fast, LSE, LUMS) share row 1 from 360px up. The tile starts from its own word's width, so all seven fit on a 360-380px phone (below 360 the row wraps 5 + 2: Sorted, Donated, Volunteers, Giki, Fast, then LSE and LUMS wide). */
+@media (min-width: 360px) and (max-width: 380.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is(
+      [data-tab='donated'],
+      [data-tab='volunteers'],
+      [data-tab='giki'],
+      [data-tab='fast'],
+      [data-tab='lse'],
+      [data-tab='lums'],
+      [data-tab='sorted']
+    ) {
+    flex-basis: 0 !important;
+  }
 }

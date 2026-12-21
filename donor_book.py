@@ -165,7 +165,7 @@ class DonorBook:
             return (0,) + k
         return ((2,) + cls.group_key(r)) if r.get("group") else (1,) + k
 
-    # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics): a donor belongs when the WORD is in the saved name (or the group name), in any
+    # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics, LUMS): a donor belongs when the WORD is in the saved name (or the group name), in any
     # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
     SCHOOLS = (
         ("giki", re.compile(r"(?<![^\W\d_])giki(?:ans?|i)?(?![^\W\d_])", re.I)),
@@ -177,11 +177,18 @@ class DonorBook:
                 re.I,
             ),
         ),
+        (
+            "lums",  # LUMS: the short word (Lumsian, Lumsite) or the whole name; "Columns" does not match
+            re.compile(
+                r"(?<![^\W\d_])(?:lums(?:ians?|ites?)?|lahore\s+university\s+of\s+management\s+sciences)(?![^\W\d_])",
+                re.I,
+            ),
+        ),
     )
 
     @classmethod
     def school(cls, r):
-        """ "giki", "fast" or "" for a donor record (the first school named wins)."""
+        """ "giki", "fast", "lse", "lums" or "" for a donor record (the first school named wins)."""
         text = f"{r.get('name') or ''} {r.get('group') or ''}"
         return next((key for key, rx in cls.SCHOOLS if rx.search(text)), "")
 
@@ -810,12 +817,12 @@ class DonorBook:
             return {"changed": changed, "reply": "Sorted is back in the amount order."}
 
     def set_list_order(self, ids, school=None):
-        """The owner's drag in a Giki / Fast / LSE tab or in a volunteer list: `ids` is that whole list in its new order.
+        """The owner's drag in a Giki / Fast / LSE / LUMS tab or in a volunteer list: `ids` is that whole list in its new order.
         Saved as 1..N (a donor is in one school only, so one number is enough); anyone not sent follows, in the usual order."""
         if not isinstance(ids, list):
             raise ValueError("Send the list in its new order.")
         if school is not None and school not in dict(self.SCHOOLS):
-            raise ValueError("Choose Giki, Fast or LSE.")
+            raise ValueError("Choose Giki, Fast, LSE or LUMS.")
         with self.lock:
             data = self._load()
             left = {

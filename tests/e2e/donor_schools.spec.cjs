@@ -204,16 +204,17 @@ test('a person in a school tab has the same options as in All', async ({ page })
   await open(page, 1440, 900, false);
   const row = () => page.locator('#donorRows .donor-row', { hasText: 'Haris Giki 1500' }).first();
   const options = () =>
-    row().evaluate((r) =>
-      [...r.querySelectorAll('button, summary, a, input')].map(
-        (b) => b.getAttribute('aria-label') || b.className || b.tagName,
-      ),
+    row().evaluate(
+      (r) =>
+        [...r.querySelectorAll('button, summary, a, input')]
+          .map((b) => b.getAttribute('aria-label') || b.className || b.tagName)
+          .filter((n) => !/^Move .*\(drag/.test(n)), // the ≡ drag handle is the one extra a school tab has (owner, 2026-12-20)
     );
   const menu = async () => {
     await row().locator('.donor-identity').click(); // computer: a name tap opens the person's menu
     const text = await row()
       .locator('.donor-more')
-      .evaluate((m) => m.innerText.replace(/\s+/g, ' ').trim());
+      .evaluate((m) => m.innerText.replace(/\s+/g, ' ').replace(' Move up Move down', '').trim()); // a school tab adds Move up / Move down (owner, 2026-12-20)
     await page.keyboard.press('Escape'); // close it again
     return text;
   };

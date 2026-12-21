@@ -3761,7 +3761,7 @@ document.addEventListener(
 (() => {
   const $ = (id) => document.getElementById(id);
   const phone = matchMedia('(max-width: 599.98px)');
-  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE', lums: 'LUMS' };
   const TITLE = {
     all: 'Donors',
     important: 'Important',

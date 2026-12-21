@@ -281,7 +281,7 @@ class DonorBook:
                 k: (hide_numbers(r.get(k, "")) if k in ("dm_name", "uni") else r.get(k))
                 for k in keys
             },
-            "volunteer": bool(r.get("volunteer") or r.get("uni")),
+            "volunteer": self.is_volunteer(r),
             **self.worth(r),
             "unverified": not self.worth(r)["known_total"],
             "name": hide_numbers(r["name"]),
@@ -296,8 +296,9 @@ class DonorBook:
 
     @staticmethod
     def is_volunteer(r):
-        """On the Volunteers tab: marked as a volunteer, or given a Uni name."""
-        return bool(r.get("volunteer") or r.get("uni"))
+        """On the Volunteers tab. Once the flag is saved it decides (Remove from Volunteers keeps the Uni name);
+        before that, a Uni name alone counts."""
+        return bool(r["volunteer"]) if "volunteer" in r else bool(r.get("uni"))
 
     @staticmethod
     def contacted(r):

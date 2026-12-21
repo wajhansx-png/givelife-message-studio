@@ -81,6 +81,23 @@ class VolunteerTabTests(unittest.TestCase):
         self.assertEqual([r["name"] for r in self.book.list("volunteers", "lum")["items"]], ["Ali"])
         self.assertEqual(self.book.list("volunteers", "zzz")["items"], [])
 
+    def test_move_to_volunteers_without_a_uni_name_and_back(self):
+        r = self.book.update(self.sara["id"], volunteer=True)
+        self.assertTrue(r["donor"]["volunteer"])
+        self.assertEqual(self.vols(), ["Sara"])
+        r = self.book.update(self.sara["id"], volunteer=False)
+        self.assertFalse(r["donor"]["volunteer"])
+        self.assertEqual(self.vols(), [])
+
+    def test_remove_from_volunteers_keeps_the_uni_name(self):
+        self.book.update(self.ali["id"], uni="LUMS")
+        r = self.book.update(self.ali["id"], volunteer=False)
+        self.assertEqual(r["donor"]["uni"], "LUMS")
+        self.assertFalse(r["donor"]["volunteer"])
+        self.assertEqual(self.vols(), [])
+        r = self.book.update(self.ali["id"], volunteer=True)  # and back on again
+        self.assertEqual(self.vols(), ["Ali"])
+
 
 if __name__ == "__main__":
     unittest.main()

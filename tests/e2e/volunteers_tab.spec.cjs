@@ -119,6 +119,47 @@ test('Add on the Volunteers tab adds a volunteer; the bulk DM button is off ther
   await expect(page.locator('#donorSendImportant')).toHaveText('DM Volunteers');
 });
 
+for (const [label, width, height, phone] of [
+  ['phone', 390, 800, true],
+  ['computer', 1440, 900, false],
+])
+  test(`${label}: Move to Volunteers from the All tab, and Remove from Volunteers`, async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ hasTouch: phone, isMobile: phone });
+    const page = await ctx.newPage();
+    const who = 'Move' + label;
+    await api(port, '/donors', { action: 'add', name: who + ' Person', phone: '' });
+    await open(page, 'all', width, height);
+    await expect(rows(page).first()).toBeVisible();
+    await search(page, who, phone);
+    const row = rows(page).filter({ hasText: who + ' Person' });
+    await expect(row).toHaveCount(1);
+    await row.locator('.donor-name').click();
+    if (phone) await page.locator('.dp-sheet .dp-switch-row', { hasText: 'Volunteer' }).click();
+    else await page.locator('.donor-more[open] .donor-menu-volunteer').click();
+    await expect.poll(server_vols).toContain(who + ' Person');
+    // no Uni name was needed, and the person is still in All
+    await expect(row).toHaveCount(1);
+    await page.goto('/new#/donors/volunteers');
+    await expect(rows(page).filter({ hasText: who + ' Person' })).toHaveCount(1);
+    // take them off again from the Volunteers tab itself (a tap right after a sheet closes is ignored by design)
+    await page.waitForTimeout(700);
+    await rows(page)
+      .filter({ hasText: who + ' Person' })
+      .locator('.donor-name')
+      .click();
+    if (phone) await page.locator('.dp-sheet .dp-switch-row', { hasText: 'Volunteer' }).click();
+    else
+      await expect(page.locator('.donor-more[open] .donor-menu-volunteer')).toHaveText(
+        'Remove from Volunteers',
+      );
+    if (!phone) await page.locator('.donor-more[open] .donor-menu-volunteer').click();
+    await expect.poll(server_vols).not.toContain(who + ' Person');
+    await expect(rows(page).filter({ hasText: who + ' Person' })).toHaveCount(0);
+    await ctx.close();
+  });
+
 test('server: Uni name rules', async () => {
   const added = await api(port, '/donors', { action: 'add', name: 'Rule Person', phone: '' });
   const id = added.donor.id;

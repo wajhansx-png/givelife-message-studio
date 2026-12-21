@@ -1795,6 +1795,17 @@
       nameEl.title = d.name;
     }
   }
+  /* Move a person to the Volunteers tab, or take them off it, from any tab (the Uni name stays). */
+  async function toggleVolunteer(id) {
+    const d = allDonors.find((x) => x.id === id);
+    if (!d) return false;
+    const on = !d.volunteer;
+    const saved = await change(id, { volunteer: on });
+    if (!saved) return false;
+    notice(on ? d.name + ' is on Volunteers.' : d.name + ' is off Volunteers.');
+    if (tab === 'volunteers') applyFilters(); // the row leaves this tab at once
+    return true;
+  }
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
@@ -2292,11 +2303,12 @@
       if (!c.important) await change(d.id, { important: true });
       return change(d.id, { top_donor: true });
     });
+    const volunteer = toggle('Volunteer', d.volunteer, () => toggleVolunteer(d.id));
     if (p.donatedBox.firstChild?.nodeType === 3) p.donatedBox.firstChild.nodeValue = 'Amount';
     const amountInput = p.donatedBox.querySelector('input');
     if (amountInput) amountInput.placeholder = 'Rs';
     const caseGroup = make('div', 'dp-group');
-    caseGroup.append(donated, p.donatedBox, top);
+    caseGroup.append(donated, p.donatedBox, top, volunteer);
     /* Giki / Fast / LSE / Top: Move up / Move down, so a name picked in the sheet can still be put in order. The sheet
        stays open (the rows are drawn again) so the donor can be moved more than once. */
     const moves = moveLines(
@@ -4246,6 +4258,17 @@
             );
             topInMenu.type = 'button';
             topInMenu.onclick = () => ident.querySelector('.donor-top-chip').click();
+            /* Move to Volunteers from any tab (owner, 2026-12-21): one tap, no Uni name needed. */
+            const volInMenu = make(
+              'button',
+              'donor-menu-volunteer',
+              d.volunteer ? 'Remove from Volunteers' : 'Move to Volunteers',
+            );
+            volInMenu.type = 'button';
+            volInMenu.onclick = () => {
+              more.open = false;
+              toggleVolunteer(d.id);
+            };
             const todayInMenu = make(
               'button',
               'donor-menu-today',
@@ -4291,6 +4314,7 @@
                   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
                   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
                   next: '<path d="m9 6 6 6-6 6"/>',
+                  vol: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2M16.5 5.8a3 3 0 0 1 0 5.4M18 14.2c2 .7 3.5 2.4 3.5 4.8"/>',
                   up: '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/>',
                   down: '<path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/>',
                 };
@@ -4324,7 +4348,8 @@
                 line(todayInMenu, IC.today);
                 line(statusInMenu, IC.donated);
                 line(topInMenu, IC.top);
-                group.append(todayInMenu, statusInMenu, topInMenu);
+                line(volInMenu, IC.vol);
+                group.append(todayInMenu, statusInMenu, topInMenu, volInMenu);
                 /* Giki / Fast / LSE / Top: move this donor up or down the list (the same order as the ≡ drag). */
                 for (const mv of moveLines(d, () => (more.open = false))) {
                   line(mv, mv.dataset.move === 'up' ? IC.up : IC.down);
@@ -4363,6 +4388,7 @@
                   normal,
                   donatedBox,
                   topInMenu,
+                  volInMenu,
                   ...moveLines(d, () => (more.open = false)),
                   del,
                 );

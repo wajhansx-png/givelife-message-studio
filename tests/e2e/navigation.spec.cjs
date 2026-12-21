@@ -51,13 +51,14 @@ const PNG = Buffer.from(
   'base64',
 );
 
-test('poster upload shows real progress, stays open until confirmed, and then closes', async ({
+test('a chosen poster saves at once (no Save tap), shows real progress, and the dialog stays open', async ({
   page,
   request,
 }) => {
   await open(page, request, 390, 844);
   let finishUpload;
   let authorized = false;
+  let changed = 0;
   await page.route('**/upload-image', async (route) => {
     authorized = route.request().headers()['authorization'] === 'Bearer manual-fix-preview-key';
     await new Promise((resolve) => {
@@ -70,20 +71,24 @@ test('poster upload shows real progress, stays open until confirmed, and then cl
     });
   });
   await page.evaluate(() => window.DonorHub.openPoster());
+  await page.evaluate(() => addEventListener('poster-changed', () => (window.__pc = 1)));
   await page
     .locator('#posterFile')
     .setInputFiles({ name: 'poster.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('#posterSave')).toBeEnabled();
-  await page.locator('#posterSave').click();
-  await expect(page.locator('#posterProgress')).toBeVisible();
+  await expect(page.locator('#posterProgress')).toBeVisible(); // saving started on its own
   await expect(page.locator('#posterClose')).toBeDisabled();
   await expect(page.locator('#posterDialog')).toBeVisible();
   await expect.poll(() => !!finishUpload).toBe(true);
   expect(authorized).toBe(true);
   await expect(page.locator('#posterProgressText')).toContainText(/Uploading|saving securely/); // real progress, never a fake timer
   finishUpload();
-  await expect(page.locator('#posterDialog')).not.toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#posterNote')).toContainText('Poster saved');
   await expect(page.locator('#donorNotice')).toContainText('Poster saved for groups and DMs.');
+  await expect(page.locator('#posterDialog')).toBeVisible(); // stays open for the other files
+  await expect(page.locator('#posterSave')).toBeHidden();
+  await expect(page.locator('#posterClose')).toHaveText('Done');
+  changed = await page.evaluate(() => window.__pc || 0);
+  expect(changed).toBe(1); // every screen is told: main poster, Pictures tiles
 });
 
 test('a video chosen with Change photo becomes the message video, and the text goes with it', async ({
@@ -133,12 +138,13 @@ test('poster saving errors remain visible and retry can complete', async ({ page
   await page
     .locator('#posterFile')
     .setInputFiles({ name: 'poster.png', mimeType: 'image/png', buffer: PNG });
-  await page.locator('#posterSave').click();
   await expect(page.locator('#posterNote')).toContainText('Storage temporarily unavailable');
   await expect(page.locator('#posterDialog')).toBeVisible();
   await expect(page.locator('#posterSave')).toBeEnabled();
+  await expect(page.locator('#posterSave')).toHaveText('Retry save');
   await page.locator('#posterSave').click();
-  await expect(page.locator('#posterDialog')).not.toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#posterNote')).toContainText('Poster saved');
+  await expect(page.locator('#posterDialog')).toBeVisible();
   expect(attempts).toBe(2);
 });
 

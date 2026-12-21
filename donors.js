@@ -5983,7 +5983,7 @@
       el('posterCurrentVideo').pause();
     }
   });
-  /* A photo: shown sharp at once, saved with Save photo. A video: it is the message's video (saved at once). */
+  /* A photo: shown sharp at once, saved at once (Save photo is only the Retry button). A video: it is the message's video (saved at once). */
   async function choosePoster(f) {
     if (posterSaving || !f) return;
     resetPosterProgress();
@@ -6016,11 +6016,10 @@
       if (posterUrl) URL.revokeObjectURL(posterUrl);
       posterUrl = null;
       showPicture(posterData);
-      el('posterNote').textContent =
-        'Preview. Tap Save photo to use it. It is sent sharp, at full quality.';
       el('posterSave').hidden = false;
       el('posterSave').disabled = false;
       el('posterClose').textContent = 'Cancel';
+      await savePoster(); // a changed poster changes everywhere at once: no second tap, no button below the fold
     } catch (e) {
       el('posterNote').textContent = e.message;
     }
@@ -6030,7 +6029,7 @@
     el('posterFile').value = '';
     choosePoster(f);
   };
-  el('posterSave').onclick = async () => {
+  async function savePoster() {
     if (!posterData || posterSaving) return;
     posterSaving = true;
     el('posterSave').disabled = true;
@@ -6050,27 +6049,31 @@
       setPosterProgress(100, 'Saved successfully', 'saved');
       if (posterPreview) await rememberPreview(posterData, posterPreview);
       el('posterNote').textContent = isVideo
-        ? 'Video saved for groups and DMs.'
-        : 'Poster saved for groups and DMs.';
+        ? '✓ Video saved for groups and DMs.'
+        : '✓ Poster saved. It is the new poster in groups, DMs and every screen.';
       window.dispatchEvent(new Event('poster-changed'));
       posterData = null;
-      // Keep the confirmed 100% visible briefly before closing automatically.
-      await new Promise((resolve) => setTimeout(resolve, 650));
-      posterSaving = false;
-      closePoster();
+      el('posterSave').hidden = true;
+      el('posterClose').textContent = 'Done';
       notice(isVideo ? 'Video saved for groups and DMs.' : 'Poster saved for groups and DMs.');
+      // the confirmed 100% stays visible a moment; the dialog stays open for the other files
+      setTimeout(() => {
+        if (!posterSaving && !posterData) resetPosterProgress();
+      }, 1800);
     } catch (e) {
       el('posterProgress').dataset.state = 'error';
       el('posterProgressText').textContent = 'Save not confirmed';
-      el('posterNote').textContent = e.message;
+      el('posterNote').textContent = e.message + ' Tap Retry save.';
       el('posterSave').textContent = 'Retry save';
       el('posterSave').disabled = false;
+      el('posterSave').scrollIntoView?.({ block: 'nearest' });
     } finally {
       posterSaving = false;
       el('posterClose').disabled = false;
       el('posterFile').disabled = false;
     }
-  };
+  }
+  el('posterSave').onclick = savePoster; // only seen again as Retry save
   /* Add numbers: paste "1. Name - number" lines; each number is saved to the matching donor (GIKI group, no duplicates). */
   const numbers = make('dialog', 'donor-form-dialog numbers-dialog');
   numbers.id = 'donorNumbersDialog';

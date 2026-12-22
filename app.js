@@ -3161,8 +3161,10 @@ async function renderNav() {
     if (top === 'preview' && document.body.classList.contains('nomsg')) setNoMsg(false);
     if (top === '' && !document.body.classList.contains('nomsg')) setNoMsg(true);
     if (top === 'chat' && !$('hist').open) openChat();
-    // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut
-    const posterFrom = path === 'settings/poster' && $('posterDialog')?.dataset.returnRoute;
+    // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut. A poster screen
+    // already open is never covered by Settings (it opened on top after "Video removed")
+    const poster = $('posterDialog');
+    const posterFrom = path === 'settings/poster' && (poster?.open || poster?.dataset.returnRoute);
     if (top === 'settings' && !$('set').open && !posterFrom) {
       $('set').showModal();
       loadSet();

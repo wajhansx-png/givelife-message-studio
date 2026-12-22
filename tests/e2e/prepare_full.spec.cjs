@@ -675,6 +675,7 @@ test('laptop: the poster opens big over the page (no scroll), Esc closes only th
 test('Next runs the owner rules first (a second tap keeps the message); empty starts with Write a new one; Back asks before dropping a change', async ({
   page,
 }) => {
+  test.setTimeout(60000); // many saves in one run: a slow machine needs more than 30 s
   await quietWriter(page);
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');

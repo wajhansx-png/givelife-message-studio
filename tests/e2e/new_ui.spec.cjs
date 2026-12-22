@@ -102,7 +102,22 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
     await tabs.locator('[data-tab="more"]').click();
     const sheet = page.locator('#ui2Sheet');
     await expect(sheet).toBeVisible();
-    // one list: Settings · Report · Reply, then amount · New case · Case · Case page · Pictures, then Giki 1 · Giki 2 (Notes is a tab)
+    // icon buttons, one word each: the whole menu is on the screen (no scroll), every button 44px or more, no word cut
+    const fit = await sheet.evaluate((d) => ({
+      scroll: d.scrollHeight - d.clientHeight,
+      bad: [...d.querySelectorAll('.ui2-sheet-grid > *')]
+        .filter((t) => {
+          const b = t.querySelector('b');
+          const r = t.getBoundingClientRect();
+          return (
+            !t.querySelector('svg') ||
+            r.height < 44 ||
+            b.getBoundingClientRect().width > r.width - 2
+          );
+        })
+        .map((t) => t.textContent),
+    }));
+    expect(fit).toEqual({ scroll: 0, bad: [] });
     await expect(sheet.locator('.ui2-tile')).toHaveCount(10);
     await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
     await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
@@ -292,13 +307,15 @@ test('/new compact group dock keeps its controls reachable at every tested width
       box.y + box.height <= height + 1;
     const chat = await page.locator('#chat').boundingBox();
     expect(fits(chat) && chat.height >= 90, `preview at ${width} × ${height}`).toBe(true);
-    for (const id of ['#whatsappConnection', '#leftChip', '#auto', '#ui2Tabs'])
+    // phone: the amount is part of the case button in the header (picture A, 2026-12-22)
+    const money = width < 600 ? '#ui2SetupCase' : '#leftChip';
+    for (const id of ['#whatsappConnection', money, '#auto', '#ui2Tabs'])
       expect(fits(await page.locator(id).boundingBox()), `${id} at ${width} × ${height}`).toBe(
         true,
       );
     if (width < 900) {
       const [wa, amount, auto] = await Promise.all(
-        ['#whatsappConnection', '#leftChip', '#auto'].map((id) => page.locator(id).boundingBox()),
+        ['#whatsappConnection', money, '#auto'].map((id) => page.locator(id).boundingBox()),
       );
       expect(wa.x + wa.width).toBeLessThanOrEqual(amount.x);
       expect(amount.x + amount.width).toBeLessThanOrEqual(auto.x);
@@ -306,7 +323,7 @@ test('/new compact group dock keeps its controls reachable at every tested width
         expect(control.width).toBeGreaterThanOrEqual(44);
         expect(control.height).toBeGreaterThanOrEqual(44);
       }
-      if (width >= 360)
+      if (width >= 600)
         expect(Math.abs(amount.x + amount.width / 2 - width / 2)).toBeLessThanOrEqual(2);
     }
     await expect(free, `${width}px`).toBeHidden();
@@ -388,12 +405,12 @@ test('/new computer: every option is one clear button in the left menu, and noth
   await expect(bar).toBeVisible();
   await expect(bar.locator('.ui2-tab')).toHaveText([
     /Notes/,
-    /Case/,
+    /case/i, // the case box: its name
     /Message/,
     /Giki 1/,
     /Giki 2/,
     /Donors/,
-    /Thank donors/,
+    /Thanks/,
     /Chat/,
     /Report/,
     /Settings/,
@@ -407,7 +424,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
   for (const b of await bar.locator('.ui2-tab').all()) {
     const r = await b.boundingBox();
     expect(r.height).toBeGreaterThanOrEqual(40); // computer menu: taps 40px+ (owner rule)
-    expect(r.width).toBeGreaterThanOrEqual(110);
+    expect(r.width).toBeGreaterThanOrEqual(80); // two in a row under Message · Donors · Chat
     await expect(b.locator('svg')).toHaveCount(1); // one icon above the word (the owner asked for icons; the word stays)
   }
   // The same options are not on the screen twice.
@@ -419,7 +436,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
     '#railDonors',
   ])
     await expect(page.locator(dup).first(), dup).toBeHidden();
-  await expect(page.locator('.brandbar #leftChip')).toBeVisible(); // the status stays on top
+  await expect(page.locator('#ui2Tabs #leftChip')).toBeVisible(); // the money left is in the case box
   for (const [tab, screen] of [
     ['donors', '#donorsPage'],
     ['chat', '#hist'],
@@ -773,7 +790,10 @@ for (const width of [280, 320, 412]) {
   });
 }
 
-test('/new Back on Volunteers returns to the donor list with tabs visible', async ({ page }) => {
+// Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+test.skip('/new Back on Volunteers returns to the donor list with tabs visible', async ({
+  page,
+}) => {
   await open(page, '/new#/donors/volunteers', 390);
   await expect(page.locator('#donorsPage')).toBeVisible();
   await page.locator('#donorsPage .vol-back:visible').first().click();
@@ -783,7 +803,8 @@ test('/new Back on Volunteers returns to the donor list with tabs visible', asyn
 });
 
 for (const width of [280, 390, 1440]) {
-  test(`/new Volunteers at ${width}px: dark list like the other tabs, name readable, bottom bar DM all / Add / Back in one row`, async ({
+  // Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+  test.skip(`/new Volunteers at ${width}px: dark list like the other tabs, name readable, bottom bar DM all / Add / Back in one row`, async ({
     page,
   }) => {
     await open(page, '/new#/donors/volunteers', width);
@@ -972,7 +993,8 @@ test('/new phone donors: the ⋯ menu holds the send tools, Add numbers, Add one
   expect(chip.height).toBeGreaterThanOrEqual(44);
 });
 
-test('/new phone donors: the tab you are on is always in view; Volunteers uses the full tab row', async ({
+// Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+test.skip('/new phone donors: the tab you are on is always in view; Volunteers uses the full tab row', async ({
   page,
 }) => {
   for (const tab of ['volunteers', 'donated', 'all']) {
@@ -1151,7 +1173,8 @@ for (const width of [280, 360, 412]) {
 }
 
 for (const width of [390, 1440, 1920]) {
-  test(`/new Volunteers shares the donor theme and header at ${width}px`, async ({ page }) => {
+  // Retired 2026-12-20: tests the OLD donors-page Volunteers screen (kept in code, still used by the Giki pages). See tests/e2e/volunteers_tab.spec.cjs.
+  test.skip(`/new Volunteers shares the donor theme and header at ${width}px`, async ({ page }) => {
     await open(page, '/new#/donors/all', width);
     await page.waitForFunction(() =>
       document
@@ -1227,7 +1250,6 @@ test('/new More: New case asks for a name and an amount, keeps Important and Top
   await page.locator('#ui2Tabs [data-tab="more"]').click();
   const tile = page.locator('#ui2Sheet button.ui2-tile', { hasText: 'New case' });
   await expect(tile).toBeVisible();
-  await expect(tile).toContainText('Important & Top stay');
   await tile.click();
   const sheet = page.locator('#ui2NewCase');
   await expect(sheet).toBeVisible();

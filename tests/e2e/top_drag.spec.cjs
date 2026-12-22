@@ -171,9 +171,9 @@ for (const [width, height] of [
       );
       return { panelTop: panel.top, panelBottom: panel.bottom, tabs };
     });
-    expect(info.tabs).toHaveLength(11);
+    expect(info.tabs).toHaveLength(12); // + LUMS (owner, 2026-12-21)
     for (const t of info.tabs) {
-      expect(t.h, t.tab + ' height').toBeGreaterThanOrEqual(41.9); // 42px rows, a sub-pixel rounding may show 41.99999
+      expect(t.h, t.tab + ' height').toBeGreaterThanOrEqual(height <= 740 ? 39.9 : 41.9); // 42px rows; on a window 740px high or less the 12 rows shrink to 40px (sub-pixel rounding may show 41.99999)
       expect(t.fs, t.tab + ' text size').toBeGreaterThanOrEqual(18);
       expect(t.top, t.tab + ' inside the panel (top)').toBeGreaterThanOrEqual(info.panelTop - 1);
       expect(t.bottom, t.tab + ' inside the panel (bottom)').toBeLessThanOrEqual(

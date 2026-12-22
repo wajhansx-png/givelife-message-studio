@@ -165,7 +165,7 @@ class DonorBook:
             return (0,) + k
         return ((2,) + cls.group_key(r)) if r.get("group") else (1,) + k
 
-    # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics): a donor belongs when the WORD is in the saved name (or the group name), in any
+    # Owner's school tabs (Giki, Fast, LSE = Lahore School of Economics, LUMS): a donor belongs when the WORD is in the saved name (or the group name), in any
     # case. Whole words only: "Haris Giki 1500", "Ali Fastian", "Giki-donor" match; "Breakfast", "Fasting" do not.
     SCHOOLS = (
         ("giki", re.compile(r"(?<![^\W\d_])giki(?:ans?|i)?(?![^\W\d_])", re.I)),
@@ -177,11 +177,18 @@ class DonorBook:
                 re.I,
             ),
         ),
+        (
+            "lums",  # LUMS: the short word (Lumsian, Lumsite) or the whole name; "Columns" does not match
+            re.compile(
+                r"(?<![^\W\d_])(?:lums(?:ians?|ites?)?|lahore\s+university\s+of\s+management\s+sciences)(?![^\W\d_])",
+                re.I,
+            ),
+        ),
     )
 
     @classmethod
     def school(cls, r):
-        """ "giki", "fast" or "" for a donor record (the first school named wins)."""
+        """ "giki", "fast", "lse", "lums" or "" for a donor record (the first school named wins)."""
         text = f"{r.get('name') or ''} {r.get('group') or ''}"
         return next((key for key, rx in cls.SCHOOLS if rx.search(text)), "")
 
@@ -245,6 +252,7 @@ class DonorBook:
             "top_donor",
             "top_order",
             "top_pinned",
+            "list_order",
             "sorted_order",
             "sorted_pinned",
             "important_order",
@@ -266,6 +274,8 @@ class DonorBook:
             "dm_name",
             "dm_salutation",
             "dm_profile_source",
+            "volunteer",
+            "uni",
             "receipt_total",
             "receipt_rank",
             "receipt_source",
@@ -274,7 +284,11 @@ class DonorBook:
         # A confirmed DM is never forgotten: a later failed or pending attempt cannot erase "DM sent".
         sent = bool(r.get("dm_sent") or r.get("delivery") == "Sent" or r.get("last_sent_at"))
         return {
-            **{k: (hide_numbers(r.get(k, "")) if k == "dm_name" else r.get(k)) for k in keys},
+            **{
+                k: (hide_numbers(r.get(k, "")) if k in ("dm_name", "uni") else r.get(k))
+                for k in keys
+            },
+            "volunteer": self.is_volunteer(r),
             **self.worth(r),
             "unverified": not self.worth(r)["known_total"],
             "name": hide_numbers(r["name"]),
@@ -288,6 +302,12 @@ class DonorBook:
         }
 
     @staticmethod
+    def is_volunteer(r):
+        """On the Volunteers tab. Once the flag is saved it decides (Remove from Volunteers keeps the Uni name);
+        before that, a Uni name alone counts."""
+        return bool(r["volunteer"]) if "volunteer" in r else bool(r.get("uni"))
+
+    @staticmethod
     def contacted(r):
         return bool(r.get("dm_sent") or r.get("delivery") == "Sent" or r.get("last_sent_at"))
 
@@ -295,6 +315,13 @@ class DonorBook:
     def waiting_today(cls, r):
         """On the To DM today list and not DMed for this case yet: a sent person leaves by itself."""
         return bool(r.get("dm_today")) and not cls.contacted(r)
+
+    @staticmethod
+    def pinned_key(r):
+        """A list the owner ordered by hand (1..N, saved by `set_list_order`) comes first in that order; anyone not placed
+        yet follows."""
+        n = r.get("list_order")
+        return (0, n) if n else (1, 0)
 
     @staticmethod
     def queue_key(r):
@@ -319,6 +346,7 @@ class DonorBook:
             "not_contacted",
             "today",
             "sorted",
+            "volunteers",
             *(key for key, _ in self.SCHOOLS),
         ):
             raise ValueError("Choose a donor tab.")
@@ -331,6 +359,7 @@ class DonorBook:
                 "important": sum(bool(r["important"]) for r in records),
                 "donated": sum(bool(r["donated"]) for r in records),
             }
+            counts["volunteers"] = sum(self.is_volunteer(r) for r in records)
             counts["not_donated"] = counts["all"] - counts["donated"]
             counts["today"] = sum(self.waiting_today(r) for r in records)
             for key, _ in self.SCHOOLS:
@@ -397,6 +426,8 @@ class DonorBook:
                     and not self.contacted(r)
                     or tab == "today"
                     and self.waiting_today(r)
+                    or tab == "volunteers"
+                    and self.is_volunteer(r)
                     or tab in dict(self.SCHOOLS)
                     and self.school(r) == tab
                 )
@@ -404,6 +435,7 @@ class DonorBook:
                     not q
                     or name_key(q) in name_key(r["name"])  # fancy letters (𝓗𝓪𝓻𝓸𝓸𝓷) match plain ones
                     or q in r.get("notes", "").casefold()
+                    or q in str(r.get("uni") or "").casefold()
                     or len(digits) >= 4
                     and (digits in r["phone"] or digits[0] == "0" and digits[1:] in r["phone"])
                 )
@@ -413,11 +445,13 @@ class DonorBook:
                 if tab == "top"
                 else self.sorted_list_key
                 if tab == "sorted"
+                else (lambda r: self.pinned_key(r) + self.queue_key(r))
+                if tab in dict(self.SCHOOLS)
                 else self.queue_key
             )
             return {"items": [self._public(r) for r in rows], "counts": counts}
 
-    def add(self, name="", phone="", text="", source="Added in studio"):
+    def add(self, name="", phone="", text="", source="Added in studio", volunteer=False):
         if text:
             name, phone = parse_contact(text, name)
         phone = normalize_phone(phone) if str(phone or "").strip() else ""
@@ -443,6 +477,12 @@ class DonorBook:
                     old["deleted"] = False
                     old["updated_at"] = time.time()
                     self._save(data)
+                if volunteer and not old.get("volunteer"):
+                    old["volunteer"] = (
+                        True  # added on the Volunteers tab: an existing donor joins it
+                    )
+                    old["updated_at"] = time.time()
+                    self._save(data)
                 return {
                     "donor": self._public(old),
                     "duplicate": True,
@@ -465,6 +505,8 @@ class DonorBook:
                 "last_sent_at": None,
                 "delivery": "Not contacted",
             }
+            if volunteer:
+                r["volunteer"] = True
             data["records"].append(r)
             self._save(data)
             return {
@@ -578,6 +620,8 @@ class DonorBook:
             "phone",
             "dm_name",
             "dm_salutation",
+            "volunteer",
+            "uni",
         }
         if not changes or set(changes) - allowed:
             raise ValueError("Choose a donor field to update.")
@@ -606,6 +650,14 @@ class DonorBook:
             not isinstance(changes["notes"], str) or len(changes["notes"]) > 2000
         ):
             raise ValueError("Keep notes under 2,000 characters.")
+        if "volunteer" in changes and not isinstance(changes["volunteer"], bool):
+            raise ValueError("Use true or false for Volunteer.")
+        if "uni" in changes:
+            if not isinstance(changes["uni"], str) or len(changes["uni"].strip()) > 40:
+                raise ValueError("Keep the Uni name under 40 characters.")
+            changes["uni"] = " ".join(changes["uni"].split())
+            # One option runs the tab: a Uni name puts the person on Volunteers, clearing it takes them off.
+            changes.setdefault("volunteer", bool(changes["uni"]))
         if expected_updated_at is not None and (
             type(expected_updated_at) not in (int, float)
             or not math.isfinite(expected_updated_at)
@@ -763,6 +815,34 @@ class DonorBook:
                     changed += 1
             self._save(data)
             return {"changed": changed, "reply": "Sorted is back in the amount order."}
+
+    def set_list_order(self, ids, school=None):
+        """The owner's drag in a Giki / Fast / LSE / LUMS tab or in a volunteer list: `ids` is that whole list in its new order.
+        Saved as 1..N (a donor is in one school only, so one number is enough); anyone not sent follows, in the usual order."""
+        if not isinstance(ids, list):
+            raise ValueError("Send the list in its new order.")
+        if school is not None and school not in dict(self.SCHOOLS):
+            raise ValueError("Choose Giki, Fast, LSE or LUMS.")
+        with self.lock:
+            data = self._load()
+            left = {
+                r["id"]: r
+                for r in data["records"]
+                if not r.get("deleted") and (school is None or self.school(r) == school)
+            }
+            rows = []
+            for i in ids:
+                if isinstance(i, str) and i in left:
+                    rows.append(left.pop(i))
+            rows += sorted(left.values(), key=lambda r: self.pinned_key(r) + self.queue_key(r))
+            changed = 0
+            for n, r in enumerate(rows, 1):
+                if r.get("list_order") == n:
+                    continue
+                r["list_order"] = n  # the order is not a donor edit: updated_at stays
+                changed += 1
+            self._save(data)
+            return {"changed": changed, "reply": "Order saved."}
 
     def delete(self, donor):
         r = self.resolve(donor)

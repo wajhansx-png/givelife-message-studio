@@ -73,13 +73,15 @@ for (const [width, height] of [
     await expect(page.locator('#btnGivelife')).toBeVisible();
   });
 
-test('Notes still covers the whole screen, and the menu comes back after it', async ({ page }) => {
+test('Notes sits beside the menu too (owner, 2026-12-22), and the menu works after it', async ({
+  page,
+}) => {
   await open(page, 1280, 720);
   await tap(page, 'notes');
   await expect(page.locator('#foundationNotes')).toBeVisible();
   await expect
     .poll(async () => (await page.locator('#foundationNotes').boundingBox()).x)
-    .toBeLessThan(2);
+    .toBeGreaterThan(40);
   await page.keyboard.press('Escape');
   await expect(page.locator('#foundationNotes')).toBeHidden();
   await tap(page, 'case');

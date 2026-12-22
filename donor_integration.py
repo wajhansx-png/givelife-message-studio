@@ -755,7 +755,12 @@ class DonorIntegration:
                 _, p = parse_contact(body["text"], body.get("name", ""))
                 if p == normalize_phone(self.app.OWNER_PHONE):
                     raise ValueError("Your own account is excluded.")
-            return self.book.add(body.get("name", ""), body.get("phone", ""), body.get("text", ""))
+            return self.book.add(
+                body.get("name", ""),
+                body.get("phone", ""),
+                body.get("text", ""),
+                volunteer=body.get("volunteer") is True,
+            )
         if action == "update":
             fields = {
                 k: v
@@ -770,6 +775,8 @@ class DonorIntegration:
                     "normal_amount",
                     "notes",
                     "phone",
+                    "volunteer",
+                    "uni",
                 )
             }
             if "phone" in fields and self.book.resolve(body.get("id", "")).get("phone"):
@@ -838,6 +845,8 @@ class DonorIntegration:
             return self.book.clear_flag("top_donor")
         if action == "top_order":
             return self.book.set_top_order(body.get("ids"))
+        if action == "list_order":
+            return self.book.set_list_order(body.get("ids"), body.get("school"))
         if action == "sorted_order":
             return self.book.set_sorted_order(body.get("ids"))
         if action == "sorted_reset":

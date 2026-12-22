@@ -219,7 +219,7 @@ server.set_left(25000)
 server.ENGINE.s["dm_enabled"] = False
 type(server.donors().team).JITTER = (0, 0)
 if "--donors" in sys.argv:
-    for i in range(20):
+    for i in range(int(os.environ.get("DEMO_DONORS", "20"))):  # DEMO_DONORS=600 for a long list
         row = server.donors().book.add("Demo donor " + str(i + 1), "1555" + str(1230000 + i))[
             "donor"
         ]

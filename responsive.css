@@ -2437,7 +2437,9 @@ html body #donorThanksDialog footer {
   position: relative;
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 0.8fr);
+  grid-template-columns:
+    minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr)
+    minmax(0, 0.8fr);
   align-items: stretch;
   border-top: 1px solid #252a35;
 }
@@ -9163,6 +9165,7 @@ html
   color: rgba(235, 235, 245, 0.45);
   font-size: 20px;
   line-height: 1;
+  pointer-events: none; /* the Case row's select lies under it: a tap on the › must reach the select */
 }
 html
   body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
@@ -15092,10 +15095,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr)
+      minmax(0, 0.9fr) minmax(0, 1.2fr) !important;
     grid-template-rows: 44px 50px !important;
     gap: 6px 5px !important;
     width: auto !important;
@@ -15864,10 +15866,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)
+      minmax(0, 1fr) minmax(0, 1.2fr) !important;
     column-gap: 4px !important;
   }
   html
@@ -15966,10 +15967,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)
+      minmax(0, 1fr) minmax(0, 1.2fr) !important;
     column-gap: 2px !important;
   }
   html
@@ -16298,6 +16298,14 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       #k
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
+    .donor-row[data-school='lums'] {
+    --sch: #ff6b7a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
     .donor-row
     > .donor-dm::after {
     background: rgba(61, 139, 255, 0.22) !important;
@@ -16372,7 +16380,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     border: 1px solid var(--tb, #2b2e41) !important;
     background: var(--tf, #1a1c26) !important;
@@ -16434,9 +16443,29 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs
+    > [data-tab='lums'] {
+    --tf: color-mix(in srgb, #ff6b7a 13%, #0e0f15);
+    --tb: color-mix(in srgb, #ff6b7a 32%, #0e0f15);
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
     > [data-tab='lse']:not([aria-selected='true'])
     > .tab-count {
     color: #b886ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > [data-tab='lums']:not([aria-selected='true'])
+    > .tab-count {
+    color: #ff6b7a !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -16640,7 +16669,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex: 0 0 calc((100% - 20px) / 5) !important;
     flex-direction: column !important;
@@ -16709,12 +16739,23 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs
+    > [data-tab='lums'] {
+    order: 16 !important;
+    --tc: #ff6b7a;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
     > :is(
       [data-tab='donated'],
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-name {
     font-size: 12px !important;
@@ -16733,7 +16774,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-count {
     font-size: 16px !important;
@@ -16752,7 +16794,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )[aria-selected='true'] {
     border-color: var(--tc) !important;
     background: color-mix(in srgb, var(--tc) 22%, #0c0c0e) !important;
@@ -16770,7 +16813,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )[aria-selected='true']
     > .tab-count {
     color: var(--tc) !important;
@@ -17355,7 +17399,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     )
     > .tab-name {
     font-size: 11.5px !important;
@@ -17414,7 +17459,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex-basis: calc((100% - 16px) / 5) !important;
   }
@@ -17432,7 +17478,8 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='volunteers'],
       [data-tab='giki'],
       [data-tab='fast'],
-      [data-tab='lse']
+      [data-tab='lse'],
+      [data-tab='lums']
     ) {
     flex: 1 1 calc(33.33% - 4px) !important;
     height: 44px !important;
@@ -17949,6 +17996,15 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
+    > button[data-tab='lums'] {
+    order: 9 !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
     > button[data-tab='donated'] {
     order: 9 !important;
   }
@@ -18012,6 +18068,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='donated'],
       [data-tab='volunteers']
     )
@@ -18053,6 +18110,16 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     > [data-tab='lse']
     .tab-name::before {
     background: #b886ff !important;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-tabs
+    > [data-tab='lums']
+    .tab-name::before {
+    background: #ff6b7a !important;
   }
   /* Messages screen: no filter panel, the page takes the whole width */
   html
@@ -18196,6 +18263,14 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-row[data-school='lse'] {
     --sch: #b886ff;
+  }
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded)
+    .donor-row[data-school='lums'] {
+    --sch: #ff6b7a;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22407,7 +22482,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
-    > :is([data-tab='giki'], [data-tab='fast'], [data-tab='lse'])
+    > :is([data-tab='giki'], [data-tab='fast'], [data-tab='lse'], [data-tab='lums'])
     .tab-name:not(#x):not(#y):not(#z):not(#w)::before {
     position: absolute !important;
     left: 9px !important;
@@ -22744,6 +22819,7 @@ html
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='sorted']
     ) {
     flex: 1 1 44px !important;
@@ -22781,6 +22857,7 @@ html
       [data-tab='giki'],
       [data-tab='fast'],
       [data-tab='lse'],
+      [data-tab='lums'],
       [data-tab='sorted']
     )
     > .tab-name {
@@ -22798,8 +22875,8 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
-    height: clamp(40px, calc((100vh - 292px) / 11), 56px) !important;
-    min-height: clamp(40px, calc((100vh - 292px) / 11), 56px) !important;
+    height: clamp(40px, calc((100vh - 292px) / 12), 56px) !important;
+    min-height: clamp(40px, calc((100vh - 292px) / 12), 56px) !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22836,8 +22913,8 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab]:not(#x):not(#y):not(#z):not(#w) {
-    height: clamp(40px, calc((100vh - 254px) / 11), 56px) !important;
-    min-height: clamp(40px, calc((100vh - 254px) / 11), 56px) !important;
+    height: clamp(40px, calc((100vh - 254px) / 12), 56px) !important;
+    min-height: clamp(40px, calc((100vh - 254px) / 12), 56px) !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -22845,7 +22922,7 @@ html
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs:not(#x):not(#y):not(#z):not(#w) {
-    gap: 5px !important;
+    gap: 3px !important;
     padding-bottom: 2px !important;
   }
   html
@@ -22855,7 +22932,7 @@ html
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-tabs
     > button[data-tab][data-tab='giki']:not(#x):not(#y):not(#z):not(#w) {
-    margin-top: 24px !important;
+    margin-top: 20px !important;
   }
 }
 
@@ -23579,6 +23656,3292 @@ html
     right: auto;
     left: 50%;
     transform: translateX(-50%);
+  }
+}
+
+/* Giki / Fast / LSE tabs: the place in the list shows before the name, like Top donors (the ≡ drag rules above are shared) */
+@media (min-width: 900px), (max-width: 899px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l):not(.giki)
+    #donorsPage#donorsPage:not(#m):not(.donor-expanded):is(
+      [data-list='giki'],
+      [data-list='fast'],
+      [data-list='lse'],
+      [data-list='lums']
+    )
+    .donor-row
+    .donor-name[data-rank]:not([data-rank='']):not(#x):not(#y):not(#z):not(#w)::before {
+    content: attr(data-rank) !important;
+    display: inline-block !important;
+    min-width: 24px !important;
+    margin-right: 6px !important;
+    color: #c9a85a !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* Giki and Volunteers rows: ≡ at the far right, hold and drag a person up or down (44px target; the row keeps room for it) */
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row[data-sort]:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+  padding-right: 50px !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip:not(#x):not(#y):not(#z):not(#w) {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #8e8e93 !important;
+  box-shadow: none !important;
+  cursor: grab !important;
+  touch-action: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip:disabled:not(#x):not(#y):not(#z):not(#w) {
+  opacity: 0.35 !important;
+  cursor: default !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row
+  > .vol-grip
+  svg:not(#x):not(#y):not(#z):not(#w) {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-row.gl-dragging:not(#x):not(#y):not(#z):not(#w) {
+  position: relative !important;
+  z-index: 3 !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-list.gl-sorting:not(#x):not(#y):not(#z):not(#w) {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Name menu, phone sheet: Move up / Move down as two quiet rows with an arrow at the right (computer uses the icon lines) */
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move:not(#x):not(#y):not(#z):not(#w)::after {
+  color: #0a84ff !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move[data-move='up']:not(#x):not(#y):not(#z):not(#w)::after {
+  content: '↑' !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .dp-switch-row.donor-menu-move[data-move='down']:not(#x):not(#y):not(#z):not(#w)::after {
+  content: '↓' !important;
+}
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  .donor-menu-move:disabled:not(#x):not(#y):not(#z):not(#w) {
+  opacity: 0.35 !important;
+}
+
+/* A donor picked for To DM today shows a lighter row in every tab except To DM today itself (where everyone is picked) */
+html
+  body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(
+    #l
+  )
+  #donorsPage#donorsPage:not([data-list='today'])
+  .donor-row[data-today='true']:not(#x):not(#y):not(#z):not(#w) {
+  background: #3a3a3c !important;
+  transition: background-color 0.2s ease !important;
+}
+
+/* Uni name (owner, 2026-12-20): the university in front of a person's name, on every tab, phone and computer (donors.js
+   paintUni puts it inside .donor-name). A quiet blue tag, never under 11px. */
+#donorsPage .donor-name > .donor-uni {
+  display: inline;
+  margin-right: 6px;
+  color: #6cb0ff;
+  font-weight: 700;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+#donorsPage .donor-name > .donor-uni::after {
+  content: ' ·';
+}
+
+/* LUMS tab (owner, 2026-12-21): seven tiles (Sorted, Donated, Volunteers, Giki, Fast, LSE, LUMS) share row 1 from 360px up. The tile starts from its own word's width, so all seven fit on a 360-380px phone (below 360 the row wraps 5 + 2: Sorted, Donated, Volunteers, Giki, Fast, then LSE and LUMS wide). */
+@media (min-width: 360px) and (max-width: 380.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is(
+      [data-tab='donated'],
+      [data-tab='volunteers'],
+      [data-tab='giki'],
+      [data-tab='fast'],
+      [data-tab='lse'],
+      [data-tab='lums'],
+      [data-tab='sorted']
+    ) {
+    flex-basis: 0 !important;
+  }
+}
+
+/* ======================= Phone main screen: picture A "Like WhatsApp" (owner, 2026-12-22) =======================
+   A chat header (round G with the WhatsApp dot, case name, money left, Auto), one small pill (last sent), the message
+   in the middle of the screen, Pictures · Rewrite · ‹ › under it, then one row Test · Timer · Send to GiveLife and the
+   tabs on one quiet band. Phones only (under 600px); tablet and computer keep their own layout. */
+.tg-more {
+  white-space: pre;
+}
+#ui2SentPill,
+#ui2SetupCase .cl-left {
+  display: none;
+}
+#ui2SetupCase .cl-go i {
+  font-style: normal;
+}
+@media (max-width: 599.98px) {
+  .tg-more {
+    display: none;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home {
+    background: #0b141a !important;
+    gap: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0 !important;
+    height: 60px !important;
+    margin: -8px -12px 0 !important;
+    padding: 0 6px 0 8px !important;
+    border: 0 !important;
+    background: #111b21 !important;
+    flex: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #leftChip {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection {
+    position: relative !important;
+    order: 1 !important;
+    flex: none !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection::before {
+    content: 'G' !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    flex: none !important;
+    border-radius: 50% !important;
+    background: #d7192a !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection::after {
+    content: '' !important;
+    position: absolute !important;
+    right: 3px !important;
+    bottom: 3px !important;
+    width: 13px !important;
+    height: 13px !important;
+    border: 2px solid #111b21 !important;
+    border-radius: 50% !important;
+    background: #f0aa28 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection[data-state='online']::after {
+    background: #30d158 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection:is([data-state='offline'], [data-state='error'])::after {
+    background: #ff453a !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #live {
+    order: 3 !important;
+    flex: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline {
+    position: static !important;
+    order: 2 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 52px !important;
+    display: grid !important;
+    grid-template-columns: auto auto 1fr !important;
+    grid-template-rows: auto auto !important;
+    align-content: center !important;
+    align-items: center !important;
+    justify-items: start !important;
+    gap: 2px 5px !important;
+    padding: 0 6px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline[hidden] {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > svg,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go
+    i {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-name {
+    grid-area: 1 / 1 / 2 / 3 !important;
+    max-width: 100% !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    line-height: 20px !important;
+    color: #e9edef !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go {
+    grid-area: 1 / 3 !important;
+    margin: 0 !important;
+    color: #9fb0b9 !important;
+    font-size: 18px !important;
+    line-height: 20px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-left {
+    display: block !important;
+    grid-area: 2 / 1 !important;
+    color: #9fb0b9 !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why {
+    grid-area: 2 / 2 / 3 / 4 !important;
+    max-width: 100% !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill {
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    opacity: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill[hidden] {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill
+    > span {
+    padding: 5px 12px !important;
+    border-radius: 9px !important;
+    background: #182229 !important;
+    color: #9fb0b9 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 16px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill.is-off
+    > span {
+    background: #3a1d1f !important;
+    color: #ff9b95 !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat {
+    justify-content: safe center !important;
+    padding: 44px 0 12px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat
+    > .message {
+    width: calc(100% - 20px) !important;
+    margin: 0 auto !important;
+    padding: 13px 15px !important;
+    border-radius: 18px !important;
+    line-height: 1.42 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain.ui2-inmsg {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain
+    .ui2-gbtn,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain
+    #ui2VerNav {
+    background: #1f2c33 !important;
+    border: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    margin: 0 -12px !important;
+    padding: 10px 12px 0 !important;
+    background: #111b21 !important;
+    width: calc(100% + 24px) !important;
+    max-width: none !important;
+    align-self: auto !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send {
+    flex-direction: row !important;
+    gap: 10px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex: 0 0 176px !important;
+    gap: 8px !important;
+    order: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > .group-two {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    order: 2 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker {
+    padding: 0 6px !important;
+    gap: 6px !important;
+    background: #1f2c33 !important;
+    font-size: 14px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker::after {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: currentColor !important;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: currentColor !important;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 7.5V12l3 2'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 7.5V12l3 2'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row
+    > .gb-name {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row
+    > .gb-name
+    > .last-sent.ui2-why {
+    display: block !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore:has(> .test-row:is([data-progress], :has(.ui2-why)))
+    > #ui2GroupPicker {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife {
+    font-size: 16px !important;
+    padding: 0 6px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name
+    > .last-sent:not(.ui2-why) {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name
+    > .last-sent.ui2-why {
+    margin: 0 !important;
+    font-size: 12px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo {
+    gap: 8px !important;
+    font-size: 13px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo
+    > b {
+    padding: 6px 9px !important;
+    font-size: 13px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .foot {
+    margin: 0 -12px !important;
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom)) !important;
+    background: #111b21 !important;
+    border: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab {
+    background: transparent !important;
+    color: #8d9ba3 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab[aria-current='true'],
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab[aria-current='true']
+    * {
+    background: transparent !important;
+    color: #fff !important;
+  }
+}
+@media (max-width: 374.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex-basis: 120px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker {
+    flex-direction: column !important;
+    gap: 3px !important;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    font-size: 11.5px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 299px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex-basis: 104px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    font-size: 13.5px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo {
+    gap: 4px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* picture A, small phones: a running Test drops its icon so the words fit; a short phone gives the message more room */
+@media (max-width: 374.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row:is([data-progress], :has(.ui2-why))::before {
+    display: none !important;
+  }
+}
+@media (max-width: 599.98px) and (max-height: 640px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    height: 52px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat {
+    padding: 38px 0 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill {
+    top: -3px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat
+    > .message {
+    padding: 9px 13px !important;
+  }
+}
+
+@media (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+}
+
+/* picture A: › ends where the thumb rests (under 80% of the width); the very small phone has 6px side room, not 12 */
+@media (min-width: 340px) and (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain.ui2-inmsg {
+    padding-right: 45px !important;
+  }
+}
+@media (max-width: 299.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    margin: -8px -6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    width: calc(100% + 12px) !important;
+    margin: 0 -6px !important;
+    padding: 10px 6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .foot {
+    margin: 0 -6px !important;
+    padding-right: 6px !important;
+    padding-left: 6px !important;
+  }
+}
+
+/* ---------- Easy steps (owner, 2026-12-22: "everything easy"): Prepare case, Settings, Report ---------- */
+/* Settings: a solid page. The message behind it showed through its words. */
+html body.ui2:not(#z0):not(#z1):not(#z2):not(#z3) dialog#set {
+  background-color: var(--bg) !important;
+}
+/* Typing in a step without Test (Volunteer request): only the typing tools show, so 9 buttons become 6. */
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(#z9)
+  dialog.case-sheet
+  .cr-page:has(.cr-etools:not([hidden]))
+  > .cr-tools2 {
+  display: none !important;
+}
+/* Phone: the typing tools are an icon over a short word, so no word is cut. */
+@media (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    )
+    dialog.case-sheet
+    .cr-msg
+    .cr-etools
+    .cr-etool {
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+  /* The poster step: its Back and Next look like the ones on every other step. */
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    )
+    dialog.poster-dialog[data-return-route='case']
+    .donor-form-actions
+    > button {
+    border-color: transparent !important;
+    font-size: 15.5px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    )
+    dialog.poster-dialog
+    .poster-lead {
+    white-space: normal !important;
+  }
+  /* Report: the Giki cards have no buttons, so the name takes the whole card (it was cut to "G"). */
+  html
+    body:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10)
+    dialog.report-dialog
+    .auto-card[data-giki='1']
+    .auto-head {
+    display: block !important;
+  }
+}
+/* Smallest phones: "DM Important Donors" is whole. */
+@media (max-width: 359.98px) {
+  html
+    body:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10)
+    dialog.report-dialog
+    .auto-identity
+    h4 {
+    white-space: normal !important;
+    font-size: 13.5px !important;
+  }
+}
+/* Computer, poster step: Pictures sits in the right column under the files, not over Next. */
+@media (min-width: 1180px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3)
+    dialog.poster-dialog[data-return-route='case']
+    > .pictures-row {
+    grid-column: 3 / 5 !important;
+    grid-row: 8 !important;
+  }
+}
+/* Main (a small house, bottom left of every step): one tap to the main screen. */
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11)
+  .cr-home {
+  display: none !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11)
+  :is(
+    dialog.case-sheet.cr-full:has(.cr-page):not(.cr-typing),
+    dialog.poster-dialog[data-return-route='case']
+  )
+  > .cr-home {
+  position: fixed !important;
+  left: 16px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  z-index: 8;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 56px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+@media (max-width: 899.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11)
+    dialog.case-sheet.cr-full:has(.cr-page):not(.cr-typing)
+    > #csFoot {
+    padding-left: 84px !important;
+  }
+}
+@media (max-width: 1179.98px) {
+  /* the poster step: Next and Back stay on the screen on a short phone (they were below the fold) */
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11)
+    dialog.poster-dialog[data-return-route='case']
+    > .donor-form-actions {
+    position: sticky !important;
+    bottom: -12px !important;
+    flex-wrap: nowrap !important;
+    margin-bottom: -12px !important;
+    padding-bottom: 12px !important;
+    z-index: 7;
+    padding-left: 72px !important;
+    background: #0b0d12 !important;
+  }
+}
+@media (max-width: 599.98px) and (max-height: 760px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    dialog.case-sheet.cr-full:has(.cr-page)
+    > .cr-home {
+    bottom: 6px !important;
+  }
+}
+/* computer: beside the Back in the top left corner */
+@media (min-width: 1180px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    :is(dialog.case-sheet.cr-full, dialog.poster-dialog[data-return-route='case'])
+    > .cr-home {
+    top: 10px !important;
+    bottom: auto !important;
+    left: 126px !important;
+    flex-direction: row;
+    gap: 6px;
+    width: 84px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 359.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13)
+    dialog.poster-dialog[data-return-route='case']
+    > .donor-form-actions
+    > button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+}
+
+/* ---------- More (owner, 2026-12-22, "extremely easier"): icon buttons, one word each, one screen, no scroll ---------- */
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet {
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  background: #111b21 !important;
+  color: #e9edef !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grip {
+  margin: 0 auto !important;
+  width: 36px;
+  background: #3b4a54;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-h {
+  margin: 6px 4px 10px !important;
+  font-size: 18px !important;
+  font-weight: 700;
+  line-height: 28px !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-x {
+  top: 11px !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume) {
+  position: relative;
+  grid-column: span 2;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: auto !important;
+  min-height: 0 !important;
+  height: 84px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: #1f2c33 !important;
+  box-shadow: none !important;
+  color: #e9edef !important;
+  text-align: center !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)::after {
+  content: none !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > .ui2-mi {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: #aebac1;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > b {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+  white-space: nowrap;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 15px !important;
+  color: #a6b3bb !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume):active {
+  background: #33454f !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > .ui2-tile.ui2-tile-giki {
+  grid-column: span 3;
+  flex-direction: row !important;
+  gap: 10px !important;
+  height: 60px !important;
+  background: #2a3942 !important;
+}
+@media (max-width: 359.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > :is(.ui2-tile, .ui2-resume)
+    > b {
+    font-size: 13px !important;
+  }
+}
+@media (max-width: 299.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > :is(.ui2-tile, .ui2-resume)
+    > b {
+    font-size: 11.5px !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > .ui2-tile[data-dup] {
+    display: none !important;
+  }
+}
+/* computer: seven buttons, so the last one fills its row */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > .ui2-tile[data-last] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Donors: the list kept on the phone is on the screen while the fresh one is on its way. DM waits for the fresh one. */
+html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important, .send-donors) {
+  opacity: 0.5 !important;
+  pointer-events: none !important;
+}
+
+/* Computer: Notes and Thank donors also stay beside the left menu (owner, 2026-12-22: "left side bar no button is
+   clickable"). They used to cover it, so the menu was gone or dead there. new-ui.js works the menu by place while a
+   window is open; .ui2-hover is its mouse-over. Notes in Full screen still takes the whole screen. */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes[open]:not(:fullscreen) {
+    inset: 0 0 0 var(--ui2-side, 0px) !important;
+    width: calc(100vw - var(--ui2-side, 0px)) !important;
+    max-width: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes::backdrop {
+    background: linear-gradient(
+      90deg,
+      transparent var(--ui2-side, 0px),
+      #242424 var(--ui2-side, 0px)
+    ) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorThanksDialog[open] {
+    left: var(--ui2-side, 0px) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorThanksDialog::backdrop {
+    background: linear-gradient(
+      90deg,
+      transparent var(--ui2-side, 0px),
+      #05070c var(--ui2-side, 0px)
+    ) !important;
+  }
+  html.ui2-on-menu,
+  html.ui2-on-menu dialog[open] {
+    cursor: pointer;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    .ui2-tab.ui2-hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #fff !important;
+  }
+}
+
+/* ===== Computer (owner, 2026-12-22, the approved picture). new-ui.js sets body.ui2-desk (>=900px) and
+   body.ui2-desk-xl (>=1600px: everything bigger). Phone and tablet are not touched. ===== */
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home {
+    grid-template-columns: 216px minmax(0, 1fr) !important;
+    grid-template-rows: 0 minmax(0, 1fr) !important;
+    column-gap: 0 !important;
+    row-gap: 0 !important;
+    padding: 0 !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min {
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+  }
+  /* --- side bar --- */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > .foot {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden auto !important;
+    padding: 14px 12px 12px !important;
+    background: #1a1a23 !important;
+    border-right: 1px solid #262631 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    > .foot
+    > #ui2Tabs {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: repeat(9, auto) minmax(8px, 1fr) auto !important;
+    gap: 0 6px !important;
+    flex: 1 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    > .foot
+    > #ui2Tabs::before {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > :is(.ui2-tab, .ui2-rail-hide) {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab
+    > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: inherit !important;
+    color: inherit !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab
+    > svg {
+    flex: none !important;
+    margin: 0 !important;
+    color: inherit !important;
+  }
+  /* the case box: name (the Case page), money left (pencil), what to do next (Prepare case) */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='case'] {
+    grid-area: 1 / 1 / 2 / 3 !important;
+    justify-content: flex-start !important;
+    height: 44px !important;
+    padding: 6px 12px 0 !important;
+    border-radius: 14px 14px 0 0 !important;
+    background: #262631 !important;
+    color: #b4b7c3 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='case']
+    > svg {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='case'][aria-current='true'] {
+    color: #fff !important;
+    outline: 1px solid #6c7bdc !important;
+    outline-offset: -1px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip {
+    grid-area: 2 / 1 / 3 / 3 !important;
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #262631 !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    font-size: 21px !important;
+    font-weight: 700 !important;
+    white-space: nowrap;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip
+    > .lw {
+    display: inline !important;
+    position: static !important;
+    color: #b4b7c3 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    margin: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip::before {
+    content: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip::after {
+    content: '' !important;
+    display: block !important;
+    position: static !important;
+    flex: none;
+    width: 17px !important;
+    height: 17px !important;
+    margin: 0 0 0 auto !important;
+    border: 0 !important;
+    background: #b4b7c3 !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020h9M16.5%203.5a2.1%202.1%200%200%201%203%203L7%2019l-4%201%201-4z%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+    mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020h9M16.5%203.5a2.1%202.1%200%200%201%203%203L7%2019l-4%201%201-4z%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline {
+    grid-area: 3 / 1 / 4 / 3 !important;
+    position: static !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-top: 1px solid #363642 !important;
+    border-radius: 0 0 14px 14px !important;
+    background: #262631 !important;
+    box-shadow: none !important;
+    color: #ffb340 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    text-align: left !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline[hidden] {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > :is(svg, .cl-name, .cl-left),
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go
+    > i {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffb340 !important;
+    font: inherit !important;
+    text-align: left !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why.is-ok {
+    color: #4cd964 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go {
+    display: block !important;
+    flex: none;
+    margin: 0 !important;
+    color: inherit !important;
+    font-size: 18px !important;
+  }
+  /* Message, Donors, Chat: big */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat']) {
+    grid-column: 1 / 3 !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    height: 46px !important;
+    padding: 0 12px !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: #d9dbe4 !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat'])
+    > svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='message'] {
+    grid-row: 4 !important;
+    margin-top: 12px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='donors'] {
+    grid-row: 5 !important;
+    margin-top: 4px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='chat'] {
+    grid-row: 6 !important;
+    margin-top: 4px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab
+    .ui2-todm {
+    margin-left: auto !important;
+    color: #a8abb8;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  /* the rest: two in a row */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    ) {
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 44px !important;
+    margin-top: 6px !important;
+    padding: 0 4px !important;
+    border-radius: 11px !important;
+    background: #22222c !important;
+    color: #d0d2dc !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    )
+    > svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='giki'] {
+    grid-area: 7 / 1 / 8 / 2 !important;
+    margin-top: 21px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='giki2'] {
+    grid-area: 7 / 2 / 8 / 3 !important;
+    margin-top: 21px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='thanks'] {
+    grid-area: 8 / 1 / 9 / 2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='report'] {
+    grid-area: 8 / 2 / 9 / 3 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='notes'] {
+    grid-area: 9 / 1 / 10 / 2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='settings'] {
+    grid-area: 9 / 2 / 10 / 3 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    > .foot
+    > #ui2Tabs::after {
+    content: '' !important;
+    display: block !important;
+    position: static !important;
+    grid-area: 7 / 1 / 8 / 3 !important;
+    align-self: start !important;
+    width: auto !important;
+    height: 1px !important;
+    margin: 10px 4px 0 !important;
+    background: #2c2c37 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='message'],
+      [data-tab='donors'],
+      [data-tab='chat'],
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    )[aria-current='true'] {
+    background: #343a5c !important;
+    color: #fff !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='message'],
+      [data-tab='donors'],
+      [data-tab='chat'],
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    ):is(:hover, .ui2-hover):not([aria-current='true']) {
+    background: #2b2b37 !important;
+    color: #fff !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > :is(.ui2-tab[data-tab='more'], .ui2-rail-hide) {
+    grid-row: 11 !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #a8abb8 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='more'] {
+    grid-column: 1 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-rail-hide {
+    grid-column: 2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-rail-hide
+    > :is(span, b) {
+    font: inherit !important;
+    font-size: 11px !important;
+    line-height: 14px !important;
+    color: inherit !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-rail-hide
+    > span {
+    font-size: 17px !important;
+    line-height: 17px !important;
+  }
+  /* folded strip: icons only */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-rail-min
+    #ui2Tabs
+    > :is(#leftChip, #ui2SetupCase),
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-rail-min
+    #ui2Tabs
+    .ui2-todm {
+    display: none !important;
+  }
+  /* --- the middle --- */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > .brandbar {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace {
+    grid-column: 2 !important;
+    grid-row: 1 / -1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: safe center !important;
+    gap: 0 !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden auto !important;
+    margin: 0 !important;
+    padding: 16px 24px !important;
+    max-width: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > :is(.ui2-status-row, #card, #ui2GnavMain, aside.side) {
+    flex: none !important;
+    align-self: center !important;
+    width: min(690px, 100%) !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > .ui2-status-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    position: static !important;
+    height: 44px !important;
+    margin-bottom: 10px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #c4c6d0 !important;
+    font-size: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection::before {
+    content: '' !important;
+    display: block !important;
+    position: static !important;
+    width: 9px !important;
+    height: 9px !important;
+    border-radius: 9px;
+    background: #30d158 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection::after {
+    content: 'WhatsApp connected' !important;
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    background: none !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection:not([data-state='online']) {
+    color: #ffb340 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection:not([data-state='online'])::before {
+    background: #ffb340 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection[data-state='offline']::after {
+    content: 'WhatsApp is off \00b7  Connect' !important;
+    font-weight: 700 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection:not([data-state='online'], [data-state='offline'])::after {
+    content: 'Checking WhatsApp\2026' !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #live {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 9px !important;
+    width: auto !important;
+    height: 44px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #live::before {
+    content: 'Auto' !important;
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    background: none !important;
+    color: #c4c6d0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  /* the message */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #card
+    > #chat {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    #card
+    #groupPreview {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 17px 22px 15px !important;
+    border-radius: 18px !important;
+  }
+  /* Rewrite, what goes with it, ‹ 2 of 6 › */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > #ui2GnavMain {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    position: static !important;
+    height: 44px !important;
+    margin: 8px 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > button {
+    display: flex !important;
+    flex: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #d0d2dc !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > button:hover {
+    background: #23232e !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > .ui2-rewrite {
+    order: 1;
+    margin-left: -10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > .ui2-pics {
+    order: 2;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > #ui2VerNav {
+    order: 3;
+    display: flex !important;
+    align-items: center !important;
+    width: auto !important;
+    height: 44px !important;
+    margin: 0 -10px 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > button {
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #c4c6d0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 96px !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+    color: #c4c6d0 !important;
+    font-size: 14px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count
+    > b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count
+    > small {
+    margin-top: 2px;
+    color: #b4b7c3;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count
+    > small.was {
+    color: #4cd964;
+  }
+  /* gone: their facts are on the buttons now */
+  html body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x) #ui2Today,
+  html body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x) #ui2SendFiles,
+  html body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x) #ui2VerRow {
+    display: none !important;
+  }
+  /* Timer & groups, Test group, Send to GiveLife */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > aside.side {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > aside.side
+    > .action-rail {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .action-rail
+    > .group-send {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr) !important;
+    gap: 0 12px !important;
+    align-items: stretch !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > :is(.group-two, .ui2-group-more) {
+    display: contents !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > .group-two
+    > .grp-card {
+    grid-area: 1 / 3 / 2 / 4 !important;
+    display: block !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > .group-two
+    > .grp-card
+    > .send-row {
+    display: flex !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > :is(.ui2-other-groups, .ui2-later-panel, #groupStatus) {
+    grid-column: 1 / -1 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #ui2GroupPicker {
+    grid-area: 1 / 1 / 2 / 2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    .test-row {
+    grid-area: 1 / 2 / 2 / 3 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row) {
+    display: grid !important;
+    grid-template-columns: 20px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-content: center !important;
+    justify-content: stretch !important;
+    gap: 3px 12px !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 62px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: #2a2a35 !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    text-align: left !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row):hover {
+    background: #333341 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #ui2GroupPicker[aria-expanded='true'] {
+    outline: 1px solid #6c7bdc !important;
+    outline-offset: -1px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)::before {
+    content: '' !important;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: center;
+    display: block !important;
+    position: static !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    background: currentColor !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #ui2GroupPicker::before {
+    -webkit-mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%207v5l3%202%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+    mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%207v5l3%202%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    .test-row::before {
+    -webkit-mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%203h6M10%203v6l-5%209a2%202%200%200%200%201.8%203h10.4a2%202%200%200%200%201.8-3l-5-9V3M7.5%2015h9%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+    mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%203h6M10%203v6l-5%209a2%202%200%200%200%201.8%203h10.4a2%202%200%200%200%201.8-3l-5-9V3M7.5%2015h9%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #ui2GroupPicker::after {
+    content: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    .test-row
+    > .gb-name {
+    display: contents !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    .tg-word {
+    grid-area: 1 / 2 / 2 / 3;
+    display: block !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    .tg-more {
+    display: inline !important;
+    font: inherit !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    small {
+    grid-area: 2 / 2 / 3 / 3;
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #b4b7c3 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    opacity: 1 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 62px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+    background: #0066e0 !important;
+    color: #fff !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife::before {
+    content: '' !important;
+    display: block !important;
+    position: static !important;
+    flex: none;
+    width: 22px !important;
+    height: 22px !important;
+    margin: 0 !important;
+    background: currentColor !important;
+    -webkit-mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27m22%202-7%2020-4-9-9-4zM22%202%2011%2013%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+    mask: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.9%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27m22%202-7%2020-4-9-9-4zM22%202%2011%2013%27/%3E%3C/svg%3E')
+      center / contain no-repeat;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    min-width: 0 !important;
+    font-size: 17px !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    white-space: nowrap;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > small {
+    display: block !important;
+    position: static !important;
+    margin: 3px 0 0 !important;
+    color: inherit !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    opacity: 1 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)[data-wa='offline']
+    #main-workspace
+    .group-send
+    #btnGivelife {
+    background: #2a2a35 !important;
+    color: #b4b7c3 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .ui2-undo:not([hidden]) {
+    justify-content: space-between !important;
+    padding: 0 9px 0 16px !important;
+    background: #2a2a35 !important;
+    color: #fff !important;
+    font-size: 15.5px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .ui2-undo
+    > b {
+    display: flex !important;
+    align-items: center !important;
+    height: 44px !important;
+    padding: 0 18px !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 15px !important;
+  }
+}
+@media (min-width: 1280px) {
+  /* centred on the SCREEN, not on the page beside the side bar */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace {
+    padding-right: 240px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min
+    > #main-workspace {
+    padding-right: 88px !important;
+  }
+}
+/* a big screen: everything grows */
+@media (min-width: 1600px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home {
+    grid-template-columns: 270px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min {
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > .foot {
+    padding: 18px 15px 15px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace {
+    padding-right: 294px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min
+    > #main-workspace {
+    padding-right: 88px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > :is(.ui2-status-row, #card, #ui2GnavMain, aside.side) {
+    width: min(862px, 100%) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='case'] {
+    height: 50px !important;
+    font-size: 16px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip {
+    height: 54px !important;
+    font-size: 26px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip
+    > .lw {
+    font-size: 16px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline {
+    height: 54px !important;
+    font-size: 17px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat']) {
+    height: 56px !important;
+    font-size: 20px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat'])
+    > svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab
+    .ui2-todm {
+    font-size: 16px;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    ) {
+    height: 54px !important;
+    font-size: 16px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    )
+    > svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > :is(.ui2-tab[data-tab='more'], .ui2-rail-hide) {
+    height: 56px !important;
+    font-size: 13px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > .ui2-status-row {
+    height: 52px !important;
+    margin-bottom: 12px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection::after,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #live::before {
+    font-size: 17px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > #main-workspace
+    > #ui2GnavMain {
+    height: 52px !important;
+    margin: 10px 0 15px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > button {
+    height: 52px !important;
+    font-size: 17px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count
+    > b {
+    font-size: 17px;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2GnavMain
+    > #ui2VerNav
+    > .ui2-ver-count
+    > small {
+    font-size: 14px;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row),
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife {
+    height: 76px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    .tg-word {
+    font-size: 19px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name {
+    font-size: 21px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    small,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > small {
+    font-size: 14.5px !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection {
+    flex: 0 0 auto !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection[data-state='online']::after {
+    color: #c4c6d0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #whatsappConnection:not([data-state='online'])::after {
+    color: #ffb340 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .ui2-status-row
+    > #live
+    > #auto {
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    small::before,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    small::before {
+    content: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    small,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    small {
+    text-transform: none !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .action-rail
+    > .group-send {
+    position: relative !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > small {
+    align-self: flex-start !important;
+    width: auto !important;
+    text-align: left !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)[data-wa='offline']
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > small {
+    font-size: 0 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)[data-wa='offline']
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > small::after {
+    content: 'Connect WhatsApp first' !important;
+    font-size: 12px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    :is(#ui2GroupPicker, .test-row)
+    .tg-more {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    .test-row
+    .tg-more {
+    display: inline !important;
+  }
+}
+@media (min-width: 900px) {
+  /* an open Timer & groups list lies over the row above it */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > #ui2GnavMain
+    > * {
+    z-index: auto !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    > aside.side {
+    position: relative !important;
+    z-index: 20 !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > .group-two
+    > .grp-card,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    > .group-two
+    > .grp-card
+    > .send-row {
+    justify-self: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why.is-plain,
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why.is-plain
+    + .cl-go {
+    color: #d0d2dc !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)[data-view='dm']
+    #main-workspace
+    .action-rail
+    > .group-send {
+    display: none !important;
+  }
+}
+@media (min-width: 900px) {
+  /* while it sends (and for a moment after), the progress words take the last-time line's place */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife[data-progress]
+    > .gb-name
+    > .last-sent {
+    display: none !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    #main-workspace
+    .group-send
+    #btnGivelife
+    > .gb-name
+    > .gb-progress {
+    display: block !important;
+    margin: 3px 0 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    align-self: flex-start !important;
+  }
+}
+/* narrow computer: the side bar keeps its old 196px, so the Donors top row beside it stays on one line */
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home {
+    grid-template-columns: 196px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min {
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > .foot {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip {
+    font-size: 19px !important;
+    gap: 4px !important;
+    padding: 0 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline {
+    padding: 0 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    ) {
+    gap: 5px !important;
+    padding: 0 2px !important;
+    font-size: 12.5px !important;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip.is-long {
+    font-size: 16px !important;
   }
 }
 

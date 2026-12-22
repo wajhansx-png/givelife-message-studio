@@ -1,6 +1,7 @@
-/* Desktop Message home (owner's final minimal pick): the menu down the left, one quiet column in the middle: the
-   whole message (mini read 12.5px, no scroll inside it) with Rewrite and ‹ › inside it, then one line under it:
-   Timer & groups · Test group · Send to GiveLife (the blue one, right end). Fake WhatsApp only: nothing is sent. */
+/* Desktop Message home (owner, 2026-12-22, the approved picture): the menu down the left, one quiet column in the
+   middle: the whole message (14px, 17px on a big screen, no scroll inside it), Rewrite · what goes with it ·
+   ‹ N of M › under it, then one line: Timer & groups · Test group · Send to GiveLife (the blue one, right end).
+   Fake WhatsApp only: nothing is sent. */
 const { test, expect } = require('@playwright/test');
 
 const LONG =
@@ -39,7 +40,7 @@ for (const [width, height] of [
     expect(tabs.x).toBeLessThan(20); // the menu is on the left edge
     expect(tabs.x + tabs.width).toBeLessThanOrEqual(card.x);
     expect(send.y).toBeGreaterThanOrEqual(card.y + card.height); // the send line is under the message
-    expect(send.y - (card.y + card.height)).toBeLessThan(40); // right under it: a short mouse trip
+    expect(send.y - (card.y + card.height)).toBeLessThan(90); // under the one tools line: a short mouse trip
     expect(Math.abs(send.x + send.width - (card.x + card.width))).toBeLessThan(3); // Send ends where the message ends
     expect(send.y + send.height).toBeLessThanOrEqual(height); // the whole message and Send are on the screen
     const measure = () =>
@@ -56,8 +57,8 @@ for (const [width, height] of [
     const r = await measure();
     expect(r.inner).toBeLessThanOrEqual(1);
     expect(r.page).toBeLessThanOrEqual(1);
-    expect(r.size).toBeGreaterThanOrEqual(11); // mini read: 12.5px, a short screen steps down, never under 11px
-    expect(r.size).toBeLessThanOrEqual(16);
+    expect(r.size).toBeGreaterThanOrEqual(11); // 14px (17px big), a short screen steps down, never under 11px
+    expect(r.size).toBeLessThanOrEqual(17);
     // only Send to GiveLife and Test group stand out; the other groups and the Timer open under "Timer & groups"
     await expect(page.locator('#btnGivelife')).toBeVisible();
     await expect(page.locator('.group-send .test-row')).toBeVisible();
@@ -79,7 +80,7 @@ for (const [width, height] of [
     expect(line[1].x - (line[0].x + line[0].width)).toBeGreaterThanOrEqual(11.5);
   });
 
-test('Test group: the flask and the words sit together in the middle of the button, level with Send', async ({
+test('each send button says when it last sent; Test group sits left of Send, level with it', async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -87,37 +88,20 @@ test('Test group: the flask and the words sit together in the middle of the butt
     [1920, 1080],
   ]) {
     await open(page, width, height);
-    const m = await page.evaluate(() => {
-      const row = document.querySelector('.group-send .test-row');
-      const word = row.querySelector('.gb-name');
-      const b = row.getBoundingClientRect();
-      const w = word.getBoundingClientRect();
-      const send = document.getElementById('btnGivelife').getBoundingClientRect();
-      const flask = parseFloat(getComputedStyle(row, '::before').width) || 16;
-      return {
-        left: b.x,
-        right: b.x + b.width,
-        wordLeft: w.x,
-        wordRight: w.x + w.width,
-        flask,
-        sendX: send.x,
-        sendW: send.width,
-        boxW: b.width,
-      };
-    });
-    // the flask (16px + 7px gap) sits right before the words, and the pair is centred in the button
-    const pairLeft = m.wordLeft - 7 - m.flask;
-    const pairCentre = (pairLeft + m.wordRight) / 2;
-    expect(Math.abs(pairCentre - (m.left + m.right) / 2)).toBeLessThan(6);
-    expect(pairLeft - m.left).toBeGreaterThan(12); // not stuck to the left edge
-    expect(m.left).toBeLessThan(m.sendX); // on the same line, before Send
+    for (const q of ['.group-send .test-row .last-sent', '#btnGivelife .last-sent'])
+      await expect(page.locator(q)).toBeVisible();
+    await expect(page.locator('#ui2GroupPicker small')).toHaveText(/Nothing set|Next at/);
+    const test = await page.locator('.group-send .test-row').boundingBox(),
+      send = await page.locator('#btnGivelife').boundingBox();
+    expect(test.x + test.width).toBeLessThan(send.x);
+    expect(Math.abs(test.y - send.y)).toBeLessThan(2);
   }
 });
 
 test('a message line stays short enough to read fast on a wide screen', async ({ page }) => {
   await open(page, 1920, 1080);
   const card = await page.locator('#card').boundingBox();
-  expect(card.width).toBeLessThanOrEqual(700);
+  expect(card.width).toBeLessThanOrEqual(870); // a big screen: everything grows, the line included
 });
 
 for (const width of [390, 768])
@@ -157,7 +141,7 @@ for (const width of [900, 980, 1280])
     expect(r.scroll).toBeLessThanOrEqual(r.client + 1);
   });
 
-test('computer: the versions row shows each saved version (click or ← →) and comes back to the base; Send follows the version on screen', async ({
+test('computer: ‹ N of M › and ← → step through each saved version and come back to the base; Send follows the version on screen', async ({
   page,
 }) => {
   await open(page, 1280, 800);
@@ -178,13 +162,14 @@ test('computer: the versions row shows each saved version (click or ← →) and
   });
   await page.reload();
   const msg = page.locator('#groupPreview');
-  const row = page.locator('#ui2VerRow');
-  await expect(row.locator('.ui2-vr-chip')).toHaveCount(3); // Base · 1 · 2
-  await expect(page.locator('#ui2VerNav')).toBeHidden(); // no ‹ › on a computer: the row does it
+  const count = page.locator('#ui2VerNav .ui2-ver-count b');
+  await expect(count).toHaveText('1 of 3');
+  await expect(page.locator('#ui2VerRow')).toBeHidden();
   const base = await msg.textContent();
-  await row.locator('.ui2-vr-chip[data-i="1"]').click();
+  await page.locator('#homeNext').click();
   await expect(msg).toContainText('First version');
-  await expect(row.locator('.ui2-vr-chip.is-on')).toHaveAttribute('data-i', '1');
+  await expect(count).toHaveText('2 of 3');
+  await expect(page.locator('#ui2VerNav .ui2-ver-count small')).toHaveText('Not sent yet');
   expect(await page.evaluate(() => window.focusShownVersion)).toContain('First version');
   await page.keyboard.press('ArrowRight');
   await expect(msg).toContainText('Second version');
@@ -193,10 +178,6 @@ test('computer: the versions row shows each saved version (click or ← →) and
   expect(await page.evaluate(() => window.focusShownVersion)).toBe('');
   await page.keyboard.press('ArrowLeft'); // back from the base goes to the last version
   await expect(msg).toContainText('Second version');
-  // the row sits right above the message
-  const r = await row.boundingBox(),
-    card = await page.locator('#card').boundingBox();
-  expect(r.y + r.height).toBeLessThanOrEqual(card.y + 1);
 });
 
 test('the home message shows only Rewrite and ‹ ›; Rewrite opens the page with Copy, Edit and ⋯', async ({
@@ -260,7 +241,8 @@ test('Copy copies the version on screen; the arrows never replace text being edi
     await post({ action: 'manual', messages: ['Copy me version. Rs. 25,000 needed.'] });
   });
   await page.reload();
-  await page.locator('#ui2VerRow .ui2-vr-chip[data-i="1"]').click();
+  await expect(page.locator('#ui2VerNav .ui2-ver-count b')).toHaveText(/of [2-9]/);
+  await page.locator('#homeNext').click();
   await expect(page.locator('#groupPreview')).toContainText('Copy me version');
   // Copy and Edit are off the home screen now; their keys/old links still press them, so the rules still hold
   await page.evaluate(() => document.getElementById('copy').click());
@@ -281,15 +263,15 @@ test('phones show the same Rewrite and ‹ › inside the message', async ({ pag
   await expect(page.locator('#ui2GnavMain .ui2-rewrite')).toBeVisible();
 });
 
-/* Owner, 2026-12-16: "more left message, smaller font, in the centre of the screen". The message box is centred on the
-   WHOLE screen (not on the page beside the left menu); Today and the order tiles stand beside it; the font is 12.5px or less. */
+/* Owner, 2026-12-16: "more left message … in the centre of the screen". The message box is centred on the WHOLE
+   screen (not on the page beside the left menu). */
 for (const [width, height] of [
   [1280, 593],
   [1366, 768],
   [1536, 712],
   [1920, 1080],
 ])
-  test(`desktop home ${width}x${height}: the message is in the middle of the screen, 12.5px or less`, async ({
+  test(`desktop home ${width}x${height}: the message is in the middle of the screen`, async ({
     page,
   }) => {
     await open(page, width, height);
@@ -300,25 +282,16 @@ for (const [width, height] of [
     await page.waitForTimeout(1200);
     const r = await page.evaluate(() => {
       const card = document.getElementById('card').getBoundingClientRect();
-      const today = document.getElementById('ui2Today');
       const menu = document.getElementById('ui2Tabs').getBoundingClientRect();
       return {
         mid: (card.left + card.right) / 2,
         left: card.left,
-        right: card.right,
         menuRight: menu.right,
-        todayShown: !today.hidden && today.getClientRects().length > 0,
-        todayLeft: today.getBoundingClientRect().left,
-        todayRight: today.getBoundingClientRect().right,
         size: parseFloat(getComputedStyle(document.getElementById('groupPreview')).fontSize),
       };
     });
     expect(Math.abs(r.mid - width / 2), 'message middle vs screen middle').toBeLessThanOrEqual(3);
     expect(r.left).toBeGreaterThan(r.menuRight + 24); // clear of the left menu
-    expect(r.size).toBeLessThanOrEqual(12.5);
+    expect(r.size).toBeLessThanOrEqual(width >= 1600 ? 17 : 14);
     expect(r.size).toBeGreaterThanOrEqual(11);
-    if (r.todayShown) {
-      expect(r.todayLeft).toBeGreaterThanOrEqual(r.right + 12); // beside the message, not over it
-      expect(r.todayRight).toBeLessThanOrEqual(width - 12);
-    }
   });

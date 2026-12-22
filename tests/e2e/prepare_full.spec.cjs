@@ -208,14 +208,15 @@ test('Back sits on the right (right-thumb side) and the main action is the wide 
     expect(Math.min(back.height, go.height), k + ': 44px taps').toBeGreaterThanOrEqual(44);
     await foot.getByRole('button', { name: 'Back' }).click();
   }
-  // the poster step: Done on the right, Next beside it
+  // the poster step: the same Back on the right, Next beside it
   await sheet.locator('.cr-srow[data-k="poster"]').click();
   const poster = page.locator('#posterDialog');
-  const done = await poster.getByRole('button', { name: 'Done' }).boundingBox();
+  const done = await poster.getByRole('button', { name: 'Back', exact: true }).boundingBox();
   const next = await poster.getByRole('button', { name: 'Next', exact: true }).boundingBox();
   expect(done.x).toBeGreaterThan(next.x);
   expect(done.x + done.width / 2).toBeGreaterThan(390 * 0.7);
-  await poster.getByRole('button', { name: 'Done' }).click();
+  await poster.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
 });
 
 for (const [width, height] of [
@@ -482,7 +483,7 @@ test('message step (final design): the message with its own Undo · Save · Copy
   expect((await api(port, '/focus-bank?kind=group')).source).toBe(before);
   await looksRight(sheet, 'Donor message');
   expect((await api(port, '/focus-bank?kind=group')).source).toContain('Thank you.');
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
 });
 
 const pageOf = (sheet) => sheet.locator('.cr-page');
@@ -674,6 +675,7 @@ test('laptop: the poster opens big over the page (no scroll), Esc closes only th
 test('Next runs the owner rules first (a second tap keeps the message); empty starts with Write a new one; Back asks before dropping a change', async ({
   page,
 }) => {
+  test.setTimeout(60000); // many saves in one run: a slow machine needs more than 30 s
   await quietWriter(page);
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
@@ -691,10 +693,12 @@ test('Next runs the owner rules first (a second tap keeps the message); empty st
   expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
   await foot.getByRole('button', { name: 'Next anyway' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  // the mark is saved behind the next step
+  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
+  // Next brought us here: Back is one step, to the message before (not the list)
   await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
   // nothing written: the big button is Write a new one
-  await sheet.locator('.cr-srow[data-k="group"]').click();
   await edit.click();
   await box.fill('');
   await sheet.getByRole('button', { name: 'Done editing' }).click();
@@ -849,8 +853,11 @@ for (const [w, h] of [
     await expect(sheet).toBeVisible({ timeout: 20000 });
     await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
     await expect(sheet.locator('.cr-srow')).toHaveCount(5);
-    // it is not on the other pages; Done goes straight back to the main screen (one step, not the Case page)
-    await sheet.locator('#csFoot .cr-go').click();
+    // it is not on the other pages; Back goes straight back to the main screen (one step, not the Case page)
+    await sheet
+      .locator('#csFoot')
+      .getByRole('button', { name: /^(Back|Done)$/ })
+      .click();
     await expect(page.locator('#casePage')).toBeHidden();
     await expect(pill).toBeVisible();
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('');

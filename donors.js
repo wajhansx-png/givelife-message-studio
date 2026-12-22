@@ -10,10 +10,14 @@
   /* /giki: the same Volunteers screen, pointed at the Giki list and the Giki WhatsApp (see giki.js). */
   const GIKI = !!window.GIKI_LINE,
     VOL = GIKI ? (window.GIKI_BASE || '/giki') + '/volunteers' : '/volunteers';
+  /* Owner, 2026-12-20: on the donors page the Volunteers tab is now a simple list like the others (names, every row option,
+     one extra: a Uni name in front of the name). The old Volunteers screen (showVolunteers: batches, timing, its own
+     message) is kept below, not deleted, and still runs on the Giki pages. `tab` is read when called. */
+  const onVolScreen = () => GIKI && tab === 'volunteers';
   const page = make('dialog', 'donor-page');
   page.id = 'donorsPage';
   page.setAttribute('aria-label', 'Donor Hub');
-  page.innerHTML = `<div class="donor-shell"><header class="donor-head"><div class="donor-title"><h1>Donors <span class="donor-count" id="donorTotal"></span></h1></div><span class="donor-total"><small>Total donated</small> <strong id="donorTotalAmount">PKR 0</strong></span><span class="donor-total"><small>Normal total</small> <strong id="donorNormalTotal">PKR 0</strong></span><span class="donor-message-tablist" role="tablist" aria-label="Message bank"><button role="tab" class="donor-msgs" id="donorMessagesTab" data-tab="messages" aria-selected="false" aria-label="Messages">Messages</button></span><button class="donor-bulk" id="donorBulk">Bulk message</button><button class="donor-bulk" id="donorNumbers" type="button">Add numbers</button><button class="donor-add" id="donorAdd">+ Add</button></header><div class="donor-toolbar"><div class="donor-tabs" role="tablist" tabindex="-1" aria-label="Donor filters"><button role="tab" data-tab="all" aria-selected="true">All</button><button role="tab" data-tab="important" aria-selected="false">★ Important</button><button role="tab" data-tab="top" aria-selected="false">Top donors</button><button role="tab" data-tab="giki" aria-selected="false">Giki</button><button role="tab" data-tab="fast" aria-selected="false">Fast</button><button role="tab" data-tab="lse" aria-selected="false">LSE</button><button role="tab" data-tab="sorted" aria-selected="false">Sorted</button><button role="tab" data-tab="donated" aria-selected="false">Donated</button><button role="tab" data-tab="not_contacted" aria-selected="false">Not contacted</button><button role="tab" data-tab="today" aria-selected="false">To DM today</button><button role="tab" data-tab="volunteers" aria-selected="false">Volunteers</button></div><input class="donor-search" id="donorSearch" name="donor_search" type="search" autocomplete="off" placeholder="Search donors…" aria-label="Search donor names or private numbers"></div><div id="donorHideRow" class="hide-row" hidden><button type="button" id="donorHideSent" class="hide-chip"></button><button type="button" id="donorDeselectAll" class="hide-chip deselect-chip">Deselect all</button></div><div id="donorNotice" class="donor-notice" role="status" aria-live="polite"></div><div class="donor-table" id="donorTable" role="region" aria-label="Donor list" tabindex="0"><div class="donor-columns" aria-hidden="false"><span>★</span><span>Name</span><span>DM</span><span>Status</span><span>PKR</span><span><button type="button" class="donor-expand-btn" id="donorExpand" aria-label="Expand to full screen" title="Expand to full screen">⤢</button></span></div><div id="donorRows"></div></div><section id="donorMessages" class="donor-messages" aria-label="DM wording bank" hidden></section><section id="donorVolunteers" class="donor-volunteers" aria-label="Volunteers" hidden></section><div class="donor-progress" id="donorProgress" hidden><button type="button" class="dp-hide" id="donorProgressHide" aria-label="Hide sending details" title="Hide">Hide ⌄</button><span></span><div class="dp-facts" id="donorProgressFacts" aria-label="Batch plan"></div><button id="donorContinue" hidden>Restart</button><button id="donorEditBatch" title="Edit future sends without pausing the running batch">Edit settings</button><button id="donorStop">Pause</button></div><button type="button" class="dp-show" id="donorProgressShow" hidden aria-label="Show sending details" title="Show sending details">⌃ DM sending status</button><details id="donorBatchList" class="batch-list" hidden><summary id="donorBatchSummary"></summary><div class="batch-cols"><section><h3>Sent</h3><ol id="batchSent"></ol></section><section><h3>Next</h3><ol id="batchNext"></ol></section></div><p id="batchOther"></p></details><footer class="donor-bottom"><button type="button" class="donor-back-bottom back-action" id="donorMainBottom" aria-label="Back to main screen">← Back</button><button type="button" class="donor-gap" id="donorPace" data-gap="4 min">Timer 4 min</button><input id="donorGap" type="hidden" value="240"><button type="button" class="donor-mini" id="donorTest" title="Send one clearly marked test DM to your own WhatsApp">Test DM</button><button type="button" class="donor-mini" id="donorToggle" title="Stop all DMs. Press again to resume everything.">Stop DMs</button><label class="donor-poster-toggle donor-auto-toggle" for="donorAuto" title="Auto: DM every Top donor not yet contacted, 10 per batch, 5 min apart, 15 min rest. Turn off to pause."><input type="checkbox" id="donorAuto"> Auto</label><label class="donor-poster-toggle" for="donorRowPoster" title="Attach the poster to the single-tap DM button beside each donor"><input type="checkbox" id="donorRowPoster" checked> Poster on DM</label><span class="donor-message-info">Saved DM · Important first</span><button class="send-important" id="donorSendImportant">DM ★ Important</button><button class="send-donors" id="donorSendAll">DM all</button></footer></div>`;
+  page.innerHTML = `<div class="donor-shell"><header class="donor-head"><div class="donor-title"><h1>Donors <span class="donor-count" id="donorTotal"></span></h1></div><span class="donor-total"><small>Total donated</small> <strong id="donorTotalAmount">PKR 0</strong></span><span class="donor-total"><small>Normal total</small> <strong id="donorNormalTotal">PKR 0</strong></span><span class="donor-message-tablist" role="tablist" aria-label="Message bank"><button role="tab" class="donor-msgs" id="donorMessagesTab" data-tab="messages" aria-selected="false" aria-label="Messages">Messages</button></span><button class="donor-bulk" id="donorBulk">Bulk message</button><button class="donor-bulk" id="donorNumbers" type="button">Add numbers</button><button class="donor-add" id="donorAdd">+ Add</button></header><div class="donor-toolbar"><div class="donor-tabs" role="tablist" tabindex="-1" aria-label="Donor filters"><button role="tab" data-tab="all" aria-selected="true">All</button><button role="tab" data-tab="important" aria-selected="false">★ Important</button><button role="tab" data-tab="top" aria-selected="false">Top donors</button><button role="tab" data-tab="giki" aria-selected="false">Giki</button><button role="tab" data-tab="fast" aria-selected="false">Fast</button><button role="tab" data-tab="lse" aria-selected="false">LSE</button><button role="tab" data-tab="lums" aria-selected="false">LUMS</button><button role="tab" data-tab="sorted" aria-selected="false">Sorted</button><button role="tab" data-tab="donated" aria-selected="false">Donated</button><button role="tab" data-tab="not_contacted" aria-selected="false">Not contacted</button><button role="tab" data-tab="today" aria-selected="false">To DM today</button><button role="tab" data-tab="volunteers" aria-selected="false">Volunteers</button></div><input class="donor-search" id="donorSearch" name="donor_search" type="search" autocomplete="off" placeholder="Search donors…" aria-label="Search donor names or private numbers"></div><div id="donorHideRow" class="hide-row" hidden><button type="button" id="donorHideSent" class="hide-chip"></button><button type="button" id="donorDeselectAll" class="hide-chip deselect-chip">Deselect all</button></div><div id="donorNotice" class="donor-notice" role="status" aria-live="polite"></div><div class="donor-table" id="donorTable" role="region" aria-label="Donor list" tabindex="0"><div class="donor-columns" aria-hidden="false"><span>★</span><span>Name</span><span>DM</span><span>Status</span><span>PKR</span><span><button type="button" class="donor-expand-btn" id="donorExpand" aria-label="Expand to full screen" title="Expand to full screen">⤢</button></span></div><div id="donorRows"></div></div><section id="donorMessages" class="donor-messages" aria-label="DM wording bank" hidden></section><section id="donorVolunteers" class="donor-volunteers" aria-label="Volunteers" hidden></section><div class="donor-progress" id="donorProgress" hidden><button type="button" class="dp-hide" id="donorProgressHide" aria-label="Hide sending details" title="Hide">Hide ⌄</button><span></span><div class="dp-facts" id="donorProgressFacts" aria-label="Batch plan"></div><button id="donorContinue" hidden>Restart</button><button id="donorEditBatch" title="Edit future sends without pausing the running batch">Edit settings</button><button id="donorStop">Pause</button></div><button type="button" class="dp-show" id="donorProgressShow" hidden aria-label="Show sending details" title="Show sending details">⌃ DM sending status</button><details id="donorBatchList" class="batch-list" hidden><summary id="donorBatchSummary"></summary><div class="batch-cols"><section><h3>Sent</h3><ol id="batchSent"></ol></section><section><h3>Next</h3><ol id="batchNext"></ol></section></div><p id="batchOther"></p></details><footer class="donor-bottom"><button type="button" class="donor-back-bottom back-action" id="donorMainBottom" aria-label="Back to main screen">← Back</button><button type="button" class="donor-gap" id="donorPace" data-gap="4 min">Timer 4 min</button><input id="donorGap" type="hidden" value="240"><button type="button" class="donor-mini" id="donorTest" title="Send one clearly marked test DM to your own WhatsApp">Test DM</button><button type="button" class="donor-mini" id="donorToggle" title="Stop all DMs. Press again to resume everything.">Stop DMs</button><label class="donor-poster-toggle donor-auto-toggle" for="donorAuto" title="Auto: DM every Top donor not yet contacted, 10 per batch, 5 min apart, 15 min rest. Turn off to pause."><input type="checkbox" id="donorAuto"> Auto</label><label class="donor-poster-toggle" for="donorRowPoster" title="Attach the poster to the single-tap DM button beside each donor"><input type="checkbox" id="donorRowPoster" checked> Poster on DM</label><span class="donor-message-info">Saved DM · Important first</span><button class="send-important" id="donorSendImportant">DM ★ Important</button><button class="send-donors" id="donorSendAll">DM all</button></footer></div>`;
   document.body.append(page);
   /* The Hide / Deselect chips live in the top bar, so showing them never pushes the donor list down. */
   page
@@ -322,7 +326,7 @@
       });
       volTiming.close();
       await loadVolunteers();
-      if (tab === 'volunteers') showVolunteers(true);
+      if (onVolScreen()) showVolunteers(true);
     } catch (error) {
       el('volTimingNote').textContent = error.message;
     } finally {
@@ -1486,7 +1490,7 @@
   let drawView = ''; // tab + search of the list on screen
   let drawSig = ''; // what the list on screen is drawn from (or being drawn from): the same list is never drawn twice
   /* school tabs (owner): the server marks each donor with d.school; one table for labels */
-  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE', lums: 'LUMS' };
   // Someone in a school tab who can be sent a DM (has a saved number).
   const schoolDm = (d, school) => d.school === school && d.has_number !== false;
   let tab = 'all',
@@ -1597,7 +1601,7 @@
       } else if (!d.dm_sent) counts.not_contacted++;
     }
     data.counts = counts;
-    el('donorTotal').textContent = counts.all;
+    el('donorTotal').textContent = loaded || allDonors.length ? counts.all : '';
     el('donorTotalAmount').textContent = 'PKR ' + counts.donated_amount.toLocaleString('en-PK');
     const labels = {
       all: 'All',
@@ -1622,7 +1626,8 @@
       volunteers: redesigned || !narrow700.matches ? 'Volunteers' : 'Helpers',
       messages: redesigned && narrow900.matches ? 'Msgs' : 'Messages',
     };
-    counts.volunteers = vols.items.length;
+    // OLD (kept): counts.volunteers = vols.items.length;
+    counts.volunteers = GIKI ? vols.items.length : allDonors.filter((d) => d.volunteer).length;
     for (const b of page.querySelectorAll('[data-tab]')) {
       paintTab(b, labels[b.dataset.tab], counts[b.dataset.tab]);
       b.setAttribute(
@@ -1635,6 +1640,7 @@
           giki: 'Giki donors (Gikians)',
           fast: 'Fast donors (Fastians)',
           lse: 'LSE donors (Lahore School of Economics)',
+          lums: 'LUMS donors (Lahore University of Management Sciences)',
           donated: 'Donated donors',
           not_contacted: 'Not contacted donors',
           today: 'To DM today',
@@ -1663,65 +1669,151 @@
         name.append(make('span', 'tab-star', '★'), ' ', make('span', 'tab-word', label.slice(2)));
       else name.textContent = label;
     }
-    const value = count == null ? '' : String(count);
+    const value = count == null || (!loaded && !allDonors.length) ? '' : String(count);
     if (n.textContent !== value) n.textContent = value;
     b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
-  /* Top donors and Sorted: hold ≡ and drag. The donor is inserted where it lands and the ones between shift by one
-     (never swapped). The order is saved once, on drop, and DM Top / DM Sorted sends in it. */
+  /* Top donors, Sorted and the Giki / Fast / LSE tabs: hold ≡ and drag. The donor is inserted where it lands and the
+     ones between shift by one (never swapped). The order is saved once, on drop; DM Top / DM Sorted / DM Giki ... send in it. */
   sortable(
     el('donorRows'),
     () => [...el('donorRows').querySelectorAll('.donor-row[data-sort]')],
     (shownRows, moved) => {
       const id = moved.dataset.donorId;
       const ids = shownRows.map((r) => r.dataset.donorId);
-      const byId = new Map(allDonors.map((d) => [d.id, d]));
-      const sortedTab = tab === 'sorted';
-      const rest = allDonors
-        .filter((d) => sortedTab || d.top_donor)
-        .sort(sortedTab ? sortedListCmp : topListCmp)
-        .map((d) => d.id)
-        .filter((x) => x !== id);
+      const rest = fullOrder().filter((x) => x !== id);
       const at = ids.indexOf(id);
       const next = ids[at + 1],
         prev = ids[at - 1];
       rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
-      rest.forEach((x, n) => {
-        const mark = sortedTab
-          ? { sorted_order: n + 1, sorted_pinned: true }
-          : { top_order: n + 1, top_pinned: true };
-        Object.assign(byId.get(x), mark);
-        const saved = confirmedRows.get(x);
-        if (saved) Object.assign(saved, mark);
-      });
-      const fromKeys = document.activeElement?.classList.contains('donor-grip');
-      applyFilters(); // the rows are drawn in the new order at once
-      if (fromKeys)
-        requestAnimationFrame(() =>
-          el('donorRows')
-            .querySelector('[data-donor-id="' + id + '"] .donor-grip')
-            ?.focus({ preventScroll: true }),
-        );
-      notice(
-        byId.get(id).name +
-          ' is now number ' +
-          (rest.indexOf(id) + 1) +
-          (sortedTab ? '. DM Sorted sends in this order.' : '. DM Top sends in this order.'),
-      );
-      return api('/donors', { action: sortedTab ? 'sorted_order' : 'top_order', ids: rest }).catch(
-        (e) => {
-          notice(e.message, true);
-          return refresh(true); // the saved order comes back
-        },
-      );
+      return commitOrder(rest, id);
     },
   );
+  /* The whole list of the tab in its saved order (the drawn rows can be a first screenful only). */
+  function fullOrder() {
+    return (
+      tab === 'top'
+        ? allDonors.filter((d) => d.top_donor).sort(topListCmp)
+        : tab === 'sorted'
+          ? allDonors.slice().sort(sortedListCmp)
+          : allDonors.filter((d) => d.school === tab).sort(listCmp)
+    ).map((d) => d.id);
+  }
+  /* Save a new order: `rest` is the whole list. The rows move at once; the server keeps it (1..N). */
+  function commitOrder(rest, id) {
+    const school = tab in SCHOOLS ? tab : '';
+    const sortedTab = tab === 'sorted';
+    const byId = new Map(allDonors.map((d) => [d.id, d]));
+    rest.forEach((x, n) => {
+      const mark = school
+        ? { list_order: n + 1 }
+        : sortedTab
+          ? { sorted_order: n + 1, sorted_pinned: true }
+          : { top_order: n + 1, top_pinned: true };
+      Object.assign(byId.get(x), mark);
+      const saved = confirmedRows.get(x);
+      if (saved) Object.assign(saved, mark);
+    });
+    const fromKeys = document.activeElement?.classList.contains('donor-grip');
+    applyFilters(); // the rows are drawn in the new order at once
+    if (fromKeys)
+      requestAnimationFrame(() =>
+        el('donorRows')
+          .querySelector('[data-donor-id="' + id + '"] .donor-grip')
+          ?.focus({ preventScroll: true }),
+      );
+    notice(
+      byId.get(id).name +
+        ' is now number ' +
+        (rest.indexOf(id) + 1) +
+        '. ' +
+        (school ? 'DM ' + SCHOOLS[school] : sortedTab ? 'DM Sorted' : 'DM Top') +
+        ' sends in this order.',
+    );
+    return api(
+      '/donors',
+      school
+        ? { action: 'list_order', school, ids: rest }
+        : { action: sortedTab ? 'sorted_order' : 'top_order', ids: rest },
+    ).catch((e) => {
+      notice(e.message, true);
+      return refresh(true); // the saved order comes back
+    });
+  }
+  /* Move up / Move down in a donor's name menu: the same order as the ≡ drag, one place at a time. */
+  function moveStep(id, step) {
+    const list = fullOrder();
+    const from = list.indexOf(id),
+      to = from + step;
+    if (from < 0 || to < 0 || to >= list.length) return false;
+    list.splice(from, 1);
+    list.splice(to, 0, id);
+    commitOrder(list, id);
+    requestAnimationFrame(() =>
+      el('donorRows')
+        .querySelector('[data-donor-id="' + CSS.escape(id) + '"]')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+    return true;
+  }
+  /* The two lines for the menus (computer and phone): only where the tab has an order. */
+  function moveLines(d, after, phone = false) {
+    if (!orderable()) return [];
+    const list = fullOrder(),
+      at = list.indexOf(d.id);
+    if (at < 0) return [];
+    return [
+      ['Move up', 'up', -1, at === 0],
+      ['Move down', 'down', 1, at === list.length - 1],
+    ].map(([label, kind, step, off]) => {
+      const b = make('button', 'donor-menu-move' + (phone ? ' dp-switch-row' : ''), label);
+      b.type = 'button';
+      b.dataset.move = kind;
+      b.disabled = off;
+      b.setAttribute('aria-label', label + ': ' + d.name);
+      b.onclick = () => {
+        if (moveStep(d.id, step)) after?.(b);
+      };
+      return b;
+    });
+  }
+  /* The Uni name sits in front of the person's name, on every tab, phone and computer: a small tag inside .donor-name
+     (a CSS ::before is already used there for the rank numbers). Call it after the name text is set. */
+  function paintUni(nameEl, d) {
+    if (!nameEl) return;
+    let tag = nameEl.querySelector(':scope > .donor-uni');
+    if (d.uni) {
+      if (!tag) {
+        tag = make('span', 'donor-uni');
+        nameEl.prepend(tag);
+      }
+      if (tag.textContent !== d.uni) tag.textContent = d.uni;
+      nameEl.dataset.uni = d.uni;
+      nameEl.title = d.uni + ' · ' + d.name;
+    } else {
+      tag?.remove();
+      delete nameEl.dataset.uni;
+      nameEl.title = d.name;
+    }
+  }
+  /* Move a person to the Volunteers tab, or take them off it, from any tab (the Uni name stays). */
+  async function toggleVolunteer(id) {
+    const d = allDonors.find((x) => x.id === id);
+    if (!d) return false;
+    const on = !d.volunteer;
+    const saved = await change(id, { volunteer: on });
+    if (!saved) return false;
+    notice(on ? d.name + ' is on Volunteers.' : d.name + ' is off Volunteers.');
+    if (tab === 'volunteers') applyFilters(); // the row leaves this tab at once
+    return true;
+  }
   function paintRow(d) {
     const row = [...el('donorRows').children].find((n) => n.dataset.donorId === d.id);
     if (!row) return;
     row.dataset.important = !!d.important;
     row.dataset.donated = !!d.donated;
     row.dataset.sent = !!d.dm_sent;
+    row.dataset.today = String(waitingToday(d)); // lighter row: picked for To DM today
     row.dataset.count = d.sent_count || 0;
     const star = row.querySelector('.donor-star');
     star.textContent = d.important ? '★' : '☆';
@@ -1745,6 +1837,7 @@
     const topMenu = row.querySelector('.donor-menu-top');
     if (topMenu) topMenu.textContent = d.top_donor ? 'Remove from Top donors' : 'Add to Top donors';
     row.querySelector('.donor-name').textContent = d.name;
+    paintUni(row.querySelector('.donor-name'), d);
     {
       const ident = row.querySelector('.donor-identity');
       let tag = ident?.querySelector('.donor-normal-tag');
@@ -1793,6 +1886,33 @@
       (a.group ? (a.group_order ?? last) - (b.group_order ?? last) : topCmp(a, b))
     );
   }
+  /* Giki / Fast / LSE tabs (owner, 2026-12-20): the owner's dragged order (list_order, 1..N) first, then the usual order;
+     a donor added later joins after them. */
+  function pinCmp(a, b) {
+    const n = (d) => d.list_order || 0;
+    return (n(a) ? 0 : 1) - (n(b) ? 0 : 1) || n(a) - n(b);
+  }
+  function listCmp(a, b) {
+    return (
+      (tab === 'top' ? topListCmp(a, b) : 0) ||
+      (tab in SCHOOLS ? pinCmp(a, b) : 0) ||
+      Number(b.important) - Number(a.important) ||
+      // Top is an owner-controlled priority, not a receipt requirement.
+      (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
+      (tab === 'all' && a.top_donor && b.top_donor
+        ? (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER)
+        : 0) ||
+      Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
+      (a.dm_sent ? (a.last_sent_at || 0) - (b.last_sent_at || 0) : 0) ||
+      (a.important_order ?? Number.MAX_SAFE_INTEGER) -
+        (b.important_order ?? Number.MAX_SAFE_INTEGER) ||
+      a.name.localeCompare(b.name)
+    );
+  }
+  /* Which tabs the owner can put in order by hand: Top donors, and each school tab (not while searching). */
+  function orderable() {
+    return (tab === 'top' || tab === 'sorted' || tab in SCHOOLS) && !el('donorSearch').value;
+  }
   /* The Sorted tab (owner, 2026-12-16): the amount written in the name ("Ali 10k", "Aiman 1.5k") decides, the biggest first;
      the same amount: what is saved as given, then A-Z; nobody with an amount in the name goes last. The server reads the
      amount (`name_amount`), so a new or renamed donor lands in the right place by itself. */
@@ -1820,7 +1940,9 @@
     const epoch = ++filterEpoch;
     updateCounts();
     if (switched) revealSelectedTab();
-    if (tab === 'volunteers') {
+    // OLD (kept): the donors page Volunteers tab was its own screen.
+    // if (tab === 'volunteers') { showVolunteers(); return; }
+    if (onVolScreen()) {
       showVolunteers();
       return;
     }
@@ -1854,7 +1976,9 @@
       const left =
         tab === 'today'
           ? ready
-          : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length;
+          : tab === 'volunteers' && !GIKI
+            ? 0 // no bulk DM for the Volunteers list yet: it must never fall back to "DM Important"
+            : allDonors.filter((d) => inScope(d, dmScope(tab)) && !d.dm_sent).length;
       const label =
         tab === 'today'
           ? 'DM Today'
@@ -1862,17 +1986,20 @@
             ? 'DM Top'
             : tab === 'sorted'
               ? 'DM Sorted'
-              : tab in SCHOOLS
-                ? 'DM ' + SCHOOLS[tab]
-                : dmScope(tab) === 'not_donated'
-                  ? 'DM all'
-                  : 'DM Important';
+              : tab === 'volunteers' && !GIKI
+                ? 'DM Volunteers'
+                : tab in SCHOOLS
+                  ? 'DM ' + SCHOOLS[tab]
+                  : dmScope(tab) === 'not_donated'
+                    ? 'DM all'
+                    : 'DM Important';
       el('donorSendImportant').textContent = label;
       el('donorSendImportant').dataset.short = label;
       el('donorSendImportant').dataset.n = String(left);
       if (tab in SCHOOLS) el('donorSendImportant').dataset.school = tab;
       else delete el('donorSendImportant').dataset.school;
       el('donorSendImportant').disabled =
+        (tab === 'volunteers' && !GIKI) ||
         (tab === 'today' && !ready) ||
         (tab === 'sorted' && !allDonors.some((d) => d.has_number !== false && !d.donated)) ||
         (tab in SCHOOLS && !allDonors.some((d) => schoolDm(d, tab)));
@@ -1886,6 +2013,7 @@
             (tab === 'important' && d.important) ||
             (tab === 'top' && d.top_donor) ||
             (tab in SCHOOLS && d.school === tab) ||
+            (tab === 'volunteers' && d.volunteer) ||
             (tab === 'donated' && d.donated) ||
             (tab === 'not_contacted' && !d.donated && !d.dm_sent) ||
             (tab === 'today' && waitingToday(d))) &&
@@ -1893,25 +2021,10 @@
           (!q ||
             plain(d.name).includes(plain(q)) ||
             numberHits.ids.has(d.id) ||
+            plain(d.uni).includes(plain(q)) ||
             (d.notes || '').toLocaleLowerCase().includes(q)),
       )
       .sort((a, b) => (tab === 'sorted' ? sortedListCmp(a, b) : listCmp(a, b)));
-    function listCmp(a, b) {
-      return (
-        (tab === 'top' ? topListCmp(a, b) : 0) ||
-        Number(b.important) - Number(a.important) ||
-        // Top is an owner-controlled priority, not a receipt requirement.
-        (tab === 'all' ? Number(!!b.top_donor) - Number(!!a.top_donor) : 0) ||
-        (tab === 'all' && a.top_donor && b.top_donor
-          ? (a.top_order ?? Number.MAX_SAFE_INTEGER) - (b.top_order ?? Number.MAX_SAFE_INTEGER)
-          : 0) ||
-        Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
-        (a.dm_sent ? (a.last_sent_at || 0) - (b.last_sent_at || 0) : 0) ||
-        (a.important_order ?? Number.MAX_SAFE_INTEGER) -
-          (b.important_order ?? Number.MAX_SAFE_INTEGER) ||
-        a.name.localeCompare(b.name)
-      );
-    }
     draw();
     paintHideRow();
     if (q && /^[+\d ()-]+$/.test(q) && q.replace(/\D/g, '').length >= 4) {
@@ -2191,11 +2304,34 @@
       if (!c.important) await change(d.id, { important: true });
       return change(d.id, { top_donor: true });
     });
+    const volunteer = toggle('Volunteer', d.volunteer, () => toggleVolunteer(d.id));
     if (p.donatedBox.firstChild?.nodeType === 3) p.donatedBox.firstChild.nodeValue = 'Amount';
     const amountInput = p.donatedBox.querySelector('input');
     if (amountInput) amountInput.placeholder = 'Rs';
     const caseGroup = make('div', 'dp-group');
-    caseGroup.append(donated, p.donatedBox, top);
+    caseGroup.append(donated, p.donatedBox, top, volunteer);
+    /* Giki / Fast / LSE / Top: Move up / Move down, so a name picked in the sheet can still be put in order. The sheet
+       stays open (the rows are drawn again) so the donor can be moved more than once. */
+    const moves = moveLines(
+      d,
+      () => {
+        const seq = sheetSeq;
+        requestAnimationFrame(() => {
+          if (seq !== sheetSeq) return;
+          const again = el('donorRows').querySelector(
+            '.donor-row[data-donor-id="' + CSS.escape(d.id) + '"] > .donor-more',
+          );
+          if (again && !again.open) again.open = true;
+        });
+      },
+      true,
+    );
+    if (moves.length) {
+      const orderGroup = make('div', 'dp-group');
+      orderGroup.append(...moves);
+      menu.dataset.orderGroup = '1';
+      p.orderGroup = orderGroup;
+    }
     const open = (label, value, box) => {
       const det = make('details', 'dp-acc');
       const sum = make('summary', '');
@@ -2209,6 +2345,7 @@
     const details = make('div', 'dp-group');
     details.append(
       open('Name', d.name, p.rename),
+      open('Uni name', d.uni || 'Add', p.uni),
       open('Greeting', (d.dm_name ? d.dm_name + ' · ' : '') + greet, p.dmProfile),
       open(
         'Usually gives',
@@ -2235,7 +2372,15 @@
     grab.setAttribute('aria-hidden', 'true');
     grab.append(make('span', 'dp-grab-bar'), make('span', 'dp-grab-hint', 'Swipe down to close'));
     menu.classList.add('dp-sheet');
-    menu.append(grab, head, dmNow, caseGroup, details, p.del);
+    menu.append(
+      grab,
+      head,
+      dmNow,
+      caseGroup,
+      ...(p.orderGroup ? [p.orderGroup] : []),
+      details,
+      p.del,
+    );
     menu.fitSwipe = swipeToClose(menu, p.more);
   }
   /* The phone row's To DM today icon: calendar +, calendar ✓ (listed), or ✕ inside the To DM today tab. */
@@ -2261,6 +2406,8 @@
     const listed = waitingToday(d),
       off = listed && tab === 'today';
     btn.dataset.on = String(listed);
+    const rowEl = btn.closest('.donor-row');
+    if (rowEl) rowEl.dataset.today = String(listed);
     btn.innerHTML = off
       ? '<span class="dt-tile dt-x" aria-hidden="true">✕</span>'
       : '<span class="dt-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>' +
@@ -2331,6 +2478,7 @@
       .filter((d) => schoolDm(d, school) && (again || !d.dm_sent))
       .sort(
         (a, b) =>
+          pinCmp(a, b) ||
           Number(b.important) - Number(a.important) ||
           Number(!!a.dm_sent) - Number(!!b.dm_sent) ||
           (a.important_order ?? Number.MAX_SAFE_INTEGER) -
@@ -3694,6 +3842,7 @@
           row.dataset.important = !!d.important;
           row.dataset.donated = !!d.donated;
           row.dataset.sent = !!d.dm_sent;
+          row.dataset.today = String(waitingToday(d)); // lighter row: picked for To DM today
           row.dataset.count = d.sent_count || 0;
           row.dataset.noNumber = d.has_number === false;
           row.dataset.school = d.school || '';
@@ -3729,9 +3878,16 @@
           };
           const nameEl = make('div', 'donor-name', d.name);
           nameEl.title = d.name; // a long name is cut with … on a phone: the full name shows on hover / long-press
+          paintUni(nameEl, d);
           ident.append(nameEl);
           ident.firstChild.dataset.rank =
-            tab === 'top' ? d.top_rank || '' : tab === 'important' ? d.important_rank || '' : '';
+            tab === 'top'
+              ? d.top_rank || ''
+              : tab === 'important'
+                ? d.important_rank || ''
+                : tab in SCHOOLS && orderable()
+                  ? String(next + 1)
+                  : '';
           if (tab === 'today') {
             const off = make('button', 'donor-top-chip', 'Today ✓');
             off.type = 'button';
@@ -3914,6 +4070,40 @@
               }
             };
             rename.append(rlabel, rsave);
+            /* Uni name: the university shown in front of this person's name. A name puts them on the Volunteers tab, a
+               blank takes them off it (the server does that in one update). */
+            const uniBox = make('div', 'donor-normal-box donor-uni-box');
+            const ulabel = make('label', '', 'Uni name');
+            const uinput = make('input', 'donor-normal');
+            uinput.type = 'text';
+            uinput.name = 'donor_uni';
+            uinput.autocomplete = 'off';
+            uinput.maxLength = 40;
+            uinput.placeholder = 'e.g. LUMS · blank = not a volunteer';
+            uinput.value = d.uni || '';
+            ulabel.append(uinput);
+            const usave = make('button', 'donor-normal-save', 'Save Uni');
+            usave.type = 'button';
+            const saveUni = async () => {
+              if (usave.disabled) return;
+              const u = uinput.value.trim().replace(/\s+/g, ' ');
+              if (u !== (d.uni || '')) {
+                usave.disabled = true;
+                const saved = await change(d.id, { uni: u, volunteer: !!u });
+                usave.disabled = false;
+                if (!saved) return;
+                if (tab === 'volunteers') applyFilters(); // a cleared Uni leaves this tab at once
+              }
+              more.open = false;
+            };
+            usave.onclick = saveUni;
+            uinput.onkeydown = (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                saveUni();
+              }
+            };
+            uniBox.append(ulabel, usave);
             // DM greeting is editable: a name is not proof of someone's gender.
             const dmProfile = make('div', 'donor-normal-box donor-dm-profile');
             const dmNameLabel = make('label', '', 'DM first name');
@@ -4069,6 +4259,17 @@
             );
             topInMenu.type = 'button';
             topInMenu.onclick = () => ident.querySelector('.donor-top-chip').click();
+            /* Move to Volunteers from any tab (owner, 2026-12-21): one tap, no Uni name needed. */
+            const volInMenu = make(
+              'button',
+              'donor-menu-volunteer',
+              d.volunteer ? 'Remove from Volunteers' : 'Move to Volunteers',
+            );
+            volInMenu.type = 'button';
+            volInMenu.onclick = () => {
+              more.open = false;
+              toggleVolunteer(d.id);
+            };
             const todayInMenu = make(
               'button',
               'donor-menu-today',
@@ -4084,6 +4285,7 @@
                 more,
                 closeMenu,
                 rename,
+                uni: uniBox,
                 dmProfile,
                 normal,
                 donatedBox,
@@ -4113,6 +4315,9 @@
                   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
                   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
                   next: '<path d="m9 6 6 6-6 6"/>',
+                  vol: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2M16.5 5.8a3 3 0 0 1 0 5.4M18 14.2c2 .7 3.5 2.4 3.5 4.8"/>',
+                  up: '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/>',
+                  down: '<path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/>',
                 };
                 const line = (btn, icon, extra = '') => {
                   const words = btn.textContent;
@@ -4144,14 +4349,20 @@
                 line(todayInMenu, IC.today);
                 line(statusInMenu, IC.donated);
                 line(topInMenu, IC.top);
-                group.append(todayInMenu, statusInMenu, topInMenu);
+                line(volInMenu, IC.vol);
+                group.append(todayInMenu, statusInMenu, topInMenu, volInMenu);
+                /* Giki / Fast / LSE / Top: move this donor up or down the list (the same order as the ≡ drag). */
+                for (const mv of moveLines(d, () => (more.open = false))) {
+                  line(mv, mv.dataset.move === 'up' ? IC.up : IC.down);
+                  group.append(mv);
+                }
                 const editBtn = make('button', 'dm-act donor-menu-edit-toggle', 'Edit details');
                 editBtn.type = 'button';
                 editBtn.setAttribute('aria-expanded', 'false');
                 const editWords = line(editBtn, IC.edit, IC.next);
                 const edit = make('div', 'dm-edit');
                 edit.hidden = true;
-                edit.append(rename, dmProfile, normal, donatedBox);
+                edit.append(rename, uniBox, dmProfile, normal, donatedBox);
                 editBtn.onclick = () => {
                   edit.hidden = !edit.hidden;
                   editBtn.setAttribute('aria-expanded', String(!edit.hidden));
@@ -4170,7 +4381,18 @@
                   if (e.target === more) more.open = false;
                 });
               } else
-                menu.append(todayInMenu, rename, dmProfile, normal, donatedBox, topInMenu, del);
+                menu.append(
+                  todayInMenu,
+                  rename,
+                  uniBox,
+                  dmProfile,
+                  normal,
+                  donatedBox,
+                  topInMenu,
+                  volInMenu,
+                  ...moveLines(d, () => (more.open = false)),
+                  del,
+                );
             }
             more.append(menu);
           };
@@ -4204,8 +4426,8 @@
           topBtn.type = 'button';
           paintTop(topBtn, d);
           row.append(star, ident, dm, status, amount, todayBtn, topBtn, more);
-          if ((tab === 'top' || tab === 'sorted') && !el('donorSearch').value) {
-            /* Top donors only (not while searching): ≡ at the far right, hold and drag to change the order */
+          if (orderable()) {
+            /* Top donors and the Giki / Fast / LSE tabs (not while searching): ≡ at the far right, hold and drag */
             const grip = make('button', 'gl-grip donor-grip');
             grip.type = 'button';
             grip.title = 'Drag to change the order';
@@ -4240,6 +4462,10 @@
             return pending || { ...latest };
           });
           loaded = true;
+          delete page.dataset.stale;
+          try {
+            localStorage.setItem(LIST_KEY, JSON.stringify(fresh.items || []));
+          } catch (e) {} // full or private: the list still comes from the server
         })().finally(() => (loadPromise = null));
         await loadPromise;
       }
@@ -4349,7 +4575,8 @@
   );
 
   function showSelectedTab() {
-    setPanel(tab);
+    /* The donors page Volunteers tab is a normal list: it uses the list panel (the old screen's styles key on "volunteers"). */
+    setPanel(tab === 'volunteers' && !GIKI ? 'all' : tab);
     for (const b of page.querySelectorAll('[data-tab]')) {
       const selected = String(tab === b.dataset.tab);
       if (b.getAttribute('aria-selected') !== selected) b.setAttribute('aria-selected', selected);
@@ -4357,14 +4584,15 @@
       const ti = b.dataset.tab === 'messages' || tab === b.dataset.tab ? '0' : '-1';
       if (b.getAttribute('tabindex') !== ti) b.setAttribute('tabindex', ti);
     }
-    const hideTable = tab === 'messages' || tab === 'volunteers';
+    const hideTable = tab === 'messages' || onVolScreen();
     el('donorTable').toggleAttribute('hidden', hideTable);
     el('donorFollowUpOpt')?.toggleAttribute('hidden', hideTable);
     el('donorMessages').toggleAttribute('hidden', tab !== 'messages');
-    el('donorVolunteers').toggleAttribute('hidden', tab !== 'volunteers');
+    el('donorVolunteers').toggleAttribute('hidden', !onVolScreen());
     if (tab === 'messages' && !el('donorMessages').textContent)
       el('donorMessages').textContent = 'Loading saved message variants…';
   }
+  const LIST_KEY = 'givelife-donor-list';
   async function open() {
     loadVolunteers();
     syncDmExtras();
@@ -4373,7 +4601,20 @@
     const gesture = tabGesture;
     Nav.go('donors/' + tab);
     el('donorMainBottom').focus({ preventScroll: true });
-    if (loaded) applyFilters();
+    if (!loaded && !allDonors.length) {
+      /* The list this phone saw last shows at once (owner, 2026-12-22: the page was empty while it loaded); the fresh
+         one replaces it. Until then the DM buttons rest: who was DMed can have changed. */
+      try {
+        allDonors = JSON.parse(localStorage.getItem(LIST_KEY) || '[]');
+      } catch (e) {}
+      if (!Array.isArray(allDonors)) allDonors = [];
+      page.dataset.stale = '1';
+    }
+    if (loaded || allDonors.length) applyFilters();
+    else {
+      updateCounts(); // the tabs have their short names from the first moment
+      el('donorRows').replaceChildren(make('div', 'donor-empty', 'Loading donors…'));
+    }
     await refresh(true);
     if (page.open && gesture === tabGesture) revealSelectedTab();
     await poll();
@@ -4750,7 +4991,7 @@
     try {
       const r = await api(VOL, body);
       await loadVolunteers();
-      if (tab === 'volunteers') showVolunteers(true);
+      if (onVolScreen()) showVolunteers(true);
       if (okText) notice(okText);
       return r;
     } catch (e) {
@@ -4805,11 +5046,11 @@
     box.dataset.active = String(!!active);
     box.hidden = active && !scheduled && !j.error && !GIKI; // Giki shows it while sending too
     clearTimeout(volPoll);
-    if (active && tab === 'volunteers')
+    if (active && onVolScreen())
       volPoll = setTimeout(
         async () => {
           await loadVolunteers();
-          if (tab === 'volunteers') showVolunteers(true);
+          if (onVolScreen()) showVolunteers(true);
         },
         document.hidden ? 20000 : 3000, // a tab nobody looks at asks rarely: the host counts every byte sent
       );
@@ -4817,7 +5058,7 @@
   async function showVolunteers(keepDraft = false) {
     const box = el('donorVolunteers');
     if (!keepDraft || (!vols.items.length && !vols.message)) await loadVolunteers();
-    if (tab !== 'volunteers') return;
+    if (!onVolScreen()) return;
     const focused =
       keepDraft && box.contains(document.activeElement) ? document.activeElement : null;
     const focusState = focused?.id
@@ -5069,8 +5310,48 @@
                 : ''),
       );
       row.append(nameEl, GIKI && d.dmed ? dmedNote : dmCase, ...(GIKI ? [] : [dmShare]), more);
+      if (shown.length > 1 && !d.fixed) {
+        /* ≡ at the far right: hold and drag the person up or down (the order is saved; DM all sends in it).
+           A running batch keeps the order it started with, so the handle rests until it stops. */
+        const grip = make('button', 'gl-grip vol-grip');
+        grip.type = 'button';
+        grip.disabled = !!active;
+        grip.title = active ? 'Stop the DMs to change the order' : 'Drag to change the order';
+        grip.setAttribute('aria-label', 'Move ' + d.name + ' (drag, or the arrow keys)');
+        grip.append(icon('grip'));
+        row.dataset.sort = '1';
+        row.append(grip);
+      }
       list.append(row);
     });
+    sortable(
+      list,
+      () => [...list.querySelectorAll('.vol-row[data-sort]')],
+      async (rows, moved) => {
+        const id = moved.dataset.volId;
+        const ids = rows.map((r) => r.dataset.volId);
+        const rest = vols.items.map((x) => x.id).filter((x) => x !== id);
+        const at = ids.indexOf(id);
+        const next = ids[at + 1],
+          prev = ids[at - 1];
+        rest.splice(next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, 0, id);
+        const byId = new Map(vols.items.map((x) => [x.id, x]));
+        const fromKeys = document.activeElement?.classList.contains('vol-grip');
+        vols.items = rest.map((x) => byId.get(x));
+        showVolunteers(true); // the rows are drawn in the new order at once
+        if (fromKeys)
+          requestAnimationFrame(() =>
+            el('donorVolunteers')
+              .querySelector('[data-vol-id="' + CSS.escape(id) + '"] .vol-grip')
+              ?.focus({ preventScroll: true }),
+          );
+        const saved = await volAct({ action: 'order', ids: rest });
+        if (!saved) {
+          await loadVolunteers(); // not saved: the saved order comes back
+          showVolunteers(true);
+        }
+      },
+    );
     // A real scroll closes an open ··· menu; the small scroll that opening it near the edge causes does not.
     list.onscroll = () =>
       list.querySelectorAll(':popover-open').forEach((menu) => {
@@ -5437,10 +5718,16 @@
     }
   };
   el('donorAdd').onclick = () => {
-    if (tab === 'volunteers') {
+    if (onVolScreen()) {
+      // OLD (kept): the old Volunteers screen has its own add panel (Giki pages)
       page.querySelector('.vol-add-panel > summary')?.click();
       return;
     }
+    /* On the Volunteers tab the same dialog adds a volunteer: the person joins that tab. */
+    const vol = tab === 'volunteers';
+    add.dataset.volunteer = vol ? '1' : '';
+    add.querySelector('h2').textContent = vol ? 'Add volunteer' : 'Add donor';
+    el('donorAddSave').textContent = vol ? 'Add volunteer' : 'Add donor';
     el('donorAddNote').textContent = '';
     add.showModal();
     el('donorNewName').focus();
@@ -5471,6 +5758,7 @@
         action: 'add',
         name: el('donorNewName').value,
         phone: el('donorNewPhone').value,
+        volunteer: add.dataset.volunteer === '1' ? true : undefined,
       });
       el('donorNewPhone').removeAttribute('aria-invalid');
       el('donorNewName').value = '';
@@ -5673,13 +5961,18 @@
       }
     });
   }
+  /* as a step of Prepare case it is Back, like every other step (a computer has its own Back in the corner) */
+  const closeWord = () =>
+    poster.dataset.returnRoute === 'case' && !matchMedia('(min-width: 1180px)').matches
+      ? 'Back'
+      : 'Done';
   async function openPoster() {
     posterData = null;
     posterPreview = null;
     resetPosterProgress();
     el('posterSave').disabled = true;
     el('posterSave').hidden = true; // only once a new photo is chosen
-    el('posterClose').textContent = 'Done';
+    el('posterClose').textContent = closeWord();
     el('posterNote').textContent = '';
     extrasMsg.textContent = '';
     poster.classList.remove('poster-big');
@@ -5713,7 +6006,7 @@
       el('posterCurrentVideo').pause();
     }
   });
-  /* A photo: shown sharp at once, saved with Save photo. A video: it is the message's video (saved at once). */
+  /* A photo: shown sharp at once, saved at once (Save photo is only the Retry button). A video: it is the message's video (saved at once). */
   async function choosePoster(f) {
     if (posterSaving || !f) return;
     resetPosterProgress();
@@ -5746,11 +6039,10 @@
       if (posterUrl) URL.revokeObjectURL(posterUrl);
       posterUrl = null;
       showPicture(posterData);
-      el('posterNote').textContent =
-        'Preview. Tap Save photo to use it. It is sent sharp, at full quality.';
       el('posterSave').hidden = false;
       el('posterSave').disabled = false;
       el('posterClose').textContent = 'Cancel';
+      await savePoster(); // a changed poster changes everywhere at once: no second tap, no button below the fold
     } catch (e) {
       el('posterNote').textContent = e.message;
     }
@@ -5760,7 +6052,7 @@
     el('posterFile').value = '';
     choosePoster(f);
   };
-  el('posterSave').onclick = async () => {
+  async function savePoster() {
     if (!posterData || posterSaving) return;
     posterSaving = true;
     el('posterSave').disabled = true;
@@ -5780,27 +6072,31 @@
       setPosterProgress(100, 'Saved successfully', 'saved');
       if (posterPreview) await rememberPreview(posterData, posterPreview);
       el('posterNote').textContent = isVideo
-        ? 'Video saved for groups and DMs.'
-        : 'Poster saved for groups and DMs.';
+        ? '✓ Video saved for groups and DMs.'
+        : '✓ Poster saved. It is the new poster in groups, DMs and every screen.';
       window.dispatchEvent(new Event('poster-changed'));
       posterData = null;
-      // Keep the confirmed 100% visible briefly before closing automatically.
-      await new Promise((resolve) => setTimeout(resolve, 650));
-      posterSaving = false;
-      closePoster();
+      el('posterSave').hidden = true;
+      el('posterClose').textContent = closeWord();
       notice(isVideo ? 'Video saved for groups and DMs.' : 'Poster saved for groups and DMs.');
+      // the confirmed 100% stays visible a moment; the dialog stays open for the other files
+      setTimeout(() => {
+        if (!posterSaving && !posterData) resetPosterProgress();
+      }, 1800);
     } catch (e) {
       el('posterProgress').dataset.state = 'error';
       el('posterProgressText').textContent = 'Save not confirmed';
-      el('posterNote').textContent = e.message;
+      el('posterNote').textContent = e.message + ' Tap Retry save.';
       el('posterSave').textContent = 'Retry save';
       el('posterSave').disabled = false;
+      el('posterSave').scrollIntoView?.({ block: 'nearest' });
     } finally {
       posterSaving = false;
       el('posterClose').disabled = false;
       el('posterFile').disabled = false;
     }
-  };
+  }
+  el('posterSave').onclick = savePoster; // only seen again as Retry save
   /* Add numbers: paste "1. Name - number" lines; each number is saved to the matching donor (GIKI group, no duplicates). */
   const numbers = make('dialog', 'donor-form-dialog numbers-dialog');
   numbers.id = 'donorNumbersDialog';
@@ -6202,7 +6498,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
       refresh(true);
       poll();
       loadVolunteers().then(() => {
-        if (tab === 'volunteers') showVolunteers(true);
+        if (onVolScreen()) showVolunteers(true);
       });
     }
   });

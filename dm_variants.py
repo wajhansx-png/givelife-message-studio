@@ -783,6 +783,7 @@ def generate(
         for candidate in candidates:
             if isinstance(candidate, str):
                 candidate = repair(source, candidate.replace("\r\n", "\n").strip(), mode)
+                candidate = quality.keep_caps(source, candidate)
             reason = validate(
                 source, candidate, existing + out + passed + [h for h, _ in held], mode
             )

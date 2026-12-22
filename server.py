@@ -4417,6 +4417,7 @@ def message_style(body):
         ctx = {
             "left": left,
             "facts": "\n\n".join(facts),
+            "case_details": manual or "",
             "group_text": group,
             "dm_text": dm,
             "current_text": current or (dm if kind == "dm" else group),
@@ -6653,6 +6654,43 @@ class Handler(BaseHTTPRequestHandler):
             )
         return self.send_cached(hit, kind)
 
+    @staticmethod
+    def asset_tag(name):
+        """Fingerprint of an app file (.js / .css) as it is on disk now."""
+        path = ROOT / name
+        st = path.stat()
+        key = (st.st_mtime_ns, st.st_size)
+        hit = Handler._STATIC.get("tag:" + name)
+        if not hit or hit[0] != key:
+            raw = (
+                path.read_bytes() + NEW_UI_PREFIX.encode()
+            )  # the prefix is written into new-ui.css / giki.css
+            hit = Handler._STATIC["tag:" + name] = (key, hashlib.sha1(raw).hexdigest()[:16])
+        return hit[1]
+
+    _ASSET = re.compile(r'(src|href)="/([\w-]+\.(?:js|css))"')
+
+    def with_tags(self, html):
+        """Every app file is linked with its fingerprint (/app.js?v=...). The phone then keeps the file and never asks
+        about it again; a changed file has a new link. Opening the app was ~35 "did this change?" questions before
+        (owner, 2026-12-22: "take time in opening")."""
+
+        def one(m):
+            try:
+                return f'{m[1]}="/{m[2]}?v={self.asset_tag(m[2])}"'
+            except OSError:
+                return m[0]
+
+        return self._ASSET.sub(one, html)
+
+    @staticmethod
+    def page_sources():
+        """A page is built again when it or any app file changes."""
+        return [
+            ROOT / "index.html",
+            *sorted(p for p in ROOT.iterdir() if p.suffix in (".js", ".css") and p.is_file()),
+        ]
+
     def reply_new_ui(self):
         """The app with the new design switched on: the main link ("/") and its old path (/new). index.html is its base
         page (the previous design that once lived at /old is retired)."""
@@ -6671,7 +6709,9 @@ class Handler(BaseHTTPRequestHandler):
                 1,
             )
 
-        return self.reply_built("/new", [ROOT / "index.html"], build, "text/html")
+        return self.reply_built(
+            "/new", self.page_sources(), lambda: self.with_tags(build()), "text/html"
+        )
 
     def reply_giki_ui(self, page="/giki"):
         """/giki: the same app, opened straight on the Volunteers screen of the Giki list (its own people, message and
@@ -6702,7 +6742,9 @@ class Handler(BaseHTTPRequestHandler):
                 1,
             )
 
-        return self.reply_built(page, [ROOT / "index.html"], build, "text/html")
+        return self.reply_built(
+            page, self.page_sources(), lambda: self.with_tags(build()), "text/html"
+        )
 
     def reply_new_group_finder(self):
         """Group finder inside the redesign (/new/group-finder): same page, the new look added. /group-finder is untouched."""
@@ -6752,6 +6794,13 @@ class Handler(BaseHTTPRequestHandler):
     def send_cached(self, hit, kind):
         _, raw, etag, gz = hit
         head = {"Cache-Control": "no-cache", "ETag": etag, "Vary": "Accept-Encoding"}
+        name, _, query = self.path.partition("?")
+        if query.startswith("v=") and self._ASSET.fullmatch(f'src="{name}"'):
+            try:  # linked with its fingerprint: kept for good (only while the fingerprint is the file's own)
+                if query[2:] == self.asset_tag(name[1:]):
+                    head["Cache-Control"] = "public, max-age=31536000, immutable"
+            except OSError:
+                pass
         if self.headers.get("If-None-Match") == etag:
             self.response_sent = True
             self.send_response(304)
@@ -6920,7 +6969,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_file("case-run.js", "application/javascript")
         if self.path.split("?")[0] == "/money-proof.js":
             return self.reply_file("money-proof.js", "application/javascript")
-        if self.path in (
+        if self.path.split("?")[0] in (
             "/app.js",
             "/format.js",
             "/connection.js",
@@ -6946,9 +6995,9 @@ class Handler(BaseHTTPRequestHandler):
             "/comfort.css",
             "/responsive.css",
         ):
+            name = self.path.split("?")[0][1:]
             return self.reply_file(
-                self.path[1:],
-                "text/css" if self.path.endswith(".css") else "application/javascript",
+                name, "text/css" if name.endswith(".css") else "application/javascript"
             )
         if not self.authorized():
             return self.reply({"error": "Access key required"}, status=401)

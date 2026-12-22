@@ -12,7 +12,7 @@ test('refresh never paints Main before the requested screen, even with slow scri
   page,
 }) => {
   await setup(page);
-  await page.route('**/donors.js', async (route) => {
+  await page.route(/\/donors\.js(\?|$)/, async (route) => {
     await new Promise((r) => setTimeout(r, 600));
     await route.continue();
   });

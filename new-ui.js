@@ -530,12 +530,16 @@ function ui2Observe(run, options) {
     if (!row || !bar || !wa || !chip || !live) return false;
     const b = band();
     if (b === 'desk') {
-      const brand = bar.querySelector('.brand');
-      if (wa.parentElement !== bar) brand.after(wa);
-      if (live.parentElement !== bar) wa.after(live);
-      const notes = $('donorNotesShortcut');
-      if (chip.parentElement !== bar && notes) bar.insertBefore(chip, notes);
+      // the approved design: WhatsApp and Auto stand over the message; the money left is in the side bar's case box
+      const card = $('card'),
+        menu = $('ui2Tabs');
+      if (!card || !menu) return false;
+      if (row.nextElementSibling !== card) card.before(row);
+      if (wa.parentElement !== row) row.prepend(wa);
+      if (live.parentElement !== row) row.append(live);
+      if (chip.parentElement !== menu) menu.append(chip);
     } else {
+      if (row.previousElementSibling !== bar) bar.after(row); // back under the header
       if (wa.parentElement !== row) row.prepend(wa);
       if (chip.parentElement !== row) wa.after(chip);
       if (live.parentElement !== row) row.append(live);
@@ -548,6 +552,7 @@ function ui2Observe(run, options) {
     const chip = $('leftChip');
     const v = chip && (/left/i.test(chip.textContent) ? '1' : '0');
     if (chip && chip.dataset.ui2Left !== v) chip.dataset.ui2Left = v;
+    chip?.classList.toggle('is-long', /\d,\d{3},\d{3}|\d{7}/.test(chip.textContent)); // 10 lakh and more
   }
 
   /* Phone and tablet bottom bar. */
@@ -648,9 +653,9 @@ function ui2Observe(run, options) {
   function paintTabs() {
     const at = typeof Nav !== 'undefined' ? Nav.path() : '';
     // the poster screen opened from the Case page keeps Case lit (its address is settings/poster)
-    const path =
-      (at === 'settings/poster' && document.getElementById('posterDialog')?.dataset.returnRoute) ||
-      at;
+    const from =
+      at === 'settings/poster' && document.getElementById('posterDialog')?.dataset.returnRoute;
+    const path = from === 'main' ? '' : from || at;
     const report = document.querySelector('dialog.report-dialog')?.open;
     const giki = /^\/giki2\b/.test(location.pathname)
       ? 'giki2'
@@ -683,9 +688,8 @@ function ui2Observe(run, options) {
     }
   }
 
-  /* Desktop: the left menu stays beside Case, Donors, Chat and Report (only Notes covers it). Those pages sit to the
-     right of the menu (--ui2-side). A modal page puts its backdrop over the menu, so a click on that strip is handed to
-     the menu button under it, and a menu button first closes the page that is open, then opens its own. */
+  /* Desktop: the left menu stays beside every page (Case, Donors, Thank donors, Chat, Report, Notes). They sit to the
+     right of it (--ui2-side). A menu button first closes what is open, then opens its own page. */
   const SIDE_PAGES = {
     case: '#casePage',
     donors: '#donorsPage',
@@ -698,48 +702,110 @@ function ui2Observe(run, options) {
     const w = ui2Wide.matches && f ? Math.round(f.getBoundingClientRect().width) : 0;
     document.documentElement.style.setProperty('--ui2-side', w + 'px');
   }
-  const sideOpen = () =>
-    Object.entries(SIDE_PAGES)
-      .filter(([, q]) => document.querySelector(q)?.open)
-      .map(([k]) => k);
-  function sideSwitch(key, fn) {
-    const open = ui2Wide.matches ? sideOpen() : [];
+  /* Every window that is open: small windows first, then the pages under them. The log-in screen is never closed here. */
+  const openDialogs = () => {
+    const all = [...document.querySelectorAll('dialog[open]')].filter(
+      (d) => !d.querySelector('#cloudLogin'),
+    );
+    const page = (d) => Number(d.matches(Object.values(SIDE_PAGES).join(',')));
+    return all.sort((a, b) => page(a) - page(b));
+  };
+  let switching = 0;
+  /* The Giki pages hold only their own list: Message and Case opened an empty screen there, Donors the Giki list again.
+     From there the menu opens the real page. Report and More open on top of the list. */
+  const FROM_GIKI = {
+    message: '/',
+    case: '/#/case',
+    donors: '/#/donors/all',
+    thanks: '/#/donors/donated/thanks',
+    chat: '/#/chat',
+    notes: '/#/notes',
+    settings: '/#/settings',
+    prepare: '/#/case',
+    amount: '/', // the pencil is on the main screen
+  };
+  async function sideSwitch(key, fn) {
+    if (/^\/giki2?\b/.test(location.pathname)) {
+      if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
+      return fn();
+    }
+    const turn = ++switching; // a newer click wins: the older one never opens its page on top of it
+    const open = ui2Wide.matches ? openDialogs() : [];
     if (!open.length) return fn();
-    if (open.length === 1 && open[0] === key) return; // already there
+    const here = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' }[key];
+    const mine = (d) => d.matches(here) || (key === 'thanks' && d.id === 'donorsPage');
+    if (here && open[0].matches(here) && open.every(mine)) return; // already there
+    const was = typeof Nav !== 'undefined' ? Nav.path() : '';
+    /* Notes saves first; a failed save keeps Notes open, so nothing written is lost. */
+    if (window.FoundationNotes?.isOpen()) {
+      if (!(await window.FoundationNotes.hide(() => turn === switching))) return;
+    }
     /* Go home first, so closing a page never sends the address back to the page before it. */
     if (typeof Nav !== 'undefined') Nav.go('');
-    for (const k of open) {
-      if (k === 'case') $('casePage')?.close('route');
-      else if (k === 'donors') window.DonorHub?.hide();
-      else if (k === 'chat' && typeof closeChat === 'function') closeChat();
-      else document.querySelector(SIDE_PAGES[k])?.close();
+    for (const d of open) {
+      if (!d.open) continue;
+      if (d.id === 'casePage') d.close('route');
+      else if (d.id === 'donorsPage') window.DonorHub?.hide();
+      else if (d.id === 'hist' && typeof closeChat === 'function') closeChat();
+      else if (d.id === 'set') $('setClose')?.click();
+      else {
+        // its own way out (the same as Esc): a window that has to ask first, or is busy saving, stays
+        const ask = new Event('cancel', { cancelable: true });
+        d.dispatchEvent(ask);
+        if (!ask.defaultPrevented) d.close();
+      }
+      if (d.open) {
+        if (was && typeof Nav !== 'undefined') Nav.go(was, { replace: true });
+        return;
+      }
     }
-    setTimeout(fn, 80);
+    setTimeout(() => turn === switching && fn(), 80);
   }
-  document.addEventListener(
+  /* A window opened with showModal() makes the rest of the page dead, the menu too: the browser hands a click on the
+     menu to that window (or to the page itself). So the menu is worked by place, for EVERY window (owner, 2026-12-20
+     and 2026-12-22: "left side bar no button is clickable"): where the menu shows, its buttons work and light up. */
+  function menuButtonAt(e) {
+    if (!ui2Wide.matches) return null;
+    const open = [...document.querySelectorAll('dialog[open]')];
+    const f = sideFoot();
+    if (!open.length || !f || e.target?.closest?.('.app > .foot')) return null; // the real button gets it
+    if (open.some((d) => d.querySelector('#cloudLogin'))) return null;
+    const inside = (r) =>
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside(f.getBoundingClientRect())) return null;
+    // a window that lies over the menu keeps its own clicks
+    if (
+      open.some(
+        (d) => (d !== e.target && d.contains(e.target)) || inside(d.getBoundingClientRect()),
+      )
+    )
+      return null;
+    return [...f.querySelectorAll('button')].find((b) => inside(b.getBoundingClientRect())) || null;
+  }
+  window.ui2SideSwitch = sideSwitch;
+  addEventListener(
     'click',
     (e) => {
-      const d = e.target;
-      if (
-        !ui2Wide.matches ||
-        !(d instanceof HTMLDialogElement) ||
-        !d.matches(Object.values(SIDE_PAGES).join(','))
-      )
-        return;
-      const f = sideFoot();
-      if (!f || e.clientX >= f.getBoundingClientRect().right) return;
-      const hit = [...f.querySelectorAll('button')].find((b) => {
-        const r = b.getBoundingClientRect();
-        return (
-          e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
-        );
-      });
+      const hit = e.isTrusted && menuButtonAt(e);
       if (!hit) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       hit.click();
     },
     true,
+  );
+  let lit = null;
+  addEventListener(
+    'pointermove',
+    (e) => {
+      const hit = e.pointerType === 'mouse' ? menuButtonAt(e) : null;
+      if (hit === lit) return;
+      lit?.classList.remove('ui2-hover');
+      hit?.classList.add('ui2-hover');
+      document.documentElement.classList.toggle('ui2-on-menu', !!hit);
+      lit = hit;
+    },
+    { capture: true, passive: true },
   );
   addEventListener('resize', paintSide);
   ui2Wide.addEventListener('change', paintSide);
@@ -839,6 +905,20 @@ function ui2Observe(run, options) {
     true,
   );
 
+  const MORE_ICONS = {
+    settings:
+      '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
+    report: '<path d="M4 4v16h16"/><path d="M9 16v-4M13.5 16V8M18 16v-6"/>',
+    reply: '<path d="m9 7-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
+    money: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
+    change: '<path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/>',
+    plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    case: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/>',
+    pictures:
+      '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+    giki: '<circle cx="9" cy="8" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5a3.4 3.4 0 0 1 0 6.2M18 14.4a6 6 0 0 1 3 5.1"/>',
+  };
   /* More: a bottom sheet in thumb reach (page 2). */
   function sheet() {
     let d = $('ui2Sheet');
@@ -847,7 +927,7 @@ function ui2Observe(run, options) {
       d.id = 'ui2Sheet';
       d.setAttribute('aria-label', 'More');
       d.innerHTML =
-        '<div class="ui2-sheet-grip" aria-hidden="true"></div><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button><div class="ui2-sheet-grid"></div><div class="ui2-sheet-extra"></div>';
+        '<div class="ui2-sheet-grip" aria-hidden="true"></div><h2 class="ui2-sheet-h">More</h2><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button><div class="ui2-sheet-grid"></div>';
       d.querySelector('.ui2-sheet-x').addEventListener('click', () => d.close());
       d.addEventListener('click', (e) => e.target === d && d.close());
       d.addEventListener('close', () => {
@@ -858,11 +938,14 @@ function ui2Observe(run, options) {
       document.body.append(d);
     }
     const grid = d.querySelector('.ui2-sheet-grid');
-    const extra = d.querySelector('.ui2-sheet-extra');
     grid.textContent = '';
-    extra.textContent = '';
-    const tile = (title, sub, fn) => {
-      const b = mk('button', 'ui2-tile', `<b></b>${sub ? '<small></small>' : ''}`);
+    /* owner, 2026-12-22 ("extremely easier design"): no list. Big icon buttons with one word, like a phone's home
+       screen, all on one screen without scrolling; the most used (Giki 1 · Giki 2) at the bottom, next to the thumb.
+       A value shows only where it helps: the amount, and the open case. Notes is a tab, so it is not here. */
+    const icon = (k) =>
+      `<svg class="ui2-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MORE_ICONS[k]}</svg>`;
+    const tile = (k, title, sub, fn, cls = 'ui2-tile') => {
+      const b = mk('button', cls, `${icon(k)}<b></b>${sub ? '<small></small>' : ''}`);
       b.type = 'button';
       b.querySelector('b').textContent = title;
       if (sub) b.querySelector('small').textContent = sub;
@@ -874,64 +957,47 @@ function ui2Observe(run, options) {
       return b;
     };
     const amount = ($('leftChip')?.textContent || 'Rs.').trim().replace(/\s*left$/i, '');
-    /* One list, rare things on top and the most used at the bottom, next to the thumb:
-       Settings · Report · Reply, then the case, then Giki 1 · Giki 2. Notes is a tab, so it is not shown twice. */
-    tile(
-      'Settings',
-      '',
-      press(() => $('gear')),
-    ).dataset.dup = '1';
-    tile(
-      'Report',
-      'right-now board',
-      press(() => document.querySelector('.report-open')),
-    ).dataset.dup = '1';
-    tile(
-      'Reply',
-      'chat shortcuts',
-      press(() => document.querySelector('.reply-open')),
-    );
-    tile(
-      amount + ' left',
-      'change amount',
-      press(() => $('leftChip')),
-    ).dataset.gap = '1';
-    tile('New case', 'Important & Top stay', newCase);
+    const tap = (q) => press(() => document.querySelector(q));
+    tile('settings', 'Settings', '', tap('#gear')).dataset.dup = '1';
+    tile('report', 'Report', '', tap('.report-open')).dataset.dup = '1';
+    tile('reply', 'Reply', '', tap('.reply-open'));
+    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
+    tile('pictures', 'Pictures', '', () => window.GLMoneyProof?.open()).id = 'ui2PicturesTile';
+    const resume = document.querySelector('.resume-open');
+    if (resume)
+      tile('play', 'Resume', '', () => resume.click(), 'ui2-resume').setAttribute(
+        'aria-label',
+        'Resume messages',
+      );
+    tile('case', 'Case page', '', () => Nav.go('case'));
+    tile('plus', 'New case', '', newCase);
     const pick = document.querySelector('.case-pick');
     if (pick) {
       const sel = pick.querySelector('select');
-      const t = mk('div', 'ui2-tile ui2-case', '<b>Case</b><small></small>');
+      const t = mk(
+        'div',
+        'ui2-tile ui2-case',
+        `${icon('change')}<b>Switch case</b><small></small>`,
+      );
       const name = () =>
-        (t.querySelector('small').textContent =
-          (sel?.selectedOptions[0]?.textContent || 'Current case').trim() + ' ▾');
+        (t.querySelector('small').textContent = (
+          sel?.selectedOptions[0]?.textContent || 'Current case'
+        ).trim());
       name();
       sel?.addEventListener('change', name);
       t.append(pick);
       grid.append(t);
     }
-    tile('Case page', 'run the whole case', () => Nav.go('case'));
-    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
-    tile('Pictures', 'posters · money proof', () => window.GLMoneyProof?.open()).id =
-      'ui2PicturesTile';
+    tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
-    const giki = tile('Giki 1', 'own list and WhatsApp', () => (location.href = '/giki'));
-    giki.id = 'ui2GikiTile';
-    giki.classList.add('ui2-tile-giki');
-    giki.dataset.dup = '1';
-    giki.dataset.gap = '1';
-    const giki2 = tile('Giki 2', 'own list and WhatsApp', () => (location.href = '/giki2'));
-    giki2.id = 'ui2Giki2Tile';
-    giki2.classList.add('ui2-tile-giki');
-    giki2.dataset.dup = '1';
-    const resume = document.querySelector('.resume-open');
-    if (resume) {
-      const r = mk('button', 'ui2-sheet-link', 'Resume messages');
-      r.type = 'button';
-      r.addEventListener('click', () => {
-        d.close();
-        resume.click();
-      });
-      extra.append(r);
+    for (const [n, id, to] of [
+      ['Giki 1', 'ui2GikiTile', '/giki'],
+      ['Giki 2', 'ui2Giki2Tile', '/giki2'],
+    ]) {
+      const g = tile('giki', n, '', () => (location.href = to));
+      g.id = id;
+      g.classList.add('ui2-tile-giki');
+      g.dataset.dup = '1';
     }
     d.showModal();
     /* the most used rows (Giki 1 · Giki 2) are at the bottom: on a short phone the list opens scrolled to them */
@@ -968,6 +1034,12 @@ function ui2Observe(run, options) {
     name.replaceChild(document.createTextNode('Send to GiveLife'), name.firstChild);
     main.querySelector('.gb-go').hidden = true;
     test.querySelector('.gb-go').hidden = true;
+    /* phone: "Test" and "Timer" (the second word is hidden by responsive.css; the full name stays in aria-label) */
+    const testName = test.querySelector('.gb-name');
+    testName.replaceChild(
+      mk('span', 'tg-word', 'Test<span class="tg-more"> group</span>'),
+      testName.firstChild,
+    );
 
     const more = mk('div', 'ui2-group-more');
     more.id = 'ui2GroupMore';
@@ -990,6 +1062,8 @@ function ui2Observe(run, options) {
     /* One quiet button opens both: the other groups and the Timer (fewer buttons on the screen). */
     const other = disclosure('Timer & groups', 'ui2GroupPicker', groups);
     const timer = disclosure('Timer', 'ui2Later', panel);
+    other.innerHTML =
+      '<span class="tg-word">Timer<span class="tg-more"> &amp; groups</span></span>';
     other.setAttribute('aria-label', 'Timer & groups');
     other.setAttribute('aria-haspopup', 'true');
     timer.hidden = true; /* kept for the keyboard and old links; the Timer is inside Timer & groups */
@@ -2804,6 +2878,7 @@ document.addEventListener(
   'click',
   (event) => {
     if (
+      !window.GIKI_LINE || // the donors page Volunteers tab is a normal list now (2026-12-20): ⋯ opens its menu
       !event.target.closest?.('#donorNavMore > summary') ||
       document.getElementById('donorsPage')?.dataset.panel !== 'volunteers'
     )
@@ -2908,7 +2983,8 @@ document.addEventListener(
    14px on a computer; a long message on a short screen steps down (never under 11px). Only if it still cannot fit
    (very small old phones) does the text scroll inside its card, and the buttons under it stay put. */
 (() => {
-  const wide = matchMedia('(min-width: 900px)');
+  const wide = matchMedia('(min-width: 900px)'),
+    phone = matchMedia('(max-width: 599.98px)');
   let busy = false;
   const fit = () => {
     const app = document.querySelector('.app.ui2-message-home'),
@@ -2944,7 +3020,9 @@ document.addEventListener(
           }
         : () => chat.clientHeight - chat.scrollHeight + 2; // 2px for rounding
       app.classList.remove('ui2-msg-scroll');
-      let size = 12.5; // mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too)
+      /* mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too). Phone, picture A
+         (owner, 2026-12-22): 15px when the message has room, a longer one steps down */
+      let size = phone.matches ? 15 : !wide.matches ? 12.5 : window.innerWidth >= 1600 ? 17 : 14;
       app.style.setProperty('--home-msg-size', size + 'px');
       while (room() < 0 && size > 11) {
         size -= 0.5;
@@ -3052,7 +3130,19 @@ document.addEventListener(
     nav.dataset.i = String(index);
     nav.title = where;
     const count = nav.querySelector('.ui2-ver-count');
-    if (count) count.textContent = list.length > 1 ? index + 1 + '/' + list.length : '';
+    if (count && matchMedia('(min-width: 900px)').matches) {
+      const was = index ? sent.items?.[index - 1] : sent.source;
+      const html = list.length
+        ? '<b>' +
+          (index + 1) +
+          ' of ' +
+          list.length +
+          '</b><small' +
+          (was ? ' class="was">Already sent' : '>Not sent yet') +
+          '</small>'
+        : '';
+      if (count.innerHTML !== html) count.innerHTML = html;
+    } else if (count) count.textContent = list.length > 1 ? index + 1 + '/' + list.length : '';
     for (const [b, word] of [
       [nav.firstChild, 'Previous version'],
       [nav.lastChild, 'Next version'],
@@ -3157,8 +3247,7 @@ document.addEventListener(
     addEventListener('keydown', (e) => {
       if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey)
         return;
-      if (!matchMedia('(min-width: 900px)').matches || !row || row.hidden || !row.offsetParent)
-        return;
+      if (!matchMedia('(min-width: 900px)').matches || list.length < 2 || !nav.offsetParent) return;
       if (
         e.target.closest?.(
           'input, textarea, select, [contenteditable="true"], [role="menu"], [role="listbox"], [role="radiogroup"], [role="slider"], [role="tablist"]',
@@ -3170,6 +3259,7 @@ document.addEventListener(
       step(e.key === 'ArrowLeft' ? -1 : 1, e.key === 'ArrowLeft' ? $('homePrev') : $('homeNext'));
     });
     label();
+    matchMedia('(min-width: 900px)').addEventListener('change', label);
     /* the count (2/6) is known before the first press; it is read again when the owner comes back from another page */
     const count = async () => {
       if (index > 0) return;
@@ -3631,20 +3721,57 @@ document.addEventListener(
   b.className = 'ui2-caseline';
   b.hidden = true;
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-why"></span><span class="cl-go" aria-hidden="true">Case ›</span>';
-  b.onclick = () => window.CaseRun?.prepare?.();
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-left"></span><span class="cl-why"></span><span class="cl-go" aria-hidden="true"><i>Case </i>›</span>';
+  b.onclick = () => {
+    const go = () => window.CaseRun?.prepare?.();
+    if (window.ui2SideSwitch) window.ui2SideSwitch('prepare', go);
+    else go();
+  };
   document.body.append(b);
   const nameEl = b.querySelector('.cl-name'),
-    whyEl = b.querySelector('.cl-why');
+    whyEl = b.querySelector('.cl-why'),
+    leftEl = b.querySelector('.cl-left');
+  const phone = matchMedia('(max-width: 599.98px)');
+  /* Phone (owner, 2026-12-22, picture A "Like WhatsApp"): the line is the chat header: round G (WhatsApp: its dot is
+     the connection), case name, money left and what is missing, Auto. Under it one small pill: when GiveLife last got
+     a message, or "Connect WhatsApp" (tap) while it is off. */
+  const pill = document.createElement('button');
+  pill.type = 'button';
+  pill.id = 'ui2SentPill';
+  pill.innerHTML = '<span></span>';
+  pill.onclick = () => $('whatsappConnection')?.click();
+  const paintPhone = () => {
+    const money = ($('leftChip')?.textContent || '').replace(/\s*left\s*$/i, '').trim();
+    const l = money ? money + ' left' : '';
+    if (leftEl.textContent !== l) leftEl.textContent = l;
+    const card = $('card');
+    if (card && pill.parentElement !== card) card.append(pill);
+    const off = document.body.dataset.wa === 'offline';
+    const sent = $('sent-main');
+    const word = off
+      ? 'Connect WhatsApp'
+      : sent && !sent.classList.contains('ui2-why')
+        ? sent.textContent.trim()
+        : null; // the button is showing a short note: keep the last words
+    const span = pill.firstChild;
+    if (word !== null && span.textContent !== word) span.textContent = word;
+    pill.disabled = !off;
+    pill.classList.toggle('is-off', off);
+    pill.hidden = !span.textContent;
+  };
   /* the words: the case page's own answer (what is missing, '' = ready) */
   const paint = () => {
     const d = window.CaseRun?.brief?.();
     const name = d?.name || 'Case';
-    const why = d ? d.why || 'Ready ✓' : '';
+    const desk = innerWidth >= 900;
+    // before the case page has answered (or on the Giki pages) the side bar row still says where it goes
+    const why = d ? d.why || (desk ? 'Case ready' : 'Ready ✓') : desk ? 'Prepare case' : '';
     if (nameEl.textContent !== name) nameEl.textContent = name;
-    const w = why ? '· ' + why : '';
+    const short = phone.matches || desk ? why.replace(/^Check the /, 'Check ') : why;
+    const w = why ? (desk ? '' : '· ') + short : ''; // short on a phone and in the side bar
     if (whyEl.textContent !== w) whyEl.textContent = w;
     whyEl.classList.toggle('is-ok', !!d && !d.why);
+    whyEl.classList.toggle('is-plain', !d);
     b.setAttribute(
       'aria-label',
       'Prepare case: ' + name + (why ? ', ' + why.replace(' ✓', '') : ''),
@@ -3657,16 +3784,24 @@ document.addEventListener(
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
     const msg = $('groupPreview');
     const r = msg?.getBoundingClientRect();
-    if (!main || !r?.height) {
-      if (!b.hidden) b.hidden = true;
+    if (phone.matches) {
+      const row = document.querySelector('.ui2-status-row');
+      if (row && b.parentElement !== row) row.append(b);
+      clear();
+      paintPhone();
+      if (b.hidden !== !main) b.hidden = !main;
       return;
     }
     if (innerWidth >= 900) {
-      /* computer: in the column, above the versions row and the message (the column centres with it) */
-      const ws = $('main-workspace');
-      if (ws && b.parentElement !== ws) ws.prepend(b);
+      /* computer: in the side bar's case box, on every page */
+      const menu = $('ui2Tabs');
+      if (menu && b.parentElement !== menu) menu.append(b);
       clear();
-      if (b.hidden) b.hidden = false;
+      if (b.hidden !== !menu) b.hidden = !menu;
+      return;
+    }
+    if (!main || !r?.height) {
+      if (!b.hidden) b.hidden = true;
       return;
     }
     if (b.parentElement !== document.body) document.body.append(b);
@@ -3684,6 +3819,8 @@ document.addEventListener(
     put('width', Math.round(r.width) + 'px');
   };
   addEventListener('case-run-data', paint);
+  paint();
+  matchMedia('(min-width: 900px)').addEventListener('change', () => (paint(), sync()));
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
     addEventListener(ev, sync);
   /* back on the main screen: a fresh answer at most once a minute */
@@ -3695,6 +3832,14 @@ document.addEventListener(
     }
   });
   setInterval(sync, 700);
+  /* the amount and the sent time change on their own: the header follows at once */
+  for (const id of ['leftChip', 'sent-main'])
+    if ($(id))
+      new MutationObserver(sync).observe($(id), {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
   paint();
   sync();
   setTimeout(paint, 0); // case-run.js loads after this file
@@ -3703,6 +3848,163 @@ document.addEventListener(
       ? new ResizeObserver(sync).observe($('card'))
       : setTimeout(follow, 500);
   follow();
+})();
+
+/* Computer (owner, 2026-12-22, approved picture, "build it"): the side bar starts with the case box (name, money left with
+   a pencil, what to do next), then Message / Donors / Chat, then Giki 1 · Giki 2 · Thanks · Report · Notes · Settings,
+   More · Hide at the bottom. In the middle: WhatsApp and Auto, the message, Rewrite · what goes with it · ‹ 2 of 6 ›,
+   then Timer & groups · Test group · Send to GiveLife, each with its own last-time line. Today and "Sends in this
+   order" are gone: their facts sit on the buttons. Layout: responsive.css end. Phone and tablet are unchanged. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const wide = matchMedia('(min-width: 900px)');
+  const xl = matchMedia('(min-width: 1600px)');
+  let asked = 0,
+    goes = 'Poster';
+  const set = (el, text) => el && el.textContent !== text && (el.textContent = text);
+  const tab = (k) => document.querySelector('.ui2-tab[data-tab="' + k + '"]');
+
+  function paintMenu() {
+    const name = (wide.matches && window.CaseRun?.brief?.()?.name) || 'Case';
+    const c = tab('case');
+    if (c) {
+      set(c.querySelector('span'), name);
+      c.setAttribute('aria-label', name === 'Case' ? 'Case' : 'Case: ' + name);
+      c.title = 'Case page: ' + name;
+    }
+    set(tab('thanks')?.querySelector('span'), wide.matches ? 'Thanks' : 'Thank donors');
+  }
+  async function loadCounts() {
+    const d = tab('donors');
+    if (!wide.matches || !d) return;
+    try {
+      const r = await fetch('/donors');
+      if (!r.ok) return;
+      const n = (await r.json()).counts?.today || 0;
+      let b = d.querySelector('.ui2-todm');
+      if (!b) d.append((b = Object.assign(document.createElement('b'), { className: 'ui2-todm' })));
+      set(b, n ? n + ' to DM' : '');
+    } catch (e) {}
+  }
+  function paintFiles() {
+    const b = $('ui2PicturesMain');
+    if (!b) return;
+    const word = wide.matches ? goes : 'Pictures';
+    const label = [...b.childNodes].reverse().find((n) => n.textContent.trim());
+    if (label && label.textContent !== word) label.textContent = word;
+    b.setAttribute(
+      'aria-label',
+      wide.matches
+        ? 'Goes with the message: ' + goes + '. Change'
+        : 'Pictures: posters and money proof',
+    );
+    b.title = wide.matches
+      ? 'The poster and files that go with the message'
+      : 'Pictures: posters that take turns, money proof';
+  }
+  async function loadFiles() {
+    try {
+      const r = await fetch('/group-extras');
+      if (!r.ok) return;
+      const v = await r.json();
+      const led = v.text_on === 'video' && v.video?.has && v.video?.on;
+      const word = { poster: 'poster', video: 'video', pdf: 'PDF' };
+      const more = (Array.isArray(v.order) ? v.order : Object.keys(word))
+        .filter((k) => !(k === 'video' && led) && v[k]?.has && v[k]?.on)
+        .map((k) => word[k]);
+      goes =
+        (led ? 'Video' : 'Poster') +
+        (more.length === 1 ? ' + 1 ' + more[0] : more.length ? ' + ' + more.length + ' files' : '');
+      paintFiles();
+    } catch (e) {}
+  }
+  function paintTimer() {
+    const b = $('ui2GroupPicker');
+    if (!b) return;
+    let s = b.querySelector('small');
+    if (!wide.matches) return void s?.remove(); // the phone and tablet button stays one word
+    if (!s) b.append((s = document.createElement('small')));
+    const t = typeof groupTimers === 'object' && groupTimers ? groupTimers : {},
+      now = Date.now() / 1000,
+      due = Object.values(t)
+        .map((x) => x?.due_at)
+        .filter((x) => x > now)
+        .sort((a, z) => a - z)[0];
+    set(
+      s,
+      due
+        ? 'Next at ' +
+            new Date(due * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : 'Nothing set',
+    );
+  }
+  function place() {
+    const menu = $('ui2Tabs'),
+      card = $('card'),
+      gnav = $('ui2GnavMain'),
+      msg = $('groupPreview');
+    if (!menu || !card || !gnav || !msg) return false;
+    document.body.classList.toggle('ui2-desk', wide.matches);
+    document.body.classList.toggle('ui2-desk-xl', wide.matches && xl.matches);
+    if (wide.matches) {
+      if (card.nextElementSibling !== gnav) card.after(gnav);
+    } else if (gnav.parentElement === card.parentElement) msg.after(gnav);
+    paintMenu();
+    paintFiles();
+    paintTimer();
+    return true;
+  }
+  const openPoster = () => {
+    const d = $('posterDialog');
+    if (d) d.dataset.returnRoute = 'main';
+    window.DonorHub?.openPoster?.();
+  };
+  const amount = () => {
+    const go = () => window.CaseRun?.amount?.();
+    if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
+    else go();
+  };
+  /* before the buttons' own handlers: on a computer the money is changed right here (never in Chat), and the files
+     button opens the poster and files screen */
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!wide.matches) return;
+      const run = e.target.closest?.('#leftChip')
+        ? amount
+        : e.target.closest?.('#ui2PicturesMain')
+          ? openPoster
+          : null;
+      if (!run) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      run();
+    },
+    true,
+  );
+  const fresh = () => {
+    if (!place() || !wide.matches) return;
+    loadCounts();
+    loadFiles();
+  };
+  wide.addEventListener('change', () => (fresh(), dispatchEvent(new Event('resize'))));
+  xl.addEventListener('change', () => (place(), dispatchEvent(new Event('resize'))));
+  addEventListener('case-run-data', paintMenu);
+  addEventListener('group-extras-changed', loadFiles);
+  addEventListener('focus', () => wide.matches && loadFiles());
+  document.addEventListener('donors-changed', () => loadCounts());
+  addEventListener('studio-navigate', () => {
+    if (typeof Nav === 'undefined' || Nav.path() !== '' || Date.now() - asked < 30000) return;
+    asked = Date.now();
+    loadCounts();
+    loadFiles();
+  });
+  setInterval(() => wide.matches && paintTimer(), 5000);
+  if (!place()) {
+    const t = setInterval(() => place() && (clearInterval(t), fresh()), 300);
+    setTimeout(() => clearInterval(t), 20000);
+  } else setTimeout(fresh, 0);
+  setTimeout(fresh, 1500); // the donors page and the case words load after this file
 })();
 
 /* Send waits (test report): never while the message is still coming, never while WhatsApp is off. A tap then says why,
@@ -3765,7 +4067,7 @@ document.addEventListener(
 (() => {
   const $ = (id) => document.getElementById(id);
   const phone = matchMedia('(max-width: 599.98px)');
-  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE' };
+  const SCHOOLS = { giki: 'Giki', fast: 'Fast', lse: 'LSE', lums: 'LUMS' };
   const TITLE = {
     all: 'Donors',
     important: 'Important',
@@ -3933,7 +4235,10 @@ document.addEventListener(
       title?.lastChild,
       msgsOn ? '' : sel?.querySelector('.tab-count')?.textContent.trim() || '',
     );
-    if (shell.dataset.dpView !== key) shell.dataset.dpView = key;
+    /* The Volunteers tab is a normal list now (owner, 2026-12-20): it uses the list layout. The old Volunteers screen's
+       layout rules key on data-dp-view="volunteers" and stay in the CSS, unused. */
+    const view = key === 'volunteers' ? 'all' : key;
+    if (shell.dataset.dpView !== view) shell.dataset.dpView = view;
     /* The DM pill says how many people it will DM (donors.js puts the number in data-n): "DM 12". It opens the
        settings sheet first (Apple), so nothing sends by a single tap. */
     const dm = $('donorSendImportant');
@@ -4003,7 +4308,10 @@ document.addEventListener(
       status.style.setProperty('--p', (whole ? Math.min(100, (done / whole) * 100) : 0) + '%');
     }
     /* The grey line on the left: what is left, or when it resumes; an orange line says what needs you. */
-    const view = $('donorsPage')?.querySelector('.donor-shell')?.dataset.dpView || 'all',
+    const view =
+        $('donorsPage')?.dataset.list === 'volunteers'
+          ? 'volunteers'
+          : $('donorsPage')?.querySelector('.donor-shell')?.dataset.dpView || 'all',
       n = $('donorSendImportant')?.dataset.n;
     const info =
       mode === 'attention'

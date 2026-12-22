@@ -41,6 +41,12 @@ class GikiBook(VolunteerBook):
         """The test people first (shown first, and DM all sends to them first), then everyone as before."""
         return (0 if is_test_phone(r.get("phone")) else 1,) + VolunteerBook.queue_key(r)
 
+    def _public(self, r):
+        out = super()._public(r)
+        if is_test_phone(r.get("phone")):
+            out["fixed"] = True  # the test people stay on top: the page gives them no ≡
+        return out
+
 
 class GikiDelivery(VolunteerDelivery):
     KEY = "giki_delivery"

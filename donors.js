@@ -1601,7 +1601,7 @@
       } else if (!d.dm_sent) counts.not_contacted++;
     }
     data.counts = counts;
-    el('donorTotal').textContent = counts.all;
+    el('donorTotal').textContent = loaded || allDonors.length ? counts.all : '';
     el('donorTotalAmount').textContent = 'PKR ' + counts.donated_amount.toLocaleString('en-PK');
     const labels = {
       all: 'All',
@@ -1669,7 +1669,7 @@
         name.append(make('span', 'tab-star', '★'), ' ', make('span', 'tab-word', label.slice(2)));
       else name.textContent = label;
     }
-    const value = count == null ? '' : String(count);
+    const value = count == null || (!loaded && !allDonors.length) ? '' : String(count);
     if (n.textContent !== value) n.textContent = value;
     b.toggleAttribute('data-zero', value === '0'); // an empty tab fades
   }
@@ -4462,6 +4462,10 @@
             return pending || { ...latest };
           });
           loaded = true;
+          delete page.dataset.stale;
+          try {
+            localStorage.setItem(LIST_KEY, JSON.stringify(fresh.items || []));
+          } catch (e) {} // full or private: the list still comes from the server
         })().finally(() => (loadPromise = null));
         await loadPromise;
       }
@@ -4588,6 +4592,7 @@
     if (tab === 'messages' && !el('donorMessages').textContent)
       el('donorMessages').textContent = 'Loading saved message variants…';
   }
+  const LIST_KEY = 'givelife-donor-list';
   async function open() {
     loadVolunteers();
     syncDmExtras();
@@ -4596,7 +4601,20 @@
     const gesture = tabGesture;
     Nav.go('donors/' + tab);
     el('donorMainBottom').focus({ preventScroll: true });
-    if (loaded) applyFilters();
+    if (!loaded && !allDonors.length) {
+      /* The list this phone saw last shows at once (owner, 2026-12-22: the page was empty while it loaded); the fresh
+         one replaces it. Until then the DM buttons rest: who was DMed can have changed. */
+      try {
+        allDonors = JSON.parse(localStorage.getItem(LIST_KEY) || '[]');
+      } catch (e) {}
+      if (!Array.isArray(allDonors)) allDonors = [];
+      page.dataset.stale = '1';
+    }
+    if (loaded || allDonors.length) applyFilters();
+    else {
+      updateCounts(); // the tabs have their short names from the first moment
+      el('donorRows').replaceChildren(make('div', 'donor-empty', 'Loading donors…'));
+    }
     await refresh(true);
     if (page.open && gesture === tabGesture) revealSelectedTab();
     await poll();

@@ -483,7 +483,7 @@ test('message step (final design): the message with its own Undo · Save · Copy
   expect((await api(port, '/focus-bank?kind=group')).source).toBe(before);
   await looksRight(sheet, 'Donor message');
   expect((await api(port, '/focus-bank?kind=group')).source).toContain('Thank you.');
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
 });
 
 const pageOf = (sheet) => sheet.locator('.cr-page');

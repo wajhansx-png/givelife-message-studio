@@ -1074,7 +1074,12 @@
       localStorage.setItem(KEEP, JSON.stringify(keep));
     } catch {}
   };
-  const peek = (key) => (keep.id && keep.id === data?.case?.id ? keep.u[STEP_URL[key]] : null);
+  const peek = (key) => {
+    const kept = keep.id && keep.id === data?.case?.id ? keep.u[STEP_URL[key]] : null;
+    if (kept || key !== 'group') return kept;
+    const t = document.getElementById('group')?.value || ''; // the main screen has the group message already
+    return t.trim() ? { source: t, items: [] } : null;
+  };
   const forget = (key) => {
     keepRev++;
     delete keep.u[STEP_URL[key]];
@@ -4257,6 +4262,7 @@
   /* When a case is running or paused, the app opens on this page. */
   /* The first answer is asked once and shared: opening the page meanwhile waits for the same answer. */
   load().then((d) => {
+    setTimeout(warm, 1200); // the steps' messages are here before Prepare case is opened
     if (d && (d.status === 'running' || d.status === 'paused') && path() === '')
       Nav.go('case', { replace: true });
     else sync();

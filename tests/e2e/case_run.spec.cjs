@@ -411,7 +411,7 @@ test('Prepare case is one list; a step opens on its own page with Back and its m
   await sheet.getByRole('button', { name: 'All steps' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
   await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
   await sheet.locator('.cr-srow[data-k="group"]').click();
   await expect(foot.getByRole('button', { name: 'Next', exact: true })).toBeVisible(); // done: the big button goes on
   await foot.getByRole('button', { name: 'Back' }).click();

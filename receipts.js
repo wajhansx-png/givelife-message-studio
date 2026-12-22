@@ -477,10 +477,9 @@
         : go.dataset.act === 'new'
           ? 'New receipt'
           : go.dataset.act === 'send'
-            ? innerWidth < 360
-              ? 'Send'
-              : 'Send to ' + (v.from.split(' ')[0] || 'donor')
+            ? 'Send to ' + (v.from.split(' ')[0] || 'donor')
             : 'Share';
+    if (go.dataset.act === 'send' && go.scrollWidth > go.clientWidth) go.textContent = 'Send'; // a long name
     const p = $('rcPhoto');
     p.hidden = out || !v.for;
     p.querySelector('span').textContent = photoOf() ? '' : 'Add photo';

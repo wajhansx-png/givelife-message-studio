@@ -617,7 +617,7 @@
     sans-serif !important;
   cursor: pointer;
 }
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .UI2 .rc-shot {
     flex-direction: column;
     gap: 0;

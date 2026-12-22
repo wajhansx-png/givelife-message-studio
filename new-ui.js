@@ -909,7 +909,7 @@ function ui2Observe(run, options) {
     const pick = document.querySelector('.case-pick');
     if (pick) {
       const sel = pick.querySelector('select');
-      const t = mk('div', 'ui2-tile ui2-case', '<b>Case</b><small></small>');
+      const t = mk('div', 'ui2-tile ui2-case', '<b>Switch case</b><small></small>');
       const name = () =>
         (t.querySelector('small').textContent =
           (sel?.selectedOptions[0]?.textContent || 'Current case').trim() + ' ▾');

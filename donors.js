@@ -5943,13 +5943,18 @@
       }
     });
   }
+  /* as a step of Prepare case it is Back, like every other step (a computer has its own Back in the corner) */
+  const closeWord = () =>
+    poster.dataset.returnRoute === 'case' && !matchMedia('(min-width: 1180px)').matches
+      ? 'Back'
+      : 'Done';
   async function openPoster() {
     posterData = null;
     posterPreview = null;
     resetPosterProgress();
     el('posterSave').disabled = true;
     el('posterSave').hidden = true; // only once a new photo is chosen
-    el('posterClose').textContent = 'Done';
+    el('posterClose').textContent = closeWord();
     el('posterNote').textContent = '';
     extrasMsg.textContent = '';
     poster.classList.remove('poster-big');
@@ -6054,7 +6059,7 @@
       window.dispatchEvent(new Event('poster-changed'));
       posterData = null;
       el('posterSave').hidden = true;
-      el('posterClose').textContent = 'Done';
+      el('posterClose').textContent = closeWord();
       notice(isVideo ? 'Video saved for groups and DMs.' : 'Poster saved for groups and DMs.');
       // the confirmed 100% stays visible a moment; the dialog stays open for the other files
       setTimeout(() => {

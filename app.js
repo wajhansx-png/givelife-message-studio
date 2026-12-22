@@ -575,7 +575,11 @@ async function syncChat() {
     await logChain;
     const d = await (await fetch('/chat')).json();
     if (d.items && d.items.length) {
-      history = d.items.slice(-80).map((x) => ({
+      // the hello is shown once, even when it was saved many times
+      const once = d.items.filter(
+        (x, i, a) => !(x.text === GREETING && a[i - 1]?.text === GREETING),
+      );
+      history = once.slice(-80).map((x) => ({
         id: x.turn_id || x.id,
         who: x.who,
         text: x.text,

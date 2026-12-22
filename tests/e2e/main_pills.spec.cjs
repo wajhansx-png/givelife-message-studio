@@ -39,7 +39,7 @@ for (const [w, h] of [
   [412, 684],
   [430, 932],
 ])
-  test(`phone ${w}x${h}: the case line sits right above a long message, Pictures is in the Rewrite row`, async ({
+  test(`phone ${w}x${h}: the chat header holds the case, Pictures is in the Rewrite row`, async ({
     page,
   }) => {
     await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
@@ -71,14 +71,27 @@ for (const [w, h] of [
       expect(apart(b, send), 'not on the send buttons').toBe(true);
     }
     expect(apart(p, msg), 'the line is not on the message').toBe(true);
-    expect(msg.y - (p.y + p.height), 'right above the message').toBeGreaterThanOrEqual(4);
-    expect(msg.y - (p.y + p.height)).toBeLessThanOrEqual(12);
+    expect(p.y + p.height, 'in the header at the top').toBeLessThanOrEqual(60);
+    await expect(line, 'the money left is in the header').toContainText(/Rs\. [\d,]+ left/);
     expect(apart(q, rw) && apart(q, ver), 'Pictures beside Rewrite and ‹ ›').toBe(true);
     expect(Math.abs(q.y - rw.y), 'one row').toBeLessThanOrEqual(1);
     // (a very small phone needs the whole width for the row)
     if (w >= 360)
       expect(ver.x + ver.width, '‹ › ends where the thumb rests').toBeLessThanOrEqual(w * 0.8);
-    await expect(line).toContainText('Case ›');
+    // Test · Timer · Send to GiveLife: one row, one height, 8px or more apart, Send the widest and whole
+    const row = await Promise.all(['.test-row', '#ui2GroupPicker', '#btnGivelife'].map(box));
+    for (const b of row) {
+      expect(Math.abs(b.y - row[0].y), 'one row').toBeLessThanOrEqual(1);
+      expect(b.height).toBe(50);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(row[1].x - row[0].x - row[0].width).toBeGreaterThanOrEqual(7.5);
+    expect(row[2].x - row[1].x - row[1].width).toBeGreaterThanOrEqual(7.5);
+    expect(row[2].x + row[2].width).toBeLessThanOrEqual(w);
+    expect(row[2].width).toBeGreaterThan(row[0].width);
+    await expect(page.locator('#btnGivelife .gb-name')).toContainText('Send to GiveLife');
+    // the pill says when GiveLife last got a message
+    await expect(page.locator('#ui2SentPill')).toHaveText(/Not sent yet|Sent /);
     const fs = await page
       .locator('#groupPreview')
       .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -89,6 +102,37 @@ for (const [w, h] of [
     await line.click();
     await expect(page.locator('#caseSheet')).toBeVisible({ timeout: 20000 });
   });
+
+test('phone: a short message is in the middle of the screen; the pill opens WhatsApp when it is off', async ({
+  page,
+}) => {
+  await api(port, '/focus-bank', {
+    kind: 'group',
+    action: 'save',
+    text: 'Help Aon.\n\nReply Done.',
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  await expect(page.locator('#groupPreview')).toContainText('Help Aon', { timeout: 20000 });
+  await page.waitForTimeout(1600);
+  const b = (s) => page.locator(s).boundingBox();
+  const [msg, pill, nav] = await Promise.all(
+    ['#groupPreview', '#ui2SentPill', '#ui2GnavMain'].map(b),
+  );
+  const above = msg.y - (pill.y + pill.height),
+    below = nav.y - (msg.y + msg.height);
+  expect(Math.abs(above - below), 'the same room above and below').toBeLessThanOrEqual(30);
+  expect(Math.abs(msg.x + msg.width / 2 - 195), 'centred left to right').toBeLessThanOrEqual(1);
+  await expect(page.locator('#ui2SentPill')).toBeDisabled();
+  await page.evaluate(() => {
+    document.body.dataset.wa = 'offline';
+    dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('#ui2SentPill')).toHaveText('Connect WhatsApp');
+  await page.locator('#ui2SentPill').click();
+  await expect(page.locator('#whatsappDialog')).toBeVisible();
+});
 
 for (const [w, h] of [
   [820, 1180],

@@ -24735,3 +24735,54 @@ html
     overflow: hidden !important;
   }
 }
+
+/* picture A: › ends where the thumb rests (under 80% of the width); the very small phone has 6px side room, not 12 */
+@media (min-width: 340px) and (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain.ui2-inmsg {
+    padding-right: 44px !important;
+  }
+}
+@media (max-width: 299.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    margin: -8px -6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    width: calc(100% + 12px) !important;
+    margin: 0 -6px !important;
+    padding: 10px 6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .foot {
+    margin: 0 -6px !important;
+    padding-right: 6px !important;
+    padding-left: 6px !important;
+  }
+}

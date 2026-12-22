@@ -683,9 +683,8 @@ function ui2Observe(run, options) {
     }
   }
 
-  /* Desktop: the left menu stays beside Case, Donors, Chat and Report (only Notes covers it). Those pages sit to the
-     right of the menu (--ui2-side). A modal page puts its backdrop over the menu, so a click on that strip is handed to
-     the menu button under it, and a menu button first closes the page that is open, then opens its own. */
+  /* Desktop: the left menu stays beside every page (Case, Donors, Thank donors, Chat, Report, Notes). They sit to the
+     right of it (--ui2-side). A menu button first closes what is open, then opens its own page. */
   const SIDE_PAGES = {
     case: '#casePage',
     donors: '#donorsPage',
@@ -698,57 +697,107 @@ function ui2Observe(run, options) {
     const w = ui2Wide.matches && f ? Math.round(f.getBoundingClientRect().width) : 0;
     document.documentElement.style.setProperty('--ui2-side', w + 'px');
   }
-  const sideOpen = () =>
-    Object.entries(SIDE_PAGES)
-      .filter(([, q]) => document.querySelector(q)?.open)
-      .map(([k]) => k);
-  function sideSwitch(key, fn) {
-    const open = ui2Wide.matches ? sideOpen() : [];
+  /* Every window that is open: small windows first, then the pages under them. The log-in screen is never closed here. */
+  const openDialogs = () => {
+    const all = [...document.querySelectorAll('dialog[open]')].filter(
+      (d) => !d.querySelector('#cloudLogin'),
+    );
+    const page = (d) => Number(d.matches(Object.values(SIDE_PAGES).join(',')));
+    return all.sort((a, b) => page(a) - page(b));
+  };
+  let switching = 0;
+  /* The Giki pages hold only their own list: Message and Case opened an empty screen there, Donors the Giki list again.
+     From there the menu opens the real page. Report and More open on top of the list. */
+  const FROM_GIKI = {
+    message: '/',
+    case: '/#/case',
+    donors: '/#/donors/all',
+    thanks: '/#/donors/donated/thanks',
+    chat: '/#/chat',
+    notes: '/#/notes',
+    settings: '/#/settings',
+  };
+  async function sideSwitch(key, fn) {
+    if (/^\/giki2?\b/.test(location.pathname)) {
+      if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
+      return fn();
+    }
+    const turn = ++switching; // a newer click wins: the older one never opens its page on top of it
+    const open = ui2Wide.matches ? openDialogs() : [];
     if (!open.length) return fn();
-    if (open.length === 1 && open[0] === key) return; // already there
+    const here = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' }[key];
+    const mine = (d) => d.matches(here) || (key === 'thanks' && d.id === 'donorsPage');
+    if (here && open[0].matches(here) && open.every(mine)) return; // already there
+    const was = typeof Nav !== 'undefined' ? Nav.path() : '';
+    /* Notes saves first; a failed save keeps Notes open, so nothing written is lost. */
+    if (window.FoundationNotes?.isOpen()) {
+      if (!(await window.FoundationNotes.hide(() => turn === switching))) return;
+    }
     /* Go home first, so closing a page never sends the address back to the page before it. */
     if (typeof Nav !== 'undefined') Nav.go('');
-    for (const k of open) {
-      if (k === 'case') $('casePage')?.close('route');
-      else if (k === 'donors') window.DonorHub?.hide();
-      else if (k === 'chat' && typeof closeChat === 'function') closeChat();
-      else document.querySelector(SIDE_PAGES[k])?.close();
+    for (const d of open) {
+      if (!d.open) continue;
+      if (d.id === 'casePage') d.close('route');
+      else if (d.id === 'donorsPage') window.DonorHub?.hide();
+      else if (d.id === 'hist' && typeof closeChat === 'function') closeChat();
+      else if (d.id === 'set') $('setClose')?.click();
+      else {
+        // its own way out (the same as Esc): a window that has to ask first, or is busy saving, stays
+        const ask = new Event('cancel', { cancelable: true });
+        d.dispatchEvent(ask);
+        if (!ask.defaultPrevented) d.close();
+      }
+      if (d.open) {
+        if (was && typeof Nav !== 'undefined') Nav.go(was, { replace: true });
+        return;
+      }
     }
-    setTimeout(fn, 80);
+    setTimeout(() => turn === switching && fn(), 80);
   }
-  /* Settings and the More / New case sheets sit in the middle with the menu still showing beside them (owner, 2026-12-20:
-     "desktop Donors not opening, not clickable"). Their dark backdrop is over the menu, so a tap on Donors only closed
-     the sheet. The sheet closes by its own backdrop click, then the menu button does its job. */
-  const SHEETS = '#set, dialog.ui2-sheet';
-  document.addEventListener(
+  /* A window opened with showModal() makes the rest of the page dead, the menu too: the browser hands a click on the
+     menu to that window (or to the page itself). So the menu is worked by place, for EVERY window (owner, 2026-12-20
+     and 2026-12-22: "left side bar no button is clickable"): where the menu shows, its buttons work and light up. */
+  function menuButtonAt(e) {
+    if (!ui2Wide.matches) return null;
+    const open = [...document.querySelectorAll('dialog[open]')];
+    const f = sideFoot();
+    if (!open.length || !f || e.target?.closest?.('.app > .foot')) return null; // the real button gets it
+    if (open.some((d) => d.querySelector('#cloudLogin'))) return null;
+    const inside = (r) =>
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside(f.getBoundingClientRect())) return null;
+    // a window that lies over the menu keeps its own clicks
+    if (
+      open.some(
+        (d) => (d !== e.target && d.contains(e.target)) || inside(d.getBoundingClientRect()),
+      )
+    )
+      return null;
+    return [...f.querySelectorAll('button')].find((b) => inside(b.getBoundingClientRect())) || null;
+  }
+  addEventListener(
     'click',
     (e) => {
-      const d = e.target;
-      if (!ui2Wide.matches || !(d instanceof HTMLDialogElement)) return;
-      const side = d.matches(Object.values(SIDE_PAGES).join(','));
-      if (!side && !d.matches(SHEETS)) return;
-      const f = sideFoot();
-      if (!f) return;
-      const strip = f.getBoundingClientRect().right;
-      if (e.clientX >= strip) return;
-      if (!side && d.getBoundingClientRect().left < strip - 1) return; // it covers the menu: not a backdrop click
-      const hit = [...f.querySelectorAll('button')].find((b) => {
-        const r = b.getBoundingClientRect();
-        return (
-          e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
-        );
-      });
+      const hit = e.isTrusted && menuButtonAt(e);
       if (!hit) return;
-      if (side) {
-        e.preventDefault();
-        e.stopPropagation();
-        hit.click();
-      } else {
-        if (d.id === 'set') $('setClose')?.click(); // Settings closes by Done only; the others by their backdrop click
-        setTimeout(() => hit.click(), 150);
-      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      hit.click();
     },
     true,
+  );
+  let lit = null;
+  addEventListener(
+    'pointermove',
+    (e) => {
+      const hit = e.pointerType === 'mouse' ? menuButtonAt(e) : null;
+      if (hit === lit) return;
+      lit?.classList.remove('ui2-hover');
+      hit?.classList.add('ui2-hover');
+      document.documentElement.classList.toggle('ui2-on-menu', !!hit);
+      lit = hit;
+    },
+    { capture: true, passive: true },
   );
   addEventListener('resize', paintSide);
   ui2Wide.addEventListener('change', paintSide);

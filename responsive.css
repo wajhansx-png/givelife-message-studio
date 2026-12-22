@@ -25184,3 +25184,49 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
   opacity: 0.5 !important;
   pointer-events: none !important;
 }
+
+/* Computer: Notes and Thank donors also stay beside the left menu (owner, 2026-12-22: "left side bar no button is
+   clickable"). They used to cover it, so the menu was gone or dead there. new-ui.js works the menu by place while a
+   window is open; .ui2-hover is its mouse-over. Notes in Full screen still takes the whole screen. */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes[open]:not(:fullscreen) {
+    inset: 0 0 0 var(--ui2-side, 0px) !important;
+    width: calc(100vw - var(--ui2-side, 0px)) !important;
+    max-width: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #foundationNotes::backdrop {
+    background: linear-gradient(
+      90deg,
+      transparent var(--ui2-side, 0px),
+      #242424 var(--ui2-side, 0px)
+    ) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorThanksDialog[open] {
+    left: var(--ui2-side, 0px) !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #donorThanksDialog::backdrop {
+    background: linear-gradient(
+      90deg,
+      transparent var(--ui2-side, 0px),
+      #05070c var(--ui2-side, 0px)
+    ) !important;
+  }
+  html.ui2-on-menu,
+  html.ui2-on-menu dialog[open] {
+    cursor: pointer;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    .ui2-tab.ui2-hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #fff !important;
+  }
+}

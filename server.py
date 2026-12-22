@@ -4417,6 +4417,7 @@ def message_style(body):
         ctx = {
             "left": left,
             "facts": "\n\n".join(facts),
+            "case_details": manual or "",
             "group_text": group,
             "dm_text": dm,
             "current_text": current or (dm if kind == "dm" else group),

@@ -265,6 +265,13 @@ SITE_ICONS = {
 }
 
 
+# The receipt picture is drawn with these on every phone (receipts.js); open licence, see docs/fonts.
+RECEIPT_FONTS = {
+    "/fonts/" + name: name
+    for name in ("poppins-500.woff2", "poppins-600.woff2", "poppins-700.woff2", "hadith.woff2")
+}
+
+
 def prune_finished(table, keep=100, protect=(), *, finished=lambda v: bool(v.get("done"))):
     """Long-running host: drop the oldest finished entries so in-memory job tables cannot grow forever.
     Unfinished work and anything named in `protect` is never dropped; saved copies stay in the store."""
@@ -668,11 +675,13 @@ def _send_custom(body):
         not message.strip() and not (body.get("kind") == "donor_thanks" and body.get("attachment"))
     ) or len(message) > 10000:
         raise ValueError("Write a message of 1 to 10,000 characters.")
-    if not is_group:
+    if (
+        not is_group and body.get("kind") != "donation_receipt"
+    ):  # a receipt is not a message to reuse
         library_for(sys.modules[__name__]).record("dm", message, source="prepared_dm")
     if not STORE:
         raise ValueError("Persistent send records are unavailable. Try again later.")
-    manual = body.get("kind") in ("donor_manual", "team_msg", "owner_text")
+    manual = body.get("kind") in ("donor_manual", "team_msg", "owner_text", "donation_receipt")
     explicit_batch = body.get("kind") in (
         "donor_batch",
         "volunteer_batch",
@@ -6700,12 +6709,12 @@ class Handler(BaseHTTPRequestHandler):
             html = html.replace('<body class="nomsg"', '<body class="nomsg ui2"', 1)
             html = html.replace(
                 '<link rel="stylesheet" href="/responsive.css" />',
-                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />',
+                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />\n    <link rel="stylesheet" href="/receipts.css" />',
                 1,
             )
             return html.replace(
                 "</body>",
-                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/money-proof.js"></script></body>',
+                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/money-proof.js"></script><script src="/receipts.js"></script></body>',
                 1,
             )
 
@@ -6866,6 +6875,8 @@ class Handler(BaseHTTPRequestHandler):
             "/new-ui.js",
             "/case-run.js",
             "/money-proof.js",
+            "/receipts.js",
+            "/receipts.css",
             "/new-ui.css",
             "/giki.js",
             "/giki.css",
@@ -6874,7 +6885,12 @@ class Handler(BaseHTTPRequestHandler):
             "/case-plan.js",
             "/case-plan.css",
         }
-        if path in public_pages or path in public_assets or path in SITE_ICONS:
+        if (
+            path in public_pages
+            or path in public_assets
+            or path in SITE_ICONS
+            or path in RECEIPT_FONTS
+        ):
             return self.do_GET()
         if not self.authorized():
             return self.reply({"error": "Access key required"}, status=401)
@@ -6914,6 +6930,13 @@ class Handler(BaseHTTPRequestHandler):
                     else "Not connected",
                     "hot_sync": hot_sync.status(),  # instant front-end updates: what it did last
                 }
+            )
+        font = RECEIPT_FONTS.get(self.path.split("?")[0])
+        if font:
+            return self.reply(
+                (ROOT / "fonts" / font).read_bytes(),
+                "font/woff2",
+                extra_headers={"Cache-Control": "public, max-age=31536000, immutable"},
             )
         icon = SITE_ICONS.get(self.path.split("?")[0])
         if icon:
@@ -6969,6 +6992,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_file("case-run.js", "application/javascript")
         if self.path.split("?")[0] == "/money-proof.js":
             return self.reply_file("money-proof.js", "application/javascript")
+        if self.path.split("?")[0] == "/receipts.js":
+            return self.reply_file("receipts.js", "application/javascript")
+        if self.path.split("?")[0] == "/receipts.css":
+            return self.reply_built(
+                "/receipts.css",
+                [ROOT / "receipts.css"],
+                lambda: (
+                    (ROOT / "receipts.css")
+                    .read_text(encoding="utf-8")
+                    .replace(".UI2", NEW_UI_PREFIX)
+                ),
+                "text/css",
+            )
         if self.path.split("?")[0] in (
             "/app.js",
             "/format.js",
@@ -7116,6 +7152,23 @@ class Handler(BaseHTTPRequestHandler):
             import money_proof
 
             return self.reply(money_proof.view(STORE, GROUPS["main"][1], read_left()))
+        if self.path.split("?")[0] == "/receipts":
+            import receipts
+
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            return self.reply(receipts.view(STORE, q.get("q", [""])[0]))
+        if self.path.startswith("/receipt-photo/"):
+            try:
+                import batch_media
+                import receipts
+
+                ident = receipts.photo_id(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
+                if not ident:
+                    return self.reply({}, status=404)
+                path, mime = batch_media.load(STORE, ident, ATT)
+                return self.reply(path.read_bytes(), mime)
+            except ValueError:
+                return self.reply({}, status=404)
         if self.path.startswith("/money-proof-media/"):
             try:
                 import batch_media
@@ -7880,6 +7933,13 @@ class Handler(BaseHTTPRequestHandler):
 
             try:
                 return self.reply(poster_set.act(STORE, body, GROUPS["main"][1]))
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
+        if self.path == "/receipts":
+            import receipts
+
+            try:
+                return self.reply(receipts.act(sys.modules[__name__], body))
             except ValueError as e:
                 return self.reply({"error": str(e)[:300]}, status=400)
         if self.path == "/money-proof":

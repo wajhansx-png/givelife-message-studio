@@ -1,0 +1,695 @@
+/* Donation receipt (receipts.js). .UI2 becomes the strong prefix every new-design rule has (server.py).
+   One screen, nothing scrolls: title, fields, the receipt as big as the rest allows, then the bar next to the thumb. */
+.UI2 dialog.rc-page {
+  position: fixed;
+  inset: 0 0 0 var(--ui2-side, 0px);
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: 100dvh !important;
+  max-height: none;
+  margin: 0 !important;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden;
+  background: #000 !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+}
+.UI2 dialog.rc-page[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.UI2 dialog.rc-page > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  padding-inline: 12px;
+}
+.UI2 dialog.rc-page::backdrop {
+  background: linear-gradient(
+    90deg,
+    transparent var(--ui2-side, 0px),
+    #000 var(--ui2-side, 0px)
+  ) !important;
+}
+.UI2 .rc-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px !important;
+}
+.UI2 .rc-top h2 {
+  outline: 0;
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.UI2 .rc-top p {
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: #aeaeb2 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.UI2 .rc-form {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  margin: 0 !important;
+}
+.UI2 .rc-row {
+  display: grid;
+  gap: 6px;
+}
+.UI2 .rc-r1 {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.UI2 .rc-r2 {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+}
+.UI2 .rc-r3 {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.UI2 .rc-r4 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+.UI2 .rc-pick {
+  position: relative;
+  min-width: 0;
+}
+.UI2 .rc-cell {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 48px !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: #1c1c1e !important;
+  cursor: text;
+}
+.UI2 .rc-cell:focus-within {
+  border-color: #0a84ff !important;
+}
+.UI2 .rc-cell > span {
+  font-size: 11px !important;
+  font-weight: 500;
+  line-height: 14px;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-cell :is(input, select, b) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 24px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  font:
+    400 16px/24px system-ui,
+    sans-serif !important;
+  text-align: left;
+  text-overflow: ellipsis;
+  opacity: 1 !important;
+}
+.UI2 .rc-cell select {
+  appearance: none;
+  cursor: pointer;
+}
+.UI2 .rc-cell select option {
+  background: #1c1c1e !important;
+}
+.UI2 .rc-cell input::placeholder {
+  color: #8e8e93 !important;
+  opacity: 1 !important;
+}
+.UI2 .rc-cell :is(input, select):disabled {
+  color: #c7c7cc !important;
+}
+.UI2 .rc-date > b {
+  pointer-events: none;
+  white-space: nowrap;
+}
+.UI2 .rc-date > input {
+  position: absolute;
+  inset: 0;
+  height: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+.UI2 .rc-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.UI2 :is(.rc-quick button, .rc-shot) {
+  box-sizing: border-box;
+  height: 48px !important;
+  min-width: 0;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font:
+    500 15px/20px system-ui,
+    sans-serif !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.UI2 .rc-quick button[aria-pressed='true'] {
+  background: #0a3d73 !important;
+}
+.UI2 .rc-shot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #5eb0ff !important;
+  font-size: 13px !important;
+}
+.UI2 .rc-shot svg {
+  flex: none;
+  width: 18px;
+  height: 18px !important;
+}
+.UI2 :is(.rc-page, .rc-crop) button:disabled {
+  opacity: 0.5 !important;
+  cursor: default;
+}
+.UI2 :is(.rc-page, .rc-crop) button:active:not(:disabled) {
+  opacity: 0.7 !important;
+}
+.UI2 :is(.rc-page, .rc-crop) button:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 2px;
+}
+.UI2 .rc-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max(100%, 230px);
+  overflow: hidden;
+  border: 1px solid #48484a !important;
+  border-radius: 12px !important;
+  background: #2c2c2e !important;
+}
+.UI2 .rc-r3 .rc-list {
+  right: 0;
+  left: auto;
+}
+.UI2 .rc-list[hidden] {
+  display: none;
+}
+.UI2 .rc-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 46px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: #fff !important;
+  text-align: left;
+  cursor: pointer;
+}
+.UI2 .rc-list button + button {
+  border-top: 1px solid #48484a !important;
+}
+.UI2 .rc-list button:hover {
+  background: #3a3a3c !important;
+}
+.UI2 .rc-list b {
+  overflow: hidden;
+  font:
+    500 16px/22px system-ui,
+    sans-serif !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 .rc-list small {
+  flex: none;
+  font-size: 12px !important;
+  color: #aeaeb2 !important;
+}
+/* the note keeps its line, so nothing jumps when it comes */
+.UI2 .rc-note {
+  flex: none;
+  margin: 0 !important;
+  min-height: 24px !important;
+  padding-block: 3px;
+  font-size: 13px !important;
+  line-height: 18px;
+  text-align: center;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-note[data-kind='ok'] {
+  color: #4cd471 !important;
+}
+.UI2 .rc-note[data-kind='warn'] {
+  color: #ffb340 !important;
+}
+.UI2 .rc-note[data-kind='err'] {
+  color: #ff7a72 !important;
+}
+.UI2 .rc-stage {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0 !important;
+}
+.UI2 .rc-paper {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+.UI2 .rc-paper canvas {
+  display: block;
+  width: 100%;
+  height: 100% !important;
+}
+.UI2 .rc-big {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: none !important;
+  cursor: zoom-in;
+}
+/* over the child's circle on the receipt (centre 310, 620 of 1080 x 1280) */
+.UI2 .rc-photo {
+  position: absolute;
+  top: calc((620 / var(--tall, 1280) + var(--shift, 0)) * 100%);
+  left: 28.7%;
+  display: grid;
+  place-items: center;
+  width: 21%;
+  min-width: 48px;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(11, 61, 32, 0.82) !important;
+  color: #fff !important;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.UI2 .rc-photo[data-has='1'] {
+  background: none !important;
+}
+.UI2 .rc-photo[hidden] {
+  display: none;
+}
+.UI2 .rc-photo span {
+  max-width: 40px;
+  font:
+    600 12px/14px system-ui,
+    sans-serif !important;
+  text-align: center;
+}
+.UI2 .rc-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px 12px;
+}
+.UI2 .rc-bar button {
+  box-sizing: border-box;
+  flex: none;
+  height: 50px !important;
+  min-width: 0;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font:
+    500 15px/20px system-ui,
+    sans-serif !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.UI2 .rc-bar .rc-back {
+  width: 50px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+.UI2 .rc-back svg {
+  display: block;
+  width: 24px;
+  height: 24px !important;
+  margin: auto !important;
+}
+.UI2 .rc-bar .rc-go {
+  flex: 1 1 0;
+  overflow: hidden;
+  background: #0066e0 !important;
+  font-size: 17px !important;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+/* the list */
+.UI2 .rc-rows {
+  flex: 1 1 0;
+  min-height: 0 !important;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.UI2 .rc-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 56px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #38383a !important;
+  border-radius: 0 !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
+  text-align: left;
+  cursor: pointer;
+}
+.UI2 .rc-item:first-child {
+  border-radius: 12px 12px 0 0 !important;
+}
+.UI2 .rc-item:last-child {
+  border-bottom: 0 !important;
+  border-radius: 0 0 12px 12px !important;
+}
+.UI2 .rc-item:only-child {
+  border-radius: 12px !important;
+}
+.UI2 .rc-item > span {
+  display: grid;
+  min-width: 0;
+}
+.UI2 .rc-item-r {
+  flex: none;
+  justify-items: end;
+}
+.UI2 .rc-item b {
+  overflow: hidden;
+  font:
+    600 16px/21px system-ui,
+    sans-serif !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 .rc-item small {
+  overflow: hidden;
+  font:
+    400 13px/17px system-ui,
+    sans-serif !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-item:is([data-state='sent'], [data-state='shared']) .rc-item-r small {
+  color: #4cd471 !important;
+}
+.UI2 .rc-item:is([data-state='draft'], [data-state='uncertain']) .rc-item-r small {
+  color: #ffb340 !important;
+}
+.UI2 .rc-item[data-state='void'] b {
+  color: #aeaeb2 !important;
+  text-decoration: line-through;
+}
+.UI2 .rc-empty {
+  margin: 40px 0 !important;
+  font-size: 15px !important;
+  text-align: center;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-find {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 !important;
+}
+.UI2 .rc-find > span {
+  position: absolute;
+  width: 1px;
+  height: 1px !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.UI2 .rc-find input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  outline: 0;
+  background: #1c1c1e !important;
+  color: #fff !important;
+  font:
+    400 16px/22px system-ui,
+    sans-serif !important;
+}
+.UI2 .rc-find input:focus {
+  border-color: #0a84ff !important;
+}
+.UI2 .rc-find input::placeholder {
+  color: #8e8e93 !important;
+  opacity: 1 !important;
+}
+/* the photo in its circle */
+.UI2 dialog.rc-crop {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 16px);
+  margin: auto !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  overflow: hidden auto;
+  background: #1c1c1e !important;
+  color: #fff !important;
+  text-align: center;
+}
+.UI2 .rc-crop h2 {
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 600;
+}
+.UI2 .rc-crop p {
+  margin: 2px 0 10px !important;
+  font-size: 13px !important;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-crop canvas {
+  display: block;
+  width: min(100%, 300px, calc(100dvh - 240px));
+  aspect-ratio: 1;
+  margin: 0 auto !important;
+  border-radius: 12px !important;
+  touch-action: none;
+  cursor: grab;
+}
+.UI2 .rc-crop label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px !important;
+  margin: 0 !important;
+  font-size: 14px !important;
+}
+.UI2 .rc-crop input {
+  flex: 1;
+  min-width: 0;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: #0a84ff;
+}
+.UI2 .rc-crop-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+.UI2 .rc-crop-bar button {
+  height: 48px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #3a3a3c !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font:
+    600 16px/20px system-ui,
+    sans-serif !important;
+  cursor: pointer;
+}
+.UI2 .rc-crop-bar .primary {
+  background: #0066e0 !important;
+}
+/* bigger */
+.UI2 dialog.rc-zoom {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh !important;
+  max-height: none;
+  margin: 0 !important;
+  padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 0 !important;
+  overflow: hidden;
+  background: #000 !important;
+}
+.UI2 dialog.rc-zoom[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.UI2 .rc-zoom img {
+  flex: 1 1 0;
+  min-height: 0 !important;
+  max-width: 100%;
+  object-fit: contain;
+}
+.UI2 .rc-zoom button {
+  flex: none;
+  width: min(100%, 400px);
+  height: 50px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font:
+    600 17px/20px system-ui,
+    sans-serif !important;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .UI2 .rc-shot {
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px !important;
+    line-height: 15px;
+  }
+}
+@media (max-width: 359px) {
+  .UI2 dialog.rc-page > * {
+    padding-inline: 8px;
+  }
+  .UI2 .rc-quick button {
+    font-size: 14px !important;
+  }
+  .UI2 .rc-cell {
+    padding-inline: 7px;
+  }
+  .UI2 .rc-bar {
+    gap: 6px;
+  }
+  .UI2 .rc-bar button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 299px) {
+  .UI2 .rc-bar button {
+    padding: 0 8px !important;
+    font-size: 14px !important;
+  }
+  .UI2 .rc-bar .rc-back {
+    width: 44px;
+    padding: 0 !important;
+  }
+  .UI2 .rc-shot span {
+    font-size: 11px !important;
+  }
+  .UI2 .rc-quick button {
+    font-size: 13px !important;
+  }
+}
+/* tablet and computer: the fields in two rows, so the receipt gets the height */
+@media (min-width: 600px) {
+  .UI2 .rc-form {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .UI2 .rc-r1 {
+    grid-column: span 5;
+  }
+  .UI2 .rc-r2 {
+    grid-column: span 7;
+  }
+  .UI2 .rc-r3 {
+    grid-column: span 6;
+  }
+  .UI2 .rc-r4 {
+    grid-column: span 6;
+  }
+}
+@media (min-width: 900px) {
+  .UI2 dialog.rc-page > * {
+    max-width: 900px;
+  }
+  .UI2 .rc-top {
+    min-height: 52px !important;
+  }
+}
+/* a short screen: slimmer fields, so the receipt stays big enough to read */
+@media (max-height: 600px) {
+  .UI2 :is(.rc-cell, .rc-quick button, .rc-shot) {
+    height: 44px !important;
+  }
+  .UI2 .rc-top {
+    min-height: 34px !important;
+  }
+}

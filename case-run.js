@@ -98,6 +98,7 @@
     })();
     return inflight;
   }
+  let trail = []; // the steps passed with Next: Back goes to the one before, then to the list
   let directStep = false; // a step opened straight from the main screen (its Back goes back there)
   const take = (d) => {
     if (d && d.rows) {
@@ -129,7 +130,7 @@
   const sheet = make('dialog', 'case-sheet');
   sheet.id = 'caseSheet';
   sheet.innerHTML =
-    '<header><span class="cr-grab" aria-hidden="true"></span><h2 id="csTitle"></h2></header><div id="csBody"></div><p id="csError" class="cr-error" role="alert"></p><footer id="csFoot"></footer>';
+    '<header><span class="cr-grab" aria-hidden="true"></span><h2 id="csTitle"></h2></header><div id="csBody"></div><p id="csError" class="cr-error" role="alert"></p><footer id="csFoot"></footer><button type="button" id="csHome" class="cr-home" aria-label="Main screen"></button>';
   document.body.append(sheet);
   const say = (t) => {
     const n = $('crSay');
@@ -164,7 +165,8 @@
     foot.classList.remove('cr-foot3'); // a message step's three-button row is set again by that step
     sheet.classList.remove('cr-typing', 'cr-mstep');
     /* every sheet closes from the bottom, in thumb reach: add Close when nothing else dismisses it */
-    if (!buttons.some((b) => !b[2])) buttons = [...buttons, ['Close', 'cr-soft', null]];
+    if (!buttons.some((b) => !b[2] || b[0] === 'Main screen'))
+      buttons = [...buttons, ['Close', 'cr-soft', null]];
     for (const [label, cls, run, keep] of buttons) {
       const b = btn(label, cls);
       b.onclick = async () => {
@@ -1049,6 +1051,7 @@
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
+    home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/>',
     next: '<path d="m9 18 6-6-6-6"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
     redo: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
@@ -1189,7 +1192,7 @@
       ? 'Checked'
       : s === 'again'
         ? 'Changed since you checked'
-        : 'Read it, then Looks good · Next';
+        : 'Read it, then tap Next';
   }
   /* what goes with the message, in order: the list's poster line, and the poster step's rows */
   async function posterSummary() {
@@ -1205,6 +1208,7 @@
   }
   function prepareSheet() {
     directStep = false;
+    trail = [];
     const body = make('div', 'cr-prepare');
     const todo = MUST.filter((k) => stepState(k) !== 'ok'); // a poster with the wrong amount is To do too
     const top = make('p', 'cr-prep-top');
@@ -1248,12 +1252,15 @@
       paintRow(k);
     }
     body.append(top, caseList, list);
-    /* laptop: Continue is the first thing in the right column; it opens the next step that is not done */
-    if (todo.length)
-      body.append(
-        btn(`Continue · ${STEP[todo[0]].title}`, 'cr-continue', () => void openStep(todo[0])),
-      );
     openSheet('Prepare case', body, [['Done', 'cr-go', null]], true);
+    /* something is still to do: the big button goes on to it, Back leaves (the same two places as on every step) */
+    if (todo.length) {
+      const on = btn(`Continue · ${STEP[todo[0]].title}`, 'cr-go');
+      on.onclick = () => void openStep(todo[0]);
+      const back = ibtn('back', 'Back', 'cr-soft cr-back');
+      back.onclick = () => sheet.close();
+      $('csFoot').replaceChildren(back, on);
+    }
     posterSummary()
       .then(() => paintRow('poster'))
       .catch(() => {});
@@ -1268,7 +1275,8 @@
         })
         .catch(() => {});
   }
-  function openStep(k) {
+  function openStep(k, onTrail = false) {
+    if (!onTrail) trail = [];
     if (k === 'poster') return editPoster(); // the poster screen is the step's page
     if (k === 'case') return casePage();
     return messagePage(MESSAGES[k]());
@@ -1312,7 +1320,11 @@
   const NEXT = { case: 'poster', poster: 'group', group: 'donor', donor: 'volunteers' };
   /* the plain starting text the server writes for a new case (build_group / build_dm): no story in it yet */
   const STARTER = /Please review the case details (?:and help if you can|before donating)\./;
-  const goNext = (k) => (NEXT[k] ? openStep(NEXT[k]) : caseReady());
+  const goNext = (k) => {
+    if (!NEXT[k]) return caseReady();
+    trail.push(k);
+    return openStep(NEXT[k], true);
+  };
   /* after the last step: the case is ready (each line opens its step), then choose where to send */
   function caseReady() {
     const body = make('div', 'cr-prepare cr-ready');
@@ -1349,9 +1361,20 @@
           : // the sending plan is on the Case page under this sheet: stay there, even when Prepare was opened from
             // the main screen (Close, and the phone's Back, still go back to where it was opened from)
             ['Choose where to send', 'cr-go', () => void (fromMain = false)],
+        ['Main screen', 'cr-soft cr-back', () => void (fromMain = true)],
       ],
       true,
     );
+  }
+  /* Main: one tap from any step straight to the main screen, however many steps were passed. */
+  const homeFace = (b) => {
+    b.replaceChildren(ico('home'), make('span', '', 'Main'));
+    b.setAttribute('aria-label', 'Main screen');
+  };
+  function goMain() {
+    trail = [];
+    fromMain = true; // the sheet's close goes on to the main screen
+    sheet.close();
   }
   /* A step's own page: the title, the content, and at the bottom ‹ Back (to the list) and the main action.
      Back saves a changed text first, so nothing typed is lost. */
@@ -1375,8 +1398,22 @@
         return;
       }
       // opened straight from the main screen's message: Back goes back there, not to the list
-      if (directStep) sheet.close();
+      if (trail.length) openStep(trail.pop(), true);
+      else if (directStep) sheet.close();
       else prepareSheet();
+    };
+    const home = $('csHome');
+    homeFace(home);
+    delete home.dataset.sure;
+    home.onclick = () => {
+      if (unsaved?.changed() && home.dataset.sure !== '1') {
+        home.dataset.sure = '1';
+        $('csError').textContent =
+          'Not saved. Tap Save to keep it, or tap Main again to leave without it.';
+        setTimeout(() => delete home.dataset.sure, 5000);
+        return;
+      }
+      goMain();
     };
     for (const b of body.querySelectorAll('.cr-stepnav[data-go], .cr-pill[data-go]'))
       b.onclick = () => {
@@ -1656,6 +1693,7 @@
       okB = null,
       warned = null, // the text the rules warned about: the next Looks right keeps it
       editing = false, // reading (false) or typing in the box (true)
+      wantEdit = false, // Edit tapped while the message was still loading: it opens when the message is here
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
     let saving = null; // the Save on its way (one at a time)
@@ -1822,6 +1860,10 @@
         if (!(d.text || '').trim() && !o.check) editing = true;
       }
       paintText();
+      if (wantEdit) {
+        wantEdit = false;
+        if (body.isConnected && !editing) startEdit();
+      }
     };
     /* One Save at a time (a model test found that a late answer, repainting while a save was on its way, made Save
        tappable again). What is kept as saved is the text that was SENT: a word typed while it was sending is still
@@ -1960,7 +2002,7 @@
     };
     let editStart = null; // the text when the editor opened: Undo after Done goes back to it
     const startEdit = () => {
-      if (!loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (!loaded) return void (wantEdit = true); // not while it loads: a slow answer must never meet a half-typed box
       if (at >= 0) {
         // a version on screen: Edit takes it into the editor as the new message (Save base keeps it)
         remember(text.value);
@@ -3661,9 +3703,13 @@
       };
       bar?.append(nextB);
       /* the step buttons on top: ‹ (none before the poster) and Group › go on, the same as Next */
-      // All steps on the poster screen: close it and the list comes back (its close does that)
+      // All steps on the poster screen: close it and the list comes back
       const all = dlg.querySelector('.cr-allsteps');
-      if (all) all.onclick = () => dlg.close();
+      if (all)
+        all.onclick = () => {
+          trail = [];
+          dlg.close();
+        };
       /* laptop: Back in the corner goes to the step before (the case) */
       dlg.querySelector('.cr-pback')?.remove();
       const pback = ibtn('back', 'Back', 'cr-pback');
@@ -3672,6 +3718,15 @@
         dlg.close();
       };
       dlg.append(pback);
+      dlg.querySelector('.cr-home')?.remove();
+      const home = btn('', 'cr-home');
+      homeFace(home);
+      home.onclick = () => {
+        if (document.getElementById('posterClose')?.disabled) return; // a photo is still saving
+        onward = 'main';
+        dlg.close();
+      };
+      dlg.append(home);
       for (const b of dlg.querySelectorAll('.cr-pill[data-go]'))
         b.onclick = () => {
           onward = b.dataset.go; // close it, then that step opens (the close handler below)
@@ -3684,16 +3739,24 @@
       () => {
         dlg.querySelector('.cr-progress')?.remove();
         dlg.querySelector('.cr-pback')?.remove();
+        dlg.querySelector('.cr-home')?.remove();
         const sub = dlg.querySelector('.poster-sub');
         if (sub?.dataset.was) sub.textContent = sub.dataset.was;
         nextB?.remove();
         setTimeout(() => {
+          if (onward === 'main') {
+            trail = [];
+            fromMain = false;
+            return Nav.returnTo('');
+          }
           if (!page.open) show();
           if (onward) {
             if (typeof onward === 'string') openStep(onward);
             else goNext('poster');
             return void load().catch(() => {});
           }
+          // Back: the step before (when Next brought you here), else the list
+          if (trail.length) return void openStep(trail.pop(), true);
           prepareSheet();
           load()
             .then(() => sheet.open && $('csTitle').textContent === 'Prepare case' && prepareSheet())

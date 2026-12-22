@@ -305,7 +305,10 @@ test('Case page: tap or type and the message builds live; lines, versions and fi
     target: 'donor',
   });
   await s.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
-  await s.locator('#csFoot').getByRole('button', { name: 'Done' }).click();
+  await s
+    .locator('#csFoot')
+    .getByRole('button', { name: /^(Back|Done)$/ })
+    .click();
   await openBuild(page);
   await expect(s.getByLabel('Name', { exact: true })).toHaveValue('Yousuf');
   await expect(s.getByRole('button', { name: 'Boy', exact: true })).toHaveAttribute(

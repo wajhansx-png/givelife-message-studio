@@ -83,7 +83,10 @@ test.describe('phone 390x844', () => {
     await expect(page.locator('#caseSheet #csTitle')).toHaveText('Prepare case', {
       timeout: 20000,
     });
-    await page.locator('#csFoot .cr-go').click();
+    await page
+      .locator('#csFoot')
+      .getByRole('button', { name: /^(Back|Done)$/ })
+      .click();
     await atMain(page);
   });
 
@@ -173,7 +176,10 @@ test('a new case opens Prepare case by itself, and Done there goes back to the m
   const title = page.locator('#caseSheet #csTitle');
   await expect(title).toHaveText('Prepare case', { timeout: 20000 });
   await expect(page.locator('#caseSheet')).toContainText('Rs. 40,000');
-  await page.locator('#csFoot .cr-go').click();
+  await page
+    .locator('#csFoot')
+    .getByRole('button', { name: /^(Back|Done)$/ })
+    .click();
   await atMain(page);
   await expect(page.locator('#ui2SetupCase')).toContainText('Baby Test');
 });
@@ -205,7 +211,10 @@ test('Case ready: Choose where to send stays on the sending plan; Back from it g
 }) => {
   await home(page, 390, 844);
   await newCase(page, 'Zara Test');
-  await page.locator('#csFoot .cr-go').click(); // Done
+  await page
+    .locator('#csFoot')
+    .getByRole('button', { name: /^(Back|Done)$/ })
+    .click();
   await atMain(page);
   // the poster and both messages are done (through the app's own calls), so the last step reaches "Case ready"
   await page.evaluate(async (k) => {
@@ -241,4 +250,51 @@ test('Case ready: Choose where to send stays on the sending plan; Back from it g
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/case');
   await page.goBack();
   await atMain(page);
+});
+
+test('Prepare case: Continue opens the next step to do; Next then Back is one step, at the end the list', async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await newCase(page, 'Hina Test');
+  const foot = page.locator('#csFoot');
+  const title = page.locator('#caseSheet #csTitle');
+  const poster = page.locator('#posterDialog');
+  await expect(foot.getByRole('button', { name: /^Continue · / })).toBeVisible();
+  await page.locator('#caseSheet .cr-srow[data-k="case"]').click();
+  await foot.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(poster).toBeVisible();
+  await poster.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(title).toHaveText('Group message');
+  await foot.getByRole('button', { name: 'Back' }).click(); // the button on the screen
+  await expect(poster).toBeVisible();
+  await page.goBack(); // the phone's own Back does the same
+  await expect(title).toHaveText('Case');
+  await foot.getByRole('button', { name: 'Back' }).click();
+  await expect(title).toHaveText('Prepare case');
+  await foot.getByRole('button', { name: /^Continue · / }).click();
+  await expect(poster).toBeVisible(); // a new case: the photo is the first thing to do
+  // Main: one tap from any step to the main screen
+  await poster.getByRole('button', { name: 'Main screen' }).click();
+  await atMain(page);
+  for (const k of ['case', 'group', 'donor', 'volunteers']) {
+    await page.locator('#ui2SetupCase').click();
+    await page.locator(`#caseSheet .cr-srow[data-k="${k}"]`).click();
+    await page.locator('#csHome').click();
+    await atMain(page);
+  }
+});
+
+test('Edit tapped while the message is still loading opens the editor when it arrives (one tap is enough)', async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await page.locator('#ui2SetupCase').click();
+  await page.route(/\/focus-bank\?/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.locator('#caseSheet .cr-srow[data-k="group"]').click();
+  await page.locator('#csBody').getByRole('button', { name: 'Edit message' }).click();
+  await expect(page.locator('#csBody .cr-page textarea').first()).toBeVisible();
 });

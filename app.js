@@ -575,7 +575,11 @@ async function syncChat() {
     await logChain;
     const d = await (await fetch('/chat')).json();
     if (d.items && d.items.length) {
-      history = d.items.slice(-80).map((x) => ({
+      // the hello is shown once, even when it was saved many times
+      const once = d.items.filter(
+        (x, i, a) => !(x.text === GREETING && a[i - 1]?.text === GREETING),
+      );
+      history = once.slice(-80).map((x) => ({
         id: x.turn_id || x.id,
         who: x.who,
         text: x.text,
@@ -3157,8 +3161,10 @@ async function renderNav() {
     if (top === 'preview' && document.body.classList.contains('nomsg')) setNoMsg(false);
     if (top === '' && !document.body.classList.contains('nomsg')) setNoMsg(true);
     if (top === 'chat' && !$('hist').open) openChat();
-    // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut
-    const posterFrom = path === 'settings/poster' && $('posterDialog')?.dataset.returnRoute;
+    // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut. A poster screen
+    // already open is never covered by Settings (it opened on top after "Video removed")
+    const poster = $('posterDialog');
+    const posterFrom = path === 'settings/poster' && (poster?.open || poster?.dataset.returnRoute);
     if (top === 'settings' && !$('set').open && !posterFrom) {
       $('set').showModal();
       loadSet();

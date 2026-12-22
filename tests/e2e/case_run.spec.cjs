@@ -639,7 +639,7 @@ test('the poster row opens the poster screen, and closing it comes back to Prepa
   await expect(sheet.locator('.cr-srow')).toHaveCount(5);
   hold = false;
   await page.unroute(/\/case-run(\?|$)/);
-  await sheet.getByRole('button', { name: 'Done' }).click();
+  await sheet.getByRole('button', { name: /^(Back|Done)$/ }).click();
 });
 
 test('Case step is one row each; the share question and Build message are inside the donor step', async ({

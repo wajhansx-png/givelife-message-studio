@@ -24979,3 +24979,202 @@ html
     min-width: 0 !important;
   }
 }
+
+/* ---------- More (owner, 2026-12-22, "extremely easier"): icon buttons, one word each, one screen, no scroll ---------- */
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet {
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  background: #111b21 !important;
+  color: #e9edef !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grip {
+  margin: 0 auto !important;
+  width: 36px;
+  background: #3b4a54;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-h {
+  margin: 6px 4px 10px !important;
+  font-size: 18px !important;
+  font-weight: 700;
+  line-height: 28px !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-x {
+  top: 11px !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume) {
+  position: relative;
+  grid-column: span 2;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: auto !important;
+  min-height: 0 !important;
+  height: 84px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: #1f2c33 !important;
+  box-shadow: none !important;
+  color: #e9edef !important;
+  text-align: center !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)::after {
+  content: none !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > .ui2-mi {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: #aebac1;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > b {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+  white-space: nowrap;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume)
+  > small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 15px !important;
+  color: #a6b3bb !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > :is(.ui2-tile, .ui2-resume):active {
+  background: #33454f !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid
+  > .ui2-tile.ui2-tile-giki {
+  grid-column: span 3;
+  flex-direction: row !important;
+  gap: 10px !important;
+  height: 60px !important;
+  background: #2a3942 !important;
+}
+@media (max-width: 359.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > :is(.ui2-tile, .ui2-resume)
+    > b {
+    font-size: 13px !important;
+  }
+}
+@media (max-width: 299.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > :is(.ui2-tile, .ui2-resume)
+    > b {
+    font-size: 11.5px !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > .ui2-tile[data-dup] {
+    display: none !important;
+  }
+}
+/* computer: seven buttons, so the last one fills its row */
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > .ui2-tile[data-last] {
+    grid-column: 1 / -1;
+  }
+}

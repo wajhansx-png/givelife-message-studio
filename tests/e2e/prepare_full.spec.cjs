@@ -693,7 +693,8 @@ test('Next runs the owner rules first (a second tap keeps the message); empty st
   expect((await api(port, '/case-run')).checks.group).not.toBe('ok');
   await foot.getByRole('button', { name: 'Next anyway' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
-  expect((await api(port, '/case-run')).checks.group).toBe('ok');
+  // the mark is saved behind the next step
+  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
   // Next brought us here: Back is one step, to the message before (not the list)
   await foot.getByRole('button', { name: 'Back' }).click();
   await expect(sheet.locator('#csTitle')).toHaveText('Group message');

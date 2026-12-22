@@ -105,6 +105,70 @@ def keep_rule(source, detail=True):
     )
 
 
+_WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
+# Too common to capitalise everywhere on their own; they keep their capitals only beside the same neighbour.
+_SMALL = frozenset(
+    "a an the in is of to and or at on it we he she be am are if so for my his her as by up only".split()
+)
+
+
+def _tokens(line):
+    """(match, stem as written, lower-case key) of each English word of one line."""
+    for m in _WORD.finditer(line):
+        stem = re.sub(r"['’][sS]$", "", m.group(0))
+        yield m, stem, stem.lower()
+
+
+def _capitals(word, form):
+    """`word` with a capital wherever `form` has one. Capitals are only added, never taken away."""
+    return "".join(
+        c.upper() if i < len(form) and form[i].isupper() else c for i, c in enumerate(word)
+    )
+
+
+def keep_caps(source, text):
+    """The owner's capitals stay in what the AI writes: a word in CAPITALS (STILL), a capital inside a sentence
+    (Water) or inside a word (JazzCash). A word the owner also writes small is capitalised only beside the same
+    neighbour, as they wrote it."""
+    lower, forms, pairs = set(), {}, {}
+    for line in str(source or "").replace("\r\n", "\n").split("\n"):
+        words = []
+        for m, stem, key in _tokens(line):
+            before = line[: m.start()]
+            starts = not re.search(r"[A-Za-z0-9]", before) or re.search(
+                r"[.!?:—–][^A-Za-z0-9]*$", before
+            )
+            keep = (
+                (len(stem) > 1 and stem.isupper())
+                or any(c.isupper() for c in stem[1:])
+                or (stem[0].isupper() and not starts)
+            )
+            if stem[0].islower():
+                lower.add(key)
+            if keep and (
+                key not in forms or sum(map(str.isupper, stem)) < sum(map(str.isupper, forms[key]))
+            ):
+                forms[key] = stem
+            words.append((key, stem if keep else ""))
+        for (a, fa), (b, fb) in zip(words, words[1:]):
+            if fa or fb:
+                pairs[(a, b)] = (fa, fb)
+    everywhere = {k: f for k, f in forms.items() if k not in lower and k not in _SMALL}
+    if not everywhere and not pairs:
+        return text
+    out = []
+    for line in str(text or "").split("\n"):
+        words = list(_tokens(line))
+        new = [_capitals(m.group(0), everywhere.get(key, "")) for m, _, key in words]
+        for i, ((_, _, a), (_, _, b)) in enumerate(zip(words, words[1:])):
+            fa, fb = pairs.get((a, b), ("", ""))
+            new[i], new[i + 1] = _capitals(new[i], fa), _capitals(new[i + 1], fb)
+        for (m, _, _), word in reversed(list(zip(words, new))):
+            line = line[: m.start()] + word + line[m.end() :]
+        out.append(line)
+    return "\n".join(out)
+
+
 FANCY = re.compile(
     r"\b(plight|dire|endur\w*|devastat\w*|grave|unimaginabl\w*|harrowing|battling|shutting down|pulling\b.{0,20}\btoward|"
     r"slipping away|teeter\w*|relentless\w*|agoniz\w*|anguish\w*|perilous|precarious|unbearabl\w*|"

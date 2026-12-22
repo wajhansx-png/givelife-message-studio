@@ -260,6 +260,7 @@ class FocusBank:
                             text = text.replace("\r\n", "\n").strip()
                             # The app, not the AI, keeps Quran/payment lines and each line's language.
                             text = dm_variants.repair(source, text) if text else text
+                            text = quality.keep_caps(source, text)
                             reason = reject_reason(source, text, items + passed)
                             if reason:
                                 if (

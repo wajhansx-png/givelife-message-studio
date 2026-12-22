@@ -1214,15 +1214,29 @@ function ui2Observe(run, options) {
       hist = $('hist'),
       log = $('histLog');
     if (vv && hist) {
+      /* Some phones shrink the whole page when the keyboard opens (innerHeight too), so the keyboard is the drop
+         from the tallest height seen at this width, not innerHeight - vv.height. */
+      let baseH = Math.max(innerHeight, vv.height),
+        baseW = innerWidth;
       const fit = () => {
+        if (innerWidth !== baseW) {
+          baseW = innerWidth;
+          baseH = Math.max(innerHeight, vv.height);
+        }
+        baseH = Math.max(baseH, innerHeight, vv.height);
         hist.style.setProperty('--ui2-hist-vvh', Math.round(vv.height) + 'px');
-        const kb = innerHeight - vv.height > 120;
+        const typing =
+            document.activeElement === $('histCmd') && matchMedia('(pointer: coarse)').matches,
+          kb = baseH - vv.height > 120 || (typing && baseH - vv.height > 60);
         if (kb !== hist.classList.contains('ui2-kb')) {
           hist.classList.toggle('ui2-kb', kb);
           if (kb && log) log.scrollTop = log.scrollHeight;
         }
       };
       vv.addEventListener('resize', fit);
+      addEventListener('resize', fit);
+      hist.addEventListener('focusin', fit);
+      hist.addEventListener('focusout', () => setTimeout(fit, 120));
       fit();
     }
   }

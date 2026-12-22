@@ -288,14 +288,26 @@ function rememberScroll() {
     sessionStorage.setItem('givelife-chat-scroll', JSON.stringify(scrollState));
   } catch (e) {}
 }
-function followChat(el, reply = false) {
+function followChat(el, reply = false, smooth = false) {
   if (!el.clientHeight) return;
   const last = [...el.children].filter((n) => n.classList.contains('e')).at(-1);
   const top =
     reply && last && last.classList.contains('bot') && last.offsetHeight > el.clientHeight - 32
       ? el.scrollTop + last.getBoundingClientRect().top - el.getBoundingClientRect().top - 16
       : el.scrollHeight;
-  el.scrollTop = Math.max(0, top);
+  const target = Math.max(0, top);
+  if (
+    smooth &&
+    Math.abs(target - el.scrollTop) > 4 &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    /* Calm glide; the scroll listener ignores it so it is not mistaken for you scrolling up. */
+    el._autoUntil = performance.now() + 650;
+    el.scrollTo({ top: target, behavior: 'smooth' });
+    scrollState[el.id].top = target;
+    return;
+  }
+  el.scrollTop = target;
   scrollState[el.id].top = el.scrollTop;
 }
 function dashboardConversation(items) {
@@ -407,7 +419,7 @@ function drawLog() {
           'e ' +
           (h.who === 'auto' ? 'sys' : h.who === 'app' ? 'bot' : h.who) +
           (h.err ? ' err' : '') +
-          (fresh.has(key) ? ' enter' : '');
+          (fresh.has(key) ? ' enter ch-in' : '');
         d.dataset.t = h.t;
         const sent =
             h.who === 'app' &&
@@ -485,7 +497,7 @@ function drawLog() {
       if (!d) {
         d = document.createElement('div');
         d._turnKey = 'thinking';
-        d.className = 'e bot dots';
+        d.className = 'e bot dots ch-in';
         d.setAttribute('role', 'status');
         d.innerHTML =
           '<span class="wdots" aria-hidden="true"><i></i><i></i><i></i></span><span>Writing…</span>';
@@ -501,7 +513,12 @@ function drawLog() {
     if (conversationLayoutReady) fitConversation();
     if (id === 'histLog') pinSpace(el);
     if (el.clientHeight) {
-      if (state.follow) followChat(el, items.at(-1)?.who === 'app' && !thinking);
+      if (state.follow)
+        followChat(
+          el,
+          items.at(-1)?.who === 'app' && !thinking,
+          id === 'histLog' && fresh.size > 0 && $('hist').open,
+        );
       else el.scrollTop = prev;
     }
   }
@@ -513,6 +530,7 @@ for (const id of Object.keys(scrollState))
     () => {
       const el = $(id);
       if (!el.clientHeight) return;
+      if (performance.now() < (el._autoUntil || 0)) return;
       scrollState[id] = {
         top: el.scrollTop,
         follow: el.scrollHeight - el.clientHeight - el.scrollTop < 64,

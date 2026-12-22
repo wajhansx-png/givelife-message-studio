@@ -977,6 +977,12 @@ function ui2Observe(run, options) {
     name.replaceChild(document.createTextNode('Send to GiveLife'), name.firstChild);
     main.querySelector('.gb-go').hidden = true;
     test.querySelector('.gb-go').hidden = true;
+    /* phone: "Test" and "Timer" (the second word is hidden by responsive.css; the full name stays in aria-label) */
+    const testName = test.querySelector('.gb-name');
+    testName.replaceChild(
+      mk('span', 'tg-word', 'Test<span class="tg-more"> group</span>'),
+      testName.firstChild,
+    );
 
     const more = mk('div', 'ui2-group-more');
     more.id = 'ui2GroupMore';
@@ -999,6 +1005,8 @@ function ui2Observe(run, options) {
     /* One quiet button opens both: the other groups and the Timer (fewer buttons on the screen). */
     const other = disclosure('Timer & groups', 'ui2GroupPicker', groups);
     const timer = disclosure('Timer', 'ui2Later', panel);
+    other.innerHTML =
+      '<span class="tg-word">Timer<span class="tg-more"> &amp; groups</span></span>';
     other.setAttribute('aria-label', 'Timer & groups');
     other.setAttribute('aria-haspopup', 'true');
     timer.hidden = true; /* kept for the keyboard and old links; the Timer is inside Timer & groups */
@@ -2904,7 +2912,8 @@ document.addEventListener(
    14px on a computer; a long message on a short screen steps down (never under 11px). Only if it still cannot fit
    (very small old phones) does the text scroll inside its card, and the buttons under it stay put. */
 (() => {
-  const wide = matchMedia('(min-width: 900px)');
+  const wide = matchMedia('(min-width: 900px)'),
+    phone = matchMedia('(max-width: 599.98px)');
   let busy = false;
   const fit = () => {
     const app = document.querySelector('.app.ui2-message-home'),
@@ -2940,7 +2949,9 @@ document.addEventListener(
           }
         : () => chat.clientHeight - chat.scrollHeight + 2; // 2px for rounding
       app.classList.remove('ui2-msg-scroll');
-      let size = 12.5; // mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too)
+      /* mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too). Phone, picture A
+         (owner, 2026-12-22): 15px when the message has room, a longer one steps down */
+      let size = phone.matches ? 15 : 12.5;
       app.style.setProperty('--home-msg-size', size + 'px');
       while (room() < 0 && size > 11) {
         size -= 0.5;
@@ -3627,18 +3638,47 @@ document.addEventListener(
   b.className = 'ui2-caseline';
   b.hidden = true;
   b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-why"></span><span class="cl-go" aria-hidden="true">Case ›</span>';
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 14l2 2 4-4"/></svg><b class="cl-name">Case</b><span class="cl-left"></span><span class="cl-why"></span><span class="cl-go" aria-hidden="true"><i>Case </i>›</span>';
   b.onclick = () => window.CaseRun?.prepare?.();
   document.body.append(b);
   const nameEl = b.querySelector('.cl-name'),
-    whyEl = b.querySelector('.cl-why');
+    whyEl = b.querySelector('.cl-why'),
+    leftEl = b.querySelector('.cl-left');
+  const phone = matchMedia('(max-width: 599.98px)');
+  /* Phone (owner, 2026-12-22, picture A "Like WhatsApp"): the line is the chat header: round G (WhatsApp: its dot is
+     the connection), case name, money left and what is missing, Auto. Under it one small pill: when GiveLife last got
+     a message, or "Connect WhatsApp" (tap) while it is off. */
+  const pill = document.createElement('button');
+  pill.type = 'button';
+  pill.id = 'ui2SentPill';
+  pill.innerHTML = '<span></span>';
+  pill.onclick = () => $('whatsappConnection')?.click();
+  const paintPhone = () => {
+    const money = ($('leftChip')?.textContent || '').replace(/\s*left\s*$/i, '').trim();
+    const l = money ? money + ' left' : '';
+    if (leftEl.textContent !== l) leftEl.textContent = l;
+    const card = $('card');
+    if (card && pill.parentElement !== card) card.append(pill);
+    const off = document.body.dataset.wa === 'offline';
+    const sent = $('sent-main');
+    const word = off
+      ? 'Connect WhatsApp'
+      : sent && !sent.classList.contains('ui2-why')
+        ? sent.textContent.trim()
+        : null; // the button is showing a short note: keep the last words
+    const span = pill.firstChild;
+    if (word !== null && span.textContent !== word) span.textContent = word;
+    pill.disabled = !off;
+    pill.classList.toggle('is-off', off);
+    pill.hidden = !span.textContent;
+  };
   /* the words: the case page's own answer (what is missing, '' = ready) */
   const paint = () => {
     const d = window.CaseRun?.brief?.();
     const name = d?.name || 'Case';
     const why = d ? d.why || 'Ready ✓' : '';
     if (nameEl.textContent !== name) nameEl.textContent = name;
-    const w = why ? '· ' + why : '';
+    const w = why ? '· ' + (phone.matches ? why.replace(/^Check the /, 'Check ') : why) : ''; // short on a phone
     if (whyEl.textContent !== w) whyEl.textContent = w;
     whyEl.classList.toggle('is-ok', !!d && !d.why);
     b.setAttribute(
@@ -3653,6 +3693,14 @@ document.addEventListener(
     const main = typeof Nav !== 'undefined' && Nav.path() === '';
     const msg = $('groupPreview');
     const r = msg?.getBoundingClientRect();
+    if (phone.matches) {
+      const row = document.querySelector('.ui2-status-row');
+      if (row && b.parentElement !== row) row.append(b);
+      clear();
+      paintPhone();
+      if (b.hidden !== !main) b.hidden = !main;
+      return;
+    }
     if (!main || !r?.height) {
       if (!b.hidden) b.hidden = true;
       return;
@@ -3691,6 +3739,14 @@ document.addEventListener(
     }
   });
   setInterval(sync, 700);
+  /* the amount and the sent time change on their own: the header follows at once */
+  for (const id of ['leftChip', 'sent-main'])
+    if ($(id))
+      new MutationObserver(sync).observe($(id), {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
   paint();
   sync();
   setTimeout(paint, 0); // case-run.js loads after this file

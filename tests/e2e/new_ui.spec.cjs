@@ -292,13 +292,15 @@ test('/new compact group dock keeps its controls reachable at every tested width
       box.y + box.height <= height + 1;
     const chat = await page.locator('#chat').boundingBox();
     expect(fits(chat) && chat.height >= 90, `preview at ${width} × ${height}`).toBe(true);
-    for (const id of ['#whatsappConnection', '#leftChip', '#auto', '#ui2Tabs'])
+    // phone: the amount is part of the case button in the header (picture A, 2026-12-22)
+    const money = width < 600 ? '#ui2SetupCase' : '#leftChip';
+    for (const id of ['#whatsappConnection', money, '#auto', '#ui2Tabs'])
       expect(fits(await page.locator(id).boundingBox()), `${id} at ${width} × ${height}`).toBe(
         true,
       );
     if (width < 900) {
       const [wa, amount, auto] = await Promise.all(
-        ['#whatsappConnection', '#leftChip', '#auto'].map((id) => page.locator(id).boundingBox()),
+        ['#whatsappConnection', money, '#auto'].map((id) => page.locator(id).boundingBox()),
       );
       expect(wa.x + wa.width).toBeLessThanOrEqual(amount.x);
       expect(amount.x + amount.width).toBeLessThanOrEqual(auto.x);
@@ -306,7 +308,7 @@ test('/new compact group dock keeps its controls reachable at every tested width
         expect(control.width).toBeGreaterThanOrEqual(44);
         expect(control.height).toBeGreaterThanOrEqual(44);
       }
-      if (width >= 360)
+      if (width >= 600)
         expect(Math.abs(amount.x + amount.width / 2 - width / 2)).toBeLessThanOrEqual(2);
     }
     await expect(free, `${width}px`).toBeHidden();

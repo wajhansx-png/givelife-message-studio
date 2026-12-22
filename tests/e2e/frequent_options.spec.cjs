@@ -100,7 +100,7 @@ test('phone: Giki 1 in More opens that Giki page', async ({ page }) => {
 });
 
 /* Phone: the message is in the middle of its card (top to bottom) so the eyes do not have to look up to the top edge. */
-test('phone: the message sits low, right above Rewrite · ‹ ›, and a long one fills its card from the top', async ({
+test('phone: a short message sits in the middle, and a long one fills its card from the top', async ({
   page,
 }) => {
   await open(page, 390, 844);
@@ -123,8 +123,13 @@ test('phone: the message sits low, right above Rewrite · ‹ ›, and a long on
       (document.getElementById('groupPreview').innerHTML =
         '<div><b>Short message.</b></div><div>Rs. 18,000 LEFT</div>'),
   );
-  // a short message sits low: just above Pictures · Rewrite · ‹ › (the thumb spot), space above it
-  await expect.poll(async () => Math.abs((await gaps()).toNav - 24)).toBeLessThan(3);
+  // a short message sits in the middle (owner, 2026-12-22): about the same space above and below
+  await expect
+    .poll(async () => {
+      const g = await gaps();
+      return Math.abs(g.above - g.toNav);
+    })
+    .toBeLessThan(30);
   expect((await gaps()).above).toBeGreaterThan(100);
   // a long message: starts at the top, nothing is cut off, never under the buttons
   await page.evaluate(

@@ -2437,7 +2437,9 @@ html body #donorThanksDialog footer {
   position: relative;
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 0.8fr);
+  grid-template-columns:
+    minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr)
+    minmax(0, 0.8fr);
   align-items: stretch;
   border-top: 1px solid #252a35;
 }
@@ -15093,10 +15095,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr)
+      minmax(0, 0.9fr) minmax(0, 1.2fr) !important;
     grid-template-rows: 44px 50px !important;
     gap: 6px 5px !important;
     width: auto !important;
@@ -15865,10 +15866,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)
+      minmax(0, 1fr) minmax(0, 1.2fr) !important;
     column-gap: 4px !important;
   }
   html
@@ -15967,10 +15967,9 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l)
     #donorsPage#donorsPage.gl-dp
     .donor-tabs {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
-        0,
-        1.2fr
-      ) !important;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)
+      minmax(0, 1fr) minmax(0, 1.2fr) !important;
     column-gap: 2px !important;
   }
   html
@@ -23830,5 +23829,960 @@ html
       [data-tab='sorted']
     ) {
     flex-basis: 0 !important;
+  }
+}
+
+/* ======================= Phone main screen: picture A "Like WhatsApp" (owner, 2026-12-22) =======================
+   A chat header (round G with the WhatsApp dot, case name, money left, Auto), one small pill (last sent), the message
+   in the middle of the screen, Pictures · Rewrite · ‹ › under it, then one row Test · Timer · Send to GiveLife and the
+   tabs on one quiet band. Phones only (under 600px); tablet and computer keep their own layout. */
+.tg-more {
+  white-space: pre;
+}
+#ui2SentPill,
+#ui2SetupCase .cl-left {
+  display: none;
+}
+#ui2SetupCase .cl-go i {
+  font-style: normal;
+}
+@media (max-width: 599.98px) {
+  .tg-more {
+    display: none;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home {
+    background: #0b141a !important;
+    gap: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0 !important;
+    height: 60px !important;
+    margin: -8px -12px 0 !important;
+    padding: 0 6px 0 8px !important;
+    border: 0 !important;
+    background: #111b21 !important;
+    flex: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #leftChip {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection {
+    position: relative !important;
+    order: 1 !important;
+    flex: none !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection::before {
+    content: 'G' !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    flex: none !important;
+    border-radius: 50% !important;
+    background: #d7192a !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection::after {
+    content: '' !important;
+    position: absolute !important;
+    right: 3px !important;
+    bottom: 3px !important;
+    width: 13px !important;
+    height: 13px !important;
+    border: 2px solid #111b21 !important;
+    border-radius: 50% !important;
+    background: #f0aa28 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection[data-state='online']::after {
+    background: #30d158 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #whatsappConnection:is([data-state='offline'], [data-state='error'])::after {
+    background: #ff453a !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #live {
+    order: 3 !important;
+    flex: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline {
+    position: static !important;
+    order: 2 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 52px !important;
+    display: grid !important;
+    grid-template-columns: auto auto 1fr !important;
+    grid-template-rows: auto auto !important;
+    align-content: center !important;
+    align-items: center !important;
+    justify-items: start !important;
+    gap: 2px 5px !important;
+    padding: 0 6px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline[hidden] {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > svg,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go
+    i {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-name {
+    grid-area: 1 / 1 / 2 / 3 !important;
+    max-width: 100% !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    line-height: 20px !important;
+    color: #e9edef !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-go {
+    grid-area: 1 / 3 !important;
+    margin: 0 !important;
+    color: #9fb0b9 !important;
+    font-size: 18px !important;
+    line-height: 20px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-left {
+    display: block !important;
+    grid-area: 2 / 1 !important;
+    color: #9fb0b9 !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row
+    > #ui2SetupCase.ui2-caseline
+    > .cl-why {
+    grid-area: 2 / 2 / 3 / 4 !important;
+    max-width: 100% !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill {
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    opacity: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill[hidden] {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill
+    > span {
+    padding: 5px 12px !important;
+    border-radius: 9px !important;
+    background: #182229 !important;
+    color: #9fb0b9 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 16px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill.is-off
+    > span {
+    background: #3a1d1f !important;
+    color: #ff9b95 !important;
+    font-weight: 600 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat {
+    justify-content: safe center !important;
+    padding: 44px 0 12px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat
+    > .message {
+    width: calc(100% - 20px) !important;
+    margin: 0 auto !important;
+    padding: 13px 15px !important;
+    border-radius: 18px !important;
+    line-height: 1.42 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain.ui2-inmsg {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain
+    .ui2-gbtn,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain
+    #ui2VerNav {
+    background: #1f2c33 !important;
+    border: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    margin: 0 -12px !important;
+    padding: 10px 12px 0 !important;
+    background: #111b21 !important;
+    width: calc(100% + 24px) !important;
+    max-width: none !important;
+    align-self: auto !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send {
+    flex-direction: row !important;
+    gap: 10px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex: 0 0 176px !important;
+    gap: 8px !important;
+    order: 1 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > .group-two {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    order: 2 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker {
+    padding: 0 6px !important;
+    gap: 6px !important;
+    background: #1f2c33 !important;
+    font-size: 14px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker::after {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: currentColor !important;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker::before {
+    content: '' !important;
+    display: block !important;
+    flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: currentColor !important;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 7.5V12l3 2'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 7.5V12l3 2'/%3E%3C/svg%3E")
+      center / contain no-repeat !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row
+    > .gb-name {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row
+    > .gb-name
+    > .last-sent.ui2-why {
+    display: block !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore:has(> .test-row:is([data-progress], :has(.ui2-why)))
+    > #ui2GroupPicker {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife {
+    font-size: 16px !important;
+    padding: 0 6px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    white-space: nowrap !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name
+    > .last-sent:not(.ui2-why) {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name
+    > .last-sent.ui2-why {
+    margin: 0 !important;
+    font-size: 12px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo {
+    gap: 8px !important;
+    font-size: 13px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo
+    > b {
+    padding: 6px 9px !important;
+    font-size: 13px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .foot {
+    margin: 0 -12px !important;
+    padding: 4px 12px max(4px, env(safe-area-inset-bottom)) !important;
+    background: #111b21 !important;
+    border: 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab {
+    background: transparent !important;
+    color: #8d9ba3 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab[aria-current='true'],
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2Tabs
+    .ui2-tab[aria-current='true']
+    * {
+    background: transparent !important;
+    color: #fff !important;
+  }
+}
+@media (max-width: 374.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex-basis: 120px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > #ui2GroupPicker {
+    flex-direction: column !important;
+    gap: 3px !important;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    font-size: 11.5px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 299px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore {
+    flex-basis: 104px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife,
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .gb-name {
+    font-size: 13.5px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #btnGivelife
+    > .ui2-undo {
+    gap: 4px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* picture A, small phones: a running Test drops its icon so the words fit; a short phone gives the message more room */
+@media (max-width: 374.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row:is([data-progress], :has(.ui2-why))::before {
+    display: none !important;
+  }
+}
+@media (max-width: 599.98px) and (max-height: 640px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    height: 52px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat {
+    padding: 38px 0 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    > #ui2SentPill {
+    top: -3px !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #card
+    #chat
+    > .message {
+    padding: 9px 13px !important;
+  }
+}
+
+@media (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    .group-send
+    > #ui2GroupMore
+    > .test-row {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+}
+
+/* picture A: › ends where the thumb rests (under 80% of the width); the very small phone has 6px side room, not 12 */
+@media (min-width: 340px) and (max-width: 599.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #ui2GnavMain.ui2-inmsg {
+    padding-right: 44px !important;
+  }
+}
+@media (max-width: 299.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .ui2-status-row {
+    margin: -8px -6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    #main-workspace
+    > .side {
+    width: calc(100% + 12px) !important;
+    margin: 0 -6px !important;
+    padding: 10px 6px 0 !important;
+  }
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
+      #z19
+    )
+    .app.ui2-message-home
+    > .foot {
+    margin: 0 -6px !important;
+    padding-right: 6px !important;
+    padding-left: 6px !important;
   }
 }

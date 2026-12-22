@@ -26883,3 +26883,64 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     align-self: flex-start !important;
   }
 }
+/* narrow computer: the side bar keeps its old 196px, so the Donors top row beside it stays on one line */
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home {
+    grid-template-columns: 196px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home.ui2-rail-min {
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    > .foot {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip {
+    font-size: 19px !important;
+    gap: 4px !important;
+    padding: 0 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #ui2SetupCase.ui2-caseline {
+    padding: 0 10px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab:is(
+      [data-tab='giki'],
+      [data-tab='giki2'],
+      [data-tab='thanks'],
+      [data-tab='report'],
+      [data-tab='notes'],
+      [data-tab='settings']
+    ) {
+    gap: 5px !important;
+    padding: 0 2px !important;
+    font-size: 12.5px !important;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > #leftChip.is-long {
+    font-size: 16px !important;
+  }
+}

@@ -552,6 +552,7 @@ function ui2Observe(run, options) {
     const chip = $('leftChip');
     const v = chip && (/left/i.test(chip.textContent) ? '1' : '0');
     if (chip && chip.dataset.ui2Left !== v) chip.dataset.ui2Left = v;
+    chip?.classList.toggle('is-long', /\d,\d{3},\d{3}|\d{7}/.test(chip.textContent)); // 10 lakh and more
   }
 
   /* Phone and tablet bottom bar. */

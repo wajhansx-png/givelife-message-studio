@@ -402,6 +402,10 @@ def generate(style, ctx, state, chat, json_of, today=None, deadline=75.0, archiv
             continue
         try:
             text = assemble(style, parts, ctx)
+            # the owner's capitals stay (message on screen, typed case details)
+            text = quality.keep_caps(
+                str(ctx.get("current_text") or "") + "\n" + str(ctx.get("case_details") or ""), text
+            )
         except (ValueError, KeyError):
             notes.append("Every field is required, within its length, with no * or _.")
             failures.append("the AI left out a required part")

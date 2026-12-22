@@ -388,17 +388,18 @@ test('phone and computer: fits, nothing past the edge, 44px targets', async ({ p
   }
 });
 
-test('computer: Pictures sits beside Rewrite on the main screen and opens the page', async ({
-  page,
-}) => {
+/* Computer (owner, 2026-12-22, approved picture): the button beside Rewrite says what goes with the message and opens the
+   poster screen; Pictures is one tap further (and in More). */
+test('computer: beside Rewrite, the poster button leads to Pictures', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto('/new');
   const b = page.locator('#ui2PicturesMain');
   await expect(b).toBeVisible();
-  await expect(b).toContainText('Pictures');
+  await expect(b).toContainText('Poster');
   expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await b.click();
+  await page.locator('#picturesOpen').click();
   await expect(page.locator('#picturesPage')).toBeVisible();
 });
 

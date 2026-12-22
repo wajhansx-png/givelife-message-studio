@@ -848,6 +848,20 @@ function ui2Observe(run, options) {
     true,
   );
 
+  const MORE_ICONS = {
+    settings:
+      '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
+    report: '<path d="M4 4v16h16"/><path d="M9 16v-4M13.5 16V8M18 16v-6"/>',
+    reply: '<path d="m9 7-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
+    money: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
+    change: '<path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/>',
+    plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    case: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/>',
+    pictures:
+      '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+    giki: '<circle cx="9" cy="8" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5a3.4 3.4 0 0 1 0 6.2M18 14.4a6 6 0 0 1 3 5.1"/>',
+  };
   /* More: a bottom sheet in thumb reach (page 2). */
   function sheet() {
     let d = $('ui2Sheet');
@@ -856,7 +870,7 @@ function ui2Observe(run, options) {
       d.id = 'ui2Sheet';
       d.setAttribute('aria-label', 'More');
       d.innerHTML =
-        '<div class="ui2-sheet-grip" aria-hidden="true"></div><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button><div class="ui2-sheet-grid"></div><div class="ui2-sheet-extra"></div>';
+        '<div class="ui2-sheet-grip" aria-hidden="true"></div><h2 class="ui2-sheet-h">More</h2><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button><div class="ui2-sheet-grid"></div>';
       d.querySelector('.ui2-sheet-x').addEventListener('click', () => d.close());
       d.addEventListener('click', (e) => e.target === d && d.close());
       d.addEventListener('close', () => {
@@ -867,11 +881,14 @@ function ui2Observe(run, options) {
       document.body.append(d);
     }
     const grid = d.querySelector('.ui2-sheet-grid');
-    const extra = d.querySelector('.ui2-sheet-extra');
     grid.textContent = '';
-    extra.textContent = '';
-    const tile = (title, sub, fn) => {
-      const b = mk('button', 'ui2-tile', `<b></b>${sub ? '<small></small>' : ''}`);
+    /* owner, 2026-12-22 ("extremely easier design"): no list. Big icon buttons with one word, like a phone's home
+       screen, all on one screen without scrolling; the most used (Giki 1 · Giki 2) at the bottom, next to the thumb.
+       A value shows only where it helps: the amount, and the open case. Notes is a tab, so it is not here. */
+    const icon = (k) =>
+      `<svg class="ui2-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MORE_ICONS[k]}</svg>`;
+    const tile = (k, title, sub, fn, cls = 'ui2-tile') => {
+      const b = mk('button', cls, `${icon(k)}<b></b>${sub ? '<small></small>' : ''}`);
       b.type = 'button';
       b.querySelector('b').textContent = title;
       if (sub) b.querySelector('small').textContent = sub;
@@ -883,64 +900,47 @@ function ui2Observe(run, options) {
       return b;
     };
     const amount = ($('leftChip')?.textContent || 'Rs.').trim().replace(/\s*left$/i, '');
-    /* One list, rare things on top and the most used at the bottom, next to the thumb:
-       Settings · Report · Reply, then the case, then Giki 1 · Giki 2. Notes is a tab, so it is not shown twice. */
-    tile(
-      'Settings',
-      '',
-      press(() => $('gear')),
-    ).dataset.dup = '1';
-    tile(
-      'Report',
-      'right-now board',
-      press(() => document.querySelector('.report-open')),
-    ).dataset.dup = '1';
-    tile(
-      'Reply',
-      'chat shortcuts',
-      press(() => document.querySelector('.reply-open')),
-    );
-    tile(
-      amount + ' left',
-      'change amount',
-      press(() => $('leftChip')),
-    ).dataset.gap = '1';
-    tile('New case', 'Important & Top stay', newCase);
+    const tap = (q) => press(() => document.querySelector(q));
+    tile('settings', 'Settings', '', tap('#gear')).dataset.dup = '1';
+    tile('report', 'Report', '', tap('.report-open')).dataset.dup = '1';
+    tile('reply', 'Reply', '', tap('.reply-open'));
+    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
+    tile('pictures', 'Pictures', '', () => window.GLMoneyProof?.open()).id = 'ui2PicturesTile';
+    const resume = document.querySelector('.resume-open');
+    if (resume)
+      tile('play', 'Resume', '', () => resume.click(), 'ui2-resume').setAttribute(
+        'aria-label',
+        'Resume messages',
+      );
+    tile('case', 'Case page', '', () => Nav.go('case'));
+    tile('plus', 'New case', '', newCase);
     const pick = document.querySelector('.case-pick');
     if (pick) {
       const sel = pick.querySelector('select');
-      const t = mk('div', 'ui2-tile ui2-case', '<b>Switch case</b><small></small>');
+      const t = mk(
+        'div',
+        'ui2-tile ui2-case',
+        `${icon('change')}<b>Switch case</b><small></small>`,
+      );
       const name = () =>
-        (t.querySelector('small').textContent =
-          (sel?.selectedOptions[0]?.textContent || 'Current case').trim() + ' ▾');
+        (t.querySelector('small').textContent = (
+          sel?.selectedOptions[0]?.textContent || 'Current case'
+        ).trim());
       name();
       sel?.addEventListener('change', name);
       t.append(pick);
       grid.append(t);
     }
-    tile('Case page', 'run the whole case', () => Nav.go('case'));
-    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
-    tile('Pictures', 'posters · money proof', () => window.GLMoneyProof?.open()).id =
-      'ui2PicturesTile';
+    tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
-    const giki = tile('Giki 1', 'own list and WhatsApp', () => (location.href = '/giki'));
-    giki.id = 'ui2GikiTile';
-    giki.classList.add('ui2-tile-giki');
-    giki.dataset.dup = '1';
-    giki.dataset.gap = '1';
-    const giki2 = tile('Giki 2', 'own list and WhatsApp', () => (location.href = '/giki2'));
-    giki2.id = 'ui2Giki2Tile';
-    giki2.classList.add('ui2-tile-giki');
-    giki2.dataset.dup = '1';
-    const resume = document.querySelector('.resume-open');
-    if (resume) {
-      const r = mk('button', 'ui2-sheet-link', 'Resume messages');
-      r.type = 'button';
-      r.addEventListener('click', () => {
-        d.close();
-        resume.click();
-      });
-      extra.append(r);
+    for (const [n, id, to] of [
+      ['Giki 1', 'ui2GikiTile', '/giki'],
+      ['Giki 2', 'ui2Giki2Tile', '/giki2'],
+    ]) {
+      const g = tile('giki', n, '', () => (location.href = to));
+      g.id = id;
+      g.classList.add('ui2-tile-giki');
+      g.dataset.dup = '1';
     }
     d.showModal();
     /* the most used rows (Giki 1 · Giki 2) are at the bottom: on a short phone the list opens scrolled to them */

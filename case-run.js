@@ -63,6 +63,32 @@
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
+  /* Next does not wait for its check mark (owner, 2026-12-22: "the next button works slow"): the page goes on at once and
+     the mark is saved behind it. Until the server has answered, an older answer never takes the mark away again. */
+  const marking = new Map(); // 'group' / 'donor' -> the request on its way
+  const marked = (d) => {
+    if (d?.checks) for (const k of marking.keys()) d.checks[k] = 'ok';
+    return d;
+  };
+  function markChecked(name, title) {
+    const ask = post({ action: 'check', name });
+    marking.set(name, ask);
+    marked(data);
+    ask
+      .then(
+        (d) => {
+          marking.delete(name);
+          take(d);
+        },
+        () => {
+          marking.delete(name);
+          $('csError').textContent =
+            `${title} was not marked as checked (connection). Open it and tap Next again.`;
+          return load();
+        },
+      )
+      .catch(() => {});
+  }
   /* The newest view from the server. A slow answer is given up after 12 s with a note, and asked again. */
   function load() {
     if (inflight) return inflight.then(load); // after a change: a fresh answer, not the one already on its way
@@ -72,7 +98,7 @@
       try {
         const r = await fetch('/case-run', { signal: ask.signal });
         if (!r.ok) throw Error('down'); // the server answered with a problem (not slow)
-        data = await r.json();
+        data = marked(await r.json());
         if (page.dataset.stale === '1') {
           page.dataset.stale = '0'; // the fresh answer: buttons work again, "Updating…" goes
           sig = '';
@@ -102,7 +128,7 @@
   let directStep = false; // a step opened straight from the main screen (its Back goes back there)
   const take = (d) => {
     if (d && d.rows) {
-      data = d;
+      data = marked(d);
       paint();
     } else load();
   };
@@ -1029,7 +1055,49 @@
   }
 
   /* ---------------------------------------------------------------- prepare case: everything in one panel */
+  /* The last answer for each message step, kept on this phone for the open case: a step shows its message at once, and
+     the fresh answer (always asked too) replaces it. Any change to a message throws its kept copy away. */
+  const KEEP = 'givelife-step-messages';
+  const STEP_URL = {
+    group: '/focus-bank?kind=group',
+    donor: '/donor-messages',
+    volunteers: '/volunteers',
+  };
+  let keep = { id: null, u: {} },
+    keepRev = 0; // counts changes: an answer asked before a change is not kept
+  try {
+    const k = JSON.parse(localStorage.getItem(KEEP) || 'null');
+    if (k?.u) keep = k;
+  } catch {}
+  const storeKeep = () => {
+    try {
+      localStorage.setItem(KEEP, JSON.stringify(keep));
+    } catch {}
+  };
+  const peek = (key) => (keep.id && keep.id === data?.case?.id ? keep.u[STEP_URL[key]] : null);
+  const forget = (key) => {
+    keepRev++;
+    delete keep.u[STEP_URL[key]];
+    storeKeep();
+  };
+  addEventListener('message-base-saved', (e) =>
+    forget(e.detail?.kind === 'group' ? 'group' : 'donor'),
+  );
+  /* all the messages, asked for before their step is opened */
+  let warmAt = 0,
+    warmId = null;
+  function warm() {
+    const id = data?.case?.id;
+    if (!id || (warmId === id && Date.now() - warmAt < 15000)) return;
+    warmAt = Date.now();
+    warmId = id;
+    for (const u of Object.values(STEP_URL)) call(u).catch(() => {});
+  }
   async function call(url, body) {
+    const key = Object.keys(STEP_URL).find((k) => STEP_URL[k].split('?')[0] === url.split('?')[0]);
+    if (key && body) forget(key);
+    const rev = keepRev,
+      id = data?.case?.id;
     const r = await fetch(
       url,
       body
@@ -1042,6 +1110,17 @@
     );
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.error) throw Error(d.error || 'That did not work. Nothing was changed.');
+    if (key && !body && id && url === STEP_URL[key] && rev === keepRev && id === data?.case?.id) {
+      if (keep.id !== id) keep = { id, u: {} };
+      // only what a step shows (the volunteers' answer also holds the whole list of people)
+      keep.u[url] =
+        key === 'group'
+          ? { source: d.source, items: d.items }
+          : key === 'donor'
+            ? { base: d.base, origin: d.origin, items: d.items, follow_up: d.follow_up }
+            : { message: d.message };
+      storeKeep();
+    }
     return d;
   }
   /* line icons for Prepare case (the same stroke as the poster dialog) */
@@ -1207,6 +1286,7 @@
     return posterWords;
   }
   function prepareSheet() {
+    warm();
     directStep = false;
     trail = [];
     const body = make('div', 'cr-prepare');
@@ -1277,6 +1357,7 @@
   }
   function openStep(k, onTrail = false) {
     if (!onTrail) trail = [];
+    warm();
     if (k === 'poster') return editPoster(); // the poster screen is the step's page
     if (k === 'case') return casePage();
     return messagePage(MESSAGES[k]());
@@ -1477,10 +1558,7 @@
       testLabel: 'Send 3 tests to the Test group',
       testShort: '3 tests to Test group',
       example: 'Write the group message here.',
-      load: async () => {
-        const d = await call('/focus-bank?kind=group');
-        return { text: d.source, items: d.items };
-      },
+      read: (d) => ({ text: d.source, items: d.items }),
       save: (text) => call('/focus-bank', { kind: 'group', text }),
       versions: () => call('/focus-bank', { kind: 'group', action: 'generate' }),
       test: testGroup,
@@ -1492,7 +1570,7 @@
       where: 'Volunteers tab',
       foot: 'Volunteers get the case first, then this.',
       example: 'Please share this case in your groups. JazakAllah.',
-      load: async () => ({ text: (volText = (await call('/volunteers')).message || '') }),
+      read: (d) => ({ text: (volText = d.message || '') }),
       save: async (text) => {
         await call('/volunteers', { action: 'message', text });
         volText = text;
@@ -1525,10 +1603,10 @@
       testLabel: 'Send me 3 tests on WhatsApp',
       testShort: '3 tests to my WhatsApp',
       example: 'Write the donor message here.',
-      load: async () => {
-        const d = await call('/donor-messages');
+      read: (d) => {
         const items = (d.items || []).map((x) => x.text).filter(Boolean);
-        if (askSaved === null) ask.value = askSaved = d.follow_up || '';
+        if (!changed()) ask.value = askSaved = d.follow_up || ''; // typed words are never replaced
+        paintAsk();
         return { text: d.base || d.origin || items[0] || '', items };
       },
       save: (text) => call('/donor-messages', { action: 'base', text }),
@@ -1561,12 +1639,6 @@
         paintAsk();
       }, 150),
     );
-    const load0 = o.load;
-    o.load = async () => {
-      const d = await load0();
-      paintAsk();
-      return d;
-    };
     paintAsk();
     o.extra = { el: sec.box, changed, save, value: () => ask.value };
     ask.addEventListener('input', () => {
@@ -1844,14 +1916,27 @@
         foot.replaceChildren(main, back);
     }
     o.repaint = paintText;
+    let fresh = false, // the server's own answer is on the screen (not only this phone's kept copy)
+      found = null; // the message rules, asked before Next is tapped: { sig, problems }
+    const rulesSig = () => `${data.case?.left}|${text.value}`;
     const fetchIt = async (force = false) => {
-      const d = await o.load();
+      use(o.read(await call(STEP_URL[o.key])), force);
+      fresh = true;
+      const sig = rulesSig();
+      if (o.check && data.checks[o.check] !== 'ok' && !changed() && text.value.trim())
+        post({ action: 'problems', name: o.check })
+          .then((r) => (found = { sig, problems: r.problems || [] }))
+          .catch(() => {});
+    };
+    const use = (d, force = false) => {
+      const seen = at >= 0 ? items[at] : null;
       // the wordings the app wrote: never the message itself again
       items = (d.items || []).filter((t) => t && t.trim() !== (d.text || '').trim());
       // typing while it loads (a slow connection) is kept: the loaded text only fills an untouched box
       if (force || (saved === null ? !text.value : text.value === saved)) text.value = d.text || '';
       saved = d.text || '';
       text.placeholder = o.example || '';
+      if (seen !== null && items.includes(seen)) at = items.indexOf(seen); // the version being read stays
       if (at >= items.length) at = -1;
       if (!loaded) {
         loaded = true;
@@ -1871,6 +1956,7 @@
     const saveText = async () => {
       while (saving) await saving.catch(() => {});
       if (!changed()) return false;
+      if (marking.size) await Promise.allSettled([...marking.values()]); // a mark on its way is for the old text
       const sent = text.value;
       saving = (async () => {
         await o.save(sent);
@@ -1886,10 +1972,10 @@
       return true;
     };
     /* Test, Looks right and Back save first, so what is tested and checked is what is on the screen */
-    const saveAll = async () => {
+    const saveAll = async (wait = true) => {
       const a = await saveText();
       const b = o.extra ? await o.extra.save() : false;
-      if (a || b) await load();
+      if ((a || b) && wait) await load();
     };
     undoB.onclick = () => {
       if (!history.length) return void (note.textContent = 'Nothing to undo.');
@@ -2594,27 +2680,46 @@
       okB = ibtn('check', 'Looks right', 'cr-go');
       okB.onclick = async () => {
         if (okB.disabled) return;
+        const dirty = () => changed() || !!o.extra?.changed();
+        // checked before and not changed: nothing to save, go on at once
+        if (data.checks[o.check] === 'ok' && !dirty()) return void goNext(o.key);
         okB.disabled = true;
+        const here = () => sheet.open && $('csBody').contains(body);
+        const stay = () => {
+          okB.disabled = false;
+          paintText();
+        };
         relabel(okB, 'Saving…');
         try {
-          await saveAll();
+          if (!fresh) {
+            /* only this phone's copy is on the screen: never mark a message that was not read */
+            const shown = text.value;
+            await fetchIt();
+            if (!dirty() && text.value !== shown) {
+              note.className = 'cr-sub cr-block';
+              note.textContent = 'A newer message came in. Read it, then tap Next.';
+              return stay();
+            }
+          }
+          await saveAll(false);
           /* the owner's message rules: say what is wrong first; a second tap keeps the message as it is */
           if (warned !== text.value) {
-            const r = await post({ action: 'problems', name: o.check });
-            if (r.problems?.length) {
+            const problems =
+              found?.sig === rulesSig()
+                ? found.problems
+                : (await post({ action: 'problems', name: o.check })).problems;
+            if (problems?.length) {
               warned = text.value;
               note.className = 'cr-sub cr-block';
-              note.textContent = `Check this: ${r.problems.join(' ')} Fix it, or tap again to keep it.`;
+              note.textContent = `Check this: ${problems.join(' ')} Fix it, or tap again to keep it.`;
               relabel(okB, 'Next anyway');
               okB.disabled = false;
-              return;
+              return void load();
             }
           }
           note.className = 'cr-sub';
-          take(await post({ action: 'check', name: o.check }));
-          relabel(okB, '✓ Checked');
-          paintPath(true);
-          setTimeout(() => sheet.open && $('csBody').contains(body) && goNext(o.key), 700); // on to the next step
+          markChecked(o.check, STEP[o.key].title); // saved behind the next step
+          if (here()) goNext(o.key);
         } catch (e) {
           note.textContent = e.message;
           okB.disabled = false;
@@ -2640,7 +2745,7 @@
       doneB.onclick = async () => {
         doneB.disabled = true;
         try {
-          await saveAll();
+          await saveAll(false);
           goNext(o.key);
         } catch (e) {
           note.textContent = e.message;
@@ -2690,6 +2795,8 @@
     hint.replaceWith(hrow);
     hrow.append(hint);
     paintText();
+    const had = o.fresh ? null : peek(o.key);
+    if (had) use(o.read(had)); // the message is on the screen at once
     fetchIt()
       .then(() => {
         if (!o.fresh) return;

@@ -102,7 +102,22 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
     await tabs.locator('[data-tab="more"]').click();
     const sheet = page.locator('#ui2Sheet');
     await expect(sheet).toBeVisible();
-    // one list: Settings · Report · Reply, then amount · New case · Case · Case page · Pictures, then Giki 1 · Giki 2 (Notes is a tab)
+    // icon buttons, one word each: the whole menu is on the screen (no scroll), every button 44px or more, no word cut
+    const fit = await sheet.evaluate((d) => ({
+      scroll: d.scrollHeight - d.clientHeight,
+      bad: [...d.querySelectorAll('.ui2-sheet-grid > *')]
+        .filter((t) => {
+          const b = t.querySelector('b');
+          const r = t.getBoundingClientRect();
+          return (
+            !t.querySelector('svg') ||
+            r.height < 44 ||
+            b.getBoundingClientRect().width > r.width - 2
+          );
+        })
+        .map((t) => t.textContent),
+    }));
+    expect(fit).toEqual({ scroll: 0, bad: [] });
     await expect(sheet.locator('.ui2-tile')).toHaveCount(10);
     await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
     await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
@@ -1233,7 +1248,6 @@ test('/new More: New case asks for a name and an amount, keeps Important and Top
   await page.locator('#ui2Tabs [data-tab="more"]').click();
   const tile = page.locator('#ui2Sheet button.ui2-tile', { hasText: 'New case' });
   await expect(tile).toBeVisible();
-  await expect(tile).toContainText('Important & Top stay');
   await tile.click();
   const sheet = page.locator('#ui2NewCase');
   await expect(sheet).toBeVisible();

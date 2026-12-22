@@ -56,6 +56,21 @@ class BalanceSynchronisation(unittest.TestCase):
             },
         )
 
+    def test_people_counts_follow_the_amount_past_a_comma_and_bold_marks(self):
+        # the owner's live message (2026-12-22): Rs. 61,000 became 59,500 but the line still said 31 and 61 people
+        for before, after in (
+            (
+                "- _*Only 31 people giving Rs. 2,000, or 61 people giving Rs. 1,000, is enough.*_",
+                "- _*Only 30 people giving Rs. 2,000, or 60 people giving Rs. 1,000, is enough.*_",
+            ),
+            (
+                "Only *31* people giving *Rs. 2,000*, or *61 people* giving _Rs. 1,000_.",
+                "Only *30* people giving *Rs. 2,000*, or *60 people* giving _Rs. 1,000_.",
+            ),
+            ("31 people giving Rs. 1,000,000", "31 people giving Rs. 1,000,000"),
+        ):
+            self.assertEqual(draft_workflow.update_amount(before, 61000, 59500), after)
+
     def test_chat_updates_drafts_and_all_saved_versions_preserving_wording(self):
         self.seed()
         with patch.object(app, "DONORS", None):

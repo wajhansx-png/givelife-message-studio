@@ -69,6 +69,7 @@ for (const width of widths) {
           timingFits: timeFits,
           backdrop: {
             background: getComputedStyle(node, '::backdrop').backgroundColor,
+            image: getComputedStyle(node, '::backdrop').backgroundImage,
             filter: getComputedStyle(node, '::backdrop').backdropFilter,
           },
           actions: [...footer.querySelectorAll('button')].map((b) => {
@@ -102,7 +103,12 @@ for (const width of widths) {
         .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
       expect(new Set(timingRows).size).toBe(width <= 369 ? 2 : 1);
       // No blurred or semi-transparent backdrop that lets a purple dock show beneath the popup.
-      expect(metrics.backdrop.background).toBe('rgb(5, 7, 12)');
+      // Computer: solid beside the left menu, which stays in view (side_menu.spec.cjs).
+      if (width >= 900)
+        expect(metrics.backdrop.image).toMatch(
+          /^linear-gradient\(90deg, rgba\(0, 0, 0, 0\) (\d+)px, rgb\(5, 7, 12\) \1px\)$/,
+        );
+      else expect(metrics.backdrop.background).toBe('rgb(5, 7, 12)');
       expect(metrics.backdrop.filter).toBe('none');
       expect(metrics.footer.bottom).toBeLessThanOrEqual(metrics.rect.bottom + 1);
       for (const action of metrics.actions) {

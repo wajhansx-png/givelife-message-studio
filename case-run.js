@@ -1361,7 +1361,7 @@
           : // the sending plan is on the Case page under this sheet: stay there, even when Prepare was opened from
             // the main screen (Close, and the phone's Back, still go back to where it was opened from)
             ['Choose where to send', 'cr-go', () => void (fromMain = false)],
-        ['Main screen', 'cr-soft', () => void (fromMain = true)],
+        ['Main screen', 'cr-soft cr-back', () => void (fromMain = true)],
       ],
       true,
     );
@@ -1693,6 +1693,7 @@
       okB = null,
       warned = null, // the text the rules warned about: the next Looks right keeps it
       editing = false, // reading (false) or typing in the box (true)
+      wantEdit = false, // Edit tapped while the message was still loading: it opens when the message is here
       loaded = false;
     let fit = () => {}; // set below: the read view shrinks to fill its box
     let saving = null; // the Save on its way (one at a time)
@@ -1859,6 +1860,10 @@
         if (!(d.text || '').trim() && !o.check) editing = true;
       }
       paintText();
+      if (wantEdit) {
+        wantEdit = false;
+        if (body.isConnected && !editing) startEdit();
+      }
     };
     /* One Save at a time (a model test found that a late answer, repainting while a save was on its way, made Save
        tappable again). What is kept as saved is the text that was SENT: a word typed while it was sending is still
@@ -1997,7 +2002,7 @@
     };
     let editStart = null; // the text when the editor opened: Undo after Done goes back to it
     const startEdit = () => {
-      if (!loaded) return; // not while it loads: a slow answer must never meet a half-typed box
+      if (!loaded) return void (wantEdit = true); // not while it loads: a slow answer must never meet a half-typed box
       if (at >= 0) {
         // a version on screen: Edit takes it into the editor as the new message (Save base keeps it)
         remember(text.value);

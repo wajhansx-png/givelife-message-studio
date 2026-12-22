@@ -205,7 +205,7 @@ html
     #donorsPage#donorsPage:not(#d)
     .donor-bottom
     > #donorMainBottom {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
     font-size: 0 !important;
   }
   html
@@ -1086,7 +1086,7 @@ html body #donorsPage#donorsPage .vol-progress {
     grid-column: 2 !important;
   }
   html body:not(#a):not(#b):not(#c):not(#e):not(#f):not(#g) .app > .foot > #openDonors {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
   }
 }
 
@@ -13393,7 +13393,7 @@ html
     dialog.case-sheet.cr-full.cr-mstep
     .cr-page
     > .cr-tools2 {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
     margin-left: 14px !important;
     padding-left: 14px !important;
     border-left: 1px solid #38383a !important;
@@ -14522,7 +14522,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage.gl-dp
     .donor-row
     > .donor-today {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
     grid-row: 1 !important;
     display: grid !important;
     place-items: center !important;
@@ -15197,7 +15197,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-tabs
     > [data-tab='today'] {
     grid-row: 2 !important;
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -15247,7 +15247,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-tabs
     > [data-tab='giki'] {
     grid-row: 1 !important;
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -16068,7 +16068,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-tabs
     > [data-tab='not_contacted'] {
     grid-row: 1 !important;
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -16128,7 +16128,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     .donor-tabs
     > [data-tab='today'] {
     grid-row: 3 !important;
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
   }
   html
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
@@ -18328,7 +18328,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage:not(#m):not(.donor-expanded)
     .donor-row
     > .donor-dm {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
     grid-row: 1 !important;
     display: grid !important;
     place-items: center !important;
@@ -20309,7 +20309,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
     #donorMessages
     .bank-actions {
-    grid-column: 3 / 5 !important;
+    grid-column: 3 !important;
     grid-row: 2 !important;
     justify-self: start !important;
     align-self: center !important;

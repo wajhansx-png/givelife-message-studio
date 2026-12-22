@@ -284,3 +284,17 @@ test('Prepare case: Continue opens the next step to do; Next then Back is one st
     await atMain(page);
   }
 });
+
+test('Edit tapped while the message is still loading opens the editor when it arrives (one tap is enough)', async ({
+  page,
+}) => {
+  await home(page, 390, 844);
+  await page.locator('#ui2SetupCase').click();
+  await page.route(/\/focus-bank\?/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.locator('#caseSheet .cr-srow[data-k="group"]').click();
+  await page.locator('#csBody').getByRole('button', { name: 'Edit message' }).click();
+  await expect(page.locator('#csBody .cr-page textarea').first()).toBeVisible();
+});

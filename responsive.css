@@ -25178,3 +25178,9 @@ html
     grid-column: 1 / -1;
   }
 }
+
+/* Donors: the list kept on the phone is on the screen while the fresh one is on its way. DM waits for the fresh one. */
+html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important, .send-donors) {
+  opacity: 0.5 !important;
+  pointer-events: none !important;
+}

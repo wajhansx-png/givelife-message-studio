@@ -26944,3 +26944,339 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     font-size: 16px !important;
   }
 }
+
+/* ===== Chat polish (owner, 2026-12-19): smaller reply text, a calmer top bar, motion everywhere ===== */
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e {
+  font-size: 14.5px !important;
+  line-height: 1.4 !important;
+  padding: 8px 13px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e
+  small,
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  span {
+  font-size: 12.5px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res {
+  gap: 10px;
+  padding: 8px 15px 8px 9px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  > i {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.res
+  b {
+  font-size: 14.5px;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.dots {
+  font-size: 13px !important;
+  padding: 11px 14px !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  .ui2-hist-chips
+  .ui2-chip {
+  font-size: 14px;
+}
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e {
+    font-size: 15px !important;
+    padding: 9px 14px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e.res
+    b {
+    font-size: 15px;
+  }
+}
+
+/* top bar (phone): just the title and Back. The money left is gone from here (the Amount left button below sets it). */
+@media (max-width: 899px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header {
+    display: flex !important;
+    align-items: center;
+    min-height: 0;
+    padding: 6px 6px 6px 16px !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    > span:first-child {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    > #histClose.tool {
+    margin-left: auto !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    .ui2-hist-left {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist {
+    transition: height 0.18s ease-out;
+  }
+}
+
+/* motion */
+@keyframes chIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chLine {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.ch-in {
+  animation: chIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #histLog
+  > .e.bot.ch-in
+  .reply-line {
+  animation: chLine 0.42s ease-out backwards;
+  animation-delay: calc(min(var(--i, 0) * 70ms, 900ms) + 90ms);
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  #histLatest:not([hidden]) {
+  animation: chIn 0.22s ease both;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  :is(.ui2-chip, #histForm .go, #histForm .clip, #histLatest) {
+  transition:
+    transform 0.12s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+html
+  body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+  #hist
+  :is(.ui2-chip, #histForm .go, #histForm .clip, #histLatest):active {
+  transform: scale(0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e.ch-in,
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #histLog
+    > .e.bot.ch-in
+    .reply-line,
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    #histLatest:not([hidden]) {
+    animation: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist {
+    transition: none;
+  }
+}
+
+/* Chat, phone and tablet: Back sits near the thumb (bottom right, ends at ~80% across), not at the top. Latest reply stacks above it. */
+@media (max-width: 899px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return {
+    width: 100% !important;
+    align-self: stretch;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    > header
+    > #histClose.tool {
+    display: none !important;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain {
+    display: flex !important;
+    align-items: center;
+    position: absolute;
+    right: 20%;
+    bottom: 8px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 18px 0 14px;
+    border: 1px solid #48484a !important;
+    border-radius: 22px !important;
+    background: var(--ch-bot) !important;
+    color: var(--ch-tint) !important;
+    box-shadow: none !important;
+    font-size: 16px;
+    font-weight: 600;
+    transition:
+      transform 0.15s ease,
+      opacity 0.2s ease;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain:active {
+    transform: scale(0.95);
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    #histLatest:not([hidden]) {
+    right: 20%;
+    bottom: 60px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    #histLog {
+    padding-bottom: 60px !important;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain {
+    transition: none;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain:active {
+    transform: none;
+  }
+}
+
+/* Chat Back, finished look (phone/tablet): a frosted pill like iOS, Latest reply centred above the boxes, Back steps away while the keyboard is up (the phone's Back closes the keyboard first). */
+@media (max-width: 899px) {
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 16px 0 12px;
+    gap: 4px;
+    border: 0.5px solid rgba(255, 255, 255, 0.14) !important;
+    background: rgba(44, 44, 46, 0.78) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    .chat-return
+    #histMain::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist
+    #histLatest:not([hidden]) {
+    right: 0;
+    left: 0;
+    width: fit-content;
+    margin-inline: auto;
+    bottom: 58px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist.ui2-kb
+    .chat-return
+    #histMain {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(6px);
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist.ui2-kb
+    #histLatest:not([hidden]) {
+    bottom: 8px;
+  }
+  html
+    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j)
+    #hist.ui2-kb
+    #histLog {
+    padding-bottom: 12px !important;
+  }
+}

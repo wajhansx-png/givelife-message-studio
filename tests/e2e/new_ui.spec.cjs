@@ -405,12 +405,12 @@ test('/new computer: every option is one clear button in the left menu, and noth
   await expect(bar).toBeVisible();
   await expect(bar.locator('.ui2-tab')).toHaveText([
     /Notes/,
-    /Case/,
+    /case/i, // the case box: its name
     /Message/,
     /Giki 1/,
     /Giki 2/,
     /Donors/,
-    /Thank donors/,
+    /Thanks/,
     /Chat/,
     /Report/,
     /Settings/,
@@ -424,7 +424,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
   for (const b of await bar.locator('.ui2-tab').all()) {
     const r = await b.boundingBox();
     expect(r.height).toBeGreaterThanOrEqual(40); // computer menu: taps 40px+ (owner rule)
-    expect(r.width).toBeGreaterThanOrEqual(110);
+    expect(r.width).toBeGreaterThanOrEqual(80); // two in a row under Message · Donors · Chat
     await expect(b.locator('svg')).toHaveCount(1); // one icon above the word (the owner asked for icons; the word stays)
   }
   // The same options are not on the screen twice.
@@ -436,7 +436,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
     '#railDonors',
   ])
     await expect(page.locator(dup).first(), dup).toBeHidden();
-  await expect(page.locator('.brandbar #leftChip')).toBeVisible(); // the status stays on top
+  await expect(page.locator('#ui2Tabs #leftChip')).toBeVisible(); // the money left is in the case box
   for (const [tab, screen] of [
     ['donors', '#donorsPage'],
     ['chat', '#hist'],

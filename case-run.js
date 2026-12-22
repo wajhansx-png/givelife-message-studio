@@ -3879,7 +3879,7 @@
     );
   }
 
-  function amountSheet(back) {
+  function amountSheet(back, after) {
     const input = make('input');
     input.type = 'number';
     input.min = '0';
@@ -3903,7 +3903,15 @@
             ['Cancel', 'cr-soft', () => back(), true],
           ]
         : [
-            ['Save', 'cr-go', () => post({ action: 'left', left: Number(input.value) })],
+            [
+              'Save',
+              'cr-go',
+              async () => {
+                const out = await post({ action: 'left', left: Number(input.value) });
+                after?.();
+                return out;
+              },
+            ],
             ['Cancel', 'cr-soft', null],
           ],
     );
@@ -4246,7 +4254,12 @@
           why: posterWrong() ? 'Poster shows an old amount' : prepText(data.checks || {}),
         }
       : null;
-  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep, brief };
+  /* the pencil on the computer side bar: change the money left right there, then the message follows */
+  const amount = async () => {
+    if (!data) await load();
+    if (data) amountSheet(null, () => window.syncChatBalanceCaptions?.());
+  };
+  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep, brief, amount };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

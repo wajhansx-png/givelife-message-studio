@@ -139,7 +139,7 @@ for (const [w, h] of [
   [1440, 900],
   [1920, 1080],
 ])
-  test(`${w}x${h}: the case line is right above the message; a computer centres the message box`, async ({
+  test(`${w}x${h}: where the case line stands; a computer centres the message box`, async ({
     page,
   }) => {
     await api(port, '/focus-bank', { kind: 'group', action: 'save', text: LONG });
@@ -160,8 +160,13 @@ for (const [w, h] of [
       };
     });
     expect(r.line.height).toBeGreaterThanOrEqual(44);
-    expect(r.msg.top - r.line.bottom, 'right above the message').toBeLessThanOrEqual(26);
-    expect(r.msg.top - r.line.bottom).toBeGreaterThanOrEqual(4);
+    if (w < 900) {
+      expect(r.msg.top - r.line.bottom, 'right above the message').toBeLessThanOrEqual(26);
+      expect(r.msg.top - r.line.bottom).toBeGreaterThanOrEqual(4);
+    } else {
+      // computer (owner, 2026-12-22, approved picture): the case line is the last row of the side bar's case box
+      expect(r.line.right).toBeLessThan(r.card.left);
+    }
     if (w >= 1440) {
       // centred on the SCREEN, not on the page beside the left menu (owner, 2026-12-16)
       const mid = r.vw / 2;
@@ -169,10 +174,6 @@ for (const [w, h] of [
         Math.abs(r.card.left + r.card.width / 2 - mid),
         'the box is centred',
       ).toBeLessThanOrEqual(2);
-      expect(
-        Math.abs(r.line.left - r.card.left),
-        'the line lines up with the box',
-      ).toBeLessThanOrEqual(1);
     }
   });
 

@@ -1266,6 +1266,14 @@ function ui2Observe(run, options) {
     chips.setAttribute('aria-label', 'Quick commands');
     addChips(chips, $('histCmd'), ['Amount left', 'New wording', 'Send all']);
     form.before(chips);
+    /* Back: the Donors dock's round ‹, in the bottom row just left of the main action (owner: near the thumb). */
+    const back = $('histMain');
+    if (back) {
+      back.innerHTML =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+      back.setAttribute('aria-label', 'Back');
+      chips.lastElementChild.before(back);
+    }
     /* Money left sits in the chat header (tap = type a new amount) */
     const head = document.querySelector('#hist > header'),
       left = $('leftChip');

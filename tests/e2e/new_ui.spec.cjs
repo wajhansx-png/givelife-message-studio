@@ -897,7 +897,7 @@ test('/new phone: tapping anywhere on the Auto row switches Auto', async ({ page
   await page.mouse.click(box.x + 20, box.y + box.height / 2); // switch it back
 });
 
-test('/new phone: Chat has one Back near the thumb (bottom right) and three quick buttons', async ({
+test('/new phone: Chat has one round Back in the bottom row, left of Send all', async ({
   page,
 }) => {
   await open(page, '/new#/chat', 390);
@@ -909,7 +909,10 @@ test('/new phone: Chat has one Back near the thumb (bottom right) and three quic
     'New wording',
     'Send all',
   ]);
-  const back = await page.locator('#histMain').boundingBox();
+  const back = await page.locator('#ui2HistChips #histMain').boundingBox(); // in the bottom row, not floating
+  const send = await page.locator('#ui2HistChips .ui2-chip').last().boundingBox();
+  expect(Math.abs(back.y - send.y)).toBeLessThanOrEqual(1);
+  expect(back.x + back.width).toBeLessThanOrEqual(send.x);
   const vp = page.viewportSize();
   expect(back.y).toBeGreaterThan(vp.height * 0.55); // low, in the thumb zone
   expect(back.x + back.width).toBeGreaterThan(vp.width * 0.7); // right-thumb reach

@@ -17,12 +17,10 @@
     return n;
   };
   const W = 1080;
-  const H = 1249;
-  const RED = '#d61920';
-  const RED_MID = '#ef9a9f';
-  const RED_SOFT = '#fceced';
-  const INK = '#111111';
-  const GREY = '#5f6472';
+  const H = 1250;
+  const RED = '#e21b22';
+  const INK = '#080808';
+  const YELLOW = '#ffe35c';
   const DAY = 864e5;
   const DRAFT = 'givelife-receipt-draft';
   const QUICK = [500, 1000, 2000, 3000, 5000, 10000];
@@ -227,28 +225,25 @@
     while (size > min && c.measureText(text).width > max) font(c, --size, weight);
     c.fillText(text, x, y, max);
   }
-  function tick(c, x, y, r, w) {
+  function tick(c, x, y) {
+    disc(c, x, y, 21, RED);
     c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fillStyle = RED;
-    c.fill();
-    c.beginPath();
-    c.moveTo(x - r * 0.44, y + r * 0.04);
-    c.lineTo(x - r * 0.12, y + r * 0.36);
-    c.lineTo(x + r * 0.46, y - r * 0.3);
+    c.moveTo(x - 7.5, y);
+    c.lineTo(x - 2.5, y + 5);
+    c.lineTo(x + 8, y - 6);
     c.strokeStyle = '#fff';
-    c.lineWidth = w;
+    c.lineWidth = 3.4;
     c.stroke();
   }
   function logo(c) {
     c.save();
-    c.transform(0.9, 0, 0, 0.9, 17.1, 15.5);
-    c.strokeStyle = '#0a0a0a';
+    c.transform(0.856, 0, 0, 0.856, 23.2, 5.9);
+    c.strokeStyle = INK;
     c.lineWidth = 14;
     c.beginPath();
     c.arc(116, 100, 38, 0.06, -0.68, false);
     c.stroke();
-    c.strokeStyle = '#e31e26';
+    c.strokeStyle = RED;
     c.lineWidth = 10;
     c.beginPath();
     for (const [x, y] of [
@@ -261,25 +256,18 @@
     ])
       c.lineTo(x, y);
     c.stroke();
+    c.restore();
     c.textAlign = 'left';
-    font(c, 52, 700);
-    const w = c.measureText('GiveLife').width;
-    c.save();
-    c.translate(181, 106);
-    c.scale(210 / w, 1);
-    c.fillStyle = '#0a0a0a';
-    c.fillText('Give', 0, 0);
-    c.fillStyle = '#e31e26';
-    c.fillText('Life', c.measureText('Give').width, 0);
-    c.restore();
-    c.fillStyle = '#0a0a0a';
-    font(c, 14.5, 600);
-    let x = 217;
+    line(c, 'Give', 181.6, 96.5, 46, 700, INK, 200);
+    line(c, 'Life', 181.6 + c.measureText('Give').width, 96.5, 46, 700, RED, 200);
+    c.fillStyle = INK;
+    font(c, 14, 600);
+    const gap = (147.5 - c.measureText('FOUNDATION').width) / 9;
+    let x = 216;
     for (const ch of 'FOUNDATION') {
-      c.fillText(ch, x, 138);
-      x += c.measureText(ch).width + 4.9;
+      c.fillText(ch, x, 124);
+      x += c.measureText(ch).width + gap;
     }
-    c.restore();
   }
   const disc = (c, x, y, r, color) => {
     c.beginPath();
@@ -315,56 +303,43 @@
     const c = cv.getContext('2d', { alpha: false });
     c.lineCap = c.lineJoin = 'round';
     c.textBaseline = 'alphabetic';
-    // the card with its red top
-    c.fillStyle = '#ebebe9';
-    c.fillRect(0, 0, W, H);
-    c.save();
-    c.beginPath();
-    c.roundRect(28, 28, 1024, 1193, 34);
-    c.clip();
-    c.fillStyle = '#fff';
-    c.fillRect(28, 28, 1024, 1193);
+    // a white card in a red frame, the amount on black
     c.fillStyle = RED;
-    c.fillRect(28, 28, 1024, 12);
-    c.fillStyle = '#f6f6f4';
-    c.fillRect(28, 168, 1024, 228);
-    c.restore();
+    c.fillRect(0, 0, W, H);
+    block(c, 28, 28, 1024, 1194, 28, '#fff');
+    c.fillStyle = INK;
+    c.fillRect(28, 156, 1024, 213);
     logo(c);
     c.textAlign = 'right';
-    line(c, 'Donation receipt', 1000, 92, 28, 500, GREY, 420);
+    line(c, 'Donation receipt', 1000, 73, 24, 500, INK, 420);
     c.textAlign = 'left';
-    for (const [label, y] of [
-      ['From', 458],
-      ['For', 531],
-    ]) {
-      line(c, label, 80, y, 36, 500, GREY, 250);
-      c.fillStyle = '#edeef0';
-      c.fillRect(80, y + 23, 920, 2);
-    }
+    line(c, 'From', 80, 431, 36, 500, INK, 250);
+    line(c, 'For', 80, 513, 36, 500, INK, 250);
+    c.fillRect(80, 458, 920, 3);
     c.strokeStyle = INK;
     c.lineWidth = 6;
     c.beginPath();
-    c.moveTo(469, 692);
-    c.lineTo(605, 692);
-    c.moveTo(589, 678);
-    c.lineTo(606, 692);
-    c.lineTo(589, 706);
+    c.moveTo(470, 670);
+    c.lineTo(603, 670);
+    c.moveTo(583, 654);
+    c.lineTo(603, 670);
+    c.lineTo(583, 686);
     c.stroke();
-    disc(c, 810, 693, 104, RED_SOFT);
-    disc(c, 810, 667, 40.5, RED_MID);
+    // the next child: 23 dashes around a person
+    disc(c, 806, 647, 24, RED);
     c.save();
     c.beginPath();
-    c.arc(810, 693, 98, 0, 7);
+    c.rect(740, 670, 132, 49);
     c.clip();
-    disc(c, 810, 799, 78, RED_MID);
+    disc(c, 806, 723, 44, RED);
     c.restore();
     c.save();
     c.beginPath();
-    c.arc(810, 693, 102.5, 0, Math.PI * 2);
+    c.arc(806, 667, 89, 0.063, 0.063 + Math.PI * 2);
     c.lineCap = 'butt';
-    c.setLineDash([16, 12]);
+    c.setLineDash([15.9, (89 * Math.PI * 2) / 23 - 15.9]);
     c.strokeStyle = RED;
-    c.lineWidth = 7;
+    c.lineWidth = 8;
     c.stroke();
     c.restore();
     pieces(
@@ -373,32 +348,37 @@
         ['Next child ', INK],
         ['needs help', RED],
       ],
-      810,
-      842,
-      34,
-      400,
+      806,
+      804,
+      32,
+      388,
     );
     // the hadith
     c.textAlign = 'center';
     const HADITH = 'The deeds Allah loves most are regular, even if small.';
-    line(c, HADITH, 540, 912, 34, 700, INK, 926);
-    line(c, 'Sahih Muslim 783', 540, 949, 26, 500, GREY, 860);
+    line(c, HADITH, 540, 882, 31, 700, INK, 926);
+    line(c, 'Sahih Muslim 783', 540, 923, 22, 500, INK, 860);
     // the ask
-    block(c, 80, 978, 920, 92, 46, RED);
-    block(c, 249, 993, 108, 63, 14, '#fff');
+    block(c, 80, 960, 920, 86, 43, RED);
+    block(c, 247, 971, 112, 63, 11, YELLOW);
     c.textAlign = 'left';
-    line(c, 'Your', 136, 1039, 42, 700, '#fff', 110);
-    line(c, 'can answer a parent’s dua', 371, 1039, 42, 700, '#fff', 580);
+    line(c, 'Your', 128, 1017, 42, 700, '#fff', 110);
+    line(c, 'can answer a parent’s dua', 378, 1017, 42, 700, '#fff', 580);
     c.textAlign = 'center';
-    line(c, 'YES', 303, 1039, 42, 700, RED, 90);
-    c.fillStyle = '#e5e7e6';
-    c.fillRect(80, 1094, 920, 2);
+    line(c, 'YES', 303, 1017, 41, 700, INK, 90);
+    c.fillStyle = INK;
+    c.fillRect(80, 1092, 920, 3);
     // who signs, and where to find us
     c.textAlign = 'left';
-    line(c, 'Wajdan Khan', 80, 1146, 32, 700, INK, 500);
-    line(c, 'Founder, GiveLife', 80, 1183, 25, 500, GREY, 500);
-    line(c, 'givelife_foundation_', 699, 1144, 28, 500, INK, 301);
-    line(c, 'GiveLife Foundation', 699, 1184, 28, 500, INK, 301);
+    line(c, 'Wajdan Khan', 80, 1150, 32, 700, INK, 500);
+    line(c, 'Founder, GiveLife', 80, 1189, 24, 500, INK, 500);
+    line(c, 'givelife_foundation_', 720, 1144, 26, 500, INK, 281);
+    line(c, 'GiveLife Foundation', 720, 1185, 26, 500, INK, 281);
+    // Instagram, then Facebook
+    c.save();
+    c.translate(694, 1136);
+    c.scale(0.9, 0.9);
+    c.translate(-670.5, -1135.5);
     c.strokeStyle = INK;
     c.lineWidth = 2.6;
     c.beginPath();
@@ -408,8 +388,12 @@
     c.arc(670.5, 1135.5, 6, 0, 7);
     c.stroke();
     disc(c, 677.6, 1128.4, 1.7, INK);
-    disc(c, 670.5, 1174.5, 15.5, INK);
+    c.restore();
     c.save();
+    c.translate(694, 1177);
+    c.scale(0.84, 0.84);
+    c.translate(-670.5, -1174.5);
+    disc(c, 670.5, 1174.5, 15.5, INK);
     c.beginPath();
     c.arc(670.5, 1174.5, 15.6, 0, 7);
     c.clip();
@@ -422,7 +406,7 @@
     c.restore();
     return cv;
   }
-  /* The owner's receipt (his picture of 23 Dec 2026), the same places, sizes and colours on its 1080 x 1249 sheet. */
+  /* The owner's receipt (his picture of 23 Dec 2026, the red frame): the same places, sizes and colours on its 1080 x 1250 sheet. */
   function draw(cv, r) {
     if (cv.width !== W || cv.height !== H) {
       cv.width = W;
@@ -434,19 +418,19 @@
     c.textBaseline = 'alphabetic';
     c.drawImage((sheet ||= blankSheet()), 0, 0);
     c.textAlign = 'right';
-    line(c, r.number || 'GL-000000', 1000, 136, 34, 700, INK, 420);
+    line(c, r.number || 'GL-000000', 1000, 122, 36, 700, INK, 420);
     c.textAlign = 'center';
-    line(c, 'Rs ' + (r.amount ? money(r.amount) : '…'), 540, 291, 124, 700, INK, 940, 60);
+    line(c, 'Rs ' + (r.amount ? money(r.amount) : '…'), 540, 270, 112, 700, '#fff', 940, 60);
     // ✓ Received  23 Dec 2026, centred as one
-    font(c, 36, 700);
+    font(c, 34, 700);
     const got = c.measureText('Received').width;
-    font(c, 36, 500);
+    font(c, 34, 500);
     const day = nice(r.date);
-    const x = 540 - (55 + got + 12 + c.measureText(day).width) / 2;
-    tick(c, x + 21, 351, 21, 6);
+    const x = 540 - (56 + got + 14 + c.measureText(day).width) / 2;
+    tick(c, x + 21, 323);
     c.textAlign = 'left';
-    line(c, 'Received', x + 55, 362, 36, 700, INK, 400);
-    line(c, day, x + 55 + got + 12, 362, 36, 500, GREY, 400);
+    line(c, 'Received', x + 56, 335, 34, 700, '#fff', 400);
+    line(c, day, x + 56 + got + 14, 335, 34, 500, '#fff', 400);
     const what = r.for
       ? /['’]s\b|\b(treatment|surgery|operation|medicines?|food|zakat|sadqa|sadaqah|fund)\b/i.test(
           r.for,
@@ -455,38 +439,37 @@
         : r.for + "'s treatment"
       : 'A child in need';
     for (const [value, y] of [
-      [r.from || '…', 458],
-      [what, 531],
+      [r.from || '…', 431],
+      [what, 513],
     ]) {
       line(c, value, 350, y, 36, 700, INK, 650);
     }
     // the child helped now -> the next one
     const pic = photo(r.photo);
-    disc(c, 270, 693, 104, RED_SOFT);
     if (pic) {
       c.save();
       c.beginPath();
-      c.arc(270, 693, 103, 0, 7);
+      c.arc(274, 667, 88, 0, 7);
       c.clip();
-      c.drawImage(pic, 167, 590, 206, 206);
+      c.drawImage(pic, 186, 579, 176, 176);
       c.restore();
     } else {
       c.fillStyle = RED; // no photo yet: a heart
       c.beginPath();
-      c.moveTo(270, 747);
-      c.bezierCurveTo(192, 691, 218, 641, 248, 647);
-      c.bezierCurveTo(262, 650, 268, 661, 270, 669);
-      c.bezierCurveTo(272, 661, 278, 650, 292, 647);
-      c.bezierCurveTo(322, 641, 348, 691, 270, 747);
+      c.moveTo(274, 721);
+      c.bezierCurveTo(196, 665, 222, 615, 252, 621);
+      c.bezierCurveTo(266, 624, 272, 635, 274, 643);
+      c.bezierCurveTo(276, 635, 282, 624, 296, 621);
+      c.bezierCurveTo(326, 615, 352, 665, 274, 721);
       c.fill();
     }
     c.beginPath();
-    c.arc(270, 693, 103.5, 0, 7);
+    c.arc(274, 667, 89, 0, 7);
     c.strokeStyle = INK;
-    c.lineWidth = 7;
+    c.lineWidth = 8;
     c.stroke();
     const child = (r.for || '').replace(/['’]s\b.*$/, '').trim() || 'a child';
-    pieces(c, [['You helped ' + child, INK]], 270, 842, 34, 400);
+    pieces(c, [['You helped ' + child, INK]], 274, 804.5, 32, 388);
   }
   const shown = () => ({
     ...rec,

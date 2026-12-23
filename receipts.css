@@ -506,7 +506,7 @@
   flex: none;
   overflow: hidden;
   border-radius: 8px !important;
-  background: #ebebe9 !important;
+  background: #e21b22 !important;
 }
 .UI2 .rc-paper canvas {
   display: block;
@@ -526,14 +526,14 @@
   background: none !important;
   cursor: zoom-in;
 }
-/* over the child's circle on the receipt (centre 270, 693 of 1080 x 1249) */
+/* over the child's circle on the receipt (centre 274, 667 of 1080 x 1250) */
 .UI2 .rc-photo {
   position: absolute;
-  top: 55.5%;
-  left: 25%;
+  top: 53.4%;
+  left: 25.4%;
   display: grid;
   place-items: center;
-  width: 19.8%;
+  width: 17.2%;
   min-width: 48px;
   height: auto !important;
   min-height: 0 !important;

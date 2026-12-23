@@ -1052,6 +1052,11 @@
   .UI2 .rc-tiles {
     grid-auto-rows: 64px;
   }
+  .UI2 .rc-photo span {
+    max-width: 60px;
+    font-size: 18px !important;
+    line-height: 22px !important;
+  }
   .UI2 .rc-tiles b {
     font-size: 18px !important;
   }

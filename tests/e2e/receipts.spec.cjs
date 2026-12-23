@@ -1,6 +1,8 @@
-/* Donation receipt (More -> Receipt): fill, see it live, send once. Own fake-WhatsApp server: nothing real is sent. */
+/* Donation receipt (More -> Receipt): choose or type who gave, see it live, send once. How it fits and the keyboard:
+   receipts_fit.spec.cjs. Own fake-WhatsApp server: nothing real is sent. */
 const { test, expect } = require('@playwright/test');
-const { startOwnServer, api, KEY } = require('./own_server.cjs');
+const { startOwnServer, api } = require('./own_server.cjs');
+const { openReceipt, fromMore } = require('./receipt_page.cjs');
 const PORT = 3187;
 test.describe.configure({ mode: 'serial' });
 let proc;
@@ -9,44 +11,44 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => proc?.kill());
 
-async function open(page, w = 386, h = 641) {
-  await page.setViewportSize({ width: w, height: h });
-  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
-  await page.goto(`http://127.0.0.1:${PORT}/new`);
-  await page
-    .locator('button:visible', { hasText: /^More$/ })
-    .first()
-    .click();
-  await page.locator('#ui2ReceiptTile').click();
-  await expect(page.locator('#rcPage')).toBeVisible();
-  await expect(page.locator('#rcSaved')).toHaveText(/^GL-\d{6} · New$/);
-}
+const open = (page) => openReceipt(page, PORT);
 const list = async () => (await api(PORT, '/receipts')).items;
 const paper = (page) => page.locator('#rcCanvas');
-/* date, from, for, paid by and its ID are under one bar */
+const amount = (page, n) => page.locator('#rcQuick button', { hasText: n }).click();
+/* date, from, for, paid by and its ID are behind one bar */
 const openBar = (page) => page.locator('#rcFold[aria-expanded="false"]').click();
+const more = async (page, name) => {
+  await page.locator('#rcMore').click();
+  await page.locator('#iosActions').getByRole('button', { name }).click();
+};
 
-test('phone: a few taps, live, saved by itself, one question, sent once, then locked', async ({
-  page,
-}) => {
+test('a new donor: name, amount, one question, sent once, then locked', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#rcDateText')).toHaveText('Today');
-  await expect(page.locator('#rcGo')).toBeDisabled();
-  // two things to fill, name and amount; the rest waits under one bar that says it
+  const go = page.locator('#rcGo');
+  const down = page.locator('#rcDown');
+  // nobody chosen yet: who probably gave, and one blue button for a new name
+  await expect(page.locator('#rcAskTitle')).toHaveText('Who gave?');
+  await expect(paper(page)).toBeHidden();
   await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(2);
   await expect(page.locator('#rcPage')).toHaveAttribute('data-next', 'name');
-  await expect(page.locator('#rcFoldText')).toHaveText(/^Today · /);
-  await page.fill('#rcName', 'Ali Raza');
-  await expect(page.locator('#rcPhone')).toBeVisible(); // a new donor: now the number is asked
-  await expect(page.locator('#rcPage')).toHaveAttribute('data-next', 'amount');
+  await expect(go).toHaveText('New donor');
+  await go.click();
+  await expect(page.locator('#rcName')).toBeFocused();
+  await page.keyboard.type('Ali Raza');
   await expect(paper(page)).toBeVisible(); // from the first letter on: the receipt itself
-  await page.locator('#rcQuick button', { hasText: '2,000' }).click();
+  await expect(page.locator('#rcPage')).toHaveAttribute('data-next', 'amount');
+  await expect(page.locator('#rcFoldText')).toHaveText(/^Today · /);
+  // Download and Send always have the same places; without a number Download is the blue one
+  await expect(down).toHaveText('Download');
+  await expect(go).toHaveText('Send');
+  await expect(down).toHaveClass(/rc-main/);
+  await expect(down).toBeDisabled();
+  await amount(page, '2,000');
+  await expect(down).toBeEnabled();
   await openBar(page);
-  await expect(page.locator('#rcQuick')).toBeHidden(); // the open bar takes the place of the amounts
-  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(8);
+  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(7);
   await expect(page.locator('#rcFrom')).toHaveValue('Ali Raza'); // From follows the name…
   await page.fill('#rcFrom', 'Ali'); // …until it is typed
-  await page.fill('#rcPhone', '0300 1234567');
   await page.fill('#rcFor', 'Ikhtisham');
   await expect(paper(page)).toHaveAttribute('aria-label', /Rs 2,000 from Ali for Ikhtisham/);
   await expect(page.locator('#rcFoldText')).toHaveText('Today · for Ikhtisham · from Ali');
@@ -57,37 +59,48 @@ test('phone: a few taps, live, saved by itself, one question, sent once, then lo
   expect([saved.name, saved.amount, saved.state]).toEqual(['Ali Raza', 2000, 'draft']);
   await expect(page.locator('#rcSaved')).toContainText(saved.number);
 
-  await page.locator('#rcGo', { hasText: /^Send/ }).click();
+  await expect(page.locator('#rcPhone')).toBeHidden(); // the number is asked when it is needed
+  await go.click();
+  await expect(page.locator('#rcPhone')).toBeFocused();
+  await expect(go).toBeDisabled();
+  await page.keyboard.type('0300 12');
+  await expect(go).toBeDisabled(); // half a number
+  await page.keyboard.type('34567');
+  await expect(down).toHaveAccessibleName('Download'); // its icon, beside the number
+  await go.click();
   const ask = page.locator('#iosActions');
   await expect(ask).toContainText('Is Rs 2,000 in your account?');
   await ask.getByRole('button', { name: 'Cancel' }).click();
   expect((await list())[0].state).toBe('draft'); // no answer: nothing goes
-  await page.locator('#rcGo').click();
+  await go.click();
   await ask.getByRole('button', { name: 'Yes, send' }).click();
   await expect(page.locator('#rcNote')).toHaveText('✓ Sent to Ali');
-  await expect(page.locator('#rcGo')).toHaveText('New receipt');
+  await expect(go).toHaveText('New receipt');
+  await expect(page.locator('#rcFoldText')).toHaveText('Sent ✓ · for Ikhtisham');
   await expect(page.locator('#rcAmount')).toBeDisabled();
+  await expect(page.locator('#rcQuick')).toBeHidden();
   expect((await list())[0].state).toBe('sent');
 
-  await page.locator('#rcGo').click();
+  await go.click();
   await expect(page.locator('#rcName')).toHaveValue('');
   await expect(page.locator('#rcSaved')).not.toContainText(saved.number);
+  await expect(page.locator('#rcAskTitle')).toBeVisible();
 });
 
 test('the same payment is pointed out; Fix a mistake cancels the old one', async ({ page }) => {
   await open(page);
   await page.fill('#rcName', 'Ali Raza');
-  await page.fill('#rcPhone', '03001234567');
   await page.fill('#rcAmount', '2000');
+  await page.locator('#rcGo').click();
+  await page.fill('#rcPhone', '03001234567');
   await expect(page.locator('#rcNote')).toHaveText(/has the same person, amount and day/);
-  await page.locator('#rcMore').click();
-  await page.locator('#iosActions').getByRole('button', { name: 'Cancel this receipt' }).click();
+  await more(page, 'Cancel this receipt');
   await expect(page.locator('#rcSaved')).toHaveText(/Cancelled/);
+  await expect(page.locator('#rcFoldText')).toHaveText(/^Cancelled/);
   await page.locator('#rcHistory').click();
   await page.locator('.rc-item[data-state="sent"]').click();
   const old = (await page.locator('#rcSaved').textContent()).match(/GL-\d+/)[0];
-  await page.locator('#rcMore').click();
-  await page.locator('#iosActions').getByRole('button', { name: 'Fix a mistake' }).click();
+  await more(page, 'Fix a mistake');
   await expect(page.locator('#rcSaved')).not.toContainText(old);
   await expect(page.locator('#rcAmount')).toHaveValue('2,000');
   await expect(page.locator('#rcAmount')).toBeEnabled();
@@ -103,7 +116,7 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
   const two = all.find((x) => x.has_number && fits(x) > 1); // "Demo donor 1" is also the start of 10, 11…
   await open(page);
   await page.locator('#rcName').pressSequentially(d.name.slice(0, 4));
-  await expect(page.locator('#rcPage [role="listbox"]:visible')).toHaveCount(0); // no suggestions (owner)
+  await expect(page.locator('#rcTiles')).toBeHidden(); // no suggestions under the name (owner)
   await page.locator('#rcName').blur();
   await expect(page.locator('#rcHas')).toBeHidden(); // half a name: nobody is guessed
   await page.fill('#rcName', two.name);
@@ -111,7 +124,7 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
   await expect(page.locator('#rcHas')).toBeHidden(); // more than one fits: nobody is guessed
   await page.fill('#rcName', d.name); // the whole saved name, nobody else fits: that donor
   await page.locator('#rcName').blur();
-  await expect(page.locator('#rcPhone')).toHaveValue('Saved number ✓');
+  await expect(page.locator('#rcHas')).toBeVisible();
   await expect(page.locator('#rcFrom')).not.toHaveValue('');
   await page.evaluate(() => {
     window.GLProofReader = async () => ({
@@ -147,53 +160,108 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
     .toMatch(/^\w{32}$/);
 });
 
-test('two taps: the donor DMed last, his usual amount; a pasted contact splits itself', async ({
+test('two taps: the donor DMed last, his usual amount; × brings the list back', async ({
   page,
 }) => {
   await page.route('**/donors?tab=all', async (route) => {
     const r = await route.fetch();
     const d = await r.json();
-    d.items = d.items.filter((x) => x.has_number).slice(0, 6);
+    d.items = d.items.filter((x) => x.has_number).slice(-6); // nobody with a receipt today
     d.items.forEach((x, i) => (x.last_sent_at = Date.now() / 1000 - 3600 * (i === 3 ? 2 : 50 + i)));
     d.items[3].name_amount = 1500;
     await route.fulfill({ response: r, json: d });
   });
   await open(page);
-  // the place of the empty receipt shows who probably gave; no keyboard
-  await expect(page.locator('#rcAskTitle')).toHaveText('Who gave?');
-  await expect(paper(page)).toBeHidden();
   const tiles = page.locator('#rcTiles button');
+  await expect(tiles).toHaveCount(6);
   await expect(tiles.first()).toContainText('DMed 2h ago');
-  await expect(tiles.last()).toContainText('New donor');
+  await expect(tiles.nth(1)).toContainText('DMed 2 days ago');
   const name = await tiles.first().locator('b').textContent();
   await tiles.first().click();
   await expect(page.locator('#rcName')).toHaveValue(name);
   await expect(page.locator('#rcHas')).toBeVisible();
-  await expect(page.locator('#rcPhone')).toBeHidden(); // the app has the number
-  await expect(page.locator('#rcAmount')).toBeFocused();
+  await expect(page.locator('#rcAmount')).toBeFocused(); // a mouse: the amount can be typed at once
   await expect(paper(page)).toBeVisible();
-  await page.locator('#rcQuick button', { hasText: 'Usual' }).click();
+  await amount(page, 'Usual');
   await expect(page.locator('#rcAmount')).toHaveValue('1,500');
   await expect(page.locator('#rcGo')).toHaveText(/^Send/);
   await expect(page.locator('#rcGo')).toBeEnabled();
+  await expect(page.locator('#rcGo')).toBeFocused(); // Enter is the next step
+  await expect(page.locator('#rcPhone')).toBeHidden(); // the app has the number
 
   // another person: the old number never stays with the new name
   await page.locator('#rcName').click();
-  await page.keyboard.type('Demo');
-  const size = page.viewportSize();
-  await page.setViewportSize({ width: size.width, height: 320 }); // the keyboard is open
-  await expect(paper(page)).toBeHidden(); // no stamp-sized receipt
-  await page.setViewportSize(size);
-  await expect(paper(page)).toBeVisible();
-  await page.keyboard.press('Enter'); // not a whole saved name: nobody is picked by itself
+  await page.keyboard.type('Demo'); // the whole old name is replaced
+  await page.keyboard.press('Enter');
   await expect(page.locator('#rcName')).toHaveValue('Demo');
   await expect(page.locator('#rcHas')).toBeHidden();
-  await expect(page.locator('#rcPhone')).toBeVisible();
+  await page.locator('#rcGo').click();
   await expect(page.locator('#rcPhone')).toHaveValue('');
-  await page.fill('#rcName', 'Omar Khan 0300 7654321');
+  // a contact pasted in the name splits itself, on one line or two
+  await page.fill('#rcName', 'Omar Khan\n0300 7654321');
   await page.locator('#rcName').blur();
   await expect(page.locator('#rcName')).toHaveValue('Omar Khan');
   await expect(page.locator('#rcPhone')).toHaveValue('0300 7654321');
+  await expect(page.locator('#rcGo')).toBeEnabled();
+  await page.locator('#rcAmount').blur();
+  await page.locator('#rcClear').click(); // a wrong person: one tap, and the list is there again
+  await expect(tiles.first()).toBeVisible();
+  await expect(page.locator('#rcPhone')).toHaveValue('');
+  await expect(page.locator('#rcAmount')).toHaveValue('1,500'); // what was given stays
+});
+
+test('the glass finds anybody saved; nothing is saved while searching', async ({ page }) => {
+  await open(page);
+  await page.fill('#rcAmount', '900');
+  await page.locator('#rcAmount').blur();
+  await page.locator('#rcSeek').click();
+  await expect(page.locator('#rcName')).toBeFocused();
+  await page.keyboard.type('donor 1');
+  const tiles = page.locator('#rcTiles button');
+  await expect(tiles.first()).toBeVisible();
+  const names = await tiles.locator('b').allTextContents();
+  expect(names.every((n) => /donor 1/i.test(n))).toBe(true);
+  await expect(paper(page)).toBeHidden();
+  await page.waitForTimeout(700);
+  expect((await list()).some((r) => r.amount === 900)).toBe(false);
+  await tiles.first().click();
+  await expect(page.locator('#rcName')).toHaveValue(names[0]);
+  await expect(page.locator('#rcHas')).toBeVisible();
+  // nobody has the name: it is used as it is typed
+  await page.locator('#rcClear').click();
+  await page.locator('#rcAmount').blur();
+  await page.locator('#rcSeek').click();
+  await page.keyboard.type('Zubair Qazi');
+  await expect(page.locator('#rcAskTitle')).toHaveText('Not saved yet');
+  await expect(tiles).toHaveCount(0);
+  await page.locator('#rcGo').click();
+  await expect(page.locator('#rcName')).toHaveValue('Zubair Qazi');
+  await expect(paper(page)).toBeVisible();
+  await expect
+    .poll(async () => (await list()).find((r) => r.amount === 900)?.name)
+    .toBe('Zubair Qazi');
+});
+
+test('a tap on a line of the receipt changes that line', async ({ page }) => {
+  await open(page);
+  await page.fill('#rcName', 'Sara');
+  await amount(page, '500');
+  const at = async (y) => {
+    const box = await page.locator('#rcBig').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + (box.height * y) / 1250);
+  };
+  await at(230);
+  await expect(page.locator('#rcAmount')).toBeFocused();
+  await at(425);
+  await expect(page.locator('#rcFrom')).toBeFocused();
+  await page.keyboard.type(' Bano');
+  await at(505);
+  await expect(page.locator('#rcFor')).toBeFocused();
+  await page.locator('#rcFor').blur();
+  await expect(page.locator('#rcRest')).toBeHidden(); // closes by itself
+  await expect(page.locator('#rcFoldText')).toContainText('from Sara Bano');
+  await at(1000);
+  await expect(page.locator('#rcZoomed')).toBeVisible();
 });
 
 test('For is always the open case: after a switch, and when it is emptied', async ({ page }) => {
@@ -213,11 +281,7 @@ test('For is always the open case: after a switch, and when it is emptied', asyn
   const again = async () => {
     await page.goBack();
     await expect(page.locator('#rcPage')).toBeHidden();
-    await page
-      .locator('button:visible', { hasText: /^More$/ })
-      .first()
-      .click();
-    await page.locator('#ui2ReceiptTile').click();
+    await fromMore(page);
   };
   const bar = page.locator('#rcFoldText');
   await open(page);
@@ -231,6 +295,12 @@ test('For is always the open case: after a switch, and when it is emptied', asyn
   await page.fill('#rcFor', '');
   await page.locator('#rcFor').blur();
   await expect(page.locator('#rcFor')).toHaveValue('Zohaib');
+  // while For is typed, the row of amounts is the other cases: one tap
+  await page.locator('#rcFor').click();
+  await expect(page.locator('#rcQuick button')).toHaveText(['Ihtesham']);
+  await page.locator('#rcQuick button').click();
+  await expect(bar).toHaveText('Today · for Ihtesham');
+  await expect(page.locator('#rcQuick button')).toHaveCount(6);
   await page.fill('#rcFor', 'Aon'); // typed by hand: kept for this receipt only
   await again();
   await expect(bar).toHaveText('Today · for Aon');
@@ -238,6 +308,7 @@ test('For is always the open case: after a switch, and when it is emptied', asyn
 
 test('a photo added once stays: next receipt, next day, no internet', async ({ page }) => {
   await open(page);
+  await page.fill('#rcName', 'Sara');
   await openBar(page);
   await page.fill('#rcFor', 'Hamza');
   const png = await page.evaluate(() => {
@@ -265,11 +336,8 @@ test('a photo added once stays: next receipt, next day, no internet', async ({ p
   await page.route(/\/receipts?(-photo\/\w+)?(\?.*)?$/, (route) => route.abort());
   await page.evaluate(() => localStorage.removeItem('givelife-receipt-draft'));
   await page.reload();
-  await page
-    .locator('button:visible', { hasText: /^More$/ })
-    .first()
-    .click();
-  await page.locator('#ui2ReceiptTile').click();
+  await fromMore(page);
+  await page.fill('#rcName', 'Sara');
   await openBar(page);
   await page.fill('#rcFor', 'Hamza');
   await expect(page.locator('#rcPhoto')).toHaveAttribute('data-has', '1');
@@ -279,38 +347,50 @@ test('a photo added once stays: next receipt, next day, no internet', async ({ p
 test('Download: one tap, no question, and it never counts as confirmed money', async ({ page }) => {
   await open(page);
   const go = page.locator('#rcGo');
-  await expect(go).toHaveText('Download');
-  await expect(page.locator('#rcDown')).toBeHidden();
+  const down = page.locator('#rcDown');
+  const ask = page.locator('#iosActions');
+  const get = async () => (await Promise.all([page.waitForEvent('download'), down.click()]))[0];
   await page.fill('#rcName', 'Bilal Ahmed');
   await page.fill('#rcAmount', '750');
-  let [file] = await Promise.all([page.waitForEvent('download'), go.click()]);
-  await expect(page.locator('#iosActions')).toBeHidden();
+  const file = await get();
+  await expect(ask).toBeHidden();
   expect(file.suggestedFilename()).toMatch(/^GiveLife receipt GL-\d{6}\.jpg$/);
   const bytes = require('fs').readFileSync(await file.path());
   expect(bytes.subarray(0, 3).toString('hex')).toBe('ffd8ff');
   await expect(page.locator('#rcNote')).toHaveText('✓ Downloaded and saved');
+  await expect(down).toHaveText(/^(Downloaded|Done)$/); // where the finger is…
+  await expect(down).toHaveText('Download'); // …for a moment
   const row = (await list()).find((r) => r.amount === 750);
   expect([row.state, !!row.checked]).toEqual(['draft', false]);
   await expect(go).toHaveText('New receipt');
-  // a number typed after it: Send, which still asks, with Download beside it
-  await page.fill('#rcPhone', '03001112223');
-  await expect(go).toHaveText(/^Send/);
-  [file] = await Promise.all([page.waitForEvent('download'), page.locator('#rcDown').click()]);
+  // it can still go out by WhatsApp, which still asks
+  await more(page, 'Send on WhatsApp');
+  await expect(page.locator('#rcPhone')).toBeFocused();
+  await page.keyboard.type('03001112223');
+  await expect(go).toHaveText('Send');
   await go.click();
-  const ask = page.locator('#iosActions');
   await expect(ask).toContainText('Is Rs 750 in your account?');
   await ask.getByRole('button', { name: 'Cancel' }).click();
-  // downloaded = done with it: the next opening starts a new one, this one is in Saved
   await expect(ask).toBeHidden();
+  await get();
+  await expect(go).toHaveText('New receipt');
+  // downloaded = done with it: the next opening starts a new one, this one is in Saved
   await page.waitForTimeout(400); // the question takes its own step out of the history first
   await page.goBack();
   await expect(page.locator('#rcPage')).toBeHidden();
-  await page
-    .locator('button:visible', { hasText: /^More$/ })
-    .first()
-    .click();
-  await page.locator('#ui2ReceiptTile').click();
+  await fromMore(page);
   await expect(page.locator('#rcName')).toHaveValue('');
+
+  // a saved donor: the buttons say what they do afterwards too
+  await page.locator('#rcTiles button').first().click();
+  await amount(page, '3,000');
+  await expect(go).toHaveText(/^Send/);
+  await get();
+  await expect(go).toHaveText('New receipt');
+  await more(page, 'Send on WhatsApp');
+  await expect(ask).toContainText('Is Rs 3,000 in your account?'); // the number is known
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(go).toHaveText(/^Send/);
 });
 
 test('Back closes one step and the typed receipt is still there', async ({ page }) => {
@@ -318,66 +398,13 @@ test('Back closes one step and the typed receipt is still there', async ({ page 
   await page.fill('#rcName', 'Sara');
   await page.locator('#rcHistory').click();
   await expect(page.locator('#rcHist')).toBeVisible();
+  await page.fill('#rcFind', 'nobody at all');
+  await expect(page.locator('#rcRows')).toHaveText('No receipt found.');
   await page.goBack();
   await expect(page.locator('#rcHist')).toBeHidden();
   await expect(page.locator('#rcPage')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#rcPage')).toBeHidden();
-  await page
-    .locator('button:visible', { hasText: /^More$/ })
-    .first()
-    .click();
-  await page.locator('#ui2ReceiptTile').click();
+  await fromMore(page);
   await expect(page.locator('#rcName')).toHaveValue('Sara');
 });
-
-for (const [w, h] of [
-  [280, 653],
-  [320, 568],
-  [360, 740],
-  [386, 641],
-  [600, 960],
-  [820, 1180],
-  [1024, 768],
-  [1366, 700],
-  [1920, 1080],
-])
-  test(`everything is on one screen at ${w}x${h}`, async ({ page }) => {
-    await open(page, w, h);
-    // who gave: big targets, nothing cut off the screen
-    {
-      const r = await page.locator('#rcAsk').evaluate((a) => ({
-        n: a.querySelectorAll('button').length,
-        small: [...a.querySelectorAll('button')].filter((b) => b.offsetHeight < 54).length,
-        scroll: a.scrollHeight - a.clientHeight,
-      }));
-      expect(r.n).toBeGreaterThan(3);
-      expect([r.small, r.scroll > 1]).toEqual([0, false]);
-    }
-    await page.fill('#rcName', 'Muhammad Abdullah Khan');
-    await page.fill('#rcPhone', '03001234567');
-    await page.fill('#rcAmount', '125000');
-    await openBar(page);
-    await page.fill('#rcFor', 'Ikhtisham');
-    await expect(page.locator('#rcSaved')).toHaveText(/Saved ✓/);
-    await page.locator('#rcFor').blur();
-    const look = (min) => {
-      const out = [];
-      const all = [...document.querySelectorAll('#rcPage button, #rcPage .rc-cell, #rcPaper')];
-      for (const e of all.filter((x) => x.offsetParent)) {
-        const r = e.getBoundingClientRect();
-        const id = e.id || e.className || e.textContent;
-        if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
-          out.push(id + ' off screen');
-        if (e.tagName === 'BUTTON' && r.height < 43.5) out.push(id + ' small');
-        if (e.tagName === 'BUTTON' && e.id !== 'rcFold' && e.scrollWidth > e.clientWidth + 1)
-          out.push(id + ' cut');
-      }
-      const p = document.getElementById('rcPaper').getBoundingClientRect();
-      if (p.height < min) out.push('receipt too small ' + p.height);
-      return out;
-    };
-    expect(await page.evaluate(look, 170)).toEqual([]); // the bar open
-    await page.locator('#rcFold').click();
-    await expect.poll(() => page.evaluate(look, 270)).toEqual([]); // and closed: a bigger receipt
-  });

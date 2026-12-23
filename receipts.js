@@ -1,9 +1,12 @@
 /* Donation receipt (receipts.py): More -> Receipt.
 
-   One screen: Name, Amount and six amounts on top, the receipt below, live. Until there is a name, its place shows the
-   people who probably gave (DMed last; the phone's contacts) in big buttons. So a saved donor is two taps and no
-   keyboard. WhatsApp comes only for a new donor. What is nearly always the same is filled in by itself and sits under one bar that says it: date (today), from (the name), for (the open case), how
-   it was paid + its ID (kept with the receipt, not drawn on it).
+   One screen, the same with and without the keyboard. On top what is typed: Name, Amount. In the middle the receipt,
+   live. At the thumb what is tapped: six amounts, Download, Send. Nobody chosen yet: the middle asks "Who gave?" (DMed
+   last first; the glass finds anybody saved), so a saved donor is two taps and no keyboard. With the keyboard open the
+   middle shows the part of the receipt that is being typed, as wide as the screen.
+   What is nearly always the same is filled in by itself and sits behind one bar that says it: date (today), from (the
+   name), for (the open case), how it was paid + its ID (kept with the receipt, not drawn on it). A tap on a line of the
+   receipt changes that line. The WhatsApp box comes when Send is tapped for somebody without a number.
    Screenshot reads all of that from the donor's payment picture, on this phone only.
    Saved by itself while typing. Send asks one thing, "Is the money in your account?", because the receipt says
    Received; then it goes once. A receipt that went out is locked: Fix a mistake cancels it and opens a new one. */
@@ -16,6 +19,13 @@
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  /* only what is different is written, and in place: the rest of the app watches the page and would wake up for every
+     letter typed */
+  const put = (e, text) => {
+    const t = e.firstChild;
+    if (t && t === e.lastChild && t.nodeType === 3) t.data === text || (t.data = text);
+    else if (e.textContent !== text) e.textContent = text;
+  };
   const W = 1080;
   const H = 1250;
   const RED = '#e21b22';
@@ -24,7 +34,8 @@
   const DAY = 864e5;
   const DRAFT = 'givelife-receipt-draft';
   const QUICK = [500, 1000, 2000, 3000, 5000, 10000];
-  const money = (n) => Number(n || 0).toLocaleString('en-US');
+  const commas = new Intl.NumberFormat('en-US');
+  const money = (n) => commas.format(Number(n || 0));
   const iso = (d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // the day in Pakistan, as the server counts it, wherever this phone is
@@ -82,21 +93,33 @@
   const page = make('dialog', 'rc-page');
   page.id = 'rcPage';
   page.setAttribute('aria-labelledby', 'rcTitle');
+  const svg = (d, w = 2) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const LEFT = 'm14.500 5-7 7 7 7';
+  const GLASS = 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 20 20';
+  const CROSS = 'm7 7 10 10M17 7 7 17';
+  const ARROW = 'M12 4v11m0 0 4.500-4.500M12 15l-4.500-4.500M5 19.500h14';
+  const TICK = 'm5 12.500 4.500 4.500L19 7.500';
+  const SCAN =
+    'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8';
+  const CARD =
+    'M6 4h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6zM4 8h2M4 12h2M4 16h2M12.500 11.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 16.500c.4-1.800 1.700-2.700 3.500-2.700s3.100.9 3.500 2.700';
+  /* one-line text areas, not inputs: over the keyboard Chrome on Android gives every input a strip of its own (key, card,
+     pin) and never a text area, so the page keeps 64px more while typing (owner's phone, 2026-12-23) */
   const cell = (id, label, attrs, cls = '') =>
-    `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><input id="${id}" autocomplete="off" enterkeyhint="next" ${attrs}></label>`;
+    `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><textarea id="${id}" rows="1" autocomplete="off" autocorrect="off" spellcheck="false" ${attrs}></textarea></label>`;
   page.innerHTML = `<header class="rc-top"><h2 id="rcTitle" tabindex="-1" autofocus>Receipt</h2><p id="rcSaved" role="status" aria-live="polite"></p></header>
 <form class="rc-form" id="rcForm" novalidate>
-<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Who gave?"')}<em class="rc-has" id="rcHas" hidden>Saved number ✓</em></div>${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" placeholder="Rs"')}</div>
+<div class="rc-r1"><div class="rc-pick">${cell('rcName', 'Name<em id="rcHas" hidden> · Number ✓</em>', 'aria-label="Name" maxlength="60" autocapitalize="words" enterkeyhint="next" placeholder="Type the name"')}<button type="button" class="rc-x" id="rcClear" aria-label="Clear the name" hidden>${svg(CROSS)}</button></div>${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" enterkeyhint="done" placeholder="Rs"')}</div>
 <div class="rc-quick" id="rcQuick" role="group" aria-label="Amount"></div>
-<div class="rc-row rc-r5"><button type="button" class="rc-fold" id="rcFold" aria-expanded="false" aria-controls="rcRest"><span id="rcFoldText"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"', 'rc-tel')}<button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
-<div class="rc-rest" id="rcRest" hidden><div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
-<div class="rc-row rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" placeholder="Optional"')}</div></div>
+<div class="rc-line"><h3 id="rcAskTitle">Who gave?</h3><button type="button" class="rc-ic" id="rcSeek" aria-label="Find a saved donor">${svg(GLASS)}</button><button type="button" class="rc-fold" id="rcFold" aria-expanded="false" aria-controls="rcRest"><span id="rcFoldText"></span>${svg('m6 9 6 6 6-6', 2.2)}</button><button type="button" class="rc-side" id="rcHistory" aria-label="Saved receipts">Saved</button><button type="button" class="rc-ic" id="rcMore" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+<div class="rc-rest" id="rcRest" hidden><div class="rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" enterkeyhint="next" placeholder="Name"')}${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" enterkeyhint="next" placeholder="Child"')}</div><div class="rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" enterkeyhint="done" placeholder="Optional"')}</div></div>
+<div class="rc-stage" id="rcStage"><div class="rc-ask" id="rcAsk" hidden><div class="rc-tiles" id="rcTiles" role="group" aria-labelledby="rcAskTitle"></div></div><div class="rc-paper" id="rcPaper"><div class="rc-sheet" id="rcSheet"><canvas id="rcCanvas" role="img" aria-label="The receipt"></canvas><button type="button" class="rc-big" id="rcBig" aria-label="See the receipt bigger"></button><button type="button" class="rc-photo" id="rcPhoto"><span></span></button></div></div><p class="rc-note" id="rcNote" role="status" aria-live="polite"></p></div>
+<footer class="rc-bar"><button type="button" class="rc-round" id="rcBack" aria-label="Back">${svg(LEFT, 2.2)}</button><button type="button" class="rc-way" id="rcShot">${svg(SCAN, 1.8)}<span>Screenshot</span></button><button type="button" class="rc-way" id="rcBook" hidden>${svg(CARD, 1.8)}<span>Contacts</span></button>${cell('rcPhone', 'WhatsApp', 'inputmode="tel" maxlength="24" enterkeyhint="done" placeholder="03…"', 'rc-tel')}<button type="button" class="rc-down" id="rcDown">${svg(ARROW)}<span>Download</span></button><button type="button" class="rc-go" id="rcGo"><span>New donor</span></button></footer>
 </form>
-<p class="rc-note" id="rcNote" role="status" aria-live="polite"></p>
-<div class="rc-stage" id="rcStage"><div class="rc-ask" id="rcAsk" hidden><h3 id="rcAskTitle">Who gave?</h3><div class="rc-tiles" id="rcTiles" role="group" aria-labelledby="rcAskTitle"></div></div><div class="rc-paper" id="rcPaper"><canvas id="rcCanvas" role="img" aria-label="The receipt"></canvas><button type="button" class="rc-big" id="rcBig" aria-label="See the receipt bigger"></button><button type="button" class="rc-photo" id="rcPhoto"><span></span></button></div></div>
-<footer class="rc-bar"><button type="button" class="rc-back" id="rcBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="rc-side" id="rcHistory">Saved</button><button type="button" class="rc-back" id="rcMore" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button type="button" class="rc-back rc-down" id="rcDown" aria-label="Download" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.500-4.500M12 15l-4.500-4.500M5 19.500h14"/></svg></button><button type="button" class="rc-go" id="rcGo">Send</button></footer>
 <input type="file" id="rcShotFile" accept="image/*" hidden><input type="file" id="rcPhotoFile" accept="image/*" hidden>`;
   document.body.append(page);
+  $('rcBook').hidden = !navigator.contacts?.select; // the phone's own contact list: Chrome on Android
   const canvas = $('rcCanvas');
   const F = {
     name: $('rcName'),
@@ -130,6 +153,14 @@
   let fromTouched = false; // From follows Name until it is typed by hand
   let warn = null; // the same payment is on another receipt: {number, why}
   let busy = false;
+  let typing = false; // a text field is in use: on a phone the keyboard is open
+  let finding = false; // the list follows what is typed in Name
+  let telling = false; // Send was tapped for somebody without a number: its box is in the bar
+  let did = 0; // just downloaded: its button says so for a moment
+  /* the fields beside the receipt: a computer, or a phone on its side */
+  const WIDE = matchMedia('(min-width: 900px), (min-width: 600px) and (max-height: 560px)');
+  const MOUSE = matchMedia('(pointer: fine)');
+  const toName = () => MOUSE.matches && WIDE.matches && F.name.focus(); // a phone shows who probably gave
 
   const locked = () => !!rec && rec.state !== 'draft';
   const amountOf = () => Number(F.amount.value.replace(/[^\d]/g, '')) || 0;
@@ -158,7 +189,7 @@
   let noteTimer = 0;
   function note(text, kind) {
     const n = $('rcNote');
-    n.textContent = text || '';
+    put(n, text || '');
     if (kind) n.dataset.kind = kind;
     else delete n.dataset.kind;
     clearTimeout(noteTimer);
@@ -486,7 +517,7 @@
     if (!page.open || frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      if (!rec) return;
+      if (!rec || $('rcPaper').hidden) return; // drawn when it is shown
       const r = shown();
       const key = JSON.stringify([
         r.number,
@@ -507,13 +538,22 @@
       );
     });
   }
+  /* The whole receipt where it fits. With the keyboard open that would be a stamp: then the part that is being typed, as
+     wide as the screen (on its 1250 lines the amount starts at 148, From and For end at 560) */
   function fit() {
-    const k = Math.min(room.width / W, room.height / H, 1);
-    if (!(k > 0)) return;
+    const { width, height } = room;
+    const whole = Math.min(width / W, height / H, 1);
+    if (!(whole > 0)) return;
+    const part = !WIDE.matches && whole * W < width * 0.6;
+    const k = part ? Math.min(width / W, 1) : whole;
+    const top = part ? Math.max(0, Math.min(560 - height / k, page.dataset.detail ? H : 148)) : 0;
     const paper = $('rcPaper');
+    const all = $('rcSheet');
+    paper.dataset.part = part ? '1' : '';
     paper.style.width = Math.floor(W * k) + 'px';
-    paper.style.height = Math.floor(H * k) + 'px';
-    paper.style.visibility = H * k < 110 ? 'hidden' : ''; // the keyboard is open: a stamp helps nobody
+    paper.style.height = Math.floor(Math.min(H * k, height)) + 'px';
+    all.style.height = Math.floor(H * k) + 'px';
+    all.style.transform = top ? `translateY(${-Math.round(top * k)}px)` : '';
   }
   let room = { width: 0, height: 0 }; // the stage, measured once per size: no measuring while typing
   new ResizeObserver(([e]) => {
@@ -539,86 +579,139 @@
   }
 
   /* ---------- the form ---------- */
-  const tile = (main, sub, fn, cls = '') => {
-    const b = make('button', cls);
+  const tile = (main, sub) => {
+    const b = make('button');
     b.type = 'button';
     b.append(make('b', '', main));
     if (sub) b.append(make('small', '', sub));
-    b.addEventListener('click', fn);
     return b;
   };
-  /* Nobody chosen yet: the place of the receipt shows who probably gave. From the first tap on it is the receipt */
+  /* Nobody chosen yet: the place of the receipt shows who probably gave. While a field is in use on a phone, and from the
+     first letter on, it is the receipt */
+  const asking = () =>
+    !locked() && !busy && (finding || (!F.name.value.trim() && (WIDE.matches || !typing)));
   function ask() {
-    const want = !locked() && !busy && !F.name.value.trim();
+    const want = asking();
+    page.dataset.ask = want ? '1' : '';
+    page.dataset.find = finding ? '1' : '';
     const box = $('rcAsk');
     if (box.hidden === want) {
       box.hidden = !want;
       $('rcPaper').hidden = want;
-      if (!want) fit();
+      if (!want) (fit(), paint());
     }
-    if (!want) return;
-    const { width, height } = room;
-    const cols = width >= 600 ? 3 : 2;
-    const list = people(cols * Math.max(2, Math.floor((height - 34) / 62)));
-    const key = JSON.stringify([cols, list.map((t) => t.slice(0, 2))]);
-    if (box.dataset.key === key) return; // the same tiles stay under the finger
-    box.dataset.key = key;
-    box.style.setProperty('--cols', cols);
-    $('rcTiles').replaceChildren(...list.map((t) => tile(...t)));
+    if (want) crowd();
   }
-  /* what this donor usually gives takes the place of the amount closest to it */
-  function amounts() {
-    const d = donor();
-    const usual = Math.round(Number(d?.name_amount || d?.normal_amount || 0));
+  /* DMed last first, without the ones who have a receipt today; the glass finds anybody saved */
+  const keyIn = (d) => (d.rcKey ??= ' ' + keyOf(d.name));
+  const when = (d) => Number(d.last_sent_at) || 0;
+  const ago = (d) => {
+    const h = (Date.now() / 1000 - when(d)) / 3600;
+    if (!when(d)) return 'Saved number';
+    return h < 1
+      ? 'DMed just now'
+      : h < 48
+        ? `DMed ${Math.floor(h)}h ago`
+        : `DMed ${Math.floor(h / 24)} days ago`;
+  };
+  let people = []; // [donor, small words], in the order of the tiles
+  let peopleKey = '';
+  function crowd() {
+    const q = ' ' + keyOf(finding ? F.name.value : '');
+    const day = today();
+    const done = new Set(
+      view.items.filter((r) => r.date === day && r.state !== 'void').map((r) => keyOf(r.name)),
+    );
+    const got = (d) => done.has(keyOf(d.name));
+    people = donors
+      .filter((d) => (finding ? keyIn(d).includes(q) : d.has_number && !got(d)))
+      .sort((a, b) => when(b) - when(a) || (b.important || 0) - (a.important || 0))
+      .map((d) => [d, got(d) ? 'Has a receipt today' : d.has_number ? ago(d) : 'No number yet']);
+    put(
+      $('rcAskTitle'),
+      !finding ? 'Who gave?' : people.length ? 'Tap the donor' : 'Not saved yet',
+    );
+    const list = $('rcTiles');
+    list.dataset.none = finding
+      ? 'Tap New donor to use this name.'
+      : 'Tap New donor and type the name.';
+    const key = JSON.stringify([finding, people.map(([d, w]) => [d.id, d.name, w])]);
+    if (key !== peopleKey) {
+      peopleKey = key; // the same tiles stay under the finger
+      list.replaceChildren();
+      $('rcAsk').scrollTop = 0;
+    }
+    more();
+  }
+  /* as many as are seen; the rest while scrolling */
+  function more() {
+    const box = $('rcAsk');
+    const list = $('rcTiles');
+    for (
+      let n = list.childElementCount;
+      n < people.length && box.scrollHeight - box.scrollTop - box.clientHeight < 150;
+      n += 24
+    )
+      list.append(...people.slice(n, n + 24).map(([d, words]) => tile(d.name, words)));
+  }
+  $('rcAsk').addEventListener('scroll', more, { passive: true });
+  $('rcTiles').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) pick(people[[...b.parentNode.children].indexOf(b)][0]);
+  };
+  /* one row of quick answers at the thumb: six amounts (what this donor usually gives takes the place of the one closest
+     to it); while For is typed, the other cases */
+  function quick() {
+    const q = F.for.value === F.for.dataset.was ? '' : keyOf(F.for.value);
+    const names =
+      locked() || document.activeElement !== F.for
+        ? []
+        : [...new Set(cases.map((c) => child(c.name)))]
+            .filter((n) => n && n !== F.for.value.trim() && keyOf(n).includes(q))
+            .slice(0, 3);
+    const usual = Math.round(Number(donor()?.name_amount || donor()?.normal_amount || 0));
     const list = [...QUICK];
     if (usual >= 100 && usual <= 1e7 && !list.includes(usual)) {
       const far = (n) => Math.abs(Math.log(n / usual));
       list[list.indexOf([...QUICK].sort((a, b) => far(a) - far(b))[0])] = usual;
     }
     list.sort((a, b) => a - b);
+    const key = names.length ? 'cases ' + names : list + ' ' + usual;
+    page.dataset.quick = locked() ? '' : names.length ? 'cases' : 'amounts';
     const box = $('rcQuick');
-    if (box.dataset.key !== list + '/' + usual) {
-      box.dataset.key = list + '/' + usual;
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      const rows = names.length
+        ? names.map((n) => [n, n])
+        : list.map((n) => [n, money(n), n === usual ? 'Usual' : '']);
+      box.setAttribute('aria-label', names.length ? 'Your cases' : 'Amount');
       box.replaceChildren(
-        ...list.map((n) => {
-          const b = tile(money(n), n === usual ? 'Usual' : '', () => {
-            F.amount.value = money(n);
-            document.activeElement?.blur?.();
-            touched(true);
-          });
-          b.dataset.n = n;
+        ...rows.map(([value, main, sub]) => {
+          const b = tile(main, sub);
+          b.dataset.value = value;
           return b;
         }),
       );
     }
     const at = amountOf();
     for (const b of box.children) {
-      b.disabled = locked() || busy;
-      b.setAttribute('aria-pressed', String(Number(b.dataset.n) === at));
+      b.disabled = busy;
+      b.setAttribute('aria-pressed', String(Number(b.dataset.value) === at));
     }
   }
-  /* the people DMed last who have no receipt today, the likeliest to have paid; then the ways to a new donor */
-  function people(cells) {
-    const day = today();
-    const done = new Set(
-      view.items.filter((r) => r.date === day && r.state !== 'void').map((r) => keyOf(r.name)),
-    );
-    const when = (d) => Number(d.last_sent_at) || 0;
-    const ago = (d) => {
-      const h = (Date.now() / 1000 - when(d)) / 3600;
-      return h < 1 ? 'DMed just now' : h < 48 ? `DMed ${Math.floor(h)}h ago` : 'Saved number';
-    };
-    const more = [['New donor', 'Type the name', () => F.name.focus(), 'rc-new']];
-    if (navigator.contacts?.select) more.push(['Contacts', 'Name and number', contact, 'rc-new']);
-    return [
-      ...donors
-        .filter((d) => d.has_number && !done.has(keyOf(d.name)))
-        .sort((a, b) => when(b) - when(a) || (b.important || 0) - (a.important || 0))
-        .slice(0, Math.max(0, cells - more.length))
-        .map((d) => [d.name, ago(d), () => pick(d)]),
-      ...more,
-    ];
-  }
+  const hold = (e) => e.preventDefault(); // the field in use keeps the keyboard until the tap is done
+  for (const id of ['rcQuick', 'rcClear'])
+    for (const type of ['pointerdown', 'mousedown']) $(id).addEventListener(type, hold);
+  $('rcQuick').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (page.dataset.quick === 'cases') {
+      F.for.value = b.dataset.value;
+      rec.ownFor = true;
+    } else F.amount.value = money(b.dataset.value);
+    touched(true);
+    F.name.value.trim() ? rest() : F.name.focus();
+  };
   /* the phone's own contact list (Chrome on Android): one person, name and number at once */
   async function contact() {
     const mine = rec;
@@ -633,47 +726,62 @@
       note('The contacts could not be opened. Type the name.', 'err');
     }
   }
-  /* the WhatsApp box only for somebody whose number the app does not have */
-  function askPhone() {
-    const saved = !!rec?.donor_id;
-    const ask = !saved && !!(F.phone.value.trim() || F.name.value.trim());
-    page.querySelector('.rc-r5').dataset.tel = ask ? '1' : '';
-    $('rcHas').hidden = !saved;
+  $('rcBook').onclick = contact;
+  /* the words of a button; when they do not fit, the short ones. Measured only when they change */
+  function words(b, text, short) {
+    const key = [text, page.dataset.tel, room.width].join('|');
+    if (b.dataset.key === key) return;
+    b.dataset.key = key;
+    const s = b.querySelector('span');
+    put(s, text);
+    if (short && s.scrollWidth > s.clientWidth) put(s, short);
   }
+  const firstName = (name) => name.match(/^\S{1,2}\s+\S+|^\S+\.\s+\S+|^\S+/)?.[0] || 'donor'; // "Kh. Awais"
+  /* The bar is always Back, Download, Send, in the same places; the blue one is the next thing to do. Nobody chosen yet:
+     the ways to a new donor. Downloaded or sent: New receipt */
   function buttons() {
     const v = now();
     const out = locked();
+    const full = !!(v.name && v.amount);
     page.dataset.state = rec?.state || 'draft';
     for (const f of Object.values(F)) f.disabled = out || busy;
     ask();
-    amounts();
-    askPhone();
-    page.dataset.next = out ? '' : !v.name ? 'name' : !v.amount ? 'amount' : '';
-    $('rcShot').disabled = out || busy;
-    if (rec?.donor_id) F.phone.disabled = true;
+    quick();
+    const asks = page.dataset.ask === '1';
+    const saved = !!rec?.donor_id;
+    const number = saved ? donor()?.has_number !== false : v.phone.replace(/\D/g, '').length > 9;
+    const tel = !asks && !out && !saved && !rec.got && (telling || !!v.phone);
+    page.dataset.tel = tel ? '1' : '';
+    page.dataset.next = out || busy ? '' : !v.name ? 'name' : !v.amount ? 'amount' : '';
+    $('rcHas').hidden = !saved;
+    $('rcClear').hidden = out || busy || !F.name.value;
+    $('rcShot').disabled = $('rcBook').disabled = busy;
     const go = $('rcGo');
-    const canSend = !!(rec?.donor_id ? donor()?.has_number !== false : v.phone);
-    go.disabled = busy || rec?.state === 'sending' || (!out && !(v.name && v.amount));
-    if (busy) return;
-    go.dataset.act =
-      out && rec.state !== 'shared' ? 'new' : canSend ? 'send' : rec.got ? 'new' : 'keep';
-    $('rcDown').hidden = go.dataset.act === 'keep';
-    $('rcDown').disabled = go.disabled;
-    const says =
-      rec?.state === 'sending'
-        ? 'Sending…'
-        : go.dataset.act === 'new'
-          ? 'New receipt'
-          : go.dataset.act === 'send'
-            ? 'Send to ' + (v.from.split(' ')[0] || 'donor')
-            : 'Download';
-    if (go.dataset.says !== says) {
-      go.textContent = go.dataset.says = says;
-      if (go.dataset.act === 'send' && go.scrollWidth > go.clientWidth) go.textContent = 'Send'; // a long name
-    }
+    const down = $('rcDown');
+    down.disabled = busy || !full || rec?.state === 'sending';
+    if (busy) return void (go.disabled = true);
+    const act = asks
+      ? 'name'
+      : rec.got || (out && !(rec.state === 'shared' && number))
+        ? 'new'
+        : number || tel
+          ? 'send'
+          : 'number';
+    go.dataset.act = act;
+    go.disabled =
+      rec.state === 'sending' ||
+      (act === 'send' && !(full && number)) ||
+      (act === 'number' && !full);
+    go.classList.toggle('rc-main', act !== 'number');
+    down.classList.toggle('rc-main', act === 'number'); // no number yet: Download is what works at once
+    if (rec.state === 'sending') words(go, 'Sending…');
+    else if (act === 'send' && !tel) words(go, `Send to ${firstName(v.from)}`, 'Send');
+    else words(go, { name: 'New donor', new: 'New receipt' }[act] || 'Send');
+    words(down, did ? 'Downloaded' : 'Download', did && !tel && 'Done');
+    down.querySelector('path').setAttribute('d', did ? TICK : ARROW);
     const p = $('rcPhoto');
     p.hidden = out || !v.for;
-    p.querySelector('span').textContent = photoOf() ? '' : 'Add photo';
+    put(p.querySelector('span'), photoOf() ? '' : 'Add photo');
     p.setAttribute('aria-label', (photoOf() ? 'Change the photo of ' : 'Add a photo of ') + v.for);
     p.dataset.has = photoOf() ? '1' : '';
   }
@@ -685,14 +793,21 @@
     uncertain: 'Check WhatsApp',
     void: 'Cancelled',
   };
-  function status(text) {
-    const s = $('rcSaved');
-    s.textContent =
-      text || `${rec.number} · ${rec.saved ? (locked() ? STATES[rec.state] : 'Saved ✓') : 'New'}`;
+  /* the number and what happened to it; the button of the list it goes to says it for a moment */
+  let saidTimer = 0;
+  function status(word) {
+    const state = word || (rec.saved ? (locked() ? STATES[rec.state] : 'Saved ✓') : 'New');
+    put($('rcSaved'), `${rec.number} · ${state}`);
+    const b = $('rcHistory');
+    const done = !word && rec.saved && b.textContent === 'Saving…';
+    clearTimeout(saidTimer);
+    put(b, word || (done ? '✓ Saved' : 'Saved'));
+    b.dataset.bad = word === 'Not saved' ? '1' : '';
+    if (done) saidTimer = setTimeout(status, 2500);
   }
   function fill(r) {
     F.name.value = r.name || '';
-    F.phone.value = r.donor_id ? 'Saved number ✓' : r.phone || '';
+    F.phone.value = r.donor_id ? '' : r.phone || '';
     F.amount.value = r.amount ? money(r.amount) : '';
     F.date.max = today();
     F.date.value = r.date || today();
@@ -705,22 +820,20 @@
   function dateText() {
     const day =
       (F.date.value || today()) === today() ? 'Today' : nice(F.date.value).replace(/ \d+$/, '');
-    $('rcDateText').textContent = day;
-    // the bar says what is under it, so it is only opened to change something
+    put($('rcDateText'), day);
+    // the bar says what is behind it, so it is only opened to change something
     const v = now();
-    $('rcFoldText').textContent = [
-      day,
-      v.for ? 'for ' + v.for : 'Add child',
-      fromTouched && v.from !== v.name && 'from ' + v.from,
-      v.method,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    $('rcFold').dataset.todo = v.for ? '' : '1';
+    const whom = v.for ? 'for ' + v.for : 'Add child';
+    const parts = locked()
+      ? [STATES[rec.state], v.for && whom]
+      : [day, whom, fromTouched && v.from !== v.name && 'from ' + v.from, v.method];
+    put($('rcFoldText'), parts.filter(Boolean).join(' · '));
+    $('rcFold').dataset.todo = v.for || locked() ? '' : '1';
   }
-  function fold(open) {
+  let peek = false; // opened by a tap on the receipt: closes by itself when that is changed
+  function fold(open, tapped) {
+    peek = !!tapped;
     $('rcRest').hidden = !open;
-    page.querySelector('.rc-form').dataset.open = open ? '1' : '';
     $('rcFold').setAttribute('aria-expanded', String(open));
   }
   $('rcFold').onclick = () => fold($('rcRest').hidden);
@@ -728,6 +841,8 @@
     rec = r;
     rec.ownFor ??= !!r.saved; // a receipt from the list keeps its child; a new one is always for the open case
     warn = null;
+    finding = telling = false;
+    did = 0;
     fromTouched = !!r.from && r.from !== r.name;
     fill(r);
     fold(false);
@@ -750,13 +865,16 @@
     ownFor: false,
     ...more,
   });
-  const caseName = () =>
-    (cases.find((c) => c.current)?.name || $('caseSelect')?.selectedOptions[0]?.textContent || '')
+  /* "Baby Zohaib case · done ✓" is Zohaib on the receipt, and the same child for the photo */
+  const child = (name) =>
+    String(name || '')
       .replace(/ · done ✓$/, '')
       .replace(/^\s*current case\s*$/i, '') // a case nobody named yet
       .replace(/\b(case|baby)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
+  const caseName = () =>
+    child(cases.find((c) => c.current)?.name || $('caseSelect')?.selectedOptions[0]?.textContent);
   function forCase() {
     const name = caseName();
     if (rec.ownFor || !name || F.for.value === name) return;
@@ -781,7 +899,10 @@
     try {
       locked()
         ? localStorage.removeItem(DRAFT)
-        : localStorage.setItem(DRAFT, JSON.stringify({ ...rec, ...now(), at: Date.now() }));
+        : localStorage.setItem(
+            DRAFT,
+            JSON.stringify({ ...rec, ...now(), ...(finding && { name: '' }), at: Date.now() }),
+          );
     } catch (e) {}
   }
 
@@ -790,19 +911,20 @@
   document.addEventListener('visibilitychange', () => document.hidden && page.open && remember());
   let timer = 0;
   let saving = null;
+  const ready = () => !locked() && !finding && !!(now().name && now().amount);
   /* now = chosen with a tap: saved at once, so Download and Send do not have to wait for it */
   function touched(now_) {
     if (locked()) return;
     rec.got = false; // changed after the download: not the picture he has
+    did = 0;
     dateText();
     clearTimeout(keeping);
     keeping = setTimeout(remember, 250);
     buttons();
     paint();
     clearTimeout(timer);
-    const v = now();
-    if (v.name && v.amount) {
-      status(`${rec.number} · Saving…`);
+    if (ready()) {
+      status('Saving…');
       timer = setTimeout(
         () => save().catch((e) => note(e.message, 'err')),
         now_ === true ? 0 : 400,
@@ -822,7 +944,7 @@
     try {
       d = await saving;
     } catch (e) {
-      if (rec === mine) status(`${mine.number} · Not saved`);
+      if (rec === mine) status('Not saved');
       throw e;
     } finally {
       saving = null;
@@ -850,6 +972,75 @@
       );
     else if (n.dataset.kind === 'warn') note('');
   }
+
+  /* a pasted text stays one line; a phone's Enter key arrives in one of two ways, both go on to the next thing */
+  const form = $('rcForm');
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener(
+    'input',
+    ({ target: f }) => {
+      if (f.matches('textarea') && /[\r\n]/.test(f.value))
+        f.value = f.value.replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    },
+    true,
+  );
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('textarea, input')) return;
+    e.preventDefault();
+    onward(e.target);
+  });
+  form.addEventListener('beforeinput', (e) => {
+    if (!/^insert(LineBreak|Paragraph)$/.test(e.inputType)) return;
+    e.preventDefault();
+    onward(e.target);
+  });
+  function onward(f) {
+    if (finding && f === F.name) return people.length === 1 ? pick(people[0][0]) : newDonor();
+    const next = { rcName: F.amount, rcFrom: F.for, rcFor: F.tid }[f.id];
+    next?.offsetParent ? next.focus() : rest();
+  }
+  /* nothing more to type: a phone puts the keyboard away, a computer is on the blue button (Enter presses it) */
+  function rest() {
+    const go = MOUSE.matches && page.querySelector('.rc-bar .rc-main:not(:disabled)');
+    go ? go.focus() : document.activeElement?.blur?.();
+  }
+  /* in use = the keyboard is open on a phone. A moment longer than the field, so nothing changes twice while it closes */
+  let calm = 0;
+  let low = 0; // the smallest height of the page while typing
+  page.addEventListener('focusin', ({ target: f }) => {
+    if (!f.matches?.('textarea')) return;
+    clearTimeout(calm);
+    typing = true;
+    page.dataset.typing = '1';
+    page.dataset.detail = $('rcRest').contains(f) ? '1' : '';
+    F.for.dataset.was = F.for.value;
+    if (f === F.for || (f === F.name && rec.donor_id)) f.select(); // one key replaces it
+    buttons();
+    fit();
+  });
+  page.addEventListener('focusout', ({ target: f }) => {
+    if (!f.matches?.('textarea')) return;
+    f.scrollLeft = 0; // a long one shows its beginning again
+    clearTimeout(calm);
+    calm = setTimeout(rested, 400);
+  });
+  function rested() {
+    clearTimeout(calm);
+    typing = telling = false;
+    low = 0;
+    page.dataset.typing = page.dataset.detail = '';
+    if (!F.name.value.trim()) finding = false;
+    if (peek) fold(false);
+    if (!page.open) return;
+    buttons();
+    fit();
+  }
+  /* the keyboard put away with the phone's own key: nobody is typing any more */
+  addEventListener('resize', () => {
+    if (!page.open || !typing || MOUSE.matches) return;
+    low = Math.min(low || innerHeight, innerHeight);
+    if (innerHeight - low > 120) document.activeElement?.blur?.();
+  });
 
   F.amount.addEventListener('input', () => {
     const n = amountOf();
@@ -883,7 +1074,6 @@
   });
   F.for.addEventListener('input', () => {
     rec.ownFor = !!F.for.value.trim();
-    suggestCases();
     touched();
   });
   for (const k of ['phone', 'date', 'method', 'tid']) F[k].addEventListener('input', touched);
@@ -892,102 +1082,65 @@
       F.date.showPicker?.();
     } catch (e) {}
   });
-  $('rcForm').addEventListener('submit', (e) => e.preventDefault());
-  $('rcForm').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !e.target.matches('input')) return;
-    e.preventDefault();
-    const all = Object.values(F).filter((f) => !f.disabled && f.offsetParent);
-    const order = [F.name, F.amount, F.phone, F.date, F.from, F.for, F.method, F.tid].filter((f) =>
-      all.includes(f),
-    );
-    const next = order[order.indexOf(e.target) + 1];
-    next ? next.focus() : e.target.blur();
+  F.date.addEventListener('change', () => peek && fold(false));
+  F.name.addEventListener('blur', () => {
+    if (!locked() && !finding && (splitNumber() || known())) touched();
+  });
+  F.for.addEventListener('blur', () => {
+    if (!locked()) forCase(); // emptied: the open case comes back
   });
 
-  /* ---------- a saved donor / a case ---------- */
-  function choices(box, input, rows) {
-    box.replaceChildren(
-      ...rows.map(([main, sub, fn]) => {
-        const b = make('button');
-        b.type = 'button';
-        b.setAttribute('role', 'option');
-        b.append(make('b', '', main));
-        if (sub) b.append(make('small', '', sub));
-        b.addEventListener('pointerdown', (e) => e.preventDefault()); // the field keeps the keyboard until the pick
-        b.addEventListener('click', () => {
-          hide(box, input);
-          fn();
-        });
-        return b;
-      }),
-    );
-    box.hidden = !rows.length;
-    input.setAttribute('aria-expanded', String(!!rows.length));
-  }
-  const hide = (box, input) => {
-    box.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-  };
+  /* ---------- a saved donor, or a new one ---------- */
   /* No list under the name (owner). A name typed exactly as it is saved, when no other donor fits it, is that donor;
-     anything else stays a new donor and the WhatsApp box is there: never guess who gave */
+     anything else stays a new donor: never guess who gave */
   function known() {
     const q = keyOf(F.name.value);
     if (!q || rec.donor_id || F.phone.value.trim()) return false;
-    const fits = donors.filter((d) => (d.rcKey ??= ' ' + keyOf(d.name)).includes(' ' + q));
-    if (fits.length !== 1 || !fits[0].has_number || fits[0].rcKey !== ' ' + q) return false;
+    const fits = donors.filter((d) => keyIn(d).includes(' ' + q));
+    if (fits.length !== 1 || !fits[0].has_number || keyIn(fits[0]) !== ' ' + q) return false;
     link(fits[0]);
     return true;
-  }
-  /* on a computer the amount can be typed at once; on a phone the big amounts are there, without a keyboard */
-  function toAmount() {
-    if (!amountOf() && matchMedia('(pointer: fine)').matches) F.amount.focus();
-    else document.activeElement?.blur?.();
   }
   function link(d) {
     rec.donor_id = d.has_number ? d.id : '';
     if (!fromTouched) F.from.value = personal(d).slice(0, 60);
-    F.phone.value = d.has_number ? 'Saved number ✓' : '';
+    F.phone.value = '';
   }
   function pick(d) {
+    finding = false;
     F.name.value = d.name.slice(0, 60);
     link(d);
     touched();
-    toAmount();
+    // on a computer the amount can be typed at once; on a phone the big amounts are there, without a keyboard
+    !amountOf() && MOUSE.matches ? F.amount.focus() : rest();
   }
-  function suggestCases() {
-    const q = keyOf(F.for.value);
-    const names = [...new Set(cases.map((c) => c.name.replace(/\s+/g, ' ').trim()))];
-    const hits = names.filter((n) => keyOf(n) !== q && (!q || keyOf(n).includes(q))).slice(0, 4);
-    choices(
-      $('rcCases'),
-      F.for,
-      hits.map((n) => [
-        n,
-        '',
-        () => {
-          F.for.value = n;
-          rec.ownFor = true;
-          touched();
-          F.for.blur();
-        },
-      ]),
-    );
+  /* the blue button of the list: the name is typed (or was, while searching) */
+  function newDonor() {
+    const typed = finding && F.name.value.trim();
+    finding = false;
+    if (typed) touched();
+    (typed ? F.amount : F.name).focus();
+    buttons();
   }
-  F.name.addEventListener('focus', () => {
-    if (rec.donor_id) F.name.select(); // one key replaces a wrong pick
-  });
-  F.for.addEventListener('focus', () => {
-    F.for.select();
-    const names = [...new Set(cases.map((c) => c.name))].filter((n) => n !== F.for.value);
-    if (names.length > 0) suggestCases();
-  });
-  F.name.addEventListener('blur', () => {
-    if (!locked() && (splitNumber() || known())) touched();
-  });
-  F.for.addEventListener('blur', () => {
-    hide($('rcCases'), F.for);
-    if (!locked()) forCase(); // emptied: the open case comes back
-  });
+  $('rcSeek').onclick = () => {
+    finding = true;
+    buttons();
+    F.name.focus();
+  };
+  /* another person: the number and From go with the name, the amount stays */
+  function nobody() {
+    F.name.value = F.from.value = F.phone.value = rec.donor_id = '';
+    fromTouched = false;
+    touched();
+  }
+  $('rcClear').onclick = () => {
+    const on = document.activeElement?.matches?.('textarea');
+    if (!on) finding = false;
+    nobody();
+    if (on) return F.name.focus();
+    rested(); // also right after the keyboard closed: the list at once
+    toName();
+  };
 
   /* ---------- the payment screenshot fills the form (read on this phone; never uploaded) ---------- */
   $('rcShot').onclick = () => $('rcShotFile').click();
@@ -1150,7 +1303,8 @@
   function working(on, text) {
     busy = on;
     page.setAttribute('aria-busy', String(on));
-    if (on) $('rcGo').textContent = text;
+    if (on) document.activeElement?.blur?.(); // the whole receipt is seen while it goes
+    if (text) words($('rcGo'), text);
     buttons();
   }
   /* The receipt says Received: one question, and the way out for a second receipt for the same payment. */
@@ -1257,10 +1411,12 @@
   async function download() {
     if (busy || !(await settled())) return;
     const mine = rec;
-    working(true, 'Downloading…');
+    working(true);
     try {
       toDevice(await picture());
       mine.got = true;
+      const mark = (did = Date.now());
+      setTimeout(() => did === mark && ((did = 0), buttons()), 2500);
       note('✓ Downloaded and saved', 'ok');
     } catch (e) {
       note(e.message, 'err');
@@ -1307,26 +1463,32 @@
     const r = await api({ action: 'void', id: rec.id });
     return r.receipt;
   }
-  $('rcGo').onclick = () => {
-    const act = $('rcGo').dataset.act;
-    if (act === 'new') return void fresh();
-    act === 'send' ? send() : download();
-  };
+  function another() {
+    fresh();
+    toName();
+  }
+  function askNumber() {
+    telling = true;
+    rec.got = false;
+    buttons();
+    F.phone.focus();
+  }
+  $('rcGo').onclick = () =>
+    ({ name: newDonor, new: another, send, number: askNumber })[$('rcGo').dataset.act]();
   $('rcDown').onclick = download;
   $('rcMore').onclick = async () => {
     const st = rec.state;
     const v = now();
     const full = v.name && v.amount;
     const again = st === 'sent' || st === 'uncertain';
+    const act = $('rcGo').dataset.act;
     const list = [
       ...(full && st !== 'void' ? [['Share', 'share']] : []),
+      ...(full && st === 'draft' && act === 'new' ? [['Send on WhatsApp', 'send']] : []),
       ...(again ? [['Send again', 'again']] : []),
-      // a new donor's number box is in its place
-      ...(st === 'draft' && !$('rcShot').offsetParent
-        ? [['Read a payment screenshot', 'shot']]
-        : []),
+      ...(st === 'draft' ? [['Read a payment screenshot', 'shot']] : []),
       ...(again || st === 'shared' ? [['Fix a mistake', 'fix']] : []),
-      ...(st === 'draft' || st === 'shared' ? [['New receipt', 'new']] : []),
+      ...((st === 'draft' || st === 'shared') && act !== 'new' ? [['New receipt', 'new']] : []),
       ...(rec.saved && st !== 'void' && st !== 'sending'
         ? [['Cancel this receipt', 'void', true]]
         : []),
@@ -1336,10 +1498,13 @@
       if (what === 'share') await share();
       else if (what === 'shot') $('rcShotFile').click();
       else if (what === 'again') await send(true);
-      else if (what === 'new') {
-        if (!locked() && full) await save();
-        await fresh();
-        F.name.focus();
+      else if (what === 'send') {
+        rec.got = false;
+        buttons();
+        $('rcGo').onclick();
+      } else if (what === 'new') {
+        if (ready()) await save();
+        another();
       } else if (what === 'fix') {
         // the donor has the old one: it is cancelled, and a new number starts with the same details
         const { name, from, amount, date, method, tid, donor_id } = rec;
@@ -1366,7 +1531,24 @@
   big.innerHTML = '<img alt=""><button type="button">Done</button>';
   document.body.append(big);
   big.onclick = () => big.close();
-  $('rcBig').onclick = () => {
+  /* a tap on the amount, the date, From or For changes that; anywhere else (or by key) it opens bigger */
+  $('rcBig').onclick = (e) => {
+    const r = $('rcBig').getBoundingClientRect();
+    const y = ((e.clientY - r.top) / r.height) * H;
+    const f =
+      !e.detail || locked() || busy
+        ? null
+        : [
+            [156, null],
+            [290, F.amount],
+            [370, F.date],
+            [460, F.from],
+            [560, F.for],
+          ].find(([end]) => y < end)?.[1];
+    if (f) {
+      if (f !== F.amount && $('rcRest').hidden) fold(true, true);
+      return void (f === F.date ? f.click() : f.focus());
+    }
     const i = big.querySelector('img');
     i.src = canvas.toDataURL('image/png');
     i.alt = canvas.getAttribute('aria-label');
@@ -1397,8 +1579,7 @@
         );
         b.append(left, right);
         b.onclick = async () => {
-          if (!locked() && rec.name !== undefined && now().name && now().amount)
-            await save().catch(() => {});
+          if (ready()) await save().catch(() => {});
           show({ ...r, saved: true });
           remember();
           hist.close();
@@ -1440,7 +1621,7 @@
     $('rcFind').value = '';
     if (view.month?.sum !== undefined) rows(view);
     hist.showModal();
-    if (!locked() && now().name && now().amount) await save().catch(() => {});
+    if (ready()) await save().catch(() => {});
     find();
   };
   $('rcHistBack').onclick = () => hist.close();
@@ -1448,7 +1629,7 @@
   /* ---------- open / close ---------- */
   $('rcBack').onclick = () => page.close();
   page.addEventListener('close', () => {
-    if (!locked() && now().name && now().amount) save().catch(() => {});
+    if (ready()) save().catch(() => {});
   });
   async function load() {
     const [v, d, c] = await Promise.allSettled([
@@ -1480,13 +1661,15 @@
     } catch (e) {}
     if (!Array.isArray(donors)) donors = [];
     cases = []; // the case may have been switched since the last time
+    typing = false;
+    page.dataset.typing = page.dataset.detail = '';
     page.showModal();
     const keep = d && d.id && d.name && !d.got && Date.now() - d.at < DAY;
     if (keep && !d.ownFor) d.for = caseName() || d.for;
     show(keep ? { ...d, state: 'draft', last: '' } : blank());
     fonts().then(paint);
     load();
-    if (!keep && matchMedia('(min-width: 900px)').matches) F.name.focus(); // a phone shows the receipt first
+    if (!keep) toName();
   }
   /* the letters and the child's photo are ready before the page is opened */
   setTimeout(() => {

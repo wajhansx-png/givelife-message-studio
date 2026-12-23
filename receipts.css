@@ -1,5 +1,6 @@
 /* Donation receipt (receipts.js). .UI2 becomes the strong prefix every new-design rule has (server.py).
-   One screen, nothing scrolls: title, fields, the receipt as big as the rest allows, then the bar next to the thumb. */
+   One screen, nothing scrolls. Phone and tablet: what is typed on top (it stays there when the keyboard opens), the
+   receipt in the middle, what is tapped at the thumb. Computer: the fields beside the receipt. */
 .UI2 dialog.rc-page {
   position: fixed;
   inset: 0 0 0 var(--ui2-side, 0px);
@@ -9,7 +10,7 @@
   height: 100dvh !important;
   max-height: none;
   margin: 0 !important;
-  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 calc(12px + env(safe-area-inset-bottom, 0px)) !important;
   border: 0 !important;
   border-radius: 0 !important;
   overflow: hidden;
@@ -24,12 +25,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 8px;
 }
-.UI2 dialog.rc-page > * {
+.UI2 :is(dialog.rc-page, .rc-form) > * {
   box-sizing: border-box;
   width: 100%;
   max-width: 760px;
+  margin: 0 !important;
   padding-inline: 12px;
+}
+.UI2 .rc-form {
+  display: contents;
+}
+.UI2 .rc-page [hidden] {
+  display: none !important;
 }
 .UI2 dialog.rc-page::backdrop {
   background: linear-gradient(
@@ -61,139 +70,66 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.UI2 .rc-form {
+/* the receipt itself says what this page is: its title is for screen readers */
+.UI2 dialog.rc-page:not(.rc-hist) > .rc-top {
+  position: absolute;
+  width: 1px;
+  height: 1px !important;
+  min-height: 0 !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* top to bottom on a phone; the amounts belong to the thumb */
+.UI2 .rc-r1 {
+  order: 1;
   flex: none;
   display: grid;
-  gap: 6px;
-  margin: 0 !important;
-}
-.UI2 .rc-row {
-  display: grid;
-  gap: 6px;
-}
-.UI2 .rc-r1 {
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 8px;
 }
-.UI2 .rc-r5:not([data-tel='1']) .rc-tel {
-  display: none !important;
+.UI2 .rc-line {
+  order: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.UI2 .rc-r5 .rc-tel {
-  height: 44px !important;
-}
-@media (max-width: 599px) {
-  /* the number box takes the place of Screenshot (then in ⋯ More): every row keeps its height */
-  .UI2 .rc-r5[data-tel='1'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  .UI2 .rc-r5[data-tel='1'] .rc-shot {
-    display: none;
-  }
-  /* the bar open: its fields take the place of the amounts */
-  .UI2 .rc-form[data-open='1'] .rc-quick {
-    display: none;
-  }
-}
-.UI2 .rc-tel {
+.UI2 .rc-rest {
+  order: 3;
+  flex: none;
+  display: grid;
+  gap: 8px;
   animation: rcIn 0.2s ease-out;
+}
+.UI2 .rc-stage {
+  order: 4;
+  flex: 1 1 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0 !important;
+}
+.UI2 .rc-quick {
+  order: 5;
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.UI2 .rc-bar {
+  order: 6;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 4px 0;
 }
 @keyframes rcIn {
   from {
     opacity: 0;
   }
 }
-.UI2 .rc-has {
-  position: absolute;
-  top: 7px;
-  right: 10px;
-  font:
-    500 12px/14px system-ui,
-    sans-serif !important;
-  color: #fff !important;
-  pointer-events: none;
-}
-.UI2 .rc-has[hidden] {
-  display: none;
-}
-/* the next thing to fill */
-.UI2 [data-next='name'] .rc-pick > [for='rcName'],
-.UI2 [data-next='amount'] [for='rcAmount'] {
-  border-color: #0a84ff !important;
-}
-.UI2 .rc-r1 .rc-cell {
-  height: 54px !important;
-}
-.UI2 .rc-r1 .rc-cell input {
-  font-size: 18px !important;
-}
-.UI2 .rc-r1 .rc-cell > span {
-  font-size: 12px !important;
-}
-.UI2 .rc-r3 {
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-.UI2 .rc-r4 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.UI2 .rc-r5 {
-  grid-template-columns: minmax(0, 1fr) 122px;
-}
-.UI2 .rc-rest {
-  display: grid;
-  gap: 6px;
-}
-.UI2 .rc-rest[hidden] {
-  display: none;
-}
-/* what is nearly always the same, said in one bar; a tap opens it */
-.UI2 .rc-fold {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 44px !important;
-  min-width: 0;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 10px !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  background: #1c1c1e !important;
-  box-shadow: none !important;
-  color: #d1d1d6 !important;
-  font:
-    400 15px/20px system-ui,
-    sans-serif !important;
-  text-align: left;
-  cursor: pointer;
-}
-.UI2 .rc-fold span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.UI2 .rc-fold[data-todo='1'] {
-  color: #ffb340 !important;
-}
-.UI2 .rc-fold svg {
-  flex: none;
-  width: 20px;
-  height: 20px !important;
-  color: #aeaeb2;
-  transition: transform 0.2s;
-}
-.UI2 .rc-fold[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .UI2 .rc-fold svg {
-    transition: none;
-  }
-}
-.UI2 .rc-pick {
-  position: relative;
-  min-width: 0;
-}
+/* ---------- a field ---------- */
 .UI2 .rc-cell {
   position: relative;
   box-sizing: border-box;
@@ -209,17 +145,25 @@
   background: #1c1c1e !important;
   cursor: text;
 }
-.UI2 .rc-cell:focus-within {
-  border-color: #0a84ff !important;
+.UI2 .rc-cell:focus-within,
+.UI2 [data-next='name'] [for='rcName'] {
+  border-color: #0a84ff !important; /* in use, or the next one to fill (the amount: its row of buttons) */
 }
 .UI2 .rc-cell > span {
-  font-size: 11px !important;
+  overflow: hidden;
+  font-size: 12px !important;
   font-weight: 500;
-  line-height: 14px;
+  line-height: 15px;
+  white-space: nowrap;
   color: #aeaeb2 !important;
 }
-.UI2 .rc-cell :is(input, select, b) {
+.UI2 .rc-cell em {
+  font: inherit !important;
+  color: #fff !important;
+}
+.UI2 .rc-cell :is(textarea, input, select, b) {
   box-sizing: border-box;
+  display: block;
   width: 100%;
   min-width: 0;
   height: 24px !important;
@@ -229,6 +173,7 @@
   border: 0 !important;
   border-radius: 0 !important;
   outline: 0;
+  overflow: hidden !important;
   background: none !important;
   box-shadow: none !important;
   color: #fff !important;
@@ -237,8 +182,13 @@
     400 16px/24px system-ui,
     sans-serif !important;
   text-align: left;
-  text-overflow: ellipsis;
+  white-space: pre !important;
+  resize: none;
   opacity: 1 !important;
+}
+/* a name longer than its box fades out; while it is typed all of it can be reached */
+.UI2 .rc-cell textarea:not(:focus) {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 8px), transparent);
 }
 .UI2 .rc-cell select {
   appearance: none;
@@ -247,16 +197,15 @@
 .UI2 .rc-cell select option {
   background: #1c1c1e !important;
 }
-.UI2 .rc-cell input::placeholder {
+.UI2 .rc-cell textarea::placeholder {
   color: #8e8e93 !important;
   opacity: 1 !important;
 }
-.UI2 .rc-cell :is(input, select):disabled {
+.UI2 .rc-cell :is(textarea, input, select):disabled {
   color: #c7c7cc !important;
 }
 .UI2 .rc-date > b {
   pointer-events: none;
-  white-space: nowrap;
 }
 .UI2 .rc-date > input {
   position: absolute;
@@ -265,23 +214,125 @@
   opacity: 0 !important;
   cursor: pointer;
 }
-/* the place of the receipt asks for the next thing */
-.UI2 .rc-stage :is(.rc-ask, .rc-paper)[hidden] {
-  display: none;
+.UI2 .rc-r1 .rc-cell {
+  height: 54px !important;
 }
-.UI2 .rc-ask {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+.UI2 .rc-r1 textarea {
+  font-size: 18px !important;
+}
+.UI2 .rc-pick {
+  position: relative;
+  min-width: 0;
+}
+.UI2 .rc-pick:has(> .rc-x:not([hidden])) > .rc-cell {
+  padding-right: 38px !important;
+}
+.UI2 .rc-r3 {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.UI2 .rc-r4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+/* ---------- buttons ---------- */
+.UI2 .rc-x,
+.UI2 .rc-ic,
+.UI2 .rc-fold,
+.UI2 .rc-side,
+.UI2 .rc-quick button,
+.UI2 .rc-tiles button,
+.UI2 .rc-bar button {
+  box-sizing: border-box;
+  min-width: 0;
   min-height: 0 !important;
-  overflow: hidden auto;
-  animation: rcIn 0.2s ease-out;
-}
-.UI2 .rc-ask h3 {
-  flex: none;
   margin: 0 !important;
-  padding: 2px 2px 8px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #2c2c2e !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font:
+    500 15px/20px system-ui,
+    sans-serif !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.UI2 .rc-page button > svg {
+  flex: none;
+  display: block;
+  width: 24px;
+  height: 24px !important;
+  margin: 0 !important;
+}
+.UI2 .rc-x {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100% !important;
+  background: none !important;
+  color: #aeaeb2 !important;
+}
+.UI2 .rc-x > svg {
+  width: 18px;
+  height: 18px !important;
+}
+.UI2 .rc-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px !important;
+  border-radius: 10px !important;
+}
+.UI2 .rc-side {
+  flex: none;
+  width: 82px; /* Saving… and ✓ Saved fit: nothing moves */
+  height: 44px !important;
+  border-radius: 10px !important;
+}
+.UI2 .rc-side[data-bad='1'] {
+  color: #ff7a72 !important;
+}
+/* what is nearly always the same, said in one bar; a tap opens it */
+.UI2 .rc-fold {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 44px !important;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  background: #1c1c1e !important;
+  color: #d1d1d6 !important;
+  font-weight: 400 !important;
+  text-align: left;
+}
+.UI2 .rc-fold span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.UI2 .rc-fold[data-todo='1'] {
+  color: #ffb340 !important;
+}
+.UI2 .rc-fold > svg {
+  width: 20px;
+  height: 20px !important;
+  color: #aeaeb2;
+  transition: transform 0.2s;
+}
+.UI2 .rc-fold[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.UI2 .rc-line h3 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 !important;
   overflow: hidden;
   font:
     600 18px/24px system-ui,
@@ -289,29 +340,159 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.UI2 .rc-page[data-ask='1'] :is(.rc-fold, #rcMore),
+.UI2 .rc-page:not([data-ask='1']) :is(.rc-line h3, #rcSeek),
+.UI2 .rc-page[data-find='1'] #rcSeek {
+  display: none;
+}
+/* six amounts, each as wide as its number needs (1,000,000 too) */
+.UI2 .rc-quick button {
+  display: grid;
+  flex: 1 1 auto;
+  place-content: center;
+  height: 48px !important;
+  min-width: 36px;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  text-align: center;
+}
+.UI2 .rc-quick b {
+  overflow: hidden;
+  font:
+    600 15px/19px system-ui,
+    sans-serif !important;
+  text-overflow: ellipsis;
+}
+.UI2 .rc-quick small {
+  font:
+    500 11px/13px system-ui,
+    sans-serif !important;
+  color: #fff !important;
+}
+.UI2 [data-next='amount'] .rc-quick button {
+  border-color: #0a84ff !important;
+}
+.UI2 .rc-quick button[aria-pressed='true'] {
+  background: #0a3d73 !important;
+}
+.UI2 .rc-page:not([data-quick]) .rc-quick,
+.UI2 .rc-page[data-quick=''] .rc-quick,
+.UI2 .rc-page[data-ask='1'] .rc-quick {
+  display: none;
+}
+/* the bar */
+.UI2 .rc-bar button {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px !important;
+  padding: 0 8px !important;
+  overflow: hidden;
+  border-radius: 14px !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+.UI2 .rc-bar button > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.UI2 .rc-bar .rc-main {
+  background: #0066e0 !important;
+}
+.UI2 .rc-bar .rc-go {
+  flex-grow: 1.15;
+}
+.UI2 .rc-bar .rc-round {
+  flex: none;
+  width: 50px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+.UI2 .rc-bar .rc-down > svg {
+  width: 20px;
+  height: 20px !important;
+}
+/* the ways to a new donor: an icon and a small word */
+.UI2 .rc-bar .rc-way {
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  width: 68px;
+  padding: 0 !important;
+  font:
+    500 11px/14px system-ui,
+    sans-serif !important;
+}
+.UI2 .rc-page:not([data-ask='1']) .rc-way,
+.UI2 .rc-page[data-find='1'] .rc-way,
+.UI2 .rc-page[data-ask='1'] .rc-down,
+.UI2 .rc-page:not([data-tel='1']) .rc-tel {
+  display: none;
+}
+/* somebody without a number: its box in the bar, Download is its icon */
+.UI2 .rc-bar .rc-tel {
+  flex: 2.2 1 0;
+  height: 50px !important;
+  animation: rcIn 0.2s ease-out;
+}
+.UI2 .rc-page[data-tel='1'] .rc-down {
+  flex: none;
+  width: 50px;
+  padding: 0 !important;
+}
+.UI2 .rc-page[data-tel='1'] .rc-down > span {
+  position: absolute;
+  width: 1px;
+  height: 1px !important;
+  clip-path: inset(50%);
+}
+.UI2 :is(.rc-page, .rc-crop) button:disabled {
+  opacity: 0.5 !important;
+  cursor: default;
+}
+.UI2 :is(.rc-page, .rc-crop) button:active:not(:disabled) {
+  opacity: 0.7 !important;
+}
+.UI2 :is(.rc-page, .rc-crop) button:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 2px;
+}
+/* ---------- who gave ---------- */
+.UI2 .rc-ask {
+  align-self: stretch;
+  width: 100%;
+  min-height: 0 !important;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+  animation: rcIn 0.2s ease-out;
+}
 .UI2 .rc-tiles {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, 30%), 1fr));
   grid-auto-rows: 54px;
   gap: 8px;
+  padding-bottom: 14px;
+}
+.UI2 .rc-tiles:empty::before {
+  content: attr(data-none);
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  font-size: 15px;
+  color: #aeaeb2;
 }
 .UI2 .rc-tiles button {
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-width: 0;
   height: 100% !important;
-  min-height: 0 !important;
-  margin: 0 !important;
   padding: 0 12px !important;
-  border: 0 !important;
   border-radius: 12px !important;
   background: #1c1c1e !important;
-  box-shadow: none !important;
-  color: #fff !important;
   text-align: left;
-  cursor: pointer;
 }
 .UI2 .rc-tiles :is(b, small) {
   display: block;
@@ -330,178 +511,19 @@
     sans-serif !important;
   color: #aeaeb2 !important;
 }
-.UI2 .rc-tiles .rc-new b {
-  color: #5eb0ff !important;
-}
-/* six amounts, always in their place; each as wide as its number needs (1,000,000 too) */
-.UI2 .rc-quick {
-  display: flex;
-  gap: 6px;
-}
-.UI2 .rc-quick button {
-  box-sizing: border-box;
-  display: grid;
-  flex: 1 1 auto;
-  place-content: center;
-  height: 48px !important;
-  min-width: 36px;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  background: #2c2c2e !important;
-  box-shadow: none !important;
-  color: #fff !important;
-  text-align: center;
-  cursor: pointer;
-}
-.UI2 .rc-quick b {
-  font:
-    600 15px/19px system-ui,
-    sans-serif !important;
-}
-.UI2 .rc-quick small {
-  font:
-    500 11px/13px system-ui,
-    sans-serif !important;
-  color: #fff !important;
-}
-.UI2 .rc-quick button[aria-pressed='true'] {
-  background: #0a3d73 !important;
-}
-.UI2 .rc-shot {
-  box-sizing: border-box;
-  height: 48px !important;
-  min-width: 0;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 2px !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  background: #2c2c2e !important;
-  box-shadow: none !important;
-  color: #fff !important;
-  font:
-    500 15px/20px system-ui,
-    sans-serif !important;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.UI2 .rc-shot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: #5eb0ff !important;
-}
-.UI2 .rc-r5 .rc-shot {
-  height: 44px !important;
-  font-size: 14px !important;
-}
-.UI2 .rc-shot svg {
-  flex: none;
-  width: 18px;
-  height: 18px !important;
-}
-.UI2 :is(.rc-page, .rc-crop) button:disabled {
-  opacity: 0.5 !important;
-  cursor: default;
-}
-.UI2 :is(.rc-page, .rc-crop) button:active:not(:disabled) {
-  opacity: 0.7 !important;
-}
-.UI2 :is(.rc-page, .rc-crop) button:focus-visible {
-  outline: 2px solid #0a84ff;
-  outline-offset: 2px;
-}
-.UI2 .rc-list {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 4px);
-  left: 0;
-  width: max(100%, min(300px, 100vw - 24px));
-  overflow: hidden;
-  border: 1px solid #48484a !important;
-  border-radius: 12px !important;
-  background: #2c2c2e !important;
-}
-.UI2 .rc-r3 .rc-list {
-  right: 0;
-  left: auto;
-}
-.UI2 .rc-list[hidden] {
-  display: none;
-}
-.UI2 .rc-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  height: 46px !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 12px !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: none !important;
-  color: #fff !important;
-  text-align: left;
-  cursor: pointer;
-}
-.UI2 .rc-list button + button {
-  border-top: 1px solid #48484a !important;
-}
-.UI2 .rc-list button:hover {
-  background: #3a3a3c !important;
-}
-.UI2 .rc-list b {
-  overflow: hidden;
-  font:
-    500 16px/22px system-ui,
-    sans-serif !important;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.UI2 .rc-list small {
-  flex: none;
-  font-size: 12px !important;
-  color: #aeaeb2 !important;
-}
-/* the note keeps its line, so nothing jumps when it comes */
-.UI2 .rc-note {
-  flex: none;
-  margin: 0 !important;
-  min-height: 24px !important;
-  padding-block: 3px;
-  font-size: 13px !important;
-  line-height: 18px;
-  text-align: center;
-  color: #aeaeb2 !important;
-}
-.UI2 .rc-note[data-kind='ok'] {
-  color: #fff !important;
-}
-.UI2 .rc-note[data-kind='warn'] {
-  color: #ffb340 !important;
-}
-.UI2 .rc-note[data-kind='err'] {
-  color: #ff7a72 !important;
-}
-.UI2 .rc-stage {
-  flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0 !important;
-}
+/* ---------- the receipt ---------- */
 .UI2 .rc-paper {
   position: relative;
   flex: none;
   overflow: hidden;
   border-radius: 8px !important;
   background: #e21b22 !important;
+  animation: rcIn 0.2s ease-out;
+}
+.UI2 .rc-sheet {
+  position: relative;
+  width: 100%;
+  transition: transform 0.2s ease-out;
 }
 .UI2 .rc-paper canvas {
   display: block;
@@ -519,7 +541,10 @@
   border: 0 !important;
   border-radius: 8px !important;
   background: none !important;
-  cursor: zoom-in;
+  cursor: pointer;
+}
+.UI2 .rc-page .rc-big:active {
+  opacity: 1 !important;
 }
 /* over the child's circle on the receipt (centre 274, 667 of 1080 x 1250) */
 .UI2 .rc-photo {
@@ -545,9 +570,6 @@
 .UI2 .rc-photo[data-has='1'] {
   background: none !important;
 }
-.UI2 .rc-photo[hidden] {
-  display: none;
-}
 .UI2 .rc-photo span {
   max-width: 40px;
   font:
@@ -555,54 +577,46 @@
     sans-serif !important;
   text-align: center;
 }
-.UI2 .rc-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-block: 10px 12px;
+.UI2 .rc-paper[data-part='1'] .rc-photo {
+  display: none;
 }
-.UI2 .rc-bar button {
+/* a note lies on the foot of the receipt, right above the buttons: nothing jumps, no button is covered */
+.UI2 .rc-note {
+  position: absolute;
+  z-index: 3;
+  bottom: 8px;
+  left: 50%;
   box-sizing: border-box;
-  flex: none;
-  height: 50px !important;
-  min-width: 0;
-  min-height: 0 !important;
+  width: max-content;
+  max-width: calc(100% - 40px);
   margin: 0 !important;
-  padding: 0 14px !important;
-  border: 0 !important;
-  border-radius: 14px !important;
-  background: #2c2c2e !important;
-  box-shadow: none !important;
+  padding: 7px 14px !important;
+  border: 1px solid #48484a !important;
+  border-radius: 12px !important;
+  background: #1c1c1e !important;
   color: #fff !important;
   font:
-    500 15px/20px system-ui,
+    500 14px/18px system-ui,
     sans-serif !important;
-  white-space: nowrap;
-  cursor: pointer;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: rcIn 0.2s ease-out;
 }
-.UI2 .rc-bar .rc-back {
-  width: 50px;
-  padding: 0 !important;
-  border-radius: 50% !important;
-}
-.UI2 .rc-back svg {
-  display: block;
-  width: 24px;
-  height: 24px !important;
-  margin: auto !important;
-}
-.UI2 .rc-bar .rc-go {
-  flex: 1 1 0;
-  overflow: hidden;
-  padding: 0 4px !important;
-  background: #0066e0 !important;
-  font-size: 17px !important;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-.UI2 .rc-bar .rc-down[hidden] {
+.UI2 .rc-note:empty {
   display: none;
+}
+.UI2 .rc-note[data-kind='warn'] {
+  color: #ffb340 !important;
+}
+.UI2 .rc-note[data-kind='err'] {
+  color: #ff7a72 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .UI2 :is(.rc-sheet, .rc-fold > svg) {
+    transition: none;
+  }
 }
 /* the list */
 .UI2 .rc-rows {
@@ -829,12 +843,39 @@
     sans-serif !important;
   cursor: pointer;
 }
+/* the keyboard is open on a phone: what is typed, the part of the receipt it changes, the quick answers, the buttons */
+@media (max-width: 599px) and (max-height: 500px) {
+  .UI2 dialog.rc-page {
+    padding-bottom: 8px !important;
+  }
+  .UI2 dialog.rc-page[open] {
+    gap: 6px;
+  }
+  .UI2 .rc-quick button {
+    height: 44px !important;
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-bar > * {
+    height: 48px !important;
+  }
+  .UI2 .rc-page[data-typing='1'] :is(.rc-line, .rc-round, .rc-photo),
+  .UI2 .rc-page[data-detail='1'] .rc-r1,
+  .UI2 .rc-page[data-detail='1']:not([data-quick='cases']) .rc-quick {
+    display: none;
+  }
+}
 @media (max-width: 359px) {
-  .UI2 dialog.rc-page > * {
+  .UI2 :is(dialog.rc-page, .rc-form) > * {
     padding-inline: 8px;
   }
   .UI2 .rc-cell {
-    padding-inline: 7px;
+    padding-inline: 7px !important;
+  }
+  .UI2 .rc-line {
+    gap: 6px;
+  }
+  .UI2 .rc-side {
+    width: 74px;
+    font-size: 14px !important;
   }
   .UI2 .rc-quick {
     gap: 4px;
@@ -846,66 +887,175 @@
     gap: 6px;
   }
   .UI2 .rc-bar button {
-    padding-inline: 10px;
+    font-size: 15px !important;
+  }
+  .UI2 .rc-bar .rc-way {
+    width: 60px;
+    font-size: 11px !important;
+  }
+  .UI2 .rc-page:not([data-tel='1']) .rc-down > svg {
+    display: none;
   }
 }
 @media (max-width: 299px) {
-  .UI2 .rc-bar button {
-    padding: 0 8px !important;
-    font-size: 14px !important;
-  }
   .UI2 .rc-quick b {
     font-size: 11.5px !important;
   }
-  .UI2 .rc-bar .rc-back {
+  .UI2 .rc-fold {
+    font-size: 13px !important;
+  }
+  .UI2 .rc-side {
+    width: 62px;
+    font-size: 13px !important;
+  }
+  .UI2 .rc-bar .rc-round,
+  .UI2 .rc-page[data-tel='1'] .rc-down {
     width: 44px;
-    padding: 0 !important;
-  }
-  /* room to spare: a phone's own letters can be wider */
-  .UI2 .rc-bar .rc-side {
-    padding: 0 6px !important;
-  }
-  .UI2 .rc-bar .rc-go {
-    padding: 0 2px !important;
-    font-size: 15px !important;
-  }
-  .UI2 .rc-r5 {
-    grid-template-columns: minmax(0, 1fr) 108px;
   }
 }
-/* tablet and computer: the fields in one row and the bar, so the receipt gets the height */
-@media (min-width: 600px) {
-  .UI2 .rc-form {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+/* a computer, or a phone on its side: the fields and buttons in one column, the receipt beside them, both together in
+   the middle of the screen */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 560px) {
+  .UI2 dialog.rc-page:not(.rc-hist) {
+    --rc-left: 360px;
+    padding: 12px !important;
+    overflow: hidden auto;
   }
-  .UI2 .rc-r1 {
-    grid-column: span 12;
+  .UI2 dialog.rc-page:not(.rc-hist)[open] {
+    display: grid;
+    grid-template-columns:
+      var(--rc-left)
+      min(100% - var(--rc-left) - 24px, (100dvh - 24px) * 0.864);
+    grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+    align-items: stretch;
+    justify-content: center;
+    gap: 12px 24px;
   }
-  .UI2 .rc-r5[data-tel='1'] {
-    grid-template-columns: minmax(0, 1fr) 200px 122px;
+  .UI2 :is(dialog.rc-page:not(.rc-hist), .rc-form) > * {
+    grid-column: 1;
+    max-width: none;
+    padding-inline: 0;
   }
-  .UI2 :is(.rc-r5, .rc-quick) {
-    grid-column: span 12;
+  .UI2 dialog.rc-page:not(.rc-hist) .rc-form > .rc-stage {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-items: flex-start;
   }
-  .UI2 .rc-rest {
-    grid-column: span 12;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  .UI2 .rc-form > .rc-quick {
+    order: 1;
+  }
+  .UI2 .rc-page[data-ask='1']:not([data-quick='']) .rc-quick {
+    display: flex;
+  }
+  .UI2 dialog.rc-hist > * {
+    max-width: 900px;
+  }
+}
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 560px) {
+  .UI2 dialog.rc-page:not(.rc-hist) {
+    --rc-left: 340px;
+    padding: 8px !important;
+  }
+  .UI2 .rc-page:not([data-tel='1']) .rc-down > svg {
+    display: none;
+  }
+  .UI2 dialog.rc-page:not(.rc-hist)[open] {
+    gap: 8px 16px;
   }
 }
 @media (min-width: 900px) {
-  .UI2 dialog.rc-page > * {
-    max-width: 900px;
+  .UI2 dialog.rc-page:not(.rc-hist) > .rc-top {
+    position: static;
+    width: auto;
+    height: auto !important;
+    min-height: 40px !important;
+    clip-path: none;
   }
-  .UI2 .rc-top {
-    min-height: 52px !important;
+  .UI2 .rc-form > .rc-quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .UI2 .rc-page[data-ask='1']:not([data-quick='']) .rc-quick {
+    display: grid;
   }
 }
-/* a short screen: slimmer fields, so the receipt stays big enough to read */
-@media (max-height: 600px) {
-  .UI2 :is(.rc-cell, .rc-r1 .rc-cell) {
-    height: 44px !important;
+/* room for whole names */
+@media (min-width: 900px) and (min-height: 641px) {
+  .UI2 .rc-r1 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .UI2 .rc-top {
-    min-height: 34px !important;
+  .UI2 .rc-r3 {
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+  }
+  .UI2 .rc-r3 [for='rcFor'] {
+    grid-column: 1 / -1;
+  }
+}
+/* from 1600 everything grows, as on the main screen */
+@media (min-width: 1600px) and (min-height: 800px) {
+  .UI2 dialog.rc-page:not(.rc-hist) {
+    --rc-left: 440px;
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-top h2 {
+    font-size: 22px !important;
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-top p {
+    font-size: 15px !important;
+  }
+  .UI2 .rc-r1 .rc-cell {
+    height: 66px !important;
+    padding-inline: 14px !important;
+  }
+  .UI2 .rc-r1 textarea {
+    height: 28px !important;
+    font-size: 21px !important;
+    line-height: 28px !important;
+  }
+  .UI2 .rc-cell > span {
+    font-size: 14px !important;
+    line-height: 18px;
+  }
+  .UI2 .rc-rest .rc-cell {
+    height: 58px !important;
+  }
+  .UI2 :is(.rc-ic, .rc-side, .rc-fold, .rc-quick button) {
+    height: 54px !important;
+    font-size: 17px !important;
+  }
+  .UI2 .rc-ic {
+    width: 54px;
+  }
+  .UI2 .rc-side {
+    width: 96px;
+  }
+  .UI2 .rc-quick b {
+    font-size: 18px !important;
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-bar > * {
+    height: 60px !important;
+  }
+  .UI2 .rc-bar .rc-round {
+    width: 60px;
+  }
+  .UI2 .rc-bar button {
+    font-size: 19px !important;
+  }
+  .UI2 .rc-bar .rc-way {
+    width: 84px;
+    font-size: 13px !important;
+  }
+  .UI2 .rc-line h3 {
+    font-size: 21px !important;
+  }
+  .UI2 .rc-tiles {
+    grid-auto-rows: 64px;
+  }
+  .UI2 .rc-tiles b {
+    font-size: 18px !important;
+  }
+  .UI2 .rc-tiles small {
+    font-size: 14px !important;
   }
 }

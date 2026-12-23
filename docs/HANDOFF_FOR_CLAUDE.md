@@ -33,6 +33,8 @@ Live site: https://129-225-68-143.sslip.io (Oracle). Repo: `wajhansx-png/givelif
 
 ## 4. What was built in this session (all live on main unless marked)
 
+> 2026-12-23: the 5 steps, the message steps and Build message described here are gone. Case setup (one page: Paste message, Add poster, Done; `case-setup.js`, `case_setup.py`) replaced them: see "CASE SETUP" in `CLAUDE.md`.
+
 **Case setup: 5 clear steps** (`case-run.js`, `new-ui.css`, `responsive.css`): Step 1 Amount, 2 Photo/Poster, 3 Group message, 4 Donor message, 5 Volunteers (optional). Each step: "Step N of 5" + **All steps** button, one white bar, one plain hint line, one big Next, Back on the right. **Case ready** screen at the end ("The case is ready" / "Almost ready" with what is missing), then "Choose where to send". Money screen removed. The second Build row on the Case page removed.
 
 **Message steps (Group and Donor)**: the message is shown as in WhatsApp. Under it: rewrite row **English · Urdu+Eng · Trigger · Style fix**, then tools row **Undo · Edit · Test · Paste · New**. Big **Looks good · Next**; after a change it says **Save & Next** (saves, checks rules, goes on; a warning first, second tap "Next anyway"). **Done** only closes the editor; **Save base / Save & Next** saves. **Back** asks "Leave?" before dropping unsaved text. **Undo** history (`remember`/`history`). A saved base shows on every screen (`message-base-saved` event + localStorage `givelife-base-saved`). Edit mode is keyboard-aware (Clear · Paste · Done). Volunteers: Finish or Skip this step.
@@ -45,11 +47,11 @@ Live site: https://129-225-68-143.sslip.io (Oracle). Repo: `wajhansx-png/givelif
 - `quality.py` (`fact_words`, `lost_facts`, `keep_rule`, `taste_problems`), `dm_variants.py` (`validate`, `fact_problem`, `repair`, `hook_line`, `_PAYMENT`, `_SAME_FACT`), `focus_bank.py` (`reject_reason`, `verified_items`), `message_styles.py`, `style_fix.py` (`fix(text, left, saved, kind)`; never joins bullets, keeps already-styled lines, keeps payment block).
 - Rules every writer follows: case facts (disease names, tests, treatment, body parts, months, amounts) survive; payment/signature/Reply Done/Quran verse lines never change; no never-words, no "gift", no invented facts, no fancy words; Roman Urdu not allowed in an English line; Urdu+English keeps a donor greeting and makes the hook Urdu.
 - Stress tests: `tests/test_injections.py`, `tests/test_injections_all.py` (17 message kinds x tools x 16 injected errors, 3000 random corruptions per run), plus `tests/test_focus_bank.py`, `tests/test_message_styles.py`, `tests/test_build_message.py`.
-- Browser tests (Playwright): `tests/e2e/prepare_full.spec.cjs`, `case_run.spec.cjs`, `build_message.spec.cjs`, `paste.spec.cjs`, `reader_actions.spec.cjs`. Last full run: 52 Case + 18 others pass; online CI 8/8 green; PR #372 merged and live.
+- Browser tests (Playwright): `case_setup.spec.cjs`, `case_setup_more.spec.cjs`, `case_setup_fit.spec.cjs`, `case_run.spec.cjs`, `paste.spec.cjs`, `reader_actions.spec.cjs`. Last full run: 52 Case + 18 others pass; online CI 8/8 green; PR #372 merged and live.
 
 ## 5. Where things live
 
-- `case-run.js`: whole Case page and steps (`STEP`, `NUMBERED`, `progress`, `caseReady`, `goNext`, `builderPage`/`GLBuild`, `openSheet`, `react`).
+- `case-run.js`: the Case page (sending plan, Needs you, Settings, Tools; `openSheet`). `case-setup.js` / `case_setup.py`: making and changing a case.
 - `new-ui.css` (`.UI2 dialog.case-sheet …`) and `responsive.css` (10-id prefix `html body.ui2:not(#a)…:not(#j)`; layout fixes per width band).
 - Poster step (Step 2): markup in `donors.js` (~line 590, `posterDialog`: title, `.poster-first` with `.poster-frame` image, text-goes-with toggle, extras list, `.donor-form-actions`); styles `new-ui.css` ~7760-8000 and `responsive.css` ~12170-12230.
 - Main message page: `focus-editor.js`, `new-ui.js`. Server: `server.py`, `case_run.py`.

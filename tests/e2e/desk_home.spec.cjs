@@ -80,6 +80,28 @@ for (const [w, h] of [
       await expect(page.locator(gone)).toBeHidden();
   });
 
+test('"Donors" is never cut by the number of people to DM', async ({ page }) => {
+  await open(page, 900, 700);
+  for (const width of [900, 1099, 1100, 1366, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const count of ['7 to DM', '412 to DM', '1240 to DM']) {
+      const r = await page.locator('.ui2-tab[data-tab="donors"]').evaluate((tab, text) => {
+        const [name, n] = [tab.querySelector('span'), tab.querySelector('.ui2-todm')];
+        n.textContent = text;
+        const right = (e) => e.getBoundingClientRect().right;
+        return {
+          cut: name.scrollWidth - name.clientWidth,
+          gap: n.getBoundingClientRect().left - right(name),
+          end: right(tab) - right(n),
+        };
+      }, count);
+      expect(r.cut, `${width} ${count}`).toBeLessThanOrEqual(0);
+      expect(r.gap, `${width} ${count}: air between them`).toBeGreaterThanOrEqual(3.5);
+      expect(r.end, `${width} ${count}: inside the button`).toBeGreaterThanOrEqual(3.5);
+    }
+  }
+});
+
 test('the pencil changes the money left right there, never in Chat', async ({ page }) => {
   await open(page);
   await page.locator('#leftChip').click();

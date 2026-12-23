@@ -917,6 +917,8 @@ function ui2Observe(run, options) {
     pictures:
       '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
     play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+    receipt:
+      '<path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z"/><path d="M9.5 8.5h5M9.5 12h5"/>',
     giki: '<circle cx="9" cy="8" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5a3.4 3.4 0 0 1 0 6.2M18 14.4a6 6 0 0 1 3 5.1"/>',
   };
   /* More: a bottom sheet in thumb reach (page 2). */
@@ -989,6 +991,13 @@ function ui2Observe(run, options) {
       grid.append(t);
     }
     tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
+    /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
+    grid.classList.toggle('has-receipt', !!window.GLReceipt);
+    if (window.GLReceipt) {
+      const t = tile('receipt', 'Receipt', '', () => window.GLReceipt.open());
+      t.id = 'ui2ReceiptTile';
+      t.classList.add('ui2-tile-receipt');
+    }
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
     for (const [n, id, to] of [
       ['Giki 1', 'ui2GikiTile', '/giki'],
@@ -1266,6 +1275,14 @@ function ui2Observe(run, options) {
     chips.setAttribute('aria-label', 'Quick commands');
     addChips(chips, $('histCmd'), ['Amount left', 'New wording', 'Send all']);
     form.before(chips);
+    /* Back: the Donors dock's round ‹, in the bottom row just left of the main action (owner: near the thumb). */
+    const back = $('histMain');
+    if (back) {
+      back.innerHTML =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+      back.setAttribute('aria-label', 'Back');
+      chips.lastElementChild.before(back);
+    }
     /* Money left sits in the chat header (tap = type a new amount) */
     const head = document.querySelector('#hist > header'),
       left = $('leftChip');
@@ -1288,15 +1305,29 @@ function ui2Observe(run, options) {
       hist = $('hist'),
       log = $('histLog');
     if (vv && hist) {
+      /* Some phones shrink the whole page when the keyboard opens (innerHeight too), so the keyboard is the drop
+         from the tallest height seen at this width, not innerHeight - vv.height. */
+      let baseH = Math.max(innerHeight, vv.height),
+        baseW = innerWidth;
       const fit = () => {
+        if (innerWidth !== baseW) {
+          baseW = innerWidth;
+          baseH = Math.max(innerHeight, vv.height);
+        }
+        baseH = Math.max(baseH, innerHeight, vv.height);
         hist.style.setProperty('--ui2-hist-vvh', Math.round(vv.height) + 'px');
-        const kb = innerHeight - vv.height > 120;
+        const typing =
+            document.activeElement === $('histCmd') && matchMedia('(pointer: coarse)').matches,
+          kb = baseH - vv.height > 120 || (typing && baseH - vv.height > 60);
         if (kb !== hist.classList.contains('ui2-kb')) {
           hist.classList.toggle('ui2-kb', kb);
           if (kb && log) log.scrollTop = log.scrollHeight;
         }
       };
       vv.addEventListener('resize', fit);
+      addEventListener('resize', fit);
+      hist.addEventListener('focusin', fit);
+      hist.addEventListener('focusout', () => setTimeout(fit, 120));
       fit();
     }
   }
@@ -2161,6 +2192,14 @@ function ui2Observe(run, options) {
       }
     };
     document.addEventListener('selectionchange', () => {
+      // typing in a field of another page: asking for the selection would make the browser measure on every key
+      const at = document.activeElement;
+      if (
+        at?.matches('input, textarea') &&
+        !page.contains(at) &&
+        !page.hasAttribute('data-ui2-sel')
+      )
+        return;
       const sel = getSelection();
       const on = sel.rangeCount > 0 && !sel.isCollapsed && ed.contains(sel.anchorNode);
       clearTimeout(hideTimer);

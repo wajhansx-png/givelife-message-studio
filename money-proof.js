@@ -520,7 +520,15 @@
     const L = lines
       .filter((l) => l && l.text && l.bbox)
       .map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() }));
-    const out = { amount: 0, sure: false, tid: '', receiver: '', hide: [], found: false };
+    const out = {
+      amount: 0,
+      sure: false,
+      tid: '',
+      receiver: '',
+      sender: '',
+      hide: [],
+      found: false,
+    };
     const after = (l, re) =>
       l.text
         .replace(re, '')
@@ -572,6 +580,10 @@
       const lab = L[si];
       out.found = true;
       const rest = after(lab, SENT);
+      // the sender's name, for the donor's own receipt (receipts.js); it stays on this phone
+      const who = (/[a-z]{3}/i.test(rest) ? rest : L[si + 1]?.text || '').replace(/[^a-z .]/gi, '');
+      if (/[a-z]{3}/i.test(who) && !LABEL.test(who))
+        out.sender = who.replace(/\s+/g, ' ').trim().slice(0, 60);
       if (rest.replace(/[^a-z0-9]/gi, '').length >= 3) {
         const cut =
           lab.bbox.x0 +
@@ -620,6 +632,13 @@
     } catch (_) {
       return [];
     }
+  };
+
+  /* a payment screenshot for a donor's receipt: amount, ID, names and all its lines. Read on this phone only. */
+  window.GLReadPayment = async (blob) => {
+    const pic = await loadPicture(blob);
+    const lines = await withTime(readLines(pic), 40000);
+    return { ...readReceipt(lines, pic.width, pic.height), lines: lines.map((l) => l.text || '') };
   };
 
   /* ---------- the check sheet: one screenshot at a time ---------- */

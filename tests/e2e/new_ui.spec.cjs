@@ -118,7 +118,7 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
         .map((t) => t.textContent),
     }));
     expect(fit).toEqual({ scroll: 0, bad: [] });
-    await expect(sheet.locator('.ui2-tile')).toHaveCount(10);
+    await expect(sheet.locator('.ui2-tile')).toHaveCount(11);
     await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
     await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
     // the Giki tile: its own colour, and it opens /giki
@@ -263,7 +263,7 @@ test("/new computer: today's message and the send controls share one centered co
   await expect(page.locator('#ui2Tabs [data-tab="chat"]')).toBeVisible();
   await page.locator('#ui2Tabs [data-tab="chat"]').click();
   await expect(page.locator('#hist')).toBeVisible();
-  await page.locator('#histClose').click();
+  await page.locator('#histMain').click();
   await open(page, '/new', 390);
   await page.waitForTimeout(900);
   await expect(page.locator('#messageFocus')).toBeHidden();
@@ -866,7 +866,7 @@ test('/new on-screen Back leaves no stale history entry, so the phone Back never
   await page.evaluate(() => window.history.pushState({ marker: 1 }, '', location.pathname + '#/'));
   await page.evaluate(() => window.history.replaceState({ marker: 1 }, '', location.pathname));
   for (const [tab, back] of [
-    ['chat', '#histClose'],
+    ['chat', '#histMain'],
     ['donors', '#dpBack'], // phone (< 600px): ‹ in the donors dock
     ['card', '#focusBack'],
   ]) {
@@ -897,23 +897,28 @@ test('/new phone: tapping anywhere on the Auto row switches Auto', async ({ page
   await page.mouse.click(box.x + 20, box.y + box.height / 2); // switch it back
 });
 
-test('/new phone: Chat has one Back at the top right, money left beside it, and three quick buttons', async ({
+test('/new phone: Chat has one round Back in the bottom row, left of Send all', async ({
   page,
 }) => {
   await open(page, '/new#/chat', 390);
   await expect(page.locator('#hist')).toBeVisible();
   await expect(page.locator('#hist > header')).toBeVisible();
-  await expect(page.locator('#histMain')).toBeHidden(); // no second Back in the middle
-  await expect(page.locator('#ui2HistLeft')).toContainText('left');
+  await expect(page.locator('#histClose')).toBeHidden(); // one Back only: the low one
   await expect(page.locator('#ui2HistChips .ui2-chip')).toHaveText([
     'Amount left',
     'New wording',
     'Send all',
   ]);
-  const back = await page.locator('#histClose').boundingBox();
-  expect(back.y).toBeLessThan(80);
-  expect(back.x).toBeGreaterThan(200); // right-thumb reach (the owner's new Chat design)
-  await page.locator('#histClose').click();
+  const back = await page.locator('#ui2HistChips #histMain').boundingBox(); // in the bottom row, not floating
+  const send = await page.locator('#ui2HistChips .ui2-chip').last().boundingBox();
+  expect(Math.abs(back.y - send.y)).toBeLessThanOrEqual(1);
+  expect(back.x + back.width).toBeLessThanOrEqual(send.x);
+  const vp = page.viewportSize();
+  expect(back.y).toBeGreaterThan(vp.height * 0.55); // low, in the thumb zone
+  expect(back.x + back.width).toBeGreaterThan(vp.width * 0.7); // right-thumb reach
+  expect(back.x + back.width).toBeLessThanOrEqual(vp.width * 0.85); // not on the bent-thumb edge
+  expect(back.height).toBeGreaterThanOrEqual(44);
+  await page.locator('#histMain').click();
   await expect(page.locator('#hist')).toBeHidden();
 });
 

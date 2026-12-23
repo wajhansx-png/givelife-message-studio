@@ -1,7 +1,10 @@
 /* Donation receipt (receipts.py): More -> Receipt.
 
-   One screen: the fields on top, the receipt itself below, live. Name (a saved donor fills in the first name and the
-   number), amount (four quick amounts), date (today), from, for (the open case), WhatsApp, how it was paid + its ID.
+   One screen: the fields on top, the receipt itself below, live. In front only two things to fill: name (tap it: the
+   people DMed last; a saved donor fills in the first name and the number) and amount (four quick amounts, his usual one
+   among them). WhatsApp comes only for a new donor. The next thing to fill has a blue edge. What is nearly always the same
+   is filled in by itself and sits under one bar that says it: date (today), from (the name), for (the open case), how
+   it was paid + its ID (kept with the receipt, not drawn on it).
    Screenshot reads all of that from the donor's payment picture, on this phone only.
    Saved by itself while typing. Send asks one thing, "Is the money in your account?", because the receipt says
    Received; then it goes once. A receipt that went out is locked: Fix a mistake cancels it and opens a new one. */
@@ -15,13 +18,16 @@
     return n;
   };
   const W = 1080;
-  const GREEN = '#158348';
-  const INK = '#141821';
-  const GREY = '#5f6372';
+  const H = 1249;
+  const GREEN = '#148447';
+  const RED = '#d61920';
+  const RED_MID = '#ef9a9f';
+  const RED_SOFT = '#fceced';
+  const INK = '#141823';
+  const GREY = '#5f6472';
   const DAY = 864e5;
   const DRAFT = 'givelife-receipt-draft';
   const QUICK = [500, 1000, 2000, 5000];
-  const VERSE = 'أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ';
   const money = (n) => Number(n || 0).toLocaleString('en-US');
   const iso = (d) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -36,12 +42,6 @@
   const nice = (s) => {
     const d = asDate(s);
     return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' }).slice(0, 3)} ${d.getFullYear()}`;
-  };
-  const nextMonth = (s) => {
-    const d = asDate(s);
-    return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleString('en-US', {
-      month: 'long',
-    });
   };
   const keyOf = (t) =>
     String(t || '')
@@ -88,10 +88,11 @@
     `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><input id="${id}" autocomplete="off" enterkeyhint="next" ${attrs}></label>`;
   page.innerHTML = `<header class="rc-top"><h2 id="rcTitle" tabindex="-1" autofocus>Receipt</h2><p id="rcSaved" role="status" aria-live="polite"></p></header>
 <form class="rc-form" id="rcForm" novalidate>
-<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Donor" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div></div>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"')}</div>
-<div class="rc-row rc-r2">${cell('rcAmount', 'Amount (Rs)', 'inputmode="numeric" maxlength="10" placeholder="2,000"')}<div class="rc-quick" role="group" aria-label="Quick amounts">${QUICK.map((n) => `<button type="button" data-n="${n}">${money(n)}</button>`).join('')}</div></div>
-<div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
-<div class="rc-row rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" placeholder="Optional"')}<button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
+<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Who gave?" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div><em class="rc-has" id="rcHas" hidden>Saved number ✓</em></div>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"', 'rc-tel')}</div>
+<div class="rc-row rc-r2">${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" placeholder="Type"')}<div class="rc-quick" role="group" aria-label="Quick amounts"></div></div>
+<div class="rc-row rc-r5"><button type="button" class="rc-fold" id="rcFold" aria-expanded="false" aria-controls="rcRest"><span id="rcFoldText"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
+<div class="rc-rest" id="rcRest" hidden><div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
+<div class="rc-row rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" placeholder="Optional"')}</div></div>
 </form>
 <p class="rc-note" id="rcNote" role="status" aria-live="polite"></p>
 <div class="rc-stage" id="rcStage"><div class="rc-paper" id="rcPaper"><canvas id="rcCanvas" role="img" aria-label="The receipt"></canvas><button type="button" class="rc-big" id="rcBig" aria-label="See the receipt bigger"></button><button type="button" class="rc-photo" id="rcPhoto"><span></span></button></div></div>
@@ -161,7 +162,6 @@
         ['Poppins GL', '500', 'poppins-500'],
         ['Poppins GL', '600', 'poppins-600'],
         ['Poppins GL', '700', 'poppins-700'],
-        ['Hadith GL', '500', 'hadith'],
       ].map(async ([family, weight, file]) => {
         const f = new FontFace(family, `url(/fonts/${file}.woff2)`, { weight });
         document.fonts.add(await f.load());
@@ -211,6 +211,8 @@
     c.stroke();
   }
   function logo(c) {
+    c.save();
+    c.transform(0.9, 0, 0, 0.9, 17.1, 15.5);
     c.strokeStyle = '#0a0a0a';
     c.lineWidth = 14;
     c.beginPath();
@@ -234,7 +236,7 @@
     const w = c.measureText('GiveLife').width;
     c.save();
     c.translate(181, 106);
-    c.scale(206 / w, 1);
+    c.scale(210 / w, 1);
     c.fillStyle = '#0a0a0a';
     c.fillText('Give', 0, 0);
     c.fillStyle = '#e31e26';
@@ -242,17 +244,40 @@
     c.restore();
     c.fillStyle = '#0a0a0a';
     font(c, 14.5, 600);
-    let x = 215;
+    let x = 217;
     for (const ch of 'FOUNDATION') {
       c.fillText(ch, x, 138);
       x += c.measureText(ch).width + 4.9;
     }
+    c.restore();
   }
-  /* The owner's receipt (sample of 22 Dec 2026), the same places and sizes on its 1080 px sheet. */
+  const disc = (c, x, y, r, color) => {
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fillStyle = color;
+    c.fill();
+  };
+  const block = (c, x, y, w, h, r, color) => {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fillStyle = color;
+    c.fill();
+  };
+  /* pieces of one line side by side, centred on x; too wide = all of them smaller, never cut */
+  function pieces(c, parts, x, y, size, max) {
+    font(c, size, 700);
+    while (size > 20 && c.measureText(parts.map((p) => p[0]).join('')).width > max)
+      font(c, --size, 700);
+    x -= c.measureText(parts.map((p) => p[0]).join('')).width / 2;
+    c.textAlign = 'left';
+    for (const [text, color] of parts) {
+      c.fillStyle = color;
+      c.fillText(text, x, y);
+      x += c.measureText(text).width;
+    }
+  }
+  /* The owner's receipt (his picture of 23 Dec 2026), the same places, sizes and colours on its 1080 x 1249 sheet. */
   function draw(cv, r) {
-    const paid = [r.method, r.tid && 'ID ' + r.tid].filter(Boolean).join(' · ');
-    const more = paid ? 46 : 0;
-    const H = 1280 + more;
     if (cv.width !== W || cv.height !== H) {
       cv.width = W;
       cv.height = H;
@@ -261,147 +286,157 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.lineCap = c.lineJoin = 'round';
     c.textBaseline = 'alphabetic';
-    c.fillStyle = '#fff';
+    // the card with its red top
+    c.fillStyle = '#ebebe9';
     c.fillRect(0, 0, W, H);
-    const rule = (y) => {
-      c.fillStyle = '#e3e4e9';
-      c.fillRect(70, y, 940, 2);
-    };
+    c.save();
+    c.beginPath();
+    c.roundRect(28, 28, 1024, 1193, 34);
+    c.clip();
+    c.fillStyle = '#fff';
+    c.fillRect(28, 28, 1024, 1193);
+    c.fillStyle = RED;
+    c.fillRect(28, 28, 1024, 12);
+    c.fillStyle = '#f6f6f4';
+    c.fillRect(28, 168, 1024, 228);
+    c.restore();
     logo(c);
     c.textAlign = 'right';
-    line(c, 'Donation receipt', 1010, 94, 32, 500, GREY, 420);
-    line(c, r.number || 'GL-000000', 1010, 139, 36, 700, INK, 420);
-    rule(171);
+    line(c, 'Donation receipt', 1000, 92, 28, 500, GREY, 420);
+    line(c, r.number || 'GL-000000', 1000, 136, 34, 700, INK, 420);
     c.textAlign = 'center';
-    line(c, 'Rs ' + money(r.amount), 540, 315, 142, 700, INK, 920, 60);
+    line(c, 'Rs ' + (r.amount ? money(r.amount) : '…'), 540, 291, 124, 700, INK, 940, 60);
     // ✓ Received  23 Dec 2026, centred as one
-    font(c, 36, 600);
+    font(c, 36, 700);
     const got = c.measureText('Received').width;
     font(c, 36, 500);
     const day = nice(r.date);
-    const all = 54 + got + 24 + c.measureText(day).width;
-    let x = 540 - all / 2;
-    tick(c, x + 21, 382, 21.5, 5);
+    const x = 540 - (55 + got + 12 + c.measureText(day).width) / 2;
+    tick(c, x + 21, 351, 21, 6);
     c.textAlign = 'left';
-    line(c, 'Received', x + 54, 395, 36, 600, GREEN, 400);
-    line(c, day, x + 54 + got + 24, 395, 36, 500, GREY, 400);
-    c.textAlign = 'center';
+    line(c, 'Received', x + 55, 362, 36, 700, GREEN, 400);
+    line(c, day, x + 55 + got + 12, 362, 36, 500, GREY, 400);
     const what = r.for
       ? /['’]s\b|\b(treatment|surgery|operation|medicines?|food|zakat|sadqa|sadaqah|fund)\b/i.test(
           r.for,
         )
         ? r.for
         : r.for + "'s treatment"
-      : '';
-    line(c, `From ${r.from || '…'}${what ? ', for ' + what : ''}`, 540, 461, 43, 500, INK, 940, 26);
-    if (paid) line(c, paid, 540, 506, 28, 500, GREY, 900);
-    c.translate(0, more);
-    rule(495);
+      : 'A child in need';
+    for (const [label, value, y] of [
+      ['From', r.from || '…', 458],
+      ['For', what, 531],
+    ]) {
+      line(c, label, 80, y, 36, 500, GREY, 250);
+      line(c, value, 350, y, 36, 700, INK, 650);
+      c.fillStyle = '#edeef0';
+      c.fillRect(80, y + 23, 920, 2);
+    }
     // the child helped now -> the next one
     const pic = photo(r.photo);
-    c.save();
-    c.beginPath();
-    c.arc(310, 620, 104, 0, 7);
-    c.fillStyle = '#d9efe3';
-    c.fill();
-    c.clip();
-    if (pic) c.drawImage(pic, 206, 516, 208, 208);
-    else {
-      c.fillStyle = GREEN; // no photo yet: a heart
+    disc(c, 270, 693, 104, RED_SOFT);
+    if (pic) {
+      c.save();
       c.beginPath();
-      c.moveTo(310, 672);
-      c.bezierCurveTo(232, 616, 258, 566, 288, 572);
-      c.bezierCurveTo(302, 575, 308, 586, 310, 594);
-      c.bezierCurveTo(312, 586, 318, 575, 332, 572);
-      c.bezierCurveTo(362, 566, 388, 616, 310, 672);
+      c.arc(270, 693, 103, 0, 7);
+      c.clip();
+      c.drawImage(pic, 167, 590, 206, 206);
+      c.restore();
+    } else {
+      c.fillStyle = RED; // no photo yet: a heart
+      c.beginPath();
+      c.moveTo(270, 747);
+      c.bezierCurveTo(192, 691, 218, 641, 248, 647);
+      c.bezierCurveTo(262, 650, 268, 661, 270, 669);
+      c.bezierCurveTo(272, 661, 278, 650, 292, 647);
+      c.bezierCurveTo(322, 641, 348, 691, 270, 747);
       c.fill();
     }
-    c.restore();
     c.beginPath();
-    c.arc(310, 620, 106, 0, 7);
-    c.strokeStyle = GREEN;
-    c.lineWidth = 8;
+    c.arc(270, 693, 103.5, 0, 7);
+    c.strokeStyle = INK;
+    c.lineWidth = 7;
     c.stroke();
-    c.beginPath();
-    c.arc(400, 710, 36, 0, 7);
-    c.fillStyle = '#fff';
-    c.fill();
-    tick(c, 400, 710, 30, 7);
-    c.strokeStyle = '#c7c9d4';
     c.lineWidth = 6;
     c.beginPath();
-    c.moveTo(445, 620);
-    c.lineTo(638, 620);
-    c.moveTo(619, 600);
-    c.lineTo(639, 620);
-    c.lineTo(619, 640);
+    c.moveTo(469, 692);
+    c.lineTo(605, 692);
+    c.moveTo(589, 678);
+    c.lineTo(606, 692);
+    c.lineTo(589, 706);
     c.stroke();
-    c.beginPath();
-    c.arc(770, 620, 110, 0, 7);
-    c.fillStyle = '#fecd40';
-    c.fill();
+    disc(c, 810, 693, 104, RED_SOFT);
+    disc(c, 810, 667, 40.5, RED_MID);
     c.save();
     c.beginPath();
-    c.arc(770, 620, 102, 0, 7);
+    c.arc(810, 693, 98, 0, 7);
+    c.clip();
+    disc(c, 810, 799, 78, RED_MID);
+    c.restore();
+    c.save();
+    c.beginPath();
+    c.arc(810, 693, 102.5, 0, Math.PI * 2);
+    c.lineCap = 'butt';
+    c.setLineDash([16, 12]);
+    c.strokeStyle = RED;
+    c.lineWidth = 7;
+    c.stroke();
+    c.restore();
+    const child = (r.for || '').replace(/['’]s\b.*$/, '').trim() || 'a child';
+    pieces(c, [['You helped ' + child, INK]], 270, 842, 34, 400);
+    pieces(
+      c,
+      [
+        ['Next child ', INK],
+        ['needs help', RED],
+      ],
+      810,
+      842,
+      34,
+      400,
+    );
+    // the hadith
+    c.textAlign = 'center';
+    const HADITH = 'The deeds Allah loves most are regular, even if small.';
+    line(c, HADITH, 540, 912, 34, 700, INK, 926);
+    line(c, 'Sahih Muslim 783', 540, 949, 26, 500, GREY, 860);
+    // the ask
+    block(c, 80, 978, 920, 92, 46, RED);
+    block(c, 249, 993, 108, 63, 14, '#fff');
+    c.textAlign = 'left';
+    line(c, 'Your', 136, 1039, 42, 700, '#fff', 110);
+    line(c, 'can answer a parent’s dua', 371, 1039, 42, 700, '#fff', 580);
+    c.textAlign = 'center';
+    line(c, 'YES', 303, 1039, 42, 700, RED, 90);
+    c.fillStyle = '#e5e7e6';
+    c.fillRect(80, 1094, 920, 2);
+    // who signs, and where to find us
+    c.textAlign = 'left';
+    line(c, 'Wajdan Khan', 80, 1146, 32, 700, INK, 500);
+    line(c, 'Founder, GiveLife', 80, 1183, 25, 500, GREY, 500);
+    line(c, 'givelife_foundation_', 699, 1144, 28, 500, INK, 301);
+    line(c, 'GiveLife Foundation', 699, 1184, 28, 500, INK, 301);
+    c.strokeStyle = INK;
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.roundRect(658.3, 1123.3, 24.4, 24.4, 7.5);
+    c.stroke();
+    c.beginPath();
+    c.arc(670.5, 1135.5, 6, 0, 7);
+    c.stroke();
+    disc(c, 677.6, 1128.4, 1.7, INK);
+    disc(c, 670.5, 1174.5, 15.5, INK);
+    c.save();
+    c.beginPath();
+    c.arc(670.5, 1174.5, 15.6, 0, 7);
     c.clip();
     c.fillStyle = '#fff';
-    c.beginPath();
-    c.arc(770, 594, 40, 0, 7);
-    c.arc(770, 730, 80, 0, 7);
-    c.fill();
+    c.fill(
+      new Path2D(
+        'M667.7 1191v-11.8h-4.3v-4.8h4.3v-3.4c0-4.200 2.500-6.500 6.300-6.500 1.500 0 2.900.2 3.700.3v4.100h-2.100c-2 0-2.700 1.100-2.700 2.500v3h4.600l-.8 4.800h-3.800v11.800z',
+      ),
+    );
     c.restore();
-    const month = nextMonth(r.date);
-    const child = (r.for || '').replace(/['’]s\b.*$/, '').trim() || 'A child';
-    line(
-      c,
-      r.date === (r.made || today()) ? 'You helped today' : 'You helped',
-      310,
-      776,
-      34,
-      500,
-      GREY,
-      420,
-    );
-    line(c, child, 310, 827, 43, 700, INK, 420, 26);
-    line(c, 'Needs help in ' + month, 770, 776, 34, 500, GREY, 440);
-    line(c, 'A new child', 770, 827, 43, 700, INK, 420);
-    // the hadith
-    c.fillStyle = '#edf6f1';
-    c.beginPath();
-    c.roundRect(70, 858, 940, 212, 28);
-    c.fill();
-    c.fillStyle = GREEN;
-    c.direction = 'rtl';
-    c.font = '500 52px "Hadith GL", "Noto Naskh Arabic", serif';
-    c.fillText(VERSE, 540, 932, 880);
-    c.direction = 'ltr';
-    line(
-      c,
-      'The deeds Allah loves most are the regular ones, even if small.',
-      540,
-      1001,
-      28.5,
-      700,
-      INK,
-      892,
-    );
-    line(
-      c,
-      'Prophet Muhammad (peace be upon him), Sahih Muslim 783',
-      540,
-      1048,
-      26.5,
-      500,
-      GREY,
-      860,
-    );
-    // the ask
-    c.fillStyle = GREEN;
-    c.beginPath();
-    c.roundRect(100, 1088, 880, 114, 57);
-    c.fill();
-    line(c, `Help in ${month}? Reply YES`, 540, 1163, 52, 700, '#fff', 800);
-    line(c, 'Received by Wajdan Khan, Founder', 540, 1248, 29, 500, GREY, 800);
   }
   const shown = () => ({
     ...rec,
@@ -433,8 +468,6 @@
     const paper = $('rcPaper');
     paper.style.width = Math.floor(canvas.width * k) + 'px';
     paper.style.height = Math.floor(canvas.height * k) + 'px';
-    paper.style.setProperty('--shift', (canvas.height - 1280) / canvas.height);
-    paper.style.setProperty('--tall', canvas.height);
   }
   new ResizeObserver(() => page.open && rec && fit()).observe($('rcStage'));
   const asBlob = (type = 'image/jpeg') => new Promise((ok) => canvas.toBlob(ok, type, 0.95));
@@ -455,11 +488,42 @@
   }
 
   /* ---------- the form ---------- */
+  /* four amounts; what this donor usually gives takes the place of the one closest to it */
+  function quick() {
+    const d = donor();
+    const usual = Math.round(Number(d?.name_amount || d?.normal_amount || 0));
+    const list = [...QUICK];
+    if (usual >= 100 && usual <= 1e7 && !list.includes(usual)) {
+      const far = (n) => Math.abs(Math.log(n / usual));
+      list[list.indexOf([...QUICK].sort((a, b) => far(a) - far(b))[0])] = usual;
+    }
+    const box = page.querySelector('.rc-quick');
+    if (box.dataset.list === String(list)) return;
+    box.dataset.list = String(list);
+    box.replaceChildren(
+      ...list.map((n) => {
+        const b = make('button', '', money(n));
+        b.type = 'button';
+        b.dataset.n = n;
+        return b;
+      }),
+    );
+  }
+  /* the WhatsApp box only for somebody whose number the app does not have */
+  function askPhone() {
+    const saved = !!rec?.donor_id;
+    const ask = !saved && !!(F.phone.value.trim() || (F.name.value.trim() && $('rcDonors').hidden));
+    page.querySelector('.rc-r1').dataset.tel = ask ? '1' : '';
+    $('rcHas').hidden = !saved;
+  }
   function buttons() {
     const v = now();
     const out = locked();
     page.dataset.state = rec?.state || 'draft';
     for (const f of Object.values(F)) f.disabled = out || busy;
+    quick();
+    askPhone();
+    page.dataset.next = out ? '' : !v.name ? 'name' : !v.amount ? 'amount' : '';
     for (const b of page.querySelectorAll('.rc-quick button')) {
       b.disabled = out || busy;
       b.setAttribute('aria-pressed', String(Number(b.dataset.n) === v.amount));
@@ -511,14 +575,33 @@
     F.tid.value = r.tid || '';
     dateText();
   }
-  const dateText = () =>
-    ($('rcDateText').textContent =
-      (F.date.value || today()) === today() ? 'Today' : nice(F.date.value).replace(/ \d+$/, ''));
+  function dateText() {
+    const day =
+      (F.date.value || today()) === today() ? 'Today' : nice(F.date.value).replace(/ \d+$/, '');
+    $('rcDateText').textContent = day;
+    // the bar says what is under it, so it is only opened to change something
+    const v = now();
+    $('rcFoldText').textContent = [
+      day,
+      v.for ? 'for ' + v.for : 'Add child',
+      fromTouched && v.from !== v.name && 'from ' + v.from,
+      v.method,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    $('rcFold').dataset.todo = v.for ? '' : '1';
+  }
+  function fold(open) {
+    $('rcRest').hidden = !open;
+    $('rcFold').setAttribute('aria-expanded', String(open));
+  }
+  $('rcFold').onclick = () => fold($('rcRest').hidden);
   function show(r) {
     rec = r;
     warn = null;
     fromTouched = !!r.from && r.from !== r.name;
     fill(r);
+    fold(false);
     note(
       r.note || (r.state === 'uncertain' ? 'Not confirmed. Check the WhatsApp chat.' : ''),
       r.note || r.state === 'uncertain' ? 'err' : '',
@@ -625,15 +708,28 @@
     F.amount.value = n ? money(Math.min(n, 1e7)) : '';
     touched();
   });
-  F.name.addEventListener('input', () => {
+  F.name.addEventListener('input', (e) => {
     if (rec.donor_id) {
       rec.donor_id = ''; // another name: the saved donor's number no longer belongs to it
       F.phone.value = '';
     }
+    if (e.inputType === 'insertFromPaste') splitNumber();
     if (!fromTouched) F.from.value = F.name.value;
     suggest();
     touched();
   });
+  /* "Ali 0300 1234567" in the name (a contact pasted or typed): the number goes to its own box */
+  function splitNumber() {
+    const m = F.name.value.match(/\+?\d[\d\s()-]{8,}\d/);
+    if (!m || rec.donor_id) return false;
+    F.phone.value = m[0].trim();
+    F.name.value = F.name.value
+      .replace(m[0], ' ')
+      .replace(/[\s:,-]+/g, ' ')
+      .trim();
+    if (!fromTouched) F.from.value = F.name.value;
+    return true;
+  }
   F.from.addEventListener('input', () => {
     fromTouched = !!F.from.value.trim();
     touched();
@@ -658,9 +754,13 @@
   $('rcForm').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
-    const open = e.target.closest('.rc-pick')?.querySelector('.rc-list:not([hidden]) button');
-    if (open && e.target === F.name) return void open.click();
-    const all = Object.values(F).filter((f) => !f.disabled);
+    if (e.target === F.name) {
+      // only one saved donor fits: that one. More than one: never guess who gave
+      const fits = [...$('rcDonors').querySelectorAll('button:not(.rc-new)')];
+      if (!$('rcDonors').hidden && now().name && fits.length === 1) return void fits[0].click();
+      hide($('rcDonors'), F.name);
+    }
+    const all = Object.values(F).filter((f) => !f.disabled && f.offsetParent);
     const order = [F.name, F.phone, F.amount, F.date, F.from, F.for, F.method, F.tid].filter((f) =>
       all.includes(f),
     );
@@ -687,13 +787,17 @@
     );
     box.hidden = !rows.length;
     input.setAttribute('aria-expanded', String(!!rows.length));
+    askPhone();
   }
   const hide = (box, input) => {
     box.hidden = true;
     input.setAttribute('aria-expanded', 'false');
+    askPhone();
   };
   function suggest() {
     const q = keyOf(F.name.value);
+    if (rec.donor_id) return hide($('rcDonors'), F.name);
+    if (!q) return likely();
     const hits = q
       ? donors
           .filter((d) => (' ' + keyOf(d.name)).includes(' ' + q))
@@ -704,6 +808,36 @@
       $('rcDonors'),
       F.name,
       hits.map((d) => [d.name, d.has_number ? 'Saved number' : 'No number', () => pick(d)]),
+    );
+    if (!hits.length) return;
+    const b = make('button', 'rc-new', 'New donor');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      hide($('rcDonors'), F.name);
+      F.phone.focus();
+    });
+    $('rcDonors').append(b);
+  }
+  /* nothing typed yet: the five people DMed last who have no receipt today, the likeliest to have paid */
+  function likely() {
+    const done = new Set(
+      view.items.filter((r) => r.date === today() && r.state !== 'void').map((r) => keyOf(r.name)),
+    );
+    const when = (d) => Number(d.last_sent_at) || 0;
+    const ago = (d) => {
+      const h = (Date.now() / 1000 - when(d)) / 3600;
+      return h < 1 ? 'DMed just now' : h < 48 ? `DMed ${Math.floor(h)}h ago` : 'Saved number';
+    };
+    choices(
+      $('rcDonors'),
+      F.name,
+      donors
+        .filter((d) => d.has_number && !done.has(keyOf(d.name)))
+        .sort((a, b) => when(b) - when(a) || (b.important || 0) - (a.important || 0))
+        .slice(0, 5)
+        .map((d) => [d.name, ago(d), () => pick(d)]),
     );
   }
   function pick(d) {
@@ -733,13 +867,20 @@
       ]),
     );
   }
-  F.name.addEventListener('focus', suggest);
+  F.name.addEventListener('focus', () => {
+    if (rec.donor_id) F.name.select(); // one key replaces a wrong pick
+    if (F.name.value.trim()) suggest();
+  });
+  F.name.addEventListener('click', () => !F.name.value.trim() && suggest());
   F.for.addEventListener('focus', () => {
     F.for.select();
     const names = [...new Set(cases.map((c) => c.name))].filter((n) => n !== F.for.value);
     if (names.length > 0) suggestCases();
   });
-  F.name.addEventListener('blur', () => hide($('rcDonors'), F.name));
+  F.name.addEventListener('blur', () => {
+    hide($('rcDonors'), F.name);
+    if (!locked() && splitNumber()) touched();
+  });
   F.for.addEventListener('blur', () => hide($('rcCases'), F.for));
 
   /* ---------- the payment screenshot fills the form (read on this phone; never uploaded) ---------- */

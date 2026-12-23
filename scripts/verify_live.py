@@ -28,7 +28,11 @@ def wanted(ref: str, name: str) -> str:
         ["git", "show", f"{ref}:{name}"], check=True, capture_output=True
     ).stdout.decode("utf-8")
     text = text.replace("\r", "")
-    return text.replace(".UI2", NEW_UI_PREFIX) if name == "new-ui.css" else text
+    return (
+        text.replace(".UI2", NEW_UI_PREFIX)
+        if name in ("new-ui.css", "giki.css", "receipts.css")
+        else text
+    )
 
 
 def served(site: str, name: str) -> str:

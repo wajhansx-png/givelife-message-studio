@@ -78,6 +78,7 @@ test('a rejected single send releases its lock so controls can be used again', a
   let notices = 0;
   const ctx = {
     sendPending: false,
+    firstLook: async () => true, // the message of a new case was seen
     document: { activeElement: null },
     el: () => ({ children: [] }),
     page: { querySelectorAll: () => [] },

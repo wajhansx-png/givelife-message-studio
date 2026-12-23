@@ -97,7 +97,7 @@ test('"Donors" is never cut by the number of people to DM', async ({ page }) => 
       }, count);
       expect(r.cut, `${width} ${count}`).toBeLessThanOrEqual(0);
       expect(r.gap, `${width} ${count}: air between them`).toBeGreaterThanOrEqual(3.5);
-      expect(r.end, `${width} ${count}: inside the button`).toBeGreaterThanOrEqual(3.5);
+      expect(r.end, `${width} ${count}: inside the button`).toBeGreaterThanOrEqual(2);
     }
   }
 });

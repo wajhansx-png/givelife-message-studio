@@ -32,10 +32,13 @@ test('phone: a few taps, live, saved by itself, one question, sent once, then lo
   await open(page);
   await expect(page.locator('#rcDateText')).toHaveText('Today');
   await expect(page.locator('#rcGo')).toBeDisabled();
-  // in front only what changes every time; the rest waits under one bar that says it
-  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(3);
+  // two things to fill, name and amount; the rest waits under one bar that says it
+  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(2);
+  await expect(page.locator('#rcPage')).toHaveAttribute('data-next', 'name');
   await expect(page.locator('#rcFoldText')).toHaveText(/^Today · /);
   await page.fill('#rcName', 'Ali Raza');
+  await expect(page.locator('#rcPhone')).toBeVisible(); // a new donor: now the number is asked
+  await expect(page.locator('#rcPage')).toHaveAttribute('data-next', 'amount');
   await openBar(page);
   await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(8);
   await expect(page.locator('#rcFrom')).toHaveValue('Ali Raza'); // From follows the name…
@@ -131,6 +134,47 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
   await expect
     .poll(async () => (await list()).find((r) => r.amount === 3500)?.photo)
     .toMatch(/^\w{32}$/);
+});
+
+test('three taps: Name, the donor DMed last, his usual amount; a pasted contact splits itself', async ({
+  page,
+}) => {
+  await page.route('**/donors?tab=all', async (route) => {
+    const r = await route.fetch();
+    const d = await r.json();
+    d.items = d.items.filter((x) => x.has_number).slice(0, 6);
+    d.items.forEach((x, i) => (x.last_sent_at = Date.now() / 1000 - 3600 * (i === 3 ? 2 : 50 + i)));
+    d.items[3].name_amount = 1500;
+    await route.fulfill({ response: r, json: d });
+  });
+  await open(page);
+  await page.locator('#rcName').click();
+  const rows = page.locator('#rcDonors button');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText('DMed 2h ago');
+  const name = await rows.first().locator('b').textContent();
+  await rows.first().click();
+  await expect(page.locator('#rcName')).toHaveValue(name);
+  await expect(page.locator('#rcHas')).toBeVisible();
+  await expect(page.locator('#rcPhone')).toBeHidden(); // the app has the number
+  await expect(page.locator('#rcAmount')).toBeFocused();
+  await page.locator('.rc-quick button', { hasText: '1,500' }).click();
+  await expect(page.locator('#rcGo')).toHaveText(/^Send/);
+  await expect(page.locator('#rcGo')).toBeEnabled();
+
+  // another person: the old number never stays with the new name
+  await page.locator('#rcName').click();
+  await page.keyboard.type('Demo');
+  await expect(rows.last()).toHaveText('New donor');
+  await page.keyboard.press('Enter'); // several fit: nobody is picked by itself
+  await expect(page.locator('#rcName')).toHaveValue('Demo');
+  await expect(page.locator('#rcHas')).toBeHidden();
+  await expect(page.locator('#rcPhone')).toBeFocused();
+  await expect(page.locator('#rcPhone')).toHaveValue('');
+  await page.fill('#rcName', 'Omar Khan 0300 7654321');
+  await page.locator('#rcName').blur();
+  await expect(page.locator('#rcName')).toHaveValue('Omar Khan');
+  await expect(page.locator('#rcPhone')).toHaveValue('0300 7654321');
 });
 
 test('Back closes one step and the typed receipt is still there', async ({ page }) => {

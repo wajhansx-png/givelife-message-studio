@@ -1,7 +1,8 @@
 /* Donation receipt (receipts.py): More -> Receipt.
 
-   One screen: the fields on top, the receipt itself below, live. In front only what changes every time: name (a saved
-   donor fills in the first name and the number), WhatsApp, amount (four quick amounts). What is nearly always the same
+   One screen: the fields on top, the receipt itself below, live. In front only two things to fill: name (tap it: the
+   people DMed last; a saved donor fills in the first name and the number) and amount (four quick amounts, his usual one
+   among them). WhatsApp comes only for a new donor. The next thing to fill has a blue edge. What is nearly always the same
    is filled in by itself and sits under one bar that says it: date (today), from (the name), for (the open case), how
    it was paid + its ID (kept with the receipt, not drawn on it).
    Screenshot reads all of that from the donor's payment picture, on this phone only.
@@ -87,8 +88,8 @@
     `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><input id="${id}" autocomplete="off" enterkeyhint="next" ${attrs}></label>`;
   page.innerHTML = `<header class="rc-top"><h2 id="rcTitle" tabindex="-1" autofocus>Receipt</h2><p id="rcSaved" role="status" aria-live="polite"></p></header>
 <form class="rc-form" id="rcForm" novalidate>
-<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Donor" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div></div>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"')}</div>
-<div class="rc-row rc-r2">${cell('rcAmount', 'Amount (Rs)', 'inputmode="numeric" maxlength="10" placeholder="2,000"')}<div class="rc-quick" role="group" aria-label="Quick amounts">${QUICK.map((n) => `<button type="button" data-n="${n}">${money(n)}</button>`).join('')}</div></div>
+<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Who gave?" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div><em class="rc-has" id="rcHas" hidden>Saved number ✓</em></div>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"', 'rc-tel')}</div>
+<div class="rc-row rc-r2">${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" placeholder="Type"')}<div class="rc-quick" role="group" aria-label="Quick amounts"></div></div>
 <div class="rc-row rc-r5"><button type="button" class="rc-fold" id="rcFold" aria-expanded="false" aria-controls="rcRest"><span id="rcFoldText"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
 <div class="rc-rest" id="rcRest" hidden><div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
 <div class="rc-row rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" placeholder="Optional"')}</div></div>
@@ -304,7 +305,7 @@
     line(c, 'Donation receipt', 1000, 92, 28, 500, GREY, 420);
     line(c, r.number || 'GL-000000', 1000, 136, 34, 700, INK, 420);
     c.textAlign = 'center';
-    line(c, 'Rs ' + money(r.amount), 540, 291, 124, 700, INK, 940, 60);
+    line(c, 'Rs ' + (r.amount ? money(r.amount) : '…'), 540, 291, 124, 700, INK, 940, 60);
     // ✓ Received  23 Dec 2026, centred as one
     font(c, 36, 700);
     const got = c.measureText('Received').width;
@@ -487,11 +488,42 @@
   }
 
   /* ---------- the form ---------- */
+  /* four amounts; what this donor usually gives takes the place of the one closest to it */
+  function quick() {
+    const d = donor();
+    const usual = Math.round(Number(d?.name_amount || d?.normal_amount || 0));
+    const list = [...QUICK];
+    if (usual >= 100 && usual <= 1e7 && !list.includes(usual)) {
+      const far = (n) => Math.abs(Math.log(n / usual));
+      list[list.indexOf([...QUICK].sort((a, b) => far(a) - far(b))[0])] = usual;
+    }
+    const box = page.querySelector('.rc-quick');
+    if (box.dataset.list === String(list)) return;
+    box.dataset.list = String(list);
+    box.replaceChildren(
+      ...list.map((n) => {
+        const b = make('button', '', money(n));
+        b.type = 'button';
+        b.dataset.n = n;
+        return b;
+      }),
+    );
+  }
+  /* the WhatsApp box only for somebody whose number the app does not have */
+  function askPhone() {
+    const saved = !!rec?.donor_id;
+    const ask = !saved && !!(F.phone.value.trim() || (F.name.value.trim() && $('rcDonors').hidden));
+    page.querySelector('.rc-r1').dataset.tel = ask ? '1' : '';
+    $('rcHas').hidden = !saved;
+  }
   function buttons() {
     const v = now();
     const out = locked();
     page.dataset.state = rec?.state || 'draft';
     for (const f of Object.values(F)) f.disabled = out || busy;
+    quick();
+    askPhone();
+    page.dataset.next = out ? '' : !v.name ? 'name' : !v.amount ? 'amount' : '';
     for (const b of page.querySelectorAll('.rc-quick button')) {
       b.disabled = out || busy;
       b.setAttribute('aria-pressed', String(Number(b.dataset.n) === v.amount));
@@ -552,7 +584,7 @@
     $('rcFoldText').textContent = [
       day,
       v.for ? 'for ' + v.for : 'Add child',
-      v.from !== v.name && 'from ' + v.from,
+      fromTouched && v.from !== v.name && 'from ' + v.from,
       v.method,
     ]
       .filter(Boolean)
@@ -676,15 +708,28 @@
     F.amount.value = n ? money(Math.min(n, 1e7)) : '';
     touched();
   });
-  F.name.addEventListener('input', () => {
+  F.name.addEventListener('input', (e) => {
     if (rec.donor_id) {
       rec.donor_id = ''; // another name: the saved donor's number no longer belongs to it
       F.phone.value = '';
     }
+    if (e.inputType === 'insertFromPaste') splitNumber();
     if (!fromTouched) F.from.value = F.name.value;
     suggest();
     touched();
   });
+  /* "Ali 0300 1234567" in the name (a contact pasted or typed): the number goes to its own box */
+  function splitNumber() {
+    const m = F.name.value.match(/\+?\d[\d\s()-]{8,}\d/);
+    if (!m || rec.donor_id) return false;
+    F.phone.value = m[0].trim();
+    F.name.value = F.name.value
+      .replace(m[0], ' ')
+      .replace(/[\s:,-]+/g, ' ')
+      .trim();
+    if (!fromTouched) F.from.value = F.name.value;
+    return true;
+  }
   F.from.addEventListener('input', () => {
     fromTouched = !!F.from.value.trim();
     touched();
@@ -709,8 +754,12 @@
   $('rcForm').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
-    const open = e.target.closest('.rc-pick')?.querySelector('.rc-list:not([hidden]) button');
-    if (open && e.target === F.name) return void open.click();
+    if (e.target === F.name) {
+      // only one saved donor fits: that one. More than one: never guess who gave
+      const fits = [...$('rcDonors').querySelectorAll('button:not(.rc-new)')];
+      if (!$('rcDonors').hidden && now().name && fits.length === 1) return void fits[0].click();
+      hide($('rcDonors'), F.name);
+    }
     const all = Object.values(F).filter((f) => !f.disabled && f.offsetParent);
     const order = [F.name, F.phone, F.amount, F.date, F.from, F.for, F.method, F.tid].filter((f) =>
       all.includes(f),
@@ -738,13 +787,17 @@
     );
     box.hidden = !rows.length;
     input.setAttribute('aria-expanded', String(!!rows.length));
+    askPhone();
   }
   const hide = (box, input) => {
     box.hidden = true;
     input.setAttribute('aria-expanded', 'false');
+    askPhone();
   };
   function suggest() {
     const q = keyOf(F.name.value);
+    if (rec.donor_id) return hide($('rcDonors'), F.name);
+    if (!q) return likely();
     const hits = q
       ? donors
           .filter((d) => (' ' + keyOf(d.name)).includes(' ' + q))
@@ -755,6 +808,36 @@
       $('rcDonors'),
       F.name,
       hits.map((d) => [d.name, d.has_number ? 'Saved number' : 'No number', () => pick(d)]),
+    );
+    if (!hits.length) return;
+    const b = make('button', 'rc-new', 'New donor');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      hide($('rcDonors'), F.name);
+      F.phone.focus();
+    });
+    $('rcDonors').append(b);
+  }
+  /* nothing typed yet: the five people DMed last who have no receipt today, the likeliest to have paid */
+  function likely() {
+    const done = new Set(
+      view.items.filter((r) => r.date === today() && r.state !== 'void').map((r) => keyOf(r.name)),
+    );
+    const when = (d) => Number(d.last_sent_at) || 0;
+    const ago = (d) => {
+      const h = (Date.now() / 1000 - when(d)) / 3600;
+      return h < 1 ? 'DMed just now' : h < 48 ? `DMed ${Math.floor(h)}h ago` : 'Saved number';
+    };
+    choices(
+      $('rcDonors'),
+      F.name,
+      donors
+        .filter((d) => d.has_number && !done.has(keyOf(d.name)))
+        .sort((a, b) => when(b) - when(a) || (b.important || 0) - (a.important || 0))
+        .slice(0, 5)
+        .map((d) => [d.name, ago(d), () => pick(d)]),
     );
   }
   function pick(d) {
@@ -784,13 +867,20 @@
       ]),
     );
   }
-  F.name.addEventListener('focus', suggest);
+  F.name.addEventListener('focus', () => {
+    if (rec.donor_id) F.name.select(); // one key replaces a wrong pick
+    if (F.name.value.trim()) suggest();
+  });
+  F.name.addEventListener('click', () => !F.name.value.trim() && suggest());
   F.for.addEventListener('focus', () => {
     F.for.select();
     const names = [...new Set(cases.map((c) => c.name))].filter((n) => n !== F.for.value);
     if (names.length > 0) suggestCases();
   });
-  F.name.addEventListener('blur', () => hide($('rcDonors'), F.name));
+  F.name.addEventListener('blur', () => {
+    hide($('rcDonors'), F.name);
+    if (!locked() && splitNumber()) touched();
+  });
   F.for.addEventListener('blur', () => hide($('rcCases'), F.for));
 
   /* ---------- the payment screenshot fills the form (read on this phone; never uploaded) ---------- */

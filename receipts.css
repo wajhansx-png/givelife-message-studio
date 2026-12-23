@@ -46,7 +46,7 @@
   min-height: 40px !important;
 }
 .UI2 .rc-top h2 {
-  outline: 0;
+  outline: 0 !important;
   margin: 0 !important;
   font-size: 17px !important;
   font-weight: 600;
@@ -70,8 +70,51 @@
   display: grid;
   gap: 6px;
 }
-.UI2 .rc-r1 {
+.UI2 .rc-r1[data-tel='1'] {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.UI2 .rc-r1:not([data-tel='1']) .rc-tel {
+  display: none !important;
+}
+.UI2 .rc-tel {
+  animation: rcIn 0.2s ease-out;
+}
+@keyframes rcIn {
+  from {
+    opacity: 0;
+  }
+}
+.UI2 .rc-has {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  font:
+    500 12px/14px system-ui,
+    sans-serif !important;
+  color: #4cd471 !important;
+  pointer-events: none;
+}
+.UI2 .rc-has[hidden] {
+  display: none;
+}
+/* the next thing to fill */
+.UI2 [data-next='name'] .rc-pick > [for='rcName'],
+.UI2 [data-next='amount'] [for='rcAmount'] {
+  border-color: #0a84ff !important;
+}
+.UI2 :is(.rc-r1, .rc-r2) :is(.rc-cell, .rc-quick button) {
+  height: 54px !important;
+}
+.UI2 :is(.rc-r1, .rc-r2) .rc-cell input {
+  font-size: 18px !important;
+}
+.UI2 :is(.rc-r1, .rc-r2) .rc-cell > span {
+  font-size: 12px !important;
+}
+@media (min-width: 360px) {
+  .UI2 .rc-r2 .rc-quick button {
+    font-size: 16px !important;
+  }
 }
 .UI2 .rc-r2 {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
@@ -306,6 +349,11 @@
 }
 .UI2 .rc-list button:hover {
   background: #3a3a3c !important;
+}
+.UI2 .rc-list .rc-new {
+  justify-content: center;
+  height: 46px !important;
+  color: #5eb0ff !important;
 }
 .UI2 .rc-list b {
   overflow: hidden;
@@ -738,7 +786,8 @@
 }
 /* a short screen: slimmer fields, so the receipt stays big enough to read */
 @media (max-height: 600px) {
-  .UI2 :is(.rc-cell, .rc-quick button) {
+  .UI2 :is(.rc-cell, .rc-quick button),
+  .UI2 :is(.rc-r1, .rc-r2) :is(.rc-cell, .rc-quick button) {
     height: 44px !important;
   }
   .UI2 .rc-top {

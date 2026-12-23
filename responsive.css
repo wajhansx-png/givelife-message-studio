@@ -26346,3 +26346,33 @@ html
     background: #1f2c33 !important;
   }
 }
+/* the side bar under 1600px: "Donors" is never cut by its "412 to DM" (the count comes closer to the name) */
+@media (min-width: 900px) and (max-width: 1599.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='donors']
+    > span {
+    flex: none !important;
+    margin-right: -8px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='donors']
+    > .ui2-todm {
+    flex: none !important;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='donors']
+    > .ui2-todm {
+    font-size: 12px;
+  }
+}

@@ -237,12 +237,12 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
   ]);
   // Edit: the exact text, Save, and it is on the page
   await tools.getByRole('button', { name: 'Edit' }).click();
-  await expect(page.locator('#suText')).toHaveValue(story('Aon', 20000));
+  await expect(page.locator('#suText')).toContainText('Now his head is 7.6 cm bigger.');
   await page.locator('#suText').fill(story('Aon', 20000).replace('7.6 cm', '8 cm'));
   await go(page).click();
   await expect(msg).toContainText('8 cm bigger');
   await expect(tools.locator('.su-sht')).toContainText('Saved');
-  expect((await setup()).texts.group).toContain('8 cm bigger');
+  expect((await setup()).texts.group).toBe(story('Aon', 20000).replace('7.6 cm', '8 cm'));
   // Undo is there for a few seconds
   await tools.getByRole('button', { name: 'Undo' }).click();
   await expect(msg).toContainText('7.6 cm bigger');

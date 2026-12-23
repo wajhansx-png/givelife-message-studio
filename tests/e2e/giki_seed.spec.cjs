@@ -103,7 +103,7 @@ for (const [width, height] of [
   });
 }
 
-for (const width of [320, 360, 390, 412, 768, 1280]) {
+for (const width of [320, 340, 360, 390, 412, 768, 1280]) {
   test(`every name is shown in full on one line and the buttons line up at ${width}px`, async ({
     page,
   }) => {

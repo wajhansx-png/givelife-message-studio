@@ -120,6 +120,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.UI2 .su .su-sb {
+  display: none; /* a computer has room for it */
+}
 .UI2 .su .su-nm {
   flex: 0 1 auto;
   display: flex;
@@ -666,8 +669,185 @@
   font-size: 16px !important;
   line-height: 23px;
 }
-.UI2 .su:is([data-at='edit'], [data-at='box']) .su-md {
+.UI2 .su[data-at='box'] .su-md {
   padding: 14px 14px 0;
+}
+
+/* ---- the edit screen (WaEdit in format-toolbar.js): the message as people see it, whole; a tap on a word changes it.
+   Every line has the same letters: a different size or colour would be written into the text when two lines join. ---- */
+.UI2 .su[data-at='edit'] .su-md {
+  padding: 14px 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 34px 0;
+  -webkit-mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 12px), transparent);
+  mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 12px), transparent);
+}
+.UI2 .su .wa-ed {
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  min-height: 0;
+  margin: auto 0 0; /* short messages sit low, near the thumb and the keyboard */
+  padding: 0.8em 1.1em 0.9em;
+  border: 0;
+  border-radius: 18px;
+  background: #005c4b;
+  color: #eef4f2;
+  caret-color: #fff;
+  cursor: text;
+  font-size: var(--su-e, 16px);
+  font-weight: 400;
+  line-height: 1.42;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  isolation: isolate;
+  outline: 0 !important;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-tap-highlight-color: transparent;
+}
+.UI2 .su .wa-ed > div {
+  position: relative;
+  min-height: 1.42em;
+}
+.UI2 .su .wa-ed :is(strong, b) {
+  font-weight: 700;
+}
+.UI2 .su .wa-ed :is(em, i) {
+  font-style: italic;
+}
+/* an empty line is a small gap, until the cursor is in it */
+.UI2 .su .wa-ed > .gap:not(.on) {
+  height: 0.62em;
+  min-height: 0;
+  overflow: hidden;
+}
+.UI2 .su .wa-ed > .rule {
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0.6;
+}
+.UI2 .su .wa-ed > [data-b] {
+  padding-inline-start: 1em;
+}
+.UI2 .su .wa-ed > [data-b]::before {
+  content: '•';
+  position: absolute;
+  inset-inline-start: 0.1em;
+}
+/* the line the buttons work on */
+.UI2 .su .wa-ed > div::after {
+  content: '';
+  position: absolute;
+  inset: -0.2em -0.6em;
+  z-index: -1;
+  border-radius: 9px;
+  background: #0f7563;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.UI2 .su .wa-ed > .on:not(.gap)::after {
+  opacity: 1;
+}
+.UI2 .su .wa-ed ::selection {
+  background: #5fd3b0;
+  color: #00261f;
+}
+.UI2 .su .wa-ed ::highlight(wa-lost) {
+  color: #ffb454;
+}
+/* its tools: over the button; with the keyboard open one bar with Save, right on the keyboard */
+.UI2 .su[data-at='edit'] .su-rw {
+  height: 48px;
+}
+.UI2 .su .su-fx {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+.UI2 .su .su-fb {
+  display: grid;
+  place-items: center;
+  flex: 0 1 52px;
+  height: 48px;
+  border-radius: 14px;
+  color: #e9edef !important;
+  font-size: 20px;
+  transition: background 0.16s;
+}
+.UI2 .su .su-fb :is(b, em) {
+  font-weight: 750;
+  line-height: 24px;
+}
+.UI2 .su .su-fb em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 650;
+}
+.UI2 .su .su-fb span {
+  display: none;
+}
+.UI2 .su .su-fb[aria-pressed='true'] {
+  background: #e9edef !important;
+  color: #0b141a !important;
+}
+.UI2 .su .su-fb:active:not(:disabled) {
+  background: #22313a !important;
+}
+.UI2 .su .su-fb:disabled {
+  color: #5d6d76 !important;
+  opacity: 1 !important;
+}
+.UI2 .su .su-rw .su-alt.su-lo {
+  color: #ffb454 !important;
+}
+.UI2 .su[data-kb] .su-hd {
+  display: none;
+}
+.UI2 .su[data-kb] .su-md {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.UI2 .su[data-kb] .su-ft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
+  padding: 4px 8px 6px 6px;
+}
+.UI2 .su[data-kb] .su-rw {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.UI2 .su[data-kb] .su-rw > * {
+  animation: none;
+}
+.UI2 .su[data-kb] .su-bad {
+  font-size: 13px;
+  line-height: 16px;
+}
+.UI2 .su[data-kb] .su-fx {
+  gap: 0;
+  justify-content: space-around;
+}
+.UI2 .su[data-kb] .su-go {
+  flex: none;
+  gap: 8px;
+  width: auto;
+  min-width: 120px;
+  height: 48px;
+  padding: 0 20px 0 16px;
+  border-radius: 24px;
+  font-size: 17px;
 }
 .UI2 .su .su-mny {
   display: flex;
@@ -951,15 +1131,13 @@
 }
 /* the keyboard is open: only what is typed and the button above it */
 @media (max-width: 899.98px) and (max-height: 520px) {
-  .UI2
-    .su:is([data-at='edit'], [data-at='box'], [data-at='money'], [data-at='name'], [data-at='say'])
-    .su-rw {
+  .UI2 .su:is([data-at='box'], [data-at='money'], [data-at='name'], [data-at='say']) .su-rw {
     display: none;
   }
   .UI2 .su .su-ft {
     padding-bottom: 12px;
   }
-  .UI2 .su:is([data-at='edit'], [data-at='box'], [data-at='say']) .su-md {
+  .UI2 .su:is([data-at='box'], [data-at='say']) .su-md {
     padding-bottom: 12px;
   }
   .UI2 .su .su-say {
@@ -1284,6 +1462,56 @@
   .UI2 .su .su-name,
   .UI2 .su .su-box {
     background: #1d1f29 !important;
+  }
+  .UI2 .su[data-at='edit'] .su-tt {
+    flex: none;
+  }
+  .UI2 .su[data-at='edit'] .su-sb {
+    display: block;
+    overflow: hidden;
+    margin: 2px 0 0 14px;
+    color: #9aa3b2;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .UI2 .su[data-at='edit'] .su-ft {
+    gap: 8px;
+    height: auto;
+    padding-bottom: 20px;
+  }
+  .UI2 .su[data-at='edit'] .su-rw {
+    order: 0;
+    height: 40px;
+  }
+  .UI2 .su .wa-ed {
+    margin-bottom: 8px; /* its tools are right under it */
+  }
+  .UI2 .su .su-fx {
+    gap: 8px;
+  }
+  .UI2 .su .su-fb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: 40px;
+    min-height: 40px !important;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 17px;
+  }
+  .UI2 .su .su-fb span {
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .UI2 .su .su-fb svg {
+    width: 19px;
+    height: 19px;
+  }
+  .UI2 .su .su-fb:hover:not(:disabled, [aria-pressed='true']) {
+    background: #22242e !important;
   }
   .UI2 .su .su-ta {
     margin-bottom: 14px;

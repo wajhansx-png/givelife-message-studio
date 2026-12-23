@@ -415,9 +415,15 @@
     font-size: 15px !important;
   }
 }
-@media (max-width: 339px) {
+/* the longest name ("51. warfansameekhan Giki 500 Donor") keeps about 10px of room on every small phone */
+@media (max-width: 359.98px) {
   .UI2.giki #donorsPage #donorVolunteers .vol-row .vol-name {
-    font-size: 13px !important;
+    font-size: 13.5px !important;
+  }
+}
+@media (max-width: 339.98px) {
+  .UI2.giki #donorsPage #donorVolunteers .vol-row .vol-name {
+    font-size: 12.5px !important;
   }
 }
 /* rows keep their full height inside the scrolling list (they were squeezed and overlapped) */

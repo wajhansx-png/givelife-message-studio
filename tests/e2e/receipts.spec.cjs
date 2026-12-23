@@ -98,10 +98,19 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
   page,
 }) => {
   const all = (await api(PORT, '/donors?tab=all')).items;
-  const d = all.find((x) => x.has_number);
+  const fits = (x) => all.filter((y) => y.name.startsWith(x.name)).length;
+  const d = all.find((x) => x.has_number && fits(x) === 1);
+  const two = all.find((x) => x.has_number && fits(x) > 1); // "Demo donor 1" is also the start of 10, 11…
   await open(page);
   await page.locator('#rcName').pressSequentially(d.name.slice(0, 4));
-  await page.locator('#rcDonors button', { hasText: d.name }).first().click();
+  await expect(page.locator('#rcPage [role="listbox"]:visible')).toHaveCount(0); // no suggestions (owner)
+  await page.locator('#rcName').blur();
+  await expect(page.locator('#rcHas')).toBeHidden(); // half a name: nobody is guessed
+  await page.fill('#rcName', two.name);
+  await page.locator('#rcName').blur();
+  await expect(page.locator('#rcHas')).toBeHidden(); // more than one fits: nobody is guessed
+  await page.fill('#rcName', d.name); // the whole saved name, nobody else fits: that donor
+  await page.locator('#rcName').blur();
   await expect(page.locator('#rcPhone')).toHaveValue('Saved number ✓');
   await expect(page.locator('#rcFrom')).not.toHaveValue('');
   await page.evaluate(() => {
@@ -156,7 +165,6 @@ test('two taps: the donor DMed last, his usual amount; a pasted contact splits i
   const tiles = page.locator('#rcTiles button');
   await expect(tiles.first()).toContainText('DMed 2h ago');
   await expect(tiles.last()).toContainText('New donor');
-  const rows = page.locator('#rcDonors button');
   const name = await tiles.first().locator('b').textContent();
   await tiles.first().click();
   await expect(page.locator('#rcName')).toHaveValue(name);
@@ -172,8 +180,12 @@ test('two taps: the donor DMed last, his usual amount; a pasted contact splits i
   // another person: the old number never stays with the new name
   await page.locator('#rcName').click();
   await page.keyboard.type('Demo');
-  await expect(rows.last()).toHaveText('New donor');
-  await page.keyboard.press('Enter'); // several fit: nobody is picked by itself
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: size.width, height: 320 }); // the keyboard is open
+  await expect(paper(page)).toBeHidden(); // no stamp-sized receipt
+  await page.setViewportSize(size);
+  await expect(paper(page)).toBeVisible();
+  await page.keyboard.press('Enter'); // not a whole saved name: nobody is picked by itself
   await expect(page.locator('#rcName')).toHaveValue('Demo');
   await expect(page.locator('#rcHas')).toBeHidden();
   await expect(page.locator('#rcPhone')).toBeVisible();

@@ -86,7 +86,7 @@
     `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><input id="${id}" autocomplete="off" enterkeyhint="next" ${attrs}></label>`;
   page.innerHTML = `<header class="rc-top"><h2 id="rcTitle" tabindex="-1" autofocus>Receipt</h2><p id="rcSaved" role="status" aria-live="polite"></p></header>
 <form class="rc-form" id="rcForm" novalidate>
-<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Who gave?" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div><em class="rc-has" id="rcHas" hidden>Saved number ✓</em></div>${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" placeholder="Rs"')}</div>
+<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Who gave?"')}<em class="rc-has" id="rcHas" hidden>Saved number ✓</em></div>${cell('rcAmount', 'Amount', 'inputmode="numeric" maxlength="10" placeholder="Rs"')}</div>
 <div class="rc-quick" id="rcQuick" role="group" aria-label="Amount"></div>
 <div class="rc-row rc-r5"><button type="button" class="rc-fold" id="rcFold" aria-expanded="false" aria-controls="rcRest"><span id="rcFoldText"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"', 'rc-tel')}<button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
 <div class="rc-rest" id="rcRest" hidden><div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
@@ -513,6 +513,7 @@
     const paper = $('rcPaper');
     paper.style.width = Math.floor(W * k) + 'px';
     paper.style.height = Math.floor(H * k) + 'px';
+    paper.style.visibility = H * k < 110 ? 'hidden' : ''; // the keyboard is open: a stamp helps nobody
   }
   let room = { width: 0, height: 0 }; // the stage, measured once per size: no measuring while typing
   new ResizeObserver(([e]) => {
@@ -635,7 +636,7 @@
   /* the WhatsApp box only for somebody whose number the app does not have */
   function askPhone() {
     const saved = !!rec?.donor_id;
-    const ask = !saved && !!(F.phone.value.trim() || (F.name.value.trim() && $('rcDonors').hidden));
+    const ask = !saved && !!(F.phone.value.trim() || F.name.value.trim());
     page.querySelector('.rc-r5').dataset.tel = ask ? '1' : '';
     $('rcHas').hidden = !saved;
   }
@@ -862,7 +863,6 @@
     }
     if (e.inputType === 'insertFromPaste') splitNumber();
     if (!fromTouched) F.from.value = F.name.value;
-    suggest();
     touched();
   });
   /* "Ali 0300 1234567" in the name (a contact pasted or typed): the number goes to its own box */
@@ -896,12 +896,6 @@
   $('rcForm').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
-    if (e.target === F.name) {
-      // only one saved donor fits: that one. More than one: never guess who gave
-      const fits = [...$('rcDonors').querySelectorAll('button:not(.rc-new)')];
-      if (!$('rcDonors').hidden && now().name && fits.length === 1) return void fits[0].click();
-      hide($('rcDonors'), F.name);
-    }
     const all = Object.values(F).filter((f) => !f.disabled && f.offsetParent);
     const order = [F.name, F.amount, F.phone, F.date, F.from, F.for, F.method, F.tid].filter((f) =>
       all.includes(f),
@@ -910,7 +904,7 @@
     next ? next.focus() : e.target.blur();
   });
 
-  /* ---------- pick a saved donor / a case ---------- */
+  /* ---------- a saved donor / a case ---------- */
   function choices(box, input, rows) {
     box.replaceChildren(
       ...rows.map(([main, sub, fn]) => {
@@ -929,49 +923,34 @@
     );
     box.hidden = !rows.length;
     input.setAttribute('aria-expanded', String(!!rows.length));
-    askPhone();
   }
   const hide = (box, input) => {
     box.hidden = true;
     input.setAttribute('aria-expanded', 'false');
-    askPhone();
   };
-  function suggest() {
+  /* No list under the name (owner). A name typed exactly as it is saved, when no other donor fits it, is that donor;
+     anything else stays a new donor and the WhatsApp box is there: never guess who gave */
+  function known() {
     const q = keyOf(F.name.value);
-    if (rec.donor_id) return hide($('rcDonors'), F.name);
-    if (!q) return hide($('rcDonors'), F.name);
-    const hits = q
-      ? donors
-          .filter((d) => (d.rcKey ??= ' ' + keyOf(d.name)).includes(' ' + q))
-          .sort((a, b) => (b.important || 0) - (a.important || 0) || a.name.length - b.name.length)
-          .slice(0, 4)
-      : [];
-    choices(
-      $('rcDonors'),
-      F.name,
-      hits.map((d) => [d.name, d.has_number ? 'Saved number' : 'No number', () => pick(d)]),
-    );
-    if (!hits.length) return;
-    const b = make('button', 'rc-new', 'New donor');
-    b.type = 'button';
-    b.setAttribute('role', 'option');
-    b.addEventListener('pointerdown', (e) => e.preventDefault());
-    b.addEventListener('click', () => {
-      hide($('rcDonors'), F.name);
-      toAmount();
-    });
-    $('rcDonors').append(b);
+    if (!q || rec.donor_id || F.phone.value.trim()) return false;
+    const fits = donors.filter((d) => (d.rcKey ??= ' ' + keyOf(d.name)).includes(' ' + q));
+    if (fits.length !== 1 || !fits[0].has_number || fits[0].rcKey !== ' ' + q) return false;
+    link(fits[0]);
+    return true;
   }
   /* on a computer the amount can be typed at once; on a phone the big amounts are there, without a keyboard */
   function toAmount() {
     if (!amountOf() && matchMedia('(pointer: fine)').matches) F.amount.focus();
     else document.activeElement?.blur?.();
   }
-  function pick(d) {
+  function link(d) {
     rec.donor_id = d.has_number ? d.id : '';
-    F.name.value = d.name.slice(0, 60);
     if (!fromTouched) F.from.value = personal(d).slice(0, 60);
     F.phone.value = d.has_number ? 'Saved number ✓' : '';
+  }
+  function pick(d) {
+    F.name.value = d.name.slice(0, 60);
+    link(d);
     touched();
     toAmount();
   }
@@ -996,7 +975,6 @@
   }
   F.name.addEventListener('focus', () => {
     if (rec.donor_id) F.name.select(); // one key replaces a wrong pick
-    if (F.name.value.trim()) suggest();
   });
   F.for.addEventListener('focus', () => {
     F.for.select();
@@ -1004,8 +982,7 @@
     if (names.length > 0) suggestCases();
   });
   F.name.addEventListener('blur', () => {
-    hide($('rcDonors'), F.name);
-    if (!locked() && splitNumber()) touched();
+    if (!locked() && (splitNumber() || known())) touched();
   });
   F.for.addEventListener('blur', () => {
     hide($('rcCases'), F.for);

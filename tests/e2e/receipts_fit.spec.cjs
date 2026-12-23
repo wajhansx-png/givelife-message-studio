@@ -4,14 +4,13 @@ const { test, expect } = require('@playwright/test');
 const { startOwnServer } = require('./own_server.cjs');
 const { openReceipt } = require('./receipt_page.cjs');
 const PORT = 3188;
-test.describe.configure({ mode: 'serial' });
 let proc;
 test.beforeAll(async () => {
   proc = await startOwnServer(PORT);
 });
 test.afterAll(() => proc?.kill());
 
-/* what a person would complain about: off the screen, too small for a thumb, words cut, one on top of the other */
+/* what a person would complain about: off the screen, too small for a thumb, words cut, empty, one on top of the other */
 const faults = (page, min) =>
   page.evaluate((least) => {
     const out = [];
@@ -40,6 +39,9 @@ const faults = (page, min) =>
         )
       )
         out.push(id + ' cut');
+      if (e.tagName === 'BUTTON' && e.children.length)
+        if (![...e.children].some((x) => x.getBoundingClientRect().width > 4))
+          out.push(id + ' empty'); // neither its icon nor its word is seen
       for (const [other, o, x] of boxes)
         if (
           e !== x &&

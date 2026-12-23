@@ -729,12 +729,16 @@
   $('rcBook').onclick = contact;
   /* the words of a button; when they do not fit, the short ones. Measured only when they change */
   function words(b, text, short) {
-    const key = [text, page.dataset.tel, room.width].join('|');
+    const { ask, tel, typing } = page.dataset; // each one gives the button another width
+    const key = [text, ask, tel, typing, room.width].join('|');
     if (b.dataset.key === key) return;
     b.dataset.key = key;
     const s = b.querySelector('span');
+    const cut = () => s.clientWidth > 1 && s.scrollWidth > s.clientWidth; // 1px: only its icon is shown
+    delete b.dataset.tight;
     put(s, text);
-    if (short && s.scrollWidth > s.clientWidth) put(s, short);
+    if (short && cut()) put(s, short);
+    if (cut()) b.dataset.tight = '1'; // a phone with wide letters: smaller, without the icon
   }
   const firstName = (name) => name.match(/^\S{1,2}\s+\S+|^\S+\.\s+\S+|^\S+/)?.[0] || 'donor'; // "Kh. Awais"
   /* The bar is always Back, Download, Send, in the same places; the blue one is the next thing to do. Nobody chosen yet:

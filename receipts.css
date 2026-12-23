@@ -414,6 +414,14 @@
   width: 20px;
   height: 20px !important;
 }
+/* its word does not fit (a phone with wide letters) */
+.UI2 .rc-page .rc-bar button[data-tight='1'] {
+  padding: 0 3px !important;
+  font-size: 13px !important;
+}
+.UI2 .rc-page .rc-bar button[data-tight='1'] > svg {
+  display: none;
+}
 /* the ways to a new donor: an icon and a small word */
 .UI2 .rc-bar .rc-way {
   flex: none;

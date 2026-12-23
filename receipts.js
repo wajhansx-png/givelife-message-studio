@@ -18,11 +18,10 @@
   };
   const W = 1080;
   const H = 1249;
-  const GREEN = '#148447';
   const RED = '#d61920';
   const RED_MID = '#ef9a9f';
   const RED_SOFT = '#fceced';
-  const INK = '#141823';
+  const INK = '#111111';
   const GREY = '#5f6472';
   const DAY = 864e5;
   const DRAFT = 'givelife-receipt-draft';
@@ -231,7 +230,7 @@
   function tick(c, x, y, r, w) {
     c.beginPath();
     c.arc(x, y, r, 0, 7);
-    c.fillStyle = GREEN;
+    c.fillStyle = RED;
     c.fill();
     c.beginPath();
     c.moveTo(x - r * 0.44, y + r * 0.04);
@@ -446,7 +445,7 @@
     const x = 540 - (55 + got + 12 + c.measureText(day).width) / 2;
     tick(c, x + 21, 351, 21, 6);
     c.textAlign = 'left';
-    line(c, 'Received', x + 55, 362, 36, 700, GREEN, 400);
+    line(c, 'Received', x + 55, 362, 36, 700, INK, 400);
     line(c, day, x + 55 + got + 12, 362, 36, 500, GREY, 400);
     const what = r.for
       ? /['’]s\b|\b(treatment|surgery|operation|medicines?|food|zakat|sadqa|sadaqah|fund)\b/i.test(

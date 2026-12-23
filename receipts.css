@@ -108,7 +108,7 @@
   font:
     500 12px/14px system-ui,
     sans-serif !important;
-  color: #4cd471 !important;
+  color: #fff !important;
   pointer-events: none;
 }
 .UI2 .rc-has[hidden] {
@@ -365,7 +365,7 @@
   font:
     500 11px/13px system-ui,
     sans-serif !important;
-  color: #4cd471 !important;
+  color: #fff !important;
 }
 .UI2 .rc-quick button[aria-pressed='true'] {
   background: #0a3d73 !important;
@@ -486,7 +486,7 @@
   color: #aeaeb2 !important;
 }
 .UI2 .rc-note[data-kind='ok'] {
-  color: #4cd471 !important;
+  color: #fff !important;
 }
 .UI2 .rc-note[data-kind='warn'] {
   color: #ffb340 !important;
@@ -671,7 +671,7 @@
   color: #aeaeb2 !important;
 }
 .UI2 .rc-item:is([data-state='sent'], [data-state='shared']) .rc-item-r small {
-  color: #4cd471 !important;
+  color: #fff !important;
 }
 .UI2 .rc-item[data-state='uncertain'] .rc-item-r small {
   color: #ffb340 !important;

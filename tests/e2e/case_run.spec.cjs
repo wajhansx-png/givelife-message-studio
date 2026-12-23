@@ -311,22 +311,17 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   await open(page, 390, 844);
   const sheet = page.locator('#caseSheet');
   const settings = () => page.locator('#crSettings').click();
-  /* the amount and the case live in Prepare case, step 1 (one place each): its own page */
+  /* the amount and the case live in Case setup; closing it is back here */
   await page.locator('#crPrepare').click();
-  await sheet.locator('.cr-srow[data-k="case"]').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Case');
-  await sheet.locator('.cr-page').getByRole('button', { name: 'Change amount' }).click();
-  await sheet.locator('input[type=number]').fill('19000');
-  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#suPage')).toBeVisible();
+  await page.locator('#suMoney').click();
+  await page.locator('#suSum').fill('19000');
+  await page.locator('#suGo').click();
+  await expect(page.locator('#suMoney')).toHaveText('Rs. 19,000 left');
   expect((await api(port, '/case-run')).case.left).toBe(19000);
-  // Save goes back to the Case step, with the new amount
-  await expect(sheet.locator('#csTitle')).toHaveText('Case');
-  const step = sheet.locator('.cr-page');
-  await expect(step.locator('.cr-li2-val').nth(1)).toHaveText('Rs. 19,000');
-  await step.getByRole('button', { name: 'Switch or new case' }).click();
-  await expect(sheet.locator('select option')).not.toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: 'Start new case' })).toBeVisible();
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Close' }).click();
+  await page.locator('#suBack').click();
+  await expect(page.locator('#suPage')).toBeHidden();
+  await expect(page.locator('#casePage')).toBeVisible();
   await page.locator('#crTools').click();
   // other pages only: nothing here is also in Settings or Prepare case
   await expect(page.locator('#crMenu .cr-tool')).toHaveText([
@@ -355,80 +350,6 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
     'Auto replies',
     'App settings',
   ]);
-});
-
-test('Prepare case is one list; a step opens on its own page with Back and its main action at the bottom', async ({
-  page,
-}) => {
-  await open(page, 390, 844);
-  await page.locator('#crPrepare').click();
-  const sheet = page.locator('#caseSheet');
-  const foot = sheet.locator('#csFoot');
-  await expect(sheet.locator('.cr-srow b')).toHaveText([
-    'Case',
-    'Poster and files',
-    'Group message',
-    'Donor message',
-    'Volunteer request',
-  ]);
-  await expect(sheet.locator('.cr-prep-top')).toContainText(/^\d of 5 done · /);
-  await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Group message');
-  const step = sheet.locator('.cr-page');
-  const text = step.locator('textarea').first();
-  await expect(text).not.toHaveValue('');
-  // the message reads like WhatsApp (bold shown, no * marks) and is not a box to type in until you tap it
-  const read = step.locator('.cr-read');
-  await expect(read).toBeVisible();
-  await expect(read.locator('strong').first()).toBeVisible();
-  await expect(read).not.toContainText('*');
-  await expect(text).toBeHidden();
-  const tools = sheet.getByRole('group', { name: 'Message tools' });
-  const foot2 = foot;
-  // nothing changed: the big button is Next, and Undo has nothing to undo (it waits out of sight)
-  await expect(foot2.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
-  await expect(step.locator('.cr-corner .cr-undo')).toBeDisabled();
-  await expect(step.locator('.cr-corner .cr-undo')).toBeHidden();
-  // Test sits in the row of tools
-  await tools.getByRole('button', { name: 'Send 3 tests to the Test group' }).click();
-  await expect(step.locator('[role=status]')).toContainText('Sent 3 to your Test group', {
-    timeout: 20000,
-  });
-  // Edit: a change makes the big button Save & Next; Undo takes the typing back
-  await step.getByRole('button', { name: 'Edit message' }).click(); // the small pen in the green box
-  const saved = await text.inputValue();
-  await text.fill(saved + ' Thank you.');
-  await step.getByRole('button', { name: 'Done editing' }).click();
-  await expect(foot2.getByRole('button', { name: 'Save & Next' })).toBeVisible();
-  await step.locator('.cr-corner').getByRole('button', { name: 'Undo the last change' }).click();
-  await expect(foot2.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
-  // Next: the owner's rules may speak first; a second tap keeps the message; then the Donor message
-  await expect(async () => {
-    const b = foot2.getByRole('button', { name: /^(Next|Next anyway)$/ });
-    if (await b.isVisible()) await b.click();
-    await expect(sheet.locator('#csTitle')).toHaveText('Donor message', { timeout: 1500 });
-  }).toPass({ timeout: 20000 });
-  await sheet.getByRole('button', { name: 'All steps' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case');
-  await expect(sheet.locator('.cr-srow[data-k="group"]')).toHaveAttribute('data-s', 'ok');
-  await expect.poll(async () => (await api(port, '/case-run')).checks.group).toBe('ok');
-  await sheet.locator('.cr-srow[data-k="group"]').click();
-  await expect(foot.getByRole('button', { name: 'Next', exact: true })).toBeVisible(); // done: the big button goes on
-  await foot.getByRole('button', { name: 'Back' }).click();
-  // the volunteers' message: Finish saves it and shows the case ready (Back alone never saves)
-  await sheet.locator('.cr-srow[data-k="volunteers"]').click();
-  const vol = sheet.locator('.cr-page textarea');
-  await expect(vol).toHaveAttribute('placeholder', /share this case/);
-  await vol.fill('Please share this case in your groups.');
-  await foot.getByRole('button', { name: 'Finish' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText(/^(Case ready|Almost ready)$/);
-  await expect(sheet.locator('.cr-srow[data-k="volunteers"]')).toHaveAttribute('data-s', 'ok');
-  expect((await api(port, '/volunteers')).message).toBe('Please share this case in your groups.');
-  const before = (await api(port, '/case-run')).status;
-  expect(['idle', 'finished']).toContain(before); // preparing never starts sending
-  expect(['Starting', 'Sending', 'Waiting']).not.toContain(
-    (await api(port, '/donor-delivery')).state,
-  );
 });
 
 test('GiveLife Group shows ON when the main page Auto is ON, and its switch turns that Auto OFF', async ({
@@ -573,15 +494,16 @@ test('the top line says what is happening and Prepare says what is missing', asy
     const res = await route.fetch();
     await route.fulfill({ response: res, json: shape(await res.json()) });
   });
-  const checks = (c) => (shape = (d) => ({ ...d, checks: { ...d.checks, ...c } }));
-  checks({ case: 'ok', poster: 'check', group: 'check', donor: 'check' });
+  const checks = ({ written = true, ...c }) =>
+    (shape = (d) => ({ ...d, written, checks: { ...d.checks, ...c } }));
+  checks({ written: false, case: 'ok', poster: 'check', group: 'check', donor: 'check' });
   await open(page, 390, 844);
   const why = page.locator('.cr-prep-row .cr-prep-why');
-  await expect(why).toHaveText('Poster missing');
+  await expect(why).toHaveText('Add the message');
   await expect(page.locator('#crPrepare')).toHaveText('Open');
   for (const [c, words] of [
-    [{ case: 'ok', poster: 'ok', group: 'check', donor: 'again' }, 'Check the 2 messages'],
-    [{ case: 'ok', poster: 'ok', group: 'ok', donor: 'check' }, 'Check the donor message'],
+    [{ case: 'ok', poster: 'check', group: 'check', donor: 'check' }, 'Add the poster'],
+    [{ case: 'ok', poster: 'ok', group: 'ok', donor: 'check' }, 'Check the messages'],
     [{ case: 'check', poster: 'ok', group: 'ok', donor: 'ok' }, 'Set the amount left'],
   ]) {
     checks(c);
@@ -609,76 +531,6 @@ test('the top line says what is happening and Prepare says what is missing', asy
   shape = (d) => ({ ...d, status: 'paused' });
   await expect(page.locator('#crWa .cr-state')).toHaveText('· Paused', { timeout: 8000 });
   await page.unroute('**/case-run');
-});
-
-test('the poster row opens the poster screen, and closing it comes back to Prepare case (never Settings)', async ({
-  page,
-}) => {
-  await open(page, 390, 844);
-  await page.locator('#crPrepare').click();
-  const sheet = page.locator('#caseSheet');
-  await expect(sheet.locator('.cr-srow .cr-stepno')).toHaveCount(5);
-  await expect(sheet.locator('.cr-prep-detail').first()).not.toBeEmpty(); // the case line says what is there
-  await sheet.locator('.cr-srow[data-k="poster"]').click();
-  await expect(page.locator('#posterDialog')).toBeVisible();
-  await page.locator('#posterClose').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case'); // back to the list by itself
-  await expect(page.locator('#set')).toBeHidden();
-  await expect(page.locator('#casePage')).toBeVisible();
-  // a very slow connection: Done still brings the list back at once (it never waits for the answer)
-  let hold = true;
-  await page.route(/\/case-run(\?|$)/, async (route) => {
-    if (route.request().method() === 'GET')
-      while (hold) await new Promise((r) => setTimeout(r, 100));
-    await route.continue().catch(() => {}); // a request released after the test let go of it
-  });
-  await sheet.locator('.cr-srow[data-k="poster"]').click();
-  await expect(page.locator('#posterDialog')).toBeVisible();
-  await page.locator('#posterClose').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Prepare case', { timeout: 3000 });
-  await expect(sheet.locator('.cr-srow')).toHaveCount(5);
-  hold = false;
-  await page.unroute(/\/case-run(\?|$)/);
-  await sheet.getByRole('button', { name: /^(Back|Done)$/ }).click();
-});
-
-test('Case step is one row each; the share question and Build message are inside the donor step', async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await open(page, 390, 844);
-  await page.locator('#crPrepare').click();
-  const sheet = page.locator('#caseSheet');
-  await sheet.locator('.cr-srow[data-k="case"]').click();
-  const step = sheet.locator('.cr-page');
-  await expect(step.locator('.cr-li2-name')).toHaveText(['Case', 'Amount left', 'Payment']);
-  await expect(step.locator('.cr-li2-val').nth(1)).toHaveText(/^Rs\. [\d,]+$/);
-  await expect(step.locator('textarea')).toHaveCount(0); // the case facts moved to the donor message
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
-  await sheet.locator('.cr-srow[data-k="donor"]').click();
-  const donor = sheet.locator('.cr-page');
-  const main = donor.getByLabel('Donor message', { exact: true });
-  await expect(main).not.toHaveAttribute('placeholder', 'Loading…');
-  // the share question saves from its own label, and only once it is changed
-  // the share question is one row (its words) until tapped; then the box opens
-  await donor.getByRole('button', { name: 'Change the share question' }).click();
-  const ask = donor.getByLabel('Share question (GIKI)');
-  const askSave = donor.locator('.cr-sec').nth(1).getByRole('button', { name: 'Save' });
-  await expect(askSave).toBeHidden();
-  await ask.fill('{name}, are you from GIKI? Please share this.');
-  await askSave.click();
-  await expect(askSave).toBeHidden();
-  expect((await api(port, '/donor-messages')).follow_up).toBe(
-    '{name}, are you from GIKI? Please share this.',
-  );
-  // the empty facts box became Build message (short questions, it builds itself): one tinted row in More
-  await expect(donor.locator('.cr-fold')).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'More', exact: true }).click(); // Build new message waits in ···
-  await sheet.getByRole('menuitem', { name: 'Build message' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Build message');
-  await expect(sheet.locator('.mb-line[data-key="amount"]')).toContainText('💰'); // the donor message format
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Back' }).click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Donor message');
 });
 
 test('opened before the first answer: rows by name, no buttons, never blank; a slow answer gets a note', async ({
@@ -741,30 +593,35 @@ test('the next visit shows the last saved page at once on a slow connection, and
   await page.unroute(/\/case-run(\?|$)/);
 });
 
-test('a saved case can be deleted with two taps, is kept as a backup, and restores', async ({
+test('Tools, Settings and Sending hours take the whole screen, the list sits low, nothing scrolls', async ({
   page,
 }) => {
-  await api(port, '/cases', { action: 'new', name: 'To delete', left: 1000 });
-  await api(port, '/cases', { action: 'new', name: 'Keeper', left: 2000 }); // "To delete" is saved
-  await open(page, 390, 844);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new#/case');
+  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
   const sheet = page.locator('#caseSheet');
-  await page.locator('#crPrepare').click();
-  await sheet.locator('.cr-srow[data-k="case"]').click();
-  await sheet.locator('.cr-page').getByRole('button', { name: 'Switch or new case' }).click();
-  const del = sheet.getByRole('button', { name: 'Delete this case' });
-  await expect(del).toBeDisabled(); // the open case cannot be deleted
-  await sheet.locator('select').selectOption({ label: 'To delete' });
-  await expect(del).toBeEnabled();
-  await del.click();
-  await sheet.getByRole('button', { name: 'Tap again to delete' }).click();
-  await expect(sheet.locator('.cr-done-note')).toHaveText(
-    '✓ Deleted "To delete". It is kept as a backup.',
-  );
-  await expect(sheet.locator('select option', { hasText: 'To delete' })).toHaveCount(0);
-  const backup = sheet.locator('.cr-li', { hasText: 'To delete' });
-  await expect(backup).toBeVisible();
-  await backup.getByRole('button', { name: 'Restore' }).click();
-  await expect(sheet.locator('.cr-done-note')).toContainText('✓ Restored "To delete"');
-  await expect(sheet.locator('select option', { hasText: 'To delete' })).toHaveCount(1);
-  expect((await api(port, '/cases')).deleted).toEqual([]);
+  const check = async (name) => {
+    const box = await sheet.boundingBox();
+    expect(Math.round(box.width), name + ' width').toBe(390);
+    expect(Math.round(box.height), name + ' height').toBe(844);
+    const m = await page.evaluate(() => {
+      const body = document.querySelector('#csBody');
+      const list = body.firstElementChild.getBoundingClientRect();
+      const foot = document.querySelector('#caseSheet footer').getBoundingClientRect();
+      return { scroll: body.scrollHeight - body.clientHeight, gap: foot.top - list.bottom };
+    });
+    expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
+    expect(m.gap, name + ' list sits low, near the thumb').toBeLessThanOrEqual(40);
+  };
+  await page.locator('#crTools').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Tools');
+  await check('Tools');
+  await sheet.locator('#csFoot').getByRole('button', { name: 'Close' }).click();
+  await page.locator('#crSettings').click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Settings');
+  await check('Settings');
+  await sheet.getByRole('button', { name: 'Change' }).first().click();
+  await expect(sheet.locator('#csTitle')).toHaveText('Sending hours');
+  await check('Sending hours');
 });

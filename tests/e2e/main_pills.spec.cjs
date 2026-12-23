@@ -1,5 +1,5 @@
 /* Main Message screen (owner, 2026-12-11, Apple style): one case line right above the message (case name, what is
-   left or Ready, Case ›) opens Prepare case; Pictures is an icon in the Rewrite row on a phone. A long message never
+   left or Ready, Case ›) opens Case setup; Pictures is an icon in the Rewrite row on a phone. A long message never
    covers them: they always show, 44px, inside the screen, and touch neither the message, Rewrite nor the send
    buttons. Fake WhatsApp / no real AI. */
 const { test, expect } = require('@playwright/test');
@@ -100,7 +100,7 @@ for (const [w, h] of [
       true,
     );
     await line.click();
-    await expect(page.locator('#caseSheet')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#suPage')).toBeVisible({ timeout: 20000 });
   });
 
 test('phone: a short message is in the middle of the screen; the pill opens WhatsApp when it is off', async ({

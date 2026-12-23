@@ -25348,6 +25348,18 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > svg {
     display: none !important;
   }
+  /* the name opens the list of cases (Case setup): a small ⌄ says so */
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='case']
+    > svg.ui2-down {
+    display: block !important;
+    width: 15px !important;
+    height: 15px !important;
+    margin-left: -2px !important;
+  }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)

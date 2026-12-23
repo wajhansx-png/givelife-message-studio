@@ -93,13 +93,14 @@ test('the pencil changes the money left right there, never in Chat', async ({ pa
   await api(PORT, '/case-run', { action: 'left', left: 25000 });
 });
 
-test('the case box: its last row opens Prepare case, from any page', async ({ page }) => {
+test('the case box: its last row opens Case setup, from any page', async ({ page }) => {
   await open(page);
   await page.locator('.ui2-tab[data-tab="donors"]').click();
   await expect(page.locator('#donorsPage')).toBeVisible();
   const row = await box(page, '#ui2SetupCase');
   await page.mouse.click(row.x + row.width / 2, row.y + row.height / 2);
-  await expect(page.locator('#csTitle')).toHaveText('Prepare case');
+  await expect(page.locator('#suPage')).toBeVisible();
+  await expect(page.locator('#suGo')).toBeVisible();
 });
 
 test('Poster opens the poster and files screen; closing it comes straight back', async ({

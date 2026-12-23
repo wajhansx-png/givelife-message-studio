@@ -425,7 +425,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
     const r = await b.boundingBox();
     expect(r.height).toBeGreaterThanOrEqual(40); // computer menu: taps 40px+ (owner rule)
     expect(r.width).toBeGreaterThanOrEqual(80); // two in a row under Message · Donors · Chat
-    await expect(b.locator('svg')).toHaveCount(1); // one icon above the word (the owner asked for icons; the word stays)
+    await expect(b.locator('svg:not(.ui2-down)')).toHaveCount(1); // one icon above the word (the owner asked for icons; the word stays)
   }
   // The same options are not on the screen twice.
   for (const dup of [
@@ -1239,57 +1239,30 @@ test('/new phone: every button in the bottom bar has an icon above its word', as
   await expect(page.getByRole('button', { name: 'Donors', exact: true }).first()).toBeVisible();
 });
 
-test('/new More: New case asks for a name and an amount, keeps Important and Top, and saves nothing until Start', async ({
+test('/new More: New case opens Case setup, and nothing is saved until a message is pasted', async ({
   page,
 }) => {
   await open(page, '/new', 390);
   const posts = [];
-  await page.route('**/cases', async (r) => {
-    if (r.request().method() === 'POST') {
-      posts.push(r.request().postDataJSON());
-      await r.fulfill({ json: { reply: 'ok', cases: [], current: 'x' } });
-    } else await r.continue();
-  });
+  page.on(
+    'request',
+    (r) =>
+      /\/(cases|case-setup)$/.test(r.url()) &&
+      r.method() === 'POST' &&
+      posts.push(r.postDataJSON()),
+  );
   await page.locator('#ui2Tabs [data-tab="more"]').click();
   const tile = page.locator('#ui2Sheet button.ui2-tile', { hasText: 'New case' });
   await expect(tile).toBeVisible();
   await tile.click();
-  const sheet = page.locator('#ui2NewCase');
-  await expect(sheet).toBeVisible();
-  // The sheet is solid (the page behind never shows through) and sits at the bottom, in thumb reach.
-  expect(await sheet.evaluate((n) => getComputedStyle(n).backgroundColor)).not.toBe(
-    'rgba(0, 0, 0, 0)',
-  );
-  const box = await sheet.boundingBox();
-  expect(box.y + box.height).toBeGreaterThan(page.viewportSize().height - 2);
-  await expect(sheet.locator('.ui2-nc-note')).toContainText(
-    'Important and Top donors stay the same',
-  );
-  // Empty or wrong input says why and sends nothing.
-  await sheet.getByRole('button', { name: 'Start new case' }).click();
-  await expect(sheet.locator('.ui2-nc-err')).toContainText('case name');
-  await page.locator('#ui2NcName').fill('Affan family');
-  await page.locator('#ui2NcLeft').fill('abc');
-  await sheet.getByRole('button', { name: 'Start new case' }).click();
-  await expect(sheet.locator('.ui2-nc-err')).toContainText('how much money');
+  await expect(page.locator('#suPage #suTitle')).toHaveText('New case');
+  await expect(page.locator('#suGo')).toHaveText('Paste message');
+  await page.locator('#suBack').click();
+  await expect(page.locator('#suPage')).toBeHidden();
   expect(posts).toEqual([]);
-  // Cancel leaves everything alone.
-  await sheet.getByRole('button', { name: 'Cancel' }).click();
-  await expect(sheet).toBeHidden();
-  expect(posts).toEqual([]);
-  // Start sends the name, the amount and keep_lists: true.
-  await page.locator('#ui2Tabs [data-tab="more"]').click();
-  await page.locator('#ui2Sheet button.ui2-tile', { hasText: 'New case' }).click();
-  await page.locator('#ui2NcName').fill('Affan family');
-  await page.locator('#ui2NcLeft').fill('50,000');
-  await Promise.all([
-    page.waitForEvent('load'),
-    sheet.getByRole('button', { name: 'Start new case' }).click(),
-  ]);
-  expect(posts).toEqual([{ action: 'new', name: 'Affan family', left: 50000, keep_lists: true }]);
 });
 
-test('/new More: the old "New case from zero" choice opens the same form, not three browser pop-ups', async ({
+test('/new More: the old "New case from zero" choice opens the same page, not three browser pop-ups', async ({
   page,
 }) => {
   await open(page, '/new', 390);
@@ -1300,7 +1273,7 @@ test('/new More: the old "New case from zero" choice opens the same form, not th
     sel.value = '__new'; // the real choice in the Case list (the select itself is inside the More menu)
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await expect(page.locator('#ui2NewCase')).toBeVisible();
+  await expect(page.locator('#suPage #suTitle')).toHaveText('New case');
   expect(dialogs).toBe(0);
 });
 

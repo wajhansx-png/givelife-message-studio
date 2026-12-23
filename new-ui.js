@@ -600,7 +600,8 @@ function ui2Observe(run, options) {
     const items = [
       /* Notes first: on the phone it takes Case's place (Case stays in More) */
       ['notes', ICONS.notes, 'Notes', press(() => $('donorNotesShortcut'))],
-      ['case', ICONS.case, 'Case', () => (typeof Nav !== 'undefined' ? Nav.go('case') : null)],
+      /* computer: the case name = the list of cases (Case setup); the sending plan is one tap from there */
+      ['case', ICONS.case, 'Case', () => window.CaseSetup?.open({ cases: true })],
       [
         'message',
         ICONS.message,
@@ -663,9 +664,10 @@ function ui2Observe(run, options) {
         ? 'giki'
         : '';
     const thanks = document.getElementById('donorThanksDialog')?.open;
-    // the Giki pages and Thank donors light their own row, not Donors
+    // the Giki pages and Thank donors light their own row, not Donors; Case setup belongs to the case box above
     const on =
       giki ||
+      (window.CaseSetup?.isOpen() ? 'setup' : '') ||
       (thanks ? 'thanks' : '') ||
       (report
         ? 'report'
@@ -715,25 +717,30 @@ function ui2Observe(run, options) {
      From there the menu opens the real page. Report and More open on top of the list. */
   const FROM_GIKI = {
     message: '/',
-    case: '/#/case',
+    case: '/', // Case setup opens there by itself
     donors: '/#/donors/all',
     thanks: '/#/donors/donated/thanks',
     chat: '/#/chat',
     notes: '/#/notes',
     settings: '/#/settings',
-    prepare: '/#/case',
+    prepare: '/',
     amount: '/', // the pencil is on the main screen
   };
   async function sideSwitch(key, fn) {
     if (/^\/giki2?\b/.test(location.pathname)) {
+      if (key === 'case' || key === 'prepare') sessionStorage.setItem('givelife-after', key); // case-setup.js
       if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
       return fn();
     }
+    if (window.CaseSetup?.isOpen() && window.CaseSetup.side(key)) return; // its own name, money or case row
     const turn = ++switching; // a newer click wins: the older one never opens its page on top of it
     const open = ui2Wide.matches ? openDialogs() : [];
     if (!open.length) return fn();
-    const here = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' }[key];
+    const pages = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' };
+    const here = key === 'case' ? '' : pages[key]; // the case name opens the list of cases, from everywhere
     const mine = (d) => d.matches(here) || (key === 'thanks' && d.id === 'donorsPage');
+    // Case setup first: a changed text that is not saved yet stays, with its question
+    if (window.CaseSetup?.isOpen() && !window.CaseSetup.leave(key)) return;
     if (here && open[0].matches(here) && open.every(mine)) return; // already there
     const was = typeof Nav !== 'undefined' ? Nav.path() : '';
     /* Notes saves first; a failed save keeps Notes open, so nothing written is lost. */
@@ -814,86 +821,10 @@ function ui2Observe(run, options) {
     paintSide();
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 
-  /* Start a new case: its name and the amount needed. The old case is saved first. Important and Top donors stay
-     the same (keep_lists); donated and DM-sent marks start fresh. */
-  function newCase() {
-    let d = $('ui2NewCase');
-    if (!d) {
-      d = mk('dialog', 'ui2-sheet ui2-newcase');
-      d.id = 'ui2NewCase';
-      d.setAttribute('aria-label', 'Start a new case');
-      d.innerHTML =
-        '<div class="ui2-sheet-grip" aria-hidden="true"></div><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button>' +
-        '<form class="ui2-nc" novalidate><h2>Start a new case</h2>' +
-        '<label for="ui2NcName">Case name</label><input id="ui2NcName" type="text" maxlength="60" autocomplete="off" placeholder="For example the child\'s name">' +
-        '<label for="ui2NcLeft">Amount needed (Rs.)</label><input id="ui2NcLeft" type="text" inputmode="numeric" autocomplete="off" placeholder="For example 50000">' +
-        '<p class="ui2-nc-note"></p><p class="ui2-nc-err" role="alert"></p>' +
-        '<div class="ui2-nc-bar"><button type="button" class="ui2-nc-cancel">Cancel</button><button type="submit" class="ui2-nc-go">Start new case</button></div></form>';
-      const form = d.querySelector('form'),
-        err = d.querySelector('.ui2-nc-err'),
-        go = d.querySelector('.ui2-nc-go');
-      d.querySelector('.ui2-sheet-x').addEventListener('click', () => d.close());
-      d.querySelector('.ui2-nc-cancel').addEventListener('click', () => d.close());
-      d.addEventListener('click', (e) => e.target === d && d.close());
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = $('ui2NcName').value.trim(),
-          left = Number(String($('ui2NcLeft').value).replace(/[^\d.]/g, ''));
-        err.textContent = '';
-        if (!name || name.length > 60)
-          return void (err.textContent = 'Write the case name (up to 60 letters).');
-        if (!Number.isFinite(left) || left <= 0 || left > 100000000)
-          return void (err.textContent = 'Write how much money is needed, for example 50000.');
-        go.disabled = true;
-        go.textContent = 'Starting…';
-        try {
-          const r = await post('/cases', { action: 'new', name, left, keep_lists: true }),
-            j = await r.json().catch(() => ({}));
-          if (!r.ok) throw Error(j.error || 'Could not start the new case.');
-          // the next thing to do is Prepare case: it opens by itself after the reload (one tap less)
-          try {
-            sessionStorage.setItem('givelife-prepare-new', '1');
-          } catch (x) {}
-          location.reload();
-        } catch (x) {
-          err.textContent = x.message;
-          go.disabled = false;
-          go.textContent = 'Start new case';
-        }
-      });
-      document.body.append(d);
-    }
-    const current = ($('caseSelect')?.selectedOptions[0]?.textContent || 'The current case')
-      .replace(/ · done ✓$/, '')
-      .trim();
-    d.querySelector('.ui2-nc-note').textContent =
-      '"' +
-      current +
-      '" is saved first and stays in the case list. Important and Top donors stay the same. Donated and DM-sent marks start fresh.';
-    $('ui2NcName').value = '';
-    $('ui2NcLeft').value = '';
-    d.querySelector('.ui2-nc-err').textContent = '';
-    d.showModal();
-    $('ui2NcName').focus({ preventScroll: true });
-  }
-  /* Just started a new case: open Prepare case at once (Done there comes back to the main screen). */
-  {
-    let fresh = false;
-    try {
-      fresh = sessionStorage.getItem('givelife-prepare-new') === '1';
-      sessionStorage.removeItem('givelife-prepare-new');
-    } catch (x) {}
-    if (fresh) {
-      const t0 = Date.now();
-      const tryOpen = () => {
-        if (window.CaseRun?.prepare && typeof Nav !== 'undefined' && Nav.path() === '')
-          return void window.CaseRun.prepare();
-        if (Date.now() - t0 < 8000) setTimeout(tryOpen, 150);
-      };
-      setTimeout(tryOpen, 300);
-    }
-  }
-  /* The old "＋ New case from zero…" choice asks three browser pop-ups and clears the stars; here it opens the form. */
+  /* A new case is made from one pasted message (Case setup, owner, 2026-12-23). The old case is saved first. Important
+     and Top donors stay the same; donated and DM-sent marks start fresh. */
+  const newCase = () => window.CaseSetup?.open({ fresh: true });
+  /* The old "＋ New case from zero…" choice asks three browser pop-ups and clears the stars; here it opens Case setup. */
   $('caseSelect')?.addEventListener(
     'change',
     (e) => {
@@ -932,11 +863,6 @@ function ui2Observe(run, options) {
         '<div class="ui2-sheet-grip" aria-hidden="true"></div><h2 class="ui2-sheet-h">More</h2><button type="button" class="ui2-sheet-x" aria-label="Close">✕</button><div class="ui2-sheet-grid"></div>';
       d.querySelector('.ui2-sheet-x').addEventListener('click', () => d.close());
       d.addEventListener('click', (e) => e.target === d && d.close());
-      d.addEventListener('close', () => {
-        const pick = d.querySelector('.case-pick');
-        const home = document.querySelector('#mainNavMore .compact-nav-panel');
-        if (pick && home) home.append(pick);
-      });
       document.body.append(d);
     }
     const grid = d.querySelector('.ui2-sheet-grid');
@@ -973,23 +899,15 @@ function ui2Observe(run, options) {
       );
     tile('case', 'Case page', '', () => Nav.go('case'));
     tile('plus', 'New case', '', newCase);
-    const pick = document.querySelector('.case-pick');
-    if (pick) {
-      const sel = pick.querySelector('select');
-      const t = mk(
-        'div',
-        'ui2-tile ui2-case',
-        `${icon('change')}<b>Switch case</b><small></small>`,
-      );
-      const name = () =>
-        (t.querySelector('small').textContent = (
-          sel?.selectedOptions[0]?.textContent || 'Current case'
-        ).trim());
-      name();
-      sel?.addEventListener('change', name);
-      t.append(pick);
-      grid.append(t);
-    }
+    const open =
+      window.CaseRun?.brief?.()?.name || $('caseSelect')?.selectedOptions[0]?.textContent;
+    tile(
+      'change',
+      'Switch case',
+      (open || 'Current case').trim(),
+      () => window.CaseSetup?.open({ cases: true }),
+      'ui2-tile ui2-case',
+    );
     tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
     /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
     grid.classList.toggle('has-receipt', !!window.GLReceipt);
@@ -3786,7 +3704,7 @@ document.addEventListener(
   };
   /* the words: the case page's own answer (what is missing, '' = ready) */
   const paint = () => {
-    const d = window.CaseRun?.brief?.();
+    const d = window.CaseSetup?.brief() || window.CaseRun?.brief?.();
     const name = d?.name || 'Case';
     const desk = innerWidth >= 900;
     // before the case page has answered (or on the Giki pages) the side bar row still says where it goes
@@ -3844,6 +3762,7 @@ document.addEventListener(
     put('width', Math.round(r.width) + 'px');
   };
   addEventListener('case-run-data', paint);
+  addEventListener('case-setup', paint);
   paint();
   matchMedia('(min-width: 900px)').addEventListener('change', () => (paint(), sync()));
   for (const ev of ['studio-navigate', 'popstate', 'hashchange', 'resize', 'message-note'])
@@ -3890,12 +3809,21 @@ document.addEventListener(
   const tab = (k) => document.querySelector('.ui2-tab[data-tab="' + k + '"]');
 
   function paintMenu() {
-    const name = (wide.matches && window.CaseRun?.brief?.()?.name) || 'Case';
+    const now = window.CaseSetup?.brief() || window.CaseRun?.brief?.();
+    const name = (wide.matches && now?.name) || 'Case';
     const c = tab('case');
     if (c) {
       set(c.querySelector('span'), name);
-      c.setAttribute('aria-label', name === 'Case' ? 'Case' : 'Case: ' + name);
-      c.title = 'Case page: ' + name;
+      c.setAttribute(
+        'aria-label',
+        name === 'Case' ? 'Case' : 'Case: ' + name + '. Change the case',
+      );
+      c.title = 'Change the case, or start a new one';
+      if (!c.querySelector('.ui2-down'))
+        c.insertAdjacentHTML(
+          'beforeend',
+          '<svg class="ui2-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+        );
     }
     set(tab('thanks')?.querySelector('span'), wide.matches ? 'Thanks' : 'Thank donors');
   }
@@ -4015,6 +3943,11 @@ document.addEventListener(
   wide.addEventListener('change', () => (fresh(), dispatchEvent(new Event('resize'))));
   xl.addEventListener('change', () => (place(), dispatchEvent(new Event('resize'))));
   addEventListener('case-run-data', paintMenu);
+  addEventListener('case-setup', () => {
+    if (!wide.matches) return;
+    paintMenu();
+    if (typeof paintLeft === 'function') paintLeft(left); // its money, while Case setup is open
+  });
   addEventListener('group-extras-changed', loadFiles);
   addEventListener('focus', () => wide.matches && loadFiles());
   document.addEventListener('donors-changed', () => loadCounts());

@@ -30,7 +30,7 @@ def wanted(ref: str, name: str) -> str:
     text = text.replace("\r", "")
     return (
         text.replace(".UI2", NEW_UI_PREFIX)
-        if name in ("new-ui.css", "giki.css", "receipts.css")
+        if name in ("new-ui.css", "giki.css", "receipts.css", "case-setup.css")
         else text
     )
 

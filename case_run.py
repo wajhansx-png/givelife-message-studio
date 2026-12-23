@@ -13,7 +13,7 @@ their guards (opt-outs, gaps, receipts, restart recovery, "never repeat a person
 
 import copy, datetime, hashlib, json, re, threading, time
 
-import autopilot, dm_composer, message_rules, reply_intent, team_rules
+import autopilot, case_setup, dm_composer, group_extras, message_rules, reply_intent, team_rules
 from donor_book import normalize_phone
 
 KEY = "case_run"
@@ -172,6 +172,17 @@ def _wording(text):
     return _digest(re.sub(r"\d[\d,.]*", "#", str(text or "")))
 
 
+def _checked_words(text):
+    """What stays the same when money comes: the words and the phone numbers, not the amounts and the counts."""
+    return _digest(
+        re.sub(
+            r"\d[\d,.]*",
+            lambda m: m[0] if len(re.sub(r"\D", "", m[0])) >= 10 else "#",
+            str(text or ""),
+        )
+    )
+
+
 def _numbered(numbers, items):
     """Each item keeps the number it was first told with for the whole case, and a number is never reused: "2 1000"
     typed under an older alert reaches that same donor, or says it is already handled, never a different donor."""
@@ -248,6 +259,7 @@ class CaseRun:
             "alerts": {},
             "goal": None,
             "chat_checked": [],
+            "look": False,
         }
 
     def _read(self):
@@ -462,20 +474,37 @@ class CaseRun:
         m = messages or self._messages()
         saved = st["checks"]
 
-        def kind(name, digest, text):
+        def kind(name, text):
             c = saved.get(name)
             if not str(text or "").strip():  # nothing written: nothing to check
                 return "check"
-            return "check" if not c else ("again" if c.get("digest") != digest else "ok")
+            if not c:
+                return "check"
+            digest, words = self._check_marks(name, m)
+            # the amounts and counts change by themselves when money comes: the same words stay checked
+            return "ok" if c.get("digest") == digest or c.get("words") == words else "again"
 
         return {
             "case": "ok" if self.app.read_left() > 0 else "check",
-            "poster": "ok" if m["poster"] else "check",
-            "group": kind("group", m["group"]["digest"], m["group"]["text"]),
-            "donor": kind(
-                "donor", _digest(m["dm"]["digest"] + m["question"]["digest"]), m["dm"]["text"]
-            ),
+            "poster": "ok" if m["poster"] or self._video_leads() else "check",
+            "group": kind("group", m["group"]["text"]),
+            "donor": kind("donor", m["dm"]["text"]),
         }
+
+    def _video_leads(self):
+        """The case video carries the message text (Poster and files), so no poster picture is needed."""
+        store = self.app.STORE
+        return bool(store and group_extras.lead(store, "group"))
+
+    @staticmethod
+    def _check_marks(name, m):
+        """(digest of the exact text, digest of its words without the amounts) of what Looks right / Done approves."""
+        if name == "group":
+            return m["group"]["digest"], _checked_words(m["group"]["text"])
+        return (
+            _digest(m["dm"]["digest"] + m["question"]["digest"]),
+            _digest(_checked_words(m["dm"]["text"]) + _checked_words(m["question"]["text"])),
+        )
 
     def problems(self, name):
         """Plain reasons a message does not follow the owner's rules ([] = fine). The group message goes through the same
@@ -497,21 +526,22 @@ class CaseRun:
             out.append("The line asking donors to reply Done is missing.")
         return out
 
-    def mark_checked(self, name):
+    def mark_checked(self, name, show=True):
         if name not in ("group", "donor"):
             raise ValueError("Choose group or donor messages.")
         m = self._messages()
         if not str((m["group"] if name == "group" else m["dm"])["text"] or "").strip():
             raise ValueError("Write the message first, then tap Looks right.")
-        digest = (
-            m["group"]["digest"]
-            if name == "group"
-            else _digest(m["dm"]["digest"] + m["question"]["digest"])
-        )
-        self._edit(
-            lambda st: st["checks"].__setitem__(name, {"digest": digest, "at": self.clock()})
-        )
-        return self.view()
+        digest, words = self._check_marks(name, m)
+        mark = {"digest": digest, "words": words, "at": self.clock()}
+        self._edit(lambda st: st["checks"].__setitem__(name, mark))
+        return self.view() if show else None
+
+    def first_look(self, on=None):
+        """A case made from one pasted message: the owner reads its donor message once before the first donor DM."""
+        if on is None:
+            return bool(self._read()["look"])
+        return self._edit(lambda st: st.__setitem__("look", bool(on)))
 
     def summary(self, key=None):
         """What Start would do. With a row key: what turning on ONE more row of a running case would do."""
@@ -566,7 +596,7 @@ class CaseRun:
                 few = True
             if few:
                 blockers.append(
-                    "Make 2 or more donor message versions first: Prepare case › Donor message › ↻."
+                    "One donor message is not enough for a batch. Make 2 or more: Donors › Msgs › Generate 10 versions."
                 )
         if any(plan[k]["enabled"] for k in GIKI_GROUPS) and not m["question"]["text"].strip():
             blockers.append("Write the share question first (Messages → Follow-Up Message).")
@@ -2067,6 +2097,8 @@ class CaseRun:
             "rows": [self._row_view(st, k, aud, m) for k in ROWS],
             "needs": self.needs(st, m),
             "checks": self.checks(st, m),
+            "written": case_setup.written(m["group"]["text"]),
+            "look": bool(st["look"]),
             "approved": bool(st["approved"]),
             "plan_ids": {"important": list(st["plan"]["important"].get("ids") or [])},
             "log": st["log"][-8:],

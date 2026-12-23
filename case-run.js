@@ -258,14 +258,12 @@
     return 'All fine · next ' + at;
   }
   /* under "Prepare case": what is still missing, in words ('' = ready) */
+  /* the same order as the blue button of Case setup: message, poster, then one look at the messages */
   function prepText(c) {
     if (c.case !== 'ok') return 'Set the amount left';
-    if (c.poster !== 'ok') return 'Poster missing';
-    const left = ['group', 'donor'].filter((k) => c[k] !== 'ok');
-    if (left.length === 2) return 'Check the 2 messages';
-    if (left.length)
-      return left[0] === 'group' ? 'Check the group message' : 'Check the donor message';
-    return '';
+    if (c.written === false) return 'Add the message';
+    if (c.poster !== 'ok') return 'Add the poster';
+    return c.group === 'ok' && c.donor === 'ok' ? '' : 'Check the messages';
   }
   function paint() {
     if (!data) return;
@@ -293,7 +291,7 @@
     wa.dataset.ok = data.whatsapp ? '1' : '0';
     const checks = data.checks || {};
     const ready = Object.values(checks).every((v) => v === 'ok');
-    const why = prepText(checks);
+    const why = prepText({ ...checks, written: data.written });
     const li = $('crPrepare').closest('.cr-li');
     const num = make('span', 'cr-num', ready ? '✓' : '1');
     num.setAttribute('aria-hidden', 'true');
@@ -418,7 +416,10 @@
           one('OK', () => quick(it, 'dismiss')),
         ];
       case 'changed':
-        return [one('Read it', prepareSheet), one("It's fine", () => quick(it, 'review'))];
+        return [
+          one('Read it', () => window.CaseSetup.open()),
+          one("It's fine", () => quick(it, 'review')),
+        ];
       case 'all_done':
         return [one('Finish case', finishSheet), one('OK', () => quick(it, 'dismiss'))];
       default:
@@ -622,6 +623,11 @@
   }
   /* "Start Top Donors?" (before the case runs) or the same question for a row that was not approved yet. */
   async function startRowSheet(r, add) {
+    // donors: the message of a new case is shown once first
+    if (r.key !== 'group' && r.key !== 'volunteers' && !(await window.CaseSetup.look())) {
+      asking = ''; // Back: the switch snaps back
+      return void repaint();
+    }
     const s = await post(add ? { action: 'summary', key: r.key } : { action: 'summary' });
     const pick = EXTRA_ROWS.includes(r.key) ? await extrasPicker(s.rows[r.key].plan || {}) : null;
     const extras = () => (pick ? { extras: { [r.key]: pick.get() } } : {});
@@ -675,7 +681,7 @@
     const next = make('div', 'cr-row-actions');
     next.append(
       btn('Thank donors', 'cr-run', () => window.DonorThanks?.open?.()),
-      btn('Start a new case', 'cr-more', caseSheet),
+      btn('Start a new case', 'cr-more', () => window.CaseSetup.open({ fresh: true })),
     );
     box.append(next);
     box.append(
@@ -4173,7 +4179,7 @@
     true,
   );
   $('crBack').onclick = () => page.close();
-  $('crPrepare').onclick = () => data && prepareSheet();
+  $('crPrepare').onclick = () => window.CaseSetup.open();
   /* Build message lives inside the Group and Donor steps (no second Build row on the Case page) */
   $('crTools').onclick = toolsSheet;
   $('crSettings').onclick = () => data && settingsSheet();
@@ -4205,31 +4211,10 @@
     }, 0),
   );
   page.addEventListener('close', () => (fromMain = false));
-  const prepare = async () => {
-    fromMain = Nav.path() === '';
-    Nav.go('case');
-    try {
-      if (!data) await load();
-    } catch (e) {
-      /* the sheet below still opens with what the phone last saw */
-    }
-    if (data) prepareSheet();
-  };
-  /* the Group message step on its own (owner, 2026-12-05: tapping the main screen's message opens this page, not the
-     old message page) */
-  const groupStep = async () => {
-    fromMain = Nav.path() === '';
-    Nav.go('case');
-    try {
-      if (!data) await load();
-    } catch (e) {
-      /* the page below still opens with what the phone last saw */
-    }
-    if (data) {
-      openStep('group');
-      directStep = fromMain;
-    }
-  };
+  /* Case setup (case-setup.js) is the one place where a case is made and changed (owner, 2026-12-23). It opens over the
+     screen it was asked from, and closing it is back there. */
+  const prepare = () => window.CaseSetup.open();
+  const groupStep = () => window.CaseSetup.open({ tools: 'group' });
   document.addEventListener(
     'click',
     (e) => {
@@ -4242,7 +4227,7 @@
         return;
       e.preventDefault();
       e.stopPropagation();
-      void groupStep();
+      groupStep();
     },
     true,
   );
@@ -4251,7 +4236,9 @@
     data
       ? {
           name: data.case?.name || '',
-          why: posterWrong() ? 'Poster shows an old amount' : prepText(data.checks || {}),
+          why: posterWrong()
+            ? 'Poster shows an old amount'
+            : prepText({ ...(data.checks || {}), written: data.written }),
         }
       : null;
   /* the pencil on the computer side bar: change the money left right there, then the message follows */
@@ -4259,7 +4246,26 @@
     if (!data) await load();
     if (data) amountSheet(null, () => window.syncChatBalanceCaptions?.());
   };
-  window.CaseRun = { open: () => Nav.go('case'), load, prepare, groupStep, brief, amount };
+  window.CaseRun = {
+    open: () => Nav.go('case'),
+    load,
+    prepare,
+    groupStep,
+    brief,
+    amount,
+    /* for Case setup */
+    id: () => (page.dataset.stale === '1' ? null : data?.case?.id),
+    words: prepText,
+    read: miniRead,
+    spread,
+    posterNote: () => (posterWrong() ? { amount: posterSays.amount, left: data.case.left } : null),
+    look: () => !!data?.look,
+    looked: () => data && (data.look = false),
+    checkPoster: () =>
+      readPoster()
+        .then(() => dispatchEvent(new Event('case-run-data')))
+        .catch(() => {}),
+  };
 
   /* The last answer this phone saw shows at once (no long "Loading…" on a slow connection); the fresh answer then
      replaces it. Until then the switches and Pause / Finish rest. */

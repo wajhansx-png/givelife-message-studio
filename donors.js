@@ -4655,8 +4655,10 @@
     if (closedByCode > 0) return void closedByCode--;
     if (typeof Nav !== 'undefined') Nav.leave('donors');
   });
+  /* the first donor DM of a new case: its message is shown once, as donors get it (case-setup.js; not on Giki pages) */
+  const firstLook = async () => !window.CaseSetup || window.CaseSetup.look();
   async function send(scope, ids, limit = 20, fresh = false) {
-    if (sendPending) return;
+    if (sendPending || !(await firstLook())) return;
     sendPending = true;
     document.activeElement?.blur();
     const selected = [...el('donorRows').children].filter((row) =>
@@ -5917,7 +5919,7 @@
   }
   // The upload percentage is based on bytes actually sent, not an estimated timer.
   // Reaching 100% means the server confirmed that it saved the poster.
-  function uploadPosterWithProgress(data, onProgress) {
+  function uploadPosterWithProgress(data, onProgress, preview = posterPreview) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', (window.GIVELIFE_API || '') + '/upload-image');
@@ -5955,7 +5957,7 @@
       xhr.ontimeout = () =>
         reject(Error('Save timed out. Check the saved poster before retrying.'));
       try {
-        xhr.send(JSON.stringify({ use: 'dm_poster', data, preview: posterPreview || undefined }));
+        xhr.send(JSON.stringify({ use: 'dm_poster', data, preview: preview || undefined }));
       } catch (e) {
         reject(Error('Could not start the upload. ' + e.message));
       }
@@ -6006,6 +6008,51 @@
       el('posterCurrentVideo').pause();
     }
   });
+  /* a photo the way it is saved: a sharp JPEG, and its small copy */
+  async function photoData(f) {
+    if (!f.type.startsWith('image/') || f.size > 20000000)
+      throw Error('Choose a photo (under 20 MB) or an MP4 video.');
+    const bitmap = await createImageBitmap(f);
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height)); // sharp: sent uncompressed
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bitmap.width * scale));
+    c.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+    bitmap.close();
+    return { data: c.toDataURL('image/jpeg', 0.95), small: await shrink(c, 480).catch(() => null) };
+  }
+  /* Case setup (case-setup.js): a photo, video or PDF chosen there is saved exactly like here, without this screen.
+     onProgress(percent, saving) */
+  async function addFile(kind, f, onProgress) {
+    if (f.size > 15_000_000) throw Error('Choose a ' + LABELS[kind] + ' under 15 MB.');
+    const saved = await uploadFile(
+      '/group-extras-file',
+      f,
+      { 'X-Extra-Kind': kind, 'X-File-Name': encodeURIComponent(f.name) },
+      (sent, total, phase) =>
+        onProgress?.(
+          total ? Math.min(99, Math.floor((sent / total) * 100)) : 0,
+          phase === 'saving',
+        ),
+    );
+    dispatchEvent(new CustomEvent('group-extras-changed'));
+    return saved;
+  }
+  async function addPoster(f, onProgress) {
+    if (f.type.startsWith('video/')) {
+      await addFile('video', f, onProgress);
+      await api('/group-extras', { action: 'text_on', value: 'video' }); // the message text goes with it
+      dispatchEvent(new CustomEvent('group-extras-changed'));
+      return;
+    }
+    const { data, small } = await photoData(f);
+    await uploadPosterWithProgress(data, onProgress, small);
+    if (small) await rememberPreview(data, small);
+    dispatchEvent(new Event('poster-changed'));
+  }
   /* A photo: shown sharp at once, saved at once (Save photo is only the Retry button). A video: it is the message's video (saved at once). */
   async function choosePoster(f) {
     if (posterSaving || !f) return;
@@ -6022,20 +6069,7 @@
           );
         return;
       }
-      if (!f.type.startsWith('image/') || f.size > 20000000)
-        throw Error('Choose a photo (under 20 MB) or an MP4 video.');
-      const bitmap = await createImageBitmap(f);
-      const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height)); // sharp: sent uncompressed
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(bitmap.width * scale));
-      c.height = Math.max(1, Math.round(bitmap.height * scale));
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = 'white';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(bitmap, 0, 0, c.width, c.height);
-      bitmap.close();
-      posterData = c.toDataURL('image/jpeg', 0.95);
-      posterPreview = await shrink(c, 480).catch(() => null);
+      ({ data: posterData, small: posterPreview } = await photoData(f));
       if (posterUrl) URL.revokeObjectURL(posterUrl);
       posterUrl = null;
       showPicture(posterData);
@@ -6359,6 +6393,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
   };
   el('pasteStart').onclick = async () => {
     if (pastePending || mediaPending || !pasteToken) return;
+    if (!el('pasteMessage').value.trim() && !(await firstLook())) return;
     pastePending = true;
     el('pasteStart').disabled = true;
     const token = pasteToken;
@@ -6417,6 +6452,8 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
     isOpen: () => page.open,
     refresh,
     openPoster,
+    addPoster,
+    addFile,
     openBaseMessage,
     openResumeChoice,
     restoreVolunteerTiming() {

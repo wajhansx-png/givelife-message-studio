@@ -1019,6 +1019,7 @@ let shownLeft = null,
   leftTween = 0;
 function paintLeft(value) {
   const c = $('leftChip');
+  value = window.CaseSetup?.brief()?.left ?? value; // Case setup is open beside the side bar: the money of its case
   c.textContent = value == null ? 'Rs. …' : 'Rs. ' + fmt(Math.round(value));
   const w = document.createElement('span');
   w.className = 'lw';

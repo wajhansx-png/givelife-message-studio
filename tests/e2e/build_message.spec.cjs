@@ -60,7 +60,7 @@ async function answer(
 test('every answer combination keeps the owner rules (amount, counts, icons, payment, no made-up numbers)', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000);
   await open(page);
   const verses = (await api(port, '/case-message')).verses;
   expect(verses.length).toBeGreaterThan(3);

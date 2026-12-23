@@ -410,11 +410,11 @@ if "--fake-ai" in sys.argv:
 
     _real_style = server.message_style
 
-    def _style_with_fake_ai(body):
+    def _style_with_fake_ai(body, **more):
         client, raw = server.assistant.client, server.assistant._chat_raw
         server.assistant.client, server.assistant._chat_raw = (lambda: object()), _fake_raw
         try:
-            return _real_style(body)
+            return _real_style(body, **more)
         finally:
             server.assistant.client, server.assistant._chat_raw = client, raw
 

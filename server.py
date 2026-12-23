@@ -4361,15 +4361,16 @@ def case_writer():
         return value
 
 
-def message_style(body):
-    """One of the four editor buttons: write a new message from the live case, never sending anything."""
+def message_style(body, left=None):
+    """One of the four editor buttons (or "new": the same message in new words): write a new message from the live case,
+    never sending anything. `left`: the money of a case that is not open yet (case setup)."""
     import message_styles
 
     style = body.get("style")
     kind = "dm" if body.get("kind") == "dm" else "group"
-    if style not in message_styles.STYLES:
+    if style not in message_styles.STYLES and not (style == "new" and body.get("current")):
         raise ValueError("Choose one of the four message buttons.")
-    left = read_left()
+    left = read_left() if left is None else left
     if left <= 0:
         raise ValueError("The case is complete (Rs. 0 left). Nothing was written.")
     api = assistant.client()
@@ -4391,10 +4392,18 @@ def message_style(body):
             mode = (
                 "stronger"
                 if style in message_styles.TRIGGER
-                else ("en" if style == "en" else "ur_en")
+                else (style if style in ("en", "new") else "ur_en")
             )
+            seen = body.get("avoid") if isinstance(body.get("avoid"), list) else []
             try:
-                out = dm_variants.generate(current, 1, mode=mode, rounds=2, ask=2)
+                out = dm_variants.generate(
+                    current,
+                    1,
+                    avoid=[str(t)[:6000] for t in seen[-6:]],
+                    mode=None if mode == "new" else mode,
+                    rounds=2,
+                    ask=2,
+                )
             except ValueError as e:
                 raise ValueError(
                     "Could not rewrite your message this time ("
@@ -6709,12 +6718,12 @@ class Handler(BaseHTTPRequestHandler):
             html = html.replace('<body class="nomsg"', '<body class="nomsg ui2"', 1)
             html = html.replace(
                 '<link rel="stylesheet" href="/responsive.css" />',
-                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />\n    <link rel="stylesheet" href="/receipts.css" />',
+                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />\n    <link rel="stylesheet" href="/receipts.css" />\n    <link rel="stylesheet" href="/case-setup.css" />',
                 1,
             )
             return html.replace(
                 "</body>",
-                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/money-proof.js"></script><script src="/receipts.js"></script></body>',
+                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/case-setup.js"></script><script src="/money-proof.js"></script><script src="/receipts.js"></script></body>',
                 1,
             )
 
@@ -6874,6 +6883,8 @@ class Handler(BaseHTTPRequestHandler):
             "/responsive.css",
             "/new-ui.js",
             "/case-run.js",
+            "/case-setup.js",
+            "/case-setup.css",
             "/money-proof.js",
             "/receipts.js",
             "/receipts.css",
@@ -6992,6 +7003,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_file("case-run.js", "application/javascript")
         if self.path.split("?")[0] == "/money-proof.js":
             return self.reply_file("money-proof.js", "application/javascript")
+        if self.path.split("?")[0] == "/case-setup.js":
+            return self.reply_file("case-setup.js", "application/javascript")
+        if self.path.split("?")[0] == "/case-setup.css":
+            return self.reply_built(
+                "/case-setup.css",
+                [ROOT / "case-setup.css"],
+                lambda: (
+                    (ROOT / "case-setup.css")
+                    .read_text(encoding="utf-8")
+                    .replace(".UI2", NEW_UI_PREFIX)
+                ),
+                "text/css",
+            )
         if self.path.split("?")[0] == "/receipts.js":
             return self.reply_file("receipts.js", "application/javascript")
         if self.path.split("?")[0] == "/receipts.css":
@@ -7140,6 +7164,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(donors().thanks.view())
         if self.path == "/case-message":
             return self.reply(case_writer().view())
+        if self.path.split("?")[0] == "/case-setup":
+            import case_setup
+
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            typed = re.sub(r"\D", "", q.get("left", [""])[0])[:9]
+            app = sys.modules[__name__]
+            return self.reply(
+                case_setup.money_lines(app, int(typed)) if typed else case_setup.view(app)
+            )
         if self.path == "/group-extras":
             import group_extras
 
@@ -7852,7 +7885,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(bank.generate(kind))
                 if action in ("retry", "regenerate"):
                     return self.reply(bank.retry(kind, fresh=action == "regenerate"))
-                return self.reply(bank.save(kind, body.get("text"), body.get("revision")))
+                before = get_message("group")["text"]
+                saved = bank.save(kind, body.get("text"), body.get("revision"))
+                if kind == "group":
+                    import case_setup
+
+                    try:  # the donor message made from these words goes with them (case setup)
+                        case_setup.follow(sys.modules[__name__], before)
+                    except ValueError:
+                        pass
+                return self.reply(saved)
             except ValueError as e:
                 return self.reply({"error": str(e)}, status=409)
         if self.path == "/donor-thanks":
@@ -7904,6 +7946,13 @@ class Handler(BaseHTTPRequestHandler):
             if poster_preview(media_tag(img)):
                 return self.reply({"saved": True})
             return self.reply({"saved": save_poster_preview(img.read_bytes(), body.get("data"))})
+        if self.path == "/case-setup":
+            import case_setup
+
+            try:
+                return self.reply(case_setup.act(sys.modules[__name__], body))
+            except ValueError as e:
+                return self.reply({"error": str(e)[:300]}, status=400)
         if self.path == "/case-message":
             try:
                 writer = case_writer()

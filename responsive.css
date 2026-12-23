@@ -22787,6 +22787,15 @@ html
   position: relative !important;
   padding-right: 50px !important;
 }
+/* the test people cannot be dragged: their buttons keep the columns of the rows that can */
+html
+  body:not(#a):not(#b):not(#c):not(#d)
+  #donorsPage#donorsPage
+  #donorVolunteers
+  .vol-list:has(> .vol-row[data-sort])
+  > .vol-row:not([data-sort]):not(#x):not(#y):not(#z):not(#w) {
+  padding-right: 50px !important;
+}
 html
   body:not(#a):not(#b):not(#c):not(#d)
   #donorsPage#donorsPage
@@ -22923,6 +22932,27 @@ html
       [data-tab='sorted']
     ) {
     flex-basis: 0 !important;
+  }
+}
+
+/* 320-359px: always 5 + 2, never LUMS alone in a row */
+@media (min-width: 320px) and (max-width: 359.98px) {
+  html
+    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
+      #k
+    ):not(#l)
+    #donorsPage#donorsPage.gl-dp
+    .donor-tabs
+    > :is(
+      [data-tab='donated'],
+      [data-tab='volunteers'],
+      [data-tab='giki'],
+      [data-tab='fast'],
+      [data-tab='lse'],
+      [data-tab='lums'],
+      [data-tab='sorted']
+    ) {
+    flex-basis: 54px !important;
   }
 }
 

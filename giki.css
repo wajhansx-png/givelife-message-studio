@@ -417,7 +417,7 @@
 }
 @media (max-width: 339px) {
   .UI2.giki #donorsPage #donorVolunteers .vol-row .vol-name {
-    font-size: 14px !important;
+    font-size: 13px !important;
   }
 }
 /* rows keep their full height inside the scrolling list (they were squeezed and overlapped) */

@@ -263,7 +263,11 @@ test("/new computer: today's message and the send controls share one centered co
   await expect(page.locator('#ui2Tabs [data-tab="chat"]')).toBeVisible();
   await page.locator('#ui2Tabs [data-tab="chat"]').click();
   await expect(page.locator('#hist')).toBeVisible();
-  await page.locator('#histMain').click();
+  await expect(page.locator('#histMain')).toBeHidden(); // the left menu is the way back on a computer
+  const back = await page.locator('#ui2Tabs [data-tab="message"]').boundingBox(); // it works by its place
+  await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
+  await expect(page.locator('#hist')).toBeHidden();
+  await expect(page.locator('#groupPreview')).toBeVisible();
   await open(page, '/new', 390);
   await page.waitForTimeout(900);
   await expect(page.locator('#messageFocus')).toBeHidden();

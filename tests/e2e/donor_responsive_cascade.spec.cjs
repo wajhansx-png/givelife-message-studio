@@ -79,7 +79,10 @@ for (const base of ['/new']) {
             await tab.getAttribute('data-tab'),
           );
         expect(fit.height).toBeGreaterThanOrEqual(pill ? 32 : 44);
-        expect(fit.width).toBeGreaterThanOrEqual(pill ? 40 : 44);
+        // seven lists share one row of a 360-379px phone since LUMS came: 42px each, 4px apart
+        expect(fit.width).toBeGreaterThanOrEqual(
+          pill ? 40 : width >= 360 && width < 380 ? 41.5 : 44,
+        );
         expect(fit.font).toBeGreaterThanOrEqual(width < 600 ? 11 : 12);
       }
     }

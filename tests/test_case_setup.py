@@ -180,7 +180,29 @@ class DonorText(unittest.TestCase):
 
 
 class Setup(tac.Base):
+    # a new case takes the poster away and changes the messages: these go back as they were for the next tests
+    FILES = (
+        "cases.json",
+        "donor-messages.json",
+        "poster.jpg",
+        "poster-kind.txt",
+        "volunteer-message.txt",
+        "state.md",
+    )
+
+    def put_back(self, kept):
+        for name, data in kept.items():
+            if data is None:
+                (app.DATA / name).unlink(missing_ok=True)
+            else:
+                (app.DATA / name).write_bytes(data)
+        self.h.messages.cache = None
+
     def setUp(self):
+        files = {name: app.DATA / name for name in self.FILES}
+        self.addCleanup(
+            self.put_back, {n: f.read_bytes() if f.exists() else None for n, f in files.items()}
+        )
         for name in ("cases.json", "donor-messages.json"):  # an earlier test's cases
             (app.DATA / name).unlink(missing_ok=True)
         super().setUp()

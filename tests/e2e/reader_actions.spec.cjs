@@ -177,8 +177,10 @@ for (const [width, height] of [
       await idle(page);
       await expect(page.locator('#ui2RewriteRow ' + sel)).toBeEnabled({ timeout: 20000 });
       const n = sent.length;
+      const answer = page.waitForResponse((r) => r.request().method() === 'POST');
       await page.locator('#ui2RewriteRow ' + sel).click();
       await expect.poll(() => sent.length, { message: sel }).toBeGreaterThan(n);
+      await (await answer).finished(); // the new text is on the screen before the next step looks at it
     }
     // Test with a new, unsaved text on screen does not send it (it would have to replace the base): it says why
     await idle(page);

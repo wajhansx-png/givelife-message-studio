@@ -333,18 +333,18 @@
 .UI2 .rc-tiles .rc-new b {
   color: #5eb0ff !important;
 }
-/* six amounts, always in their place */
+/* six amounts, always in their place; each as wide as its number needs (1,000,000 too) */
 .UI2 .rc-quick {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
 }
 .UI2 .rc-quick button {
   box-sizing: border-box;
   display: grid;
+  flex: 1 1 auto;
   place-content: center;
   height: 48px !important;
-  min-width: 0;
+  min-width: 36px;
   min-height: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -859,9 +859,20 @@
     padding: 0 8px !important;
     font-size: 14px !important;
   }
+  .UI2 .rc-quick b {
+    font-size: 11.5px !important;
+  }
   .UI2 .rc-bar .rc-back {
     width: 44px;
     padding: 0 !important;
+  }
+  /* room to spare: a phone's own letters can be wider */
+  .UI2 .rc-bar .rc-side {
+    padding: 0 6px !important;
+  }
+  .UI2 .rc-bar .rc-go {
+    padding: 0 2px !important;
+    font-size: 15px !important;
   }
   .UI2 .rc-r5 {
     grid-template-columns: minmax(0, 1fr) 108px;

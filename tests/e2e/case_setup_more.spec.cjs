@@ -54,12 +54,24 @@ test('the first donor DM of a new case: its message is shown once, Back sends no
   await expect(page.locator('#donorsPage')).toBeVisible();
   await page.waitForTimeout(300);
   expect((await events()).length).toBe(before);
+  // a fast second tap lands on "OK, send" before he can read it: it is not a yes
+  const twice = await dm.evaluate(async (b) => {
+    b.click();
+    await new Promise((ok) => setTimeout(ok, 60));
+    const again = window.CaseSetup.look();
+    document.getElementById('suGo').click();
+    return again;
+  });
+  expect(twice).toBe(false);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#suTitle')).toHaveText('Donors get this');
+  expect((await events()).length).toBe(before);
   // it can be changed right there
-  await dm.click();
   await page.locator('.su-bub .su-msg').click();
   await expect(page.locator('#suTools')).toContainText('Donor message');
   await page.goBack();
   await expect(go(page)).toHaveText('OK, send');
+  await page.waitForTimeout(650);
   await go(page).click();
   await expect(page.locator('#suPage')).toBeHidden();
   await expect.poll(async () => (await events()).length).toBeGreaterThan(before);
@@ -98,6 +110,7 @@ test('Sending plan: one tap from the cases, Back is the main screen; its switche
   await expect(page.locator('#suPage')).toBeHidden();
   await expect(top).toHaveAttribute('aria-checked', 'false'); // the switch snaps back
   await top.click();
+  await page.waitForTimeout(650); // time to read it
   await go(page).click();
   await expect(page.locator('#caseSheet')).toContainText('Top Donors'); // the usual question
   await page.locator('#csFoot').getByRole('button', { name: 'Cancel' }).click();

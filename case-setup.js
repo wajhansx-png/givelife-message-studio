@@ -1579,7 +1579,13 @@
       case 'say':
         return ['pen', 'Write my message', () => write(), !words.trim()];
       case 'look':
-        return ['check', 'OK, send', () => (looked(true), page.close()), !raw('donor')];
+        // the second tap of a fast double tap lands here: it is not a yes
+        return [
+          'check',
+          'OK, send',
+          () => performance.now() - asked > 600 && (looked(true), page.close()),
+          !raw('donor'),
+        ];
       default:
     }
     if (!ready()) return ['', 'Loading…', null, true];
@@ -1896,14 +1902,18 @@
   }
   /* The first donor DM of a new case (owner, 2026-12-23): its donor message is shown once, as donors get it, if it was
      never on this page. Resolves true = send. Used by every button that starts donor DMs (donors.js, case-run.js). */
-  let answer = null;
+  let answer = null,
+    asked = 0; // when it came up
   const look = () =>
-    page.open || !window.CaseRun.look?.()
-      ? Promise.resolve(true)
-      : new Promise((ok) => {
-          answer = ok;
-          open({ look: true });
-        });
+    answer
+      ? Promise.resolve(false) // it is on the screen: only its own button sends
+      : page.open || !window.CaseRun.look?.()
+        ? Promise.resolve(true)
+        : new Promise((ok) => {
+            answer = ok;
+            asked = performance.now();
+            open({ look: true });
+          });
   function looked(yes) {
     const ok = answer;
     answer = null;

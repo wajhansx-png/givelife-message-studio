@@ -257,6 +257,9 @@ class Setup(tac.Base):
         self.assertFalse(self.act("seen")["look"])
         self.assertFalse(self.act("left", left=45000)["look"])
         self.assertFalse(self.h.caserun.view()["look"])
+        first = cs.view(app)["case"]["id"]  # each case keeps its own answer
+        self.assertTrue(self.act("new", text=IHTEHSAM.replace("Ihtehsam", "Bilal"))["look"])
+        self.assertFalse(self.act("open", id=first)["look"])
         self.assertEqual(self.sent, [])
 
     def test_the_donor_message_follows_the_group_message_until_the_owner_writes_one(self):

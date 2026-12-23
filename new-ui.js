@@ -717,17 +717,18 @@ function ui2Observe(run, options) {
      From there the menu opens the real page. Report and More open on top of the list. */
   const FROM_GIKI = {
     message: '/',
-    case: '/#/case',
+    case: '/', // Case setup opens there by itself
     donors: '/#/donors/all',
     thanks: '/#/donors/donated/thanks',
     chat: '/#/chat',
     notes: '/#/notes',
     settings: '/#/settings',
-    prepare: '/#/case',
+    prepare: '/',
     amount: '/', // the pencil is on the main screen
   };
   async function sideSwitch(key, fn) {
     if (/^\/giki2?\b/.test(location.pathname)) {
+      if (key === 'case' || key === 'prepare') sessionStorage.setItem('givelife-after', key); // case-setup.js
       if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
       return fn();
     }

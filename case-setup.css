@@ -649,6 +649,10 @@
 .UI2 .su[data-at='tools'] .su-md > :is(.su-un, .su-wn, .su-nt) {
   display: none;
 }
+/* the donor message by itself, read once before the first donor DM */
+.UI2 .su[data-at='look'] .su-md > .su-un {
+  display: none;
+}
 
 /* ---- typing: the text, the money, the name, what happened ---- */
 .UI2 .su .su-ta {
@@ -1403,6 +1407,16 @@
   .UI2 .su .su-ti b {
     font-size: 14px;
     line-height: 18px;
+  }
+}
+/* a computer: "Donors get this" is one message with its poster on top, as on a phone */
+@media (min-width: 900px) {
+  .UI2 .su[data-at='look'] .su-md > .su-bub {
+    max-width: 420px;
+  }
+  .UI2 .su[data-at='look'] :is(.su-po, .su-po img) {
+    border-radius: 0;
+    object-fit: cover;
   }
 }
 @media (prefers-reduced-motion: reduce) {

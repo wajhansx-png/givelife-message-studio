@@ -123,7 +123,7 @@
 
   /* ---- the tiny toolbar under the selection ---- */
   const TARGETS =
-    '#focusText, #baseMessageText, .bank-detail textarea, #volMessage, textarea.cr-text, textarea.mb-manual';
+    '#focusText, #baseMessageText, .bank-detail textarea, #volMessage, textarea.cr-text, textarea.mb-manual, #suText';
   const bar = document.createElement('div');
   bar.id = 'waMarkBar';
   bar.setAttribute('role', 'toolbar');

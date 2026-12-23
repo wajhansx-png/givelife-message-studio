@@ -27,8 +27,11 @@ async function menu(page, key) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
+// the case name opens the list of cases (Case setup): a box of its own, no menu button is lit
 const on = (page, key) =>
-  expect(page.locator(`.ui2-tab[data-tab="${key}"]`)).toHaveAttribute('aria-current', 'true');
+  key === 'case'
+    ? expect(page.locator('#suPage[open] #suTitle')).toHaveText('Cases')
+    : expect(page.locator(`.ui2-tab[data-tab="${key}"]`)).toHaveAttribute('aria-current', 'true');
 
 for (const from of PAGES)
   test(`every menu button works from ${from}`, async ({ page }) => {

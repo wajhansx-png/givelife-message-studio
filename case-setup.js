@@ -77,7 +77,7 @@
   let v = null; // the server's last answer (case, cases, texts, files, checks)
   let fresh = false; // that answer came after this page was opened (not the copy kept on the phone)
   let mode = 'case'; // 'new': nothing is on the server until the message is pasted
-  let at = 'home'; // home | tools | edit | money | name | cases | say | box
+  let at = 'home'; // home | tools | edit | money | name | cases | say | box | look
   let tab = 'group'; // the message on screen; its tools work on it
   let trail = []; // the screens before this one: Back takes the last
   let draft = null; // a pasted or written message on its way: {text, name, left, run}
@@ -196,6 +196,25 @@
   const over = () => mode === 'case' && !!v && !(v.case.left > 0);
   const oldPoster = () => (mode === 'case' && !shot ? window.CaseRun.posterNote?.() : null);
 
+  /* writing and tests take a while: Back leaves them, and a text that comes later changes nothing */
+  let job = 0;
+  let slow = false;
+  const begin = (word) => {
+    slow = true;
+    busy = word;
+    return ++job;
+  };
+  function drop() {
+    job++;
+    slow = false;
+    busy = working = workWord = '';
+  }
+  /* another case is open on the server: every screen reads it when this page closes, or now if it was closed already */
+  const another = () => {
+    moved = true;
+    if (!page.open) void restart('');
+  };
+
   /* ---------------------------------------------------------------- screens: forward, and Back one step */
   function to(next, keepTrail = true) {
     if (keepTrail) trail.push({ at, mode, tab, listing });
@@ -204,7 +223,8 @@
     paint();
   }
   function back() {
-    if (busy && at !== 'home') return;
+    if (busy && at !== 'home' && !slow) return; // a save takes a moment
+    if (slow) drop();
     if (at === 'edit' && editing && $('suText')?.value.trim() !== editing.was.trim())
       return void leaveText();
     step();
@@ -297,7 +317,7 @@
       if (d.same) return void sameName(d, text, more, word);
       draft = null;
       if (isNew) {
-        moved = true;
+        another();
         mode = 'case';
         trail = [];
         pic = { url: '', id: '' };
@@ -340,7 +360,7 @@
       busy = 'Opening…';
       paint();
       await ask({ action: 'open', id: d.same.id });
-      moved = true;
+      another();
       const out = await ask({ action: 'message', kind: 'group', text });
       draft = null;
       busy = '';
@@ -384,11 +404,12 @@
     if (!words) return void $('suSay')?.focus();
     stopTalk();
     note = null;
-    busy = 'Writing your message…';
+    const mine = begin('Writing your message…');
     paint();
     try {
       const d = await ask({ action: 'write', words, name: more.name, left: more.left });
-      busy = '';
+      if (mine !== job) return undefined;
+      drop();
       if (d.need) {
         draft = { text: words };
         return question(d, (extra) => {
@@ -402,7 +423,7 @@
       words = '';
       return use(d.text, extra, 'Written for you. Read it once');
     } catch (e) {
-      fail(e.message);
+      if (mine === job) fail(e.message);
     }
     return undefined;
   }
@@ -628,11 +649,12 @@
     const text = wordsOf(kind);
     working = k;
     workWord = k === 'test' ? 'Sending…' : 'Writing…';
-    busy = workWord;
+    const mine = begin(workWord);
     paint();
     try {
       if (k === 'test') {
-        await test(kind, text);
+        await test(kind, text, mine);
+        if (mine !== job) return;
         workWord = '✓ Sent 3';
       } else {
         const dm = kind === 'donor' ? 'dm' : 'group';
@@ -645,32 +667,36 @@
                 current: text,
                 avoid: read.slice(-6),
               });
+        if (mine !== job) return; // Back was tapped: the message stays as it is
         if (wordsOf(kind) !== text)
           throw Error('The message changed meanwhile, so nothing was put in.');
         if (k === 'style' && !d.changed) workWord = '✓ Already fine';
         else {
           if (!d.text) throw Error('Nothing was written. Your message is unchanged.');
+          slow = false;
           busy = 'Saving…';
           if (!(await change(kind, d.text, TOOLS.find((t) => t[0] === k)[2]))) return;
           workWord = '✓ Done';
         }
       }
       busy = '';
+      slow = false;
       paint();
       await wait(1600);
     } catch (e) {
-      fail(plain(e.message));
+      if (mine === job) fail(plain(e.message));
     } finally {
-      busy = '';
-      if (working === k) working = workWord = '';
-      paint();
+      if (mine === job) {
+        drop();
+        paint();
+      }
     }
   }
   /* 3 tests, as before: the group message to the Test group, the donor message to the owner's own WhatsApp */
-  async function test(kind, text) {
+  async function test(kind, text, mine) {
     if (kind === 'donor' && v.donor_made) await ask({ action: 'message', kind, text });
     for (let i = 0; i < 3; i++) {
-      workWord = `Sending ${i + 1} of 3`;
+      if (mine === job) workWord = `Sending ${i + 1} of 3`; // Back leaves it: all 3 still go
       paint();
       const r =
         kind === 'donor'
@@ -796,7 +822,7 @@
     paint();
     try {
       await ask({ action: 'open', id: c.id });
-      moved = true;
+      another();
       busy = '';
       mode = 'case';
       at = 'home';
@@ -898,6 +924,16 @@
     rowPaint();
     goPaint();
     toolsPaint();
+    const both = at === 'home' || at === 'tools';
+    if (
+      v?.look &&
+      fresh &&
+      mode === 'case' &&
+      both &&
+      (WIDE.matches || tab === 'donor') &&
+      raw('donor')
+    )
+      wasSeen(); // the donor message was on the screen
     if (glow) {
       for (const el of page.querySelectorAll('.su-msg'))
         if (
@@ -925,6 +961,7 @@
     cases: () => 'Cases',
     say: () => 'New case',
     box: () => (mode === 'new' ? 'New case' : TITLE[tab]),
+    look: () => 'Donors get this',
   };
   function headPaint() {
     const title = INNER[at]?.() || (mode === 'new' ? 'New case' : '');
@@ -1185,6 +1222,10 @@
       build: () =>
         !ready() ? skeleton() : !filled() ? empty() : WIDE.matches ? columns() : phoneHome(),
     },
+    look: {
+      sig: () => 'look' + VIEWS.home.sig(),
+      build: () => (raw('donor') ? phoneHome() : skeleton()),
+    },
     edit: {
       sig: () => 'edit' + editing?.kind + editing?.was,
       build: () => {
@@ -1373,6 +1414,16 @@
     if (last) ({ at, mode, tab } = last);
     return use(text);
   }
+  /* some phones send the sentence again and again, each time a little longer: the longer one takes the place */
+  const heard = (results) =>
+    [...results]
+      .map((r) => r[0].transcript.trim())
+      .filter(Boolean)
+      .reduce((all, t) => {
+        if (t.toLowerCase().startsWith(all.at(-1)?.toLowerCase() ?? '\n')) all.pop();
+        return [...all, t];
+      }, [])
+      .join(' ');
   function speak() {
     if (talk) return stopTalk();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1383,7 +1434,7 @@
     rec.interimResults = true;
     rec.continuous = true;
     rec.onresult = (e) => {
-      t.value = words = base + [...e.results].map((r) => r[0].transcript.trim()).join(' ');
+      t.value = words = base + heard(e.results);
       t.scrollTop = t.scrollHeight;
       goPaint();
     };
@@ -1437,6 +1488,10 @@
     if (note && (at !== 'tools' || WIDE.matches)) {
       sig = 'note' + note.text;
       build = () => make('span', 'su-bad', note.text);
+    } else if (at === 'look') {
+      sig = 'look';
+      build = () =>
+        make('span', 'su-hint', 'Read it once. Every donor gets it with their own name');
     } else if (at === 'cases') {
       sig = 'plan';
       build = () => plan();
@@ -1523,6 +1578,8 @@
         return ['plus', 'New case', start];
       case 'say':
         return ['pen', 'Write my message', () => write(), !words.trim()];
+      case 'look':
+        return ['check', 'OK, send', () => (looked(true), page.close()), !raw('donor')];
       default:
     }
     if (!ready()) return ['', 'Loading…', null, true];
@@ -1628,14 +1685,14 @@
   ruler.setAttribute('aria-hidden', 'true');
   page.append(ruler);
   function fit() {
-    if (!page.open || !(at === 'home' || at === 'tools') || !filled()) return;
+    if (!page.open || !['home', 'tools', 'look'].includes(at) || !filled()) return;
     const mid = $('suMid');
     mid.classList.remove('su-long');
     const pad = getComputedStyle(mid);
     const tools = at === 'tools';
     const room =
       mid.clientHeight - parseFloat(pad.paddingTop) - (parseFloat(pad.paddingBottom) || AIR);
-    if (WIDE.matches) {
+    if (WIDE.matches && at !== 'look') {
       const box = mid.querySelector('.su-cols');
       if (!box) return;
       const top = innerWidth >= 1600 ? 15 : 14;
@@ -1650,11 +1707,11 @@
     const bub = mid.querySelector('.su-bub');
     if (!bub?.querySelector('.su-msg')) return;
     const place = bub.querySelector('.su-po');
-    const kinds = place && !tools ? ['group', 'donor'] : [tab];
+    const kinds = place && at === 'home' ? ['group', 'donor'] : [tab];
     put(ruler, JSON.stringify(kinds.map(textOf)), () => kinds.map(message));
     ruler.style.width = bub.clientWidth + 'px';
     const warn = mid.querySelector('.su-wn')?.offsetHeight || 0;
-    const free = room - (tools || !place ? 0 : warn + (innerHeight <= 700 ? 38 : 44));
+    const free = room - (at !== 'home' || !place ? 0 : warn + (innerHeight <= 700 ? 38 : 44));
     const big = innerWidth >= 600;
     const best = tools ? 120 : big ? 300 : 204;
     const most = tools ? 120 : big ? 420 : 280;
@@ -1771,6 +1828,8 @@
   page.addEventListener('close', () => {
     const key = going;
     going = '';
+    looked(false); // Back from "Donors get this": nothing is sent
+    drop();
     stopTalk();
     at = 'home';
     trail = [];
@@ -1819,8 +1878,8 @@
     if (v && id && v.case?.id !== id) v = null; // the copy of another case is never shown
     fresh = false;
     mode = how.fresh ? 'new' : 'case';
-    at = how.cases ? 'cases' : 'home';
-    tab = how.tools || 'group';
+    at = how.cases ? 'cases' : how.look ? 'look' : 'home';
+    tab = how.look ? 'donor' : how.tools || 'group';
     trail = [];
     if (how.tools && raw(how.tools)) at = 'tools';
     page.showModal();
@@ -1835,6 +1894,28 @@
     });
     setTimeout(() => window.CaseRun.checkPoster?.(), 600);
   }
+  /* The first donor DM of a new case (owner, 2026-12-23): its donor message is shown once, as donors get it, if it was
+     never on this page. Resolves true = send. Used by every button that starts donor DMs (donors.js, case-run.js). */
+  let answer = null;
+  const look = () =>
+    page.open || !window.CaseRun.look?.()
+      ? Promise.resolve(true)
+      : new Promise((ok) => {
+          answer = ok;
+          open({ look: true });
+        });
+  function looked(yes) {
+    const ok = answer;
+    answer = null;
+    if (yes) wasSeen();
+    ok?.(yes);
+  }
+  function wasSeen() {
+    if (v) v.look = false;
+    window.CaseRun.looked?.();
+    ask({ action: 'seen' }).catch(() => {});
+  }
+
   /* what the computer's side bar says while this page is open (null = the usual words) */
   const brief = () =>
     !page.open || !ready()
@@ -1858,7 +1939,7 @@
     while (at !== 'home' && trail.length) step();
     return true;
   };
-  window.CaseSetup = { open, brief, side, leave: leaveWhole, isOpen: () => page.open };
+  window.CaseSetup = { open, brief, side, look, leave: leaveWhole, isOpen: () => page.open };
   /* the app started again after another case: the page that was asked for then */
   try {
     const key = sessionStorage.getItem(AFTER);
@@ -1866,6 +1947,7 @@
     if (key)
       setTimeout(() => {
         if (key === 'plan') window.CaseRun.open();
+        else if (key === 'prepare') open();
         else document.querySelector(`.ui2-tab[data-tab="${key}"]`)?.click();
       }, 300);
   } catch (e) {}

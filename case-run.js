@@ -416,7 +416,10 @@
           one('OK', () => quick(it, 'dismiss')),
         ];
       case 'changed':
-        return [one('Read it', prepareSheet), one("It's fine", () => quick(it, 'review'))];
+        return [
+          one('Read it', () => window.CaseSetup.open()),
+          one("It's fine", () => quick(it, 'review')),
+        ];
       case 'all_done':
         return [one('Finish case', finishSheet), one('OK', () => quick(it, 'dismiss'))];
       default:
@@ -620,6 +623,11 @@
   }
   /* "Start Top Donors?" (before the case runs) or the same question for a row that was not approved yet. */
   async function startRowSheet(r, add) {
+    // donors: the message of a new case is shown once first
+    if (r.key !== 'group' && r.key !== 'volunteers' && !(await window.CaseSetup.look())) {
+      asking = ''; // Back: the switch snaps back
+      return void repaint();
+    }
     const s = await post(add ? { action: 'summary', key: r.key } : { action: 'summary' });
     const pick = EXTRA_ROWS.includes(r.key) ? await extrasPicker(s.rows[r.key].plan || {}) : null;
     const extras = () => (pick ? { extras: { [r.key]: pick.get() } } : {});
@@ -673,7 +681,7 @@
     const next = make('div', 'cr-row-actions');
     next.append(
       btn('Thank donors', 'cr-run', () => window.DonorThanks?.open?.()),
-      btn('Start a new case', 'cr-more', caseSheet),
+      btn('Start a new case', 'cr-more', () => window.CaseSetup.open({ fresh: true })),
     );
     box.append(next);
     box.append(
@@ -4251,6 +4259,8 @@
     read: miniRead,
     spread,
     posterNote: () => (posterWrong() ? { amount: posterSays.amount, left: data.case.left } : null),
+    look: () => !!data?.look,
+    looked: () => data && (data.look = false),
     checkPoster: () =>
       readPoster()
         .then(() => dispatchEvent(new Event('case-run-data')))

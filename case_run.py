@@ -259,6 +259,7 @@ class CaseRun:
             "alerts": {},
             "goal": None,
             "chat_checked": [],
+            "look": False,
         }
 
     def _read(self):
@@ -536,6 +537,12 @@ class CaseRun:
         self._edit(lambda st: st["checks"].__setitem__(name, mark))
         return self.view() if show else None
 
+    def first_look(self, on=None):
+        """A case made from one pasted message: the owner reads its donor message once before the first donor DM."""
+        if on is None:
+            return bool(self._read()["look"])
+        return self._edit(lambda st: st.__setitem__("look", bool(on)))
+
     def summary(self, key=None):
         """What Start would do. With a row key: what turning on ONE more row of a running case would do."""
         st = self._read()
@@ -589,7 +596,7 @@ class CaseRun:
                 few = True
             if few:
                 blockers.append(
-                    "Make 2 or more donor message versions first: Prepare case › Donor message › ↻."
+                    "One donor message is not enough for a batch. Make 2 or more: Donors › Msgs › Generate 10 versions."
                 )
         if any(plan[k]["enabled"] for k in GIKI_GROUPS) and not m["question"]["text"].strip():
             blockers.append("Write the share question first (Messages → Follow-Up Message).")
@@ -2091,6 +2098,7 @@ class CaseRun:
             "needs": self.needs(st, m),
             "checks": self.checks(st, m),
             "written": case_setup.written(m["group"]["text"]),
+            "look": bool(st["look"]),
             "approved": bool(st["approved"]),
             "plan_ids": {"important": list(st["plan"]["important"].get("ids") or [])},
             "log": st["log"][-8:],

@@ -4655,8 +4655,10 @@
     if (closedByCode > 0) return void closedByCode--;
     if (typeof Nav !== 'undefined') Nav.leave('donors');
   });
+  /* the first donor DM of a new case: its message is shown once, as donors get it (case-setup.js; not on Giki pages) */
+  const firstLook = async () => !window.CaseSetup || window.CaseSetup.look();
   async function send(scope, ids, limit = 20, fresh = false) {
-    if (sendPending) return;
+    if (sendPending || !(await firstLook())) return;
     sendPending = true;
     document.activeElement?.blur();
     const selected = [...el('donorRows').children].filter((row) =>
@@ -6391,6 +6393,7 @@ Ayesha, +92 301 1234567" aria-describedby="pasteResult"></textarea><div id="past
   };
   el('pasteStart').onclick = async () => {
     if (pastePending || mediaPending || !pasteToken) return;
+    if (!el('pasteMessage').value.trim() && !(await firstLook())) return;
     pastePending = true;
     el('pasteStart').disabled = true;
     const token = pasteToken;

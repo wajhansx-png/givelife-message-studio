@@ -287,7 +287,7 @@ class OneRow(Base):
         with patch.object(self.h.messages, "_rotation_texts", return_value=["Only one wording"]):
             blockers = self.cr.summary()["blockers"]
         self.assertIn(
-            "Make 2 or more donor message versions first: Prepare case › Donor message › ↻.",
+            "One donor message is not enough for a batch. Make 2 or more: Donors › Msgs › Generate 10 versions.",
             blockers,
         )
         self.assertEqual(self.cr.summary()["blockers"], [])  # 2+ versions: nothing in the way

@@ -444,6 +444,7 @@ def view(app):
         "files": {**group_extras.view(app.STORE), "poster_kind": app.poster_file_kind()},
         "checks": checks,
         "ready": left > 0 and all(checks[k] == "ok" for k in ("poster", "group", "donor")),
+        "look": hub.caserun.first_look(),  # the donor message was never on the owner's screen
     }
 
 
@@ -520,6 +521,7 @@ def new(app, body):
         _save_group(app, text)
         _from_group(app, hub, text, left, saved)
         _fill_volunteers(hub)
+        hub.caserun.first_look(True)
     return view(app)
 
 
@@ -696,6 +698,9 @@ def _act(app, body):
         return add_payment(app)
     if op == "done":
         return done(app)
+    if op == "seen":
+        hub.caserun.first_look(False)
+        return view(app)
     if op == "left":
         hub.caserun.set_left(body.get("left"))
         return view(app)

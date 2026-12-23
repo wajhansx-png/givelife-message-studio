@@ -20,7 +20,7 @@ async function tap(page, tab) {
 }
 
 const PAGES = {
-  case: '#casePage',
+  case: '#suPage', // the case name: the list of cases in Case setup
   donors: '#donorsPage',
   chat: '#hist',
   report: 'dialog.report-dialog',
@@ -58,7 +58,7 @@ for (const [width, height] of [
       await tap(page, key);
       await expect.poll(async () => (await state(page)).open, { message: key }).toEqual([key]);
       const s = await state(page);
-      expect(s.lit, `${key} is lit`).toEqual([key]);
+      expect(s.lit, `${key} is lit`).toEqual(key === 'case' ? [] : [key]); // the case box is no menu button
       expect(s.boxLeft, `${key} starts after the menu`).toBeGreaterThanOrEqual(s.menuRight - 1);
       if (key !== 'chat')
         await expect // the page slides in: measure once it has settled

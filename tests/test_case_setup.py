@@ -249,6 +249,16 @@ class Setup(tac.Base):
         self.assertEqual(self.act("message", kind="group", text=other)["checks"]["group"], "again")
         self.assertEqual(self.sent, [])
 
+    def test_the_donor_message_of_a_new_case_is_shown_once_before_the_first_dm(self):
+        self.assertFalse(cs.view(app)["look"])  # a case that was there before: never asked
+        self.assertTrue(self.act("new", text=IHTEHSAM)["look"])
+        self.assertTrue(self.act("done")["look"])  # Done alone does not mean it was read
+        self.assertTrue(self.h.caserun.view()["look"])
+        self.assertFalse(self.act("seen")["look"])
+        self.assertFalse(self.act("left", left=45000)["look"])
+        self.assertFalse(self.h.caserun.view()["look"])
+        self.assertEqual(self.sent, [])
+
     def test_the_donor_message_follows_the_group_message_until_the_owner_writes_one(self):
         self.act("new", text=IHTEHSAM)
         new = IHTEHSAM.replace("His father is an imam.", "His father teaches the Quran.")

@@ -71,7 +71,6 @@ for (const [w, h] of [
       await page.evaluate(() => document.getElementById('caseSheet').close());
       for (const [name, open] of [
         ['start', '.cr-row[data-key="group"] .cr-sw'],
-        ['prepare', '#crPrepare'],
         ['row', '.cr-row[data-key="top"] .cr-name b'],
       ]) {
         await page.locator(open).click();

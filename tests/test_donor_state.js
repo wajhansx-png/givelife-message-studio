@@ -41,6 +41,7 @@ async function main() {
     searchTimer: null,
     filterEpoch: 0,
     tab: 'all',
+    onVolScreen: () => false, // only the Giki pages have that screen
     allDonors: [
       { id: 'a', name: 'Ali', donated: false, amount: 0, important: true },
       { id: 'b', name: 'Zaid', donated: false, amount: 0, important: false },
@@ -77,7 +78,10 @@ async function main() {
     ].join('\n'),
     ctx,
   );
-  vm.runInContext(part('topCmp', 'applyFilters', 'paintHideRow', 'dmScope'), ctx);
+  vm.runInContext(
+    part('topCmp', 'topListCmp', 'pinCmp', 'listCmp', 'applyFilters', 'paintHideRow', 'dmScope'),
+    ctx,
+  );
   vm.runInContext(part('selectDonorTab'), ctx);
   vm.runInContext(part('change'), ctx);
   ctx.cancelAmount = (id) => {

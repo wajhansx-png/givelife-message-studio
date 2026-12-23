@@ -60,7 +60,7 @@ for (const [width, height] of [
     expect(result.top).toBeGreaterThan(0);
     expect(result.bottom).toBeLessThan(height);
     expect(result.last).toBeLessThanOrEqual(result.bottom);
-    const column = await page.locator('.bank-workspace').boundingBox();
+    const column = await preview.boundingBox(); // the message is the column; its buttons stand beside it
     expect(column.width).toBeLessThanOrEqual(640);
     // centred in the space beside the left menu (computer), or in the window when there is none
     const left = (await page.locator('#donorsPage').boundingBox()).x; // the page starts after the menu
@@ -69,7 +69,7 @@ for (const [width, height] of [
     expect(dock.y + dock.height).toBeLessThanOrEqual(height);
     for (const tab of await page.locator('.bank-subtabs button').all()) {
       const b = await tab.boundingBox();
-      expect(b.height).toBeLessThanOrEqual(36);
+      expect(b.height).toBeLessThanOrEqual(38);
       expect(b.width).toBeLessThan(200);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(

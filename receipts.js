@@ -113,6 +113,17 @@
 
   let rec = null; // the receipt on the screen: {id, number, state, donor_id, photo, made, checked, ...}
   let view = { items: [], next: '', photos: {}, today: {}, month: {} };
+  /* a child's photo is added once: which photo belongs to which name is kept on the phone too */
+  const PHOTOS = 'givelife-receipt-photos';
+  try {
+    view.photos = JSON.parse(localStorage.getItem(PHOTOS) || '{}') || {};
+  } catch (e) {}
+  function keepView(v) {
+    view = v;
+    try {
+      localStorage.setItem(PHOTOS, JSON.stringify(v.photos || {}));
+    } catch (e) {}
+  }
   let donors = [];
   let cases = [];
   let fromTouched = false; // From follows Name until it is typed by hand
@@ -170,12 +181,22 @@
       fontsReady = null; // tried again at the next drawing; the phone's own font is used until then
     }));
   const pics = new Map(); // photo id -> ImageBitmap (pictures need the access key, so no plain <img>)
+  /* a photo never changes under its id: the phone keeps it, so it is there at once and on a weak net */
+  async function photoFile(id) {
+    const url = '/receipt-photo/' + id;
+    const box = await window.caches?.open(PHOTOS).catch(() => null);
+    const kept = await box?.match(url, { ignoreVary: true }).catch(() => null);
+    if (kept) return kept.blob();
+    const r = await fetch(url);
+    if (!r.ok) throw Error('no photo');
+    await box?.put(url, r.clone()).catch(() => {});
+    return r.blob();
+  }
   function photo(id) {
     if (!id) return null;
     if (pics.has(id)) return pics.get(id);
     pics.set(id, null);
-    fetch('/receipt-photo/' + id)
-      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+    photoFile(id)
       .then(createImageBitmap)
       .then((b) => {
         pics.set(id, b);
@@ -598,6 +619,7 @@
   $('rcFold').onclick = () => fold($('rcRest').hidden);
   function show(r) {
     rec = r;
+    rec.ownFor ??= !!r.saved; // a receipt from the list keeps its child; a new one is always for the open case
     warn = null;
     fromTouched = !!r.from && r.from !== r.name;
     fill(r);
@@ -618,6 +640,7 @@
     made: today(),
     date: today(),
     for: caseName(),
+    ownFor: false,
     ...more,
   });
   const caseName = () =>
@@ -627,11 +650,17 @@
       .replace(/\b(case|baby)\b/gi, '')
       .replace(/\s+/g, ' ')
       .trim();
+  function forCase() {
+    const name = caseName();
+    if (rec.ownFor || !name || F.for.value === name) return;
+    F.for.value = name;
+    touched();
+  }
   async function fresh(more) {
     show(blank(more));
     remember();
     try {
-      view = await api();
+      keepView(await api());
       if (!rec.saved && view.next) rec.number = view.next;
       status();
       paint();
@@ -735,6 +764,7 @@
     touched();
   });
   F.for.addEventListener('input', () => {
+    rec.ownFor = !!F.for.value.trim();
     suggestCases();
     touched();
   });
@@ -861,6 +891,7 @@
         '',
         () => {
           F.for.value = n;
+          rec.ownFor = true;
           touched();
           F.for.blur();
         },
@@ -881,7 +912,10 @@
     hide($('rcDonors'), F.name);
     if (!locked() && splitNumber()) touched();
   });
-  F.for.addEventListener('blur', () => hide($('rcCases'), F.for));
+  F.for.addEventListener('blur', () => {
+    hide($('rcCases'), F.for);
+    if (!locked()) forCase(); // emptied: the open case comes back
+  });
 
   /* ---------- the payment screenshot fills the form (read on this phone; never uploaded) ---------- */
   $('rcShot').onclick = () => $('rcShotFile').click();
@@ -1026,7 +1060,7 @@
         for: F.for.value,
         picture: o.toDataURL('image/jpeg', 0.9),
       });
-      view.photos = d.photos;
+      keepView({ ...view, photos: d.photos });
       crop.close();
       rec.last = ''; // the saved receipt takes the new photo too
       note('✓ Photo saved. The next receipts have it too.', 'ok');
@@ -1128,7 +1162,7 @@
   async function reread(mine, error) {
     let r = null;
     try {
-      view = await api();
+      keepView(await api());
       r = view.items.find((x) => x.id === mine.id);
     } catch (e) {}
     if (rec !== mine) return;
@@ -1299,7 +1333,7 @@
     try {
       const v = await api(null, '/receipts' + (q ? '?q=' + encodeURIComponent(q) : ''));
       if (no !== findNo) return;
-      if (!q) view = v;
+      if (!q) keepView(v);
       rows(v);
     } catch (e) {
       if (no === findNo && !$('rcRows').childElementCount)
@@ -1333,14 +1367,14 @@
     if (c.status === 'fulfilled') cases = c.value.cases || [];
     if (d.status === 'fulfilled') donors = d.value.items || [];
     if (v.status === 'fulfilled') {
-      view = v.value;
+      keepView(v.value);
       const kept = view.items.find((r) => r.id === rec.id);
       if (kept && kept.state !== 'draft') return void fresh(); // it went out from another phone
       if (kept) rec.saved = true;
       else if (!rec.saved && view.next && !now().name) rec.number = view.next;
       if (!rec.number) rec.number = view.next;
     } else note(v.reason.message, 'err');
-    if (!rec.saved && !F.for.value) F.for.value = caseName();
+    if (!locked()) forCase();
     status();
     buttons();
     paint();
@@ -1353,8 +1387,10 @@
       donors = JSON.parse(localStorage.getItem('givelife-donor-list') || '[]');
     } catch (e) {}
     if (!Array.isArray(donors)) donors = [];
+    cases = []; // the case may have been switched since the last time
     page.showModal();
     const keep = d && d.id && d.name && Date.now() - d.at < DAY;
+    if (keep && !d.ownFor) d.for = caseName() || d.for;
     show(keep ? { ...d, state: 'draft', last: '' } : blank());
     fonts().then(paint);
     load();

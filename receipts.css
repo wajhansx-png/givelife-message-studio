@@ -456,11 +456,6 @@
 .UI2 .rc-list button:hover {
   background: #3a3a3c !important;
 }
-.UI2 .rc-list .rc-new {
-  justify-content: center;
-  height: 46px !important;
-  color: #5eb0ff !important;
-}
 .UI2 .rc-list b {
   overflow: hidden;
   font:

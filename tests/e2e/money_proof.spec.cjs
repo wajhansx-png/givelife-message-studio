@@ -121,11 +121,14 @@ test('gallery open or closed: a system Back never closes Pictures; a reload open
   await page.waitForTimeout(1600);
   await page.locator('#picturesBack').click();
   await expect(page.locator('#picturesPage')).toBeHidden();
-  /* the phone reloads the app while the gallery is open */
+  /* the phone reloads the app while the gallery is open (never in the middle of a Back: Chrome drops that reload) */
+  const settled = () => page.waitForFunction(() => !Nav.pending && !window.history.state?.dead);
+  await settled();
   await page.evaluate(() => window.GLMoneyProof.open());
   await page.reload();
   await expect(page.locator('#picturesPage')).toBeVisible();
   await page.locator('#picturesDone').click();
+  await settled();
   await page.reload();
   await page.waitForFunction(() => window.GLMoneyProof);
   await page.waitForTimeout(700);

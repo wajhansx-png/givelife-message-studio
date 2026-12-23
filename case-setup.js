@@ -8,6 +8,7 @@
   const KEEP = 'givelife-setup'; // the last answer, kept on this phone: the page opens filled in
   const SMALL = 'givelife-poster-preview'; // the poster's small copy (donors.js)
   const TALK = 'givelife-talk'; // the language of the mic
+  const TYPED = 'givelife-setup-typed'; // words that are typed but not saved: a closed tab never loses them
   const WIDE = matchMedia('(min-width: 900px)');
   const TABS = [
     ['group', 'Group', 'Your message'],
@@ -37,6 +38,7 @@
     wand: '<path d="M5 19L15 9M17.500 3.500l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8zM7 4l.5 1.500L9 6l-1.500.5L7 8l-.5-1.500L5 6l1.500-.5z"/>',
     again: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/>',
     test: '<path d="M10 3h4M10.500 3v6L5.400 18a2 2 0 0 0 1.800 3h9.600a2 2 0 0 0 1.800-3L13.500 9V3M8 14.500h8"/>',
+    undo: '<path d="M8.500 13.500L4 9l4.500-4.500M4.500 9H14a5.500 5.500 0 0 1 0 11h-3"/>',
     bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10 10.500v5.500M14 10.500v5.500"/>',
   };
   const $ = (id) => document.getElementById(id);
@@ -91,7 +93,7 @@
   let held = null; // a photo dropped before there is a case
   let pic = { url: '', id: '' }; // the saved poster
   let moved = false; // another case was opened or made: every screen reads it when this page closes
-  let editing = null; // {kind, was}
+  let editing = null; // {kind, was, base, box, back}: box = the editor (WaEdit, format-toolbar.js)
   let sum = ''; // the typed money, digits only
   let named = null; // {id, text}: the name being typed (id: an existing case)
   let listing = false; // the cases list shows Rename / Delete / Restore
@@ -102,7 +104,7 @@
   page.tabIndex = -1;
   page.setAttribute('aria-label', 'Case setup');
   page.innerHTML =
-    '<header class="su-hd"><button type="button" class="su-bk" id="suBack" aria-label="Back"></button><h2 class="su-tt" id="suTitle"></h2>' +
+    '<header class="su-hd"><button type="button" class="su-bk" id="suBack" aria-label="Back"></button><h2 class="su-tt" id="suTitle"></h2><p class="su-sb" id="suSub"></p>' +
     '<button type="button" class="su-nm" id="suName"><span></span></button><button type="button" class="su-rs" id="suMoney"><span></span></button>' +
     '<button type="button" class="su-ed" id="suList"></button></header>' +
     '<div class="su-md" id="suMid"></div>' +
@@ -225,8 +227,7 @@
   function back() {
     if (busy && at !== 'home' && !slow) return; // a save takes a moment
     if (slow) drop();
-    if (at === 'edit' && editing && $('suText')?.value.trim() !== editing.was.trim())
-      return void leaveText();
+    if (retyped()) return void leaveText();
     step();
   }
   function step() {
@@ -243,13 +244,17 @@
     paint();
   }
   /* a changed text is never lost by a tap on Back */
+  const retyped = () => at === 'edit' && !!editing && clean(editing.box.text()) !== editing.base;
   async function leaveText() {
     const pick = await window.GLChoose('Keep what you changed?', [
       ['Save', 'save'],
       ['Throw it away', 'drop', true],
     ]);
     if (pick === 'save') return void saveText();
-    if (pick === 'drop') step();
+    if (pick === 'drop') {
+      forget();
+      step();
+    }
     return undefined;
   }
   const fail = (text, act, run) => {
@@ -708,20 +713,70 @@
         );
     }
   }
-  function edit(kind) {
-    editing = { kind, was: kind === 'question' ? v.texts.question || '' : wordsOf(kind) };
+  /* The message as people see it. A tap on a word opens the keyboard with the cursor there; `spot` is a word that was
+     tapped before (the message above the tools): [line, letter]. */
+  function edit(kind, spot) {
+    const was = kind === 'question' ? v.texts.question || '' : wordsOf(kind);
+    const box = window.WaEdit(was, typedNow);
+    box.el.id = 'suText';
+    box.el.setAttribute('aria-label', TITLE[kind]);
+    editing = { kind, was, box, base: clean(box.text()) };
+    const kept = stored(TYPED);
+    if (kept?.id === v.case.id && kept.kind === kind && kept.was === was)
+      if (Date.now() - kept.t < 864e5) {
+        box.set(kept.text);
+        editing.back = kept.text;
+      }
     to('edit');
-    const t = $('suText');
-    t?.focus();
-    t?.setSelectionRange(0, 0);
-    if (t) t.scrollTop = 0;
+    if (spot || matchMedia('(pointer: fine)').matches) box.focus(spot && [...spot, ...spot]);
+  }
+  /* after every letter and every move of the cursor */
+  let keepT = 0;
+  function typedNow() {
+    if (at !== 'edit' || !editing?.box) return;
+    if (note) note = null;
+    rowPaint();
+    goPaint();
+    fitText();
+    clearTimeout(keepT);
+    keepT = setTimeout(keepTyped, 300);
+  }
+  function keepTyped() {
+    if (!retyped()) return;
+    const { kind, was, box } = editing;
+    store(TYPED, { id: v.case.id, kind, was, text: box.text(), t: Date.now() });
+  }
+  function forget() {
+    clearTimeout(keepT);
+    try {
+      localStorage.removeItem(TYPED);
+    } catch (e) {}
+  }
+  /* the word under the finger, in the message above the tools: [line, letter] */
+  function wordAt(e, box) {
+    const p = document.caretPositionFromPoint?.(e.clientX, e.clientY);
+    const r = p ? null : document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    const node = p ? p.offsetNode : r?.startContainer;
+    const all = [...box.querySelectorAll('.wa-ln')];
+    const line = all.find((l) => l.contains(node));
+    if (!line) {
+      const near = all.filter((l) => l.getBoundingClientRect().top <= e.clientY).at(-1) || all[0];
+      return near ? [Number(near.dataset.ln), 1e4] : [0, 0];
+    }
+    const from = document.createRange();
+    from.setStart(line, 0);
+    from.setEnd(node, p ? p.offset : r.startOffset);
+    const dot = /^•  /.test(line.textContent) && line.querySelector('.wa-list') ? 3 : 0;
+    return [Number(line.dataset.ln), Math.max(0, from.toString().length - dot)];
   }
   async function saveText() {
-    const { kind, was } = editing;
-    const text = $('suText').value;
-    if (clean(text) === clean(was)) return step();
-    if (kind !== 'question' && !clean(text))
-      return fail('The message is empty. Write it, or tap Back.');
+    const { kind, base, box } = editing;
+    const text = box.done();
+    if (clean(text) === base) {
+      forget();
+      return step();
+    }
+    if (kind !== 'question' && !clean(text)) return fail('The message is empty.', 'Undo', box.undo);
     if (kind === 'question') {
       busy = 'Saving…';
       paint();
@@ -732,6 +787,7 @@
         return fail(e.message);
       }
     } else if (!(await change(kind, text, 'Saved'))) return undefined;
+    forget();
     editing = null;
     return step();
   }
@@ -963,10 +1019,15 @@
     box: () => (mode === 'new' ? 'New case' : TITLE[tab]),
     look: () => 'Donors get this',
   };
+  const ABOUT = {
+    donor: '“Brother” becomes each donor’s own name',
+    question: 'Sent by itself right after the message. {name} becomes the donor’s name',
+  };
   function headPaint() {
     const title = INNER[at]?.() || (mode === 'new' ? 'New case' : '');
     $('suTitle').textContent = title;
     $('suTitle').hidden = !title;
+    $('suSub').textContent = (at === 'edit' && ABOUT[editing?.kind]) || '';
     const named = !title && !!v;
     $('suName').hidden = $('suMoney').hidden = !named;
     if (named) {
@@ -1006,7 +1067,12 @@
       message(kind),
       btn('su-vh', () => openTools(kind), 'Change the ' + TITLE[kind].toLowerCase()),
     );
-    b.onclick = (e) => !e.target.closest('button') && openTools(kind);
+    b.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      const words = b.querySelector('.su-msg');
+      if (at !== 'tools' || tab !== kind || !words.contains(e.target)) openTools(kind);
+      else if (!busy && raw(kind) && !String(getSelection())) edit(kind, wordAt(e, words)); // its tools are open: the word that is tapped is changed right there
+    };
     return b;
   };
   function posterPlace() {
@@ -1229,15 +1295,19 @@
     edit: {
       sig: () => 'edit' + editing?.kind + editing?.was,
       build: () => {
-        const t = make('textarea', 'su-ta');
-        t.id = 'suText';
-        t.value = editing.was;
-        t.dir = 'auto';
-        t.setAttribute('aria-label', TITLE[editing.kind]);
-        t.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveText();
+        const { el } = editing.box;
+        // while it is saved nothing is typed: those words would be lost
+        el.addEventListener(
+          'beforeinput',
+          (e) => busy && (e.preventDefault(), e.stopImmediatePropagation()),
+          true,
+        );
+        el.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+          e.preventDefault();
+          saveText();
         });
-        return t;
+        return el;
       },
     },
     box: {
@@ -1495,13 +1565,51 @@
     } else if (at === 'cases') {
       sig = 'plan';
       build = () => plan();
-    } else if (at === 'edit' && editing?.kind !== 'group') {
-      const hint = {
-        donor: '“Brother” becomes each donor’s own name',
-        question: 'Sent by itself right after the message. {name} becomes the donor’s name',
-      }[editing?.kind];
-      sig = 'hint' + editing?.kind;
-      build = () => hint && make('span', 'su-hint', hint);
+    } else if (at === 'edit' && editing) {
+      const { kind, box, back } = editing;
+      const signs = box.lost();
+      const mend = () =>
+        btn(
+          'su-alt su-lo',
+          () => {
+            box.mend();
+            editing.mended = box.text();
+            rowPaint();
+          },
+          icon('wand', 18),
+          make(
+            'span',
+            '',
+            `Fix ${signs.length} loose ${[...new Set(signs)].join(' ')} sign${signs.length > 1 ? 's' : ''}`,
+          ),
+        );
+      if (WIDE.matches || box.focused()) {
+        const more = WIDE.matches && signs;
+        sig = 'fx' + WIDE.matches + more;
+        build = () => fx(more && mend());
+      } else if (back && back === box.text()) {
+        sig = 'back';
+        build = () => okRow('The words you had not saved are back');
+      } else if (signs) {
+        sig = 'mend' + signs;
+        build = mend;
+      } else if (editing.mended === box.text()) {
+        sig = 'mended';
+        build = () => {
+          const s = okRow('Fixed');
+          s.append(btn('su-tx', () => box.undo(), 'Undo'));
+          return s;
+        };
+      } else {
+        sig = 'hint' + kind;
+        build = () =>
+          make(
+            'span',
+            'su-hint',
+            { donor: 'Tap a word to change it. ' + ABOUT.donor, question: ABOUT.question }[kind] ||
+              'Tap a word to change it',
+          );
+      }
     } else if (at === 'say') {
       if (window.SpeechRecognition || window.webkitSpeechRecognition) {
         const lang = stored(TALK) === 'en' ? 'en' : 'ur';
@@ -1558,13 +1666,57 @@
       }
     }
     put($('suRow'), sig, build);
+    if (sig.startsWith('fx')) fxPaint();
+  }
+  /* The tools of the edit screen: above the button, and right on the keyboard while it is open. They work on the lit
+     line, or on the words that are selected. */
+  const FX = [
+    ['cut', 'bin', 'Remove line'],
+    ['b', 'B', 'Bold'],
+    ['i', 'I', 'Italic'],
+    ['undo', 'undo', 'Undo'],
+  ];
+  function fx(more) {
+    const bar = make('div', 'su-fx');
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Change the text');
+    for (const [k, ic, word] of FX) {
+      const b = btn(
+        'su-fb',
+        () => {
+          const { box } = editing;
+          if (k === 'cut' || k === 'undo') box[k]();
+          else box.mark(k);
+        },
+        P[ic] ? icon(ic, 23, 1.9) : make(ic === 'B' ? 'b' : 'em', '', ic),
+        make('span', '', word),
+      );
+      b.dataset.k = k;
+      b.title = word;
+      b.setAttribute('aria-label', word);
+      bar.append(b);
+    }
+    if (more) bar.append(more);
+    return bar;
+  }
+  function fxPaint() {
+    const { box } = editing;
+    for (const b of $('suRow').querySelectorAll('.su-fb')) {
+      const { k } = b.dataset;
+      const off = k === 'undo' ? !box.can() : !box.lit();
+      if (b.disabled !== off) b.disabled = off;
+      if (k === 'b' || k === 'i') {
+        const on = String(box.is(k));
+        if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
+      }
+    }
   }
   const plan = () =>
     btn('su-alt', () => leaveTo('plan'), make('span', '', 'Sending plan'), icon('next', 16, 2.2));
 
   /* ---- the blue button: always the next thing ---- */
   function next() {
-    if (note?.run) return ['again', note.act, note.run];
+    if (note?.run) return [note.act === 'Undo' ? 'undo' : 'again', note.act, note.run];
     switch (at) {
       case 'edit':
         return ['check', 'Save', saveText];
@@ -1690,7 +1842,37 @@
   const ruler = make('div', 'su-ruler');
   ruler.setAttribute('aria-hidden', 'true');
   page.append(ruler);
+  /* the edit screen: the whole message at one look; with the keyboard open, letters that are easy to type in, only the
+     text and one bar right on the keyboard, and the line with the cursor in sight */
+  const LEAST = /iP(hone|ad|od)/.test(navigator.userAgent) ? 16 : 12; // an iPhone zooms in on smaller letters
+  let fitted = '';
+  let closed = 16; // the letters while the keyboard is closed: the same when it opens, so no line breaks anew
+  function fitText() {
+    const kb =
+      at === 'edit' && !!editing?.box.focused() && !WIDE.matches && page.clientHeight < 500;
+    if (page.hasAttribute('data-kb') !== kb) page.toggleAttribute('data-kb', kb);
+    if (at !== 'edit' || !editing?.box.el.isConnected) return void (fitted = '');
+    const { el, caret, focused } = editing.box;
+    const mid = $('suMid');
+    const pad = getComputedStyle(mid);
+    const room = mid.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+    const key = [kb, room, mid.clientWidth, editing.kind, editing.was].join('|');
+    if (key === fitted) return;
+    fitted = key;
+    const set = (size) => el.style.setProperty('--su-e', size + 'px');
+    if (kb) set(Math.max(closed, 15));
+    else {
+      closed = WIDE.matches ? (innerWidth >= 1600 ? 20 : 17) : innerWidth >= 600 ? 18 : 16;
+      set(closed);
+      while (closed > LEAST && el.offsetHeight > room) set((closed -= 0.5));
+    }
+    const c = focused() && caret();
+    const m = mid.getBoundingClientRect();
+    if (c && (c.top < m.top + 34 || c.bottom > m.bottom - 34))
+      mid.scrollTop += (c.top + c.bottom) / 2 - m.top - m.height * 0.45;
+  }
   function fit() {
+    if (page.open) fitText();
     if (!page.open || !['home', 'tools', 'look'].includes(at) || !filled()) return;
     const mid = $('suMid');
     mid.classList.remove('su-long');
@@ -1780,7 +1962,7 @@
   page.onBack = back;
   /* another button of the computer's side bar: leaves whole, unless a changed text would be lost */
   const leaveWhole = (key = '') => {
-    if (at === 'edit' && editing && $('suText')?.value.trim() !== editing.was.trim()) {
+    if (retyped()) {
       void leaveText();
       return false;
     }
@@ -1828,6 +2010,21 @@
       if (f && /^(image\/|video\/|application\/pdf$)/.test(f.type)) void photo(f);
     });
   addEventListener('resize', () => page.open && paint());
+  /* Android makes the page smaller for its keyboard; an iPhone lays it over the page: the page ends above it there too */
+  const eye = window.visualViewport;
+  function aboveKeys() {
+    if (!page.open || eye.scale > 1.01) return;
+    const over = innerHeight - eye.height > 80;
+    const [h, top] = over ? [eye.height + 'px', eye.offsetTop + 'px'] : ['', ''];
+    if (page.style.height === h && page.style.top === top) return;
+    page.style.setProperty('height', h, over ? 'important' : '');
+    page.style.top = top;
+    fit();
+  }
+  for (const ev of eye ? ['resize', 'scroll'] : []) eye.addEventListener(ev, aboveKeys);
+  /* a button of the edit screen never takes the cursor (and the keyboard) away from the text */
+  $('suFoot').addEventListener('mousedown', (e) => at === 'edit' && e.preventDefault());
+  document.addEventListener('visibilitychange', () => document.hidden && keepTyped());
   if (window.ResizeObserver) new ResizeObserver(() => page.open && fit()).observe($('suMid'));
   document.fonts?.ready?.then(() => page.open && fit());
   addEventListener('case-run-data', () => page.open && paint()); // "Poster shows an old amount" comes from there

@@ -121,11 +121,11 @@ for (const [w, h] of [
   test(`all on one screen at ${w}x${h}`, async ({ page }) => {
     const small = h < 600 || w < 340; // a long message may scroll there
     const wide = w >= 900;
-    const check = async (what) => {
+    const check = async (what, rolls = small) => {
       await soft
         .poll(
           async () =>
-            (await faults(page)).filter((f) => !(small && /^it scrolls|^message under/.test(f))),
+            (await faults(page)).filter((f) => !(rolls && /^it scrolls|^message under/.test(f))),
           {
             message: what,
             timeout: 1500,
@@ -166,6 +166,13 @@ for (const [w, h] of [
     await check('tools');
     await page.locator('#suTools [data-k="edit"]').click();
     await check('edit');
+    if (!wide) {
+      await page.locator('#suText > div', { hasText: 'imam' }).click();
+      await check('edit, a line is lit');
+      await page.setViewportSize({ width: w, height: Math.max(253, Math.round(h * 0.62)) });
+      await check('edit, the keyboard is open', true);
+      await page.setViewportSize({ width: w, height: h });
+    }
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.evaluate(() => document.getElementById('suMoney').onclick());

@@ -917,6 +917,8 @@ function ui2Observe(run, options) {
     pictures:
       '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>',
     play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+    receipt:
+      '<path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z"/><path d="M9.5 8.5h5M9.5 12h5"/>',
     giki: '<circle cx="9" cy="8" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5a3.4 3.4 0 0 1 0 6.2M18 14.4a6 6 0 0 1 3 5.1"/>',
   };
   /* More: a bottom sheet in thumb reach (page 2). */
@@ -989,6 +991,13 @@ function ui2Observe(run, options) {
       grid.append(t);
     }
     tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
+    /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
+    grid.classList.toggle('has-receipt', !!window.GLReceipt);
+    if (window.GLReceipt) {
+      const t = tile('receipt', 'Receipt', '', () => window.GLReceipt.open());
+      t.id = 'ui2ReceiptTile';
+      t.classList.add('ui2-tile-receipt');
+    }
     /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
     for (const [n, id, to] of [
       ['Giki 1', 'ui2GikiTile', '/giki'],

@@ -27288,3 +27288,56 @@ html
     transform: none;
   }
 }
+
+/* More: Receipt · Giki 1 · Giki 2 are the row next to the thumb; on a computer (no Giki tiles here) Amount left ·
+   Receipt share the last row. */
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid.has-receipt
+  > .ui2-tile:is(.ui2-tile-receipt, .ui2-tile-giki) {
+  grid-column: span 2;
+  flex-direction: row !important;
+  gap: 8px !important;
+  height: 60px !important;
+  background: #2a3942 !important;
+}
+html
+  body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+    #z9
+  ):not(#z10):not(#z11):not(#z12)
+  .ui2-sheet
+  .ui2-sheet-grid.has-receipt
+  > .ui2-tile:is(.ui2-tile-receipt, .ui2-tile-giki)
+  > .ui2-mi {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 359.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid.has-receipt
+    > .ui2-tile:is(.ui2-tile-receipt, .ui2-tile-giki) {
+    flex-direction: column !important;
+    gap: 1px !important;
+  }
+}
+@media (min-width: 900px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid.has-receipt
+    > .ui2-tile:is(.ui2-tile-receipt, [data-last]) {
+    grid-column: span 3;
+    flex-direction: column !important;
+    height: 84px !important;
+    background: #1f2c33 !important;
+  }
+}

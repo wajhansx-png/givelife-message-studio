@@ -1,0 +1,176 @@
+/* Donation receipt (More -> Receipt): fill, see it live, send once. Own fake-WhatsApp server: nothing real is sent. */
+const { test, expect } = require('@playwright/test');
+const { startOwnServer, api, KEY } = require('./own_server.cjs');
+const PORT = 3187;
+test.describe.configure({ mode: 'serial' });
+let proc;
+test.beforeAll(async () => {
+  proc = await startOwnServer(PORT);
+});
+test.afterAll(() => proc?.kill());
+
+async function open(page, w = 386, h = 641) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto(`http://127.0.0.1:${PORT}/new`);
+  await page
+    .locator('button:visible', { hasText: /^More$/ })
+    .first()
+    .click();
+  await page.locator('#ui2ReceiptTile').click();
+  await expect(page.locator('#rcPage')).toBeVisible();
+  await expect(page.locator('#rcSaved')).toHaveText(/^GL-\d{6} · New$/);
+}
+const list = async () => (await api(PORT, '/receipts')).items;
+const paper = (page) => page.locator('#rcCanvas');
+
+test('phone: a few taps, live, saved by itself, one question, sent once, then locked', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator('#rcDateText')).toHaveText('Today');
+  await expect(page.locator('#rcGo')).toBeDisabled();
+  await page.fill('#rcName', 'Ali Raza');
+  await expect(page.locator('#rcFrom')).toHaveValue('Ali Raza'); // From follows the name…
+  await page.fill('#rcFrom', 'Ali'); // …until it is typed
+  await page.fill('#rcPhone', '0300 1234567');
+  await page.locator('.rc-quick button', { hasText: '2,000' }).click();
+  await page.fill('#rcFor', 'Ikhtisham');
+  await expect(paper(page)).toHaveAttribute('aria-label', /Rs 2,000 from Ali for Ikhtisham/);
+  await expect(page.locator('#rcSaved')).toHaveText(/Saved ✓/);
+  const [saved] = await list();
+  expect([saved.name, saved.amount, saved.state]).toEqual(['Ali Raza', 2000, 'draft']);
+  await expect(page.locator('#rcSaved')).toContainText(saved.number);
+
+  await page.locator('#rcGo', { hasText: 'Send to Ali' }).click();
+  const ask = page.locator('#iosActions');
+  await expect(ask).toContainText('Is Rs 2,000 in your account?');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  expect((await list())[0].state).toBe('draft'); // no answer: nothing goes
+  await page.locator('#rcGo').click();
+  await ask.getByRole('button', { name: 'Yes, send' }).click();
+  await expect(page.locator('#rcNote')).toHaveText('✓ Sent to Ali');
+  await expect(page.locator('#rcGo')).toHaveText('New receipt');
+  await expect(page.locator('#rcAmount')).toBeDisabled();
+  expect((await list())[0].state).toBe('sent');
+
+  await page.locator('#rcGo').click();
+  await expect(page.locator('#rcName')).toHaveValue('');
+  await expect(page.locator('#rcSaved')).not.toContainText(saved.number);
+});
+
+test('the same payment is pointed out; Fix a mistake cancels the old one', async ({ page }) => {
+  await open(page);
+  await page.fill('#rcName', 'Ali Raza');
+  await page.fill('#rcPhone', '03001234567');
+  await page.fill('#rcAmount', '2000');
+  await expect(page.locator('#rcNote')).toHaveText(/has the same person, amount and day/);
+  await page.locator('#rcMore').click();
+  await page.locator('#iosActions').getByRole('button', { name: 'Cancel this receipt' }).click();
+  await expect(page.locator('#rcSaved')).toHaveText(/Cancelled/);
+  await page.locator('#rcHistory').click();
+  await page.locator('.rc-item[data-state="sent"]').click();
+  const old = (await page.locator('#rcSaved').textContent()).match(/GL-\d+/)[0];
+  await page.locator('#rcMore').click();
+  await page.locator('#iosActions').getByRole('button', { name: 'Fix a mistake' }).click();
+  await expect(page.locator('#rcSaved')).not.toContainText(old);
+  await expect(page.locator('#rcAmount')).toHaveValue('2,000');
+  await expect(page.locator('#rcAmount')).toBeEnabled();
+  await expect.poll(async () => (await list()).find((r) => r.number === old).state).toBe('void');
+});
+
+test('a saved donor fills the name and number; the screenshot fills the payment', async ({
+  page,
+}) => {
+  const all = (await api(PORT, '/donors?tab=all')).items;
+  const d = all.find((x) => x.has_number);
+  await open(page);
+  await page.locator('#rcName').pressSequentially(d.name.slice(0, 4));
+  await page.locator('#rcDonors button', { hasText: d.name }).first().click();
+  await expect(page.locator('#rcPhone')).toHaveValue('Saved number ✓');
+  await expect(page.locator('#rcFrom')).not.toHaveValue('');
+  await page.evaluate(() => {
+    window.GLProofReader = async () => ({
+      lines: [
+        'easypaisa',
+        'Transaction ID 48210077123',
+        'Total Amount Rs. 3,500',
+        'Sent by Omar Khan',
+        'Received by Wajdan Khan',
+      ].map((text, i) => ({ text, bbox: { x0: 0, y0: i * 40, x1: 300, y1: i * 40 + 20 } })),
+    });
+  });
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page.setInputFiles('#rcShotFile', { name: 's.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#rcAmount')).toHaveValue('3,500');
+  await expect(page.locator('#rcTid')).toHaveValue('48210077123');
+  await expect(page.locator('#rcMethod')).toHaveValue('Easypaisa');
+  await expect(page.locator('#rcName')).toHaveValue(d.name); // the picked donor stays
+  await page.fill('#rcFor', 'Ikhtisham');
+  await page.setInputFiles('#rcPhotoFile', { name: 'c.png', mimeType: 'image/png', buffer: png });
+  await page.locator('#rcCropDone').click();
+  await expect(page.locator('#rcPhoto')).toHaveAttribute(
+    'aria-label',
+    'Change the photo of Ikhtisham',
+  );
+  await expect
+    .poll(async () => (await list()).find((r) => r.amount === 3500)?.photo)
+    .toMatch(/^\w{32}$/);
+});
+
+test('Back closes one step and the typed receipt is still there', async ({ page }) => {
+  await open(page);
+  await page.fill('#rcName', 'Sara');
+  await page.locator('#rcHistory').click();
+  await expect(page.locator('#rcHist')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#rcHist')).toBeHidden();
+  await expect(page.locator('#rcPage')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#rcPage')).toBeHidden();
+  await page
+    .locator('button:visible', { hasText: /^More$/ })
+    .first()
+    .click();
+  await page.locator('#ui2ReceiptTile').click();
+  await expect(page.locator('#rcName')).toHaveValue('Sara');
+});
+
+for (const [w, h] of [
+  [280, 653],
+  [320, 568],
+  [360, 740],
+  [386, 641],
+  [600, 960],
+  [820, 1180],
+  [1024, 768],
+  [1366, 700],
+  [1920, 1080],
+])
+  test(`everything is on one screen at ${w}x${h}`, async ({ page }) => {
+    await open(page, w, h);
+    await page.fill('#rcName', 'Muhammad Abdullah Khan');
+    await page.fill('#rcPhone', '03001234567');
+    await page.fill('#rcAmount', '125000');
+    await page.fill('#rcFor', 'Ikhtisham');
+    await expect(page.locator('#rcSaved')).toHaveText(/Saved ✓/);
+    const bad = await page.evaluate(() => {
+      const out = [];
+      const all = [...document.querySelectorAll('#rcPage button, #rcPage .rc-cell, #rcPaper')];
+      for (const e of all.filter((x) => x.offsetParent)) {
+        const r = e.getBoundingClientRect();
+        const id = e.id || e.className || e.textContent;
+        if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
+          out.push(id + ' off screen');
+        if (e.tagName === 'BUTTON' && r.height < 43.5) out.push(id + ' small');
+        if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1) out.push(id + ' cut');
+      }
+      const p = document.getElementById('rcPaper').getBoundingClientRect();
+      if (p.height < 230) out.push('receipt too small ' + p.height);
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });

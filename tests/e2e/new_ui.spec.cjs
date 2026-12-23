@@ -118,7 +118,7 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
         .map((t) => t.textContent),
     }));
     expect(fit).toEqual({ scroll: 0, bad: [] });
-    await expect(sheet.locator('.ui2-tile')).toHaveCount(10);
+    await expect(sheet.locator('.ui2-tile')).toHaveCount(11);
     await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
     await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
     // the Giki tile: its own colour, and it opens /giki

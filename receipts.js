@@ -1,0 +1,1223 @@
+/* Donation receipt (receipts.py): More -> Receipt.
+
+   One screen: the fields on top, the receipt itself below, live. Name (a saved donor fills in the first name and the
+   number), amount (four quick amounts), date (today), from, for (the open case), WhatsApp, how it was paid + its ID.
+   Screenshot reads all of that from the donor's payment picture, on this phone only.
+   Saved by itself while typing. Send asks one thing, "Is the money in your account?", because the receipt says
+   Received; then it goes once. A receipt that went out is locked: Fix a mistake cancels it and opens a new one. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  if (!window.GLChoose || $('rcPage')) return;
+  const make = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const W = 1080;
+  const GREEN = '#158348';
+  const INK = '#141821';
+  const GREY = '#5f6372';
+  const DAY = 864e5;
+  const DRAFT = 'givelife-receipt-draft';
+  const QUICK = [500, 1000, 2000, 5000];
+  const VERSE = 'أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ';
+  const money = (n) => Number(n || 0).toLocaleString('en-US');
+  const iso = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // the day in Pakistan, as the server counts it, wherever this phone is
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+  const asDate = (s) => {
+    const [y, m, d] = String(s || today())
+      .split('-')
+      .map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const nice = (s) => {
+    const d = asDate(s);
+    return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' }).slice(0, 3)} ${d.getFullYear()}`;
+  };
+  const nextMonth = (s) => {
+    const d = asDate(s);
+    return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleString('en-US', {
+      month: 'long',
+    });
+  };
+  const keyOf = (t) =>
+    String(t || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}_]+/gu, ' ')
+      .trim();
+  const newId = () =>
+    [...crypto.getRandomValues(new Uint8Array(16))]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+  async function api(body, path = '/receipts', wait = 60000) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), wait);
+    try {
+      const r = await fetch(path, {
+        ...(body
+          ? {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }
+          : {}),
+        signal: ctl.signal,
+      });
+      const d = await r.json().catch(() => {
+        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
+      });
+      if (!r.ok) throw Error(d.error || 'The request could not complete.');
+      return d;
+    } catch (e) {
+      if (e.name === 'AbortError') throw Error('No answer. Check your connection and try again.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* ---------- the page ---------- */
+  const page = make('dialog', 'rc-page');
+  page.id = 'rcPage';
+  page.setAttribute('aria-labelledby', 'rcTitle');
+  const cell = (id, label, attrs, cls = '') =>
+    `<label class="rc-cell ${cls}" for="${id}"><span>${label}</span><input id="${id}" autocomplete="off" enterkeyhint="next" ${attrs}></label>`;
+  page.innerHTML = `<header class="rc-top"><h2 id="rcTitle" tabindex="-1" autofocus>Receipt</h2><p id="rcSaved" role="status" aria-live="polite"></p></header>
+<form class="rc-form" id="rcForm" novalidate>
+<div class="rc-row rc-r1"><div class="rc-pick">${cell('rcName', 'Name', 'maxlength="60" autocapitalize="words" placeholder="Donor" role="combobox" aria-expanded="false" aria-controls="rcDonors" aria-autocomplete="list"')}<div class="rc-list" id="rcDonors" role="listbox" aria-label="Saved donors" hidden></div></div>${cell('rcPhone', 'WhatsApp', 'type="tel" inputmode="tel" maxlength="24" placeholder="03…"')}</div>
+<div class="rc-row rc-r2">${cell('rcAmount', 'Amount (Rs)', 'inputmode="numeric" maxlength="10" placeholder="2,000"')}<div class="rc-quick" role="group" aria-label="Quick amounts">${QUICK.map((n) => `<button type="button" data-n="${n}">${money(n)}</button>`).join('')}</div></div>
+<div class="rc-row rc-r3"><label class="rc-cell rc-date" for="rcDate"><span>Date</span><b id="rcDateText" aria-hidden="true"></b><input id="rcDate" type="date"></label>${cell('rcFrom', 'From', 'maxlength="60" autocapitalize="words" placeholder="Name"')}<div class="rc-pick">${cell('rcFor', 'For', 'maxlength="60" autocapitalize="words" placeholder="Child" role="combobox" aria-expanded="false" aria-controls="rcCases" aria-autocomplete="list"')}<div class="rc-list" id="rcCases" role="listbox" aria-label="Your cases" hidden></div></div></div>
+<div class="rc-row rc-r4"><label class="rc-cell rc-method" for="rcMethod"><span>Paid by</span><select id="rcMethod"><option value="">Choose</option><option>Easypaisa</option><option>JazzCash</option><option>Bank</option><option>Cash</option></select></label>${cell('rcTid', 'Payment ID', 'maxlength="40" placeholder="Optional"')}<button type="button" class="rc-shot" id="rcShot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/></svg><span>Screenshot</span></button></div>
+</form>
+<p class="rc-note" id="rcNote" role="status" aria-live="polite"></p>
+<div class="rc-stage" id="rcStage"><div class="rc-paper" id="rcPaper"><canvas id="rcCanvas" role="img" aria-label="The receipt"></canvas><button type="button" class="rc-big" id="rcBig" aria-label="See the receipt bigger"></button><button type="button" class="rc-photo" id="rcPhoto"><span></span></button></div></div>
+<footer class="rc-bar"><button type="button" class="rc-back" id="rcBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><button type="button" class="rc-side" id="rcHistory">Saved</button><button type="button" class="rc-side" id="rcMore">More</button><button type="button" class="rc-go" id="rcGo">Send</button></footer>
+<input type="file" id="rcShotFile" accept="image/*" hidden><input type="file" id="rcPhotoFile" accept="image/*" hidden>`;
+  document.body.append(page);
+  const canvas = $('rcCanvas');
+  const F = {
+    name: $('rcName'),
+    phone: $('rcPhone'),
+    amount: $('rcAmount'),
+    date: $('rcDate'),
+    from: $('rcFrom'),
+    for: $('rcFor'),
+    method: $('rcMethod'),
+    tid: $('rcTid'),
+  };
+
+  let rec = null; // the receipt on the screen: {id, number, state, donor_id, photo, made, checked, ...}
+  let view = { items: [], next: '', photos: {}, today: {}, month: {} };
+  let donors = [];
+  let cases = [];
+  let fromTouched = false; // From follows Name until it is typed by hand
+  let warn = null; // the same payment is on another receipt: {number, why}
+  let busy = false;
+
+  const locked = () => !!rec && rec.state !== 'draft';
+  const amountOf = () => Number(F.amount.value.replace(/[^\d]/g, '')) || 0;
+  const donor = () => donors.find((d) => d.id === rec?.donor_id);
+  /* "Haris Giki 1500", "Ali 10k": the saved name carries notes; the receipt wants only the person's name */
+  const personal = (d) =>
+    (d.dm_name || '').trim() ||
+    d.name
+      .replace(/\b\d[\d,.]*\s*(k|lakh|lac)?\b/gi, '')
+      .replace(/\b(giki|fast|lse|lums|donor|bhai|sir)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim() ||
+    d.name;
+  const now = () => ({
+    name: F.name.value.trim(),
+    from: F.from.value.trim() || F.name.value.trim(),
+    for: F.for.value.trim(),
+    amount: amountOf(),
+    date: F.date.value || today(),
+    method: F.method.value,
+    tid: F.tid.value.trim(),
+    phone: rec?.donor_id ? '' : F.phone.value.trim(),
+    donor_id: rec?.donor_id || '',
+  });
+
+  let noteTimer = 0;
+  function note(text, kind) {
+    const n = $('rcNote');
+    n.textContent = text || '';
+    if (kind) n.dataset.kind = kind;
+    else delete n.dataset.kind;
+    clearTimeout(noteTimer);
+    if (text && kind === 'ok')
+      noteTimer = setTimeout(() => n.textContent === text && note(''), 5000);
+  }
+
+  /* ---------- the picture ---------- */
+  let fontsReady = null;
+  const fonts = () =>
+    (fontsReady ||= Promise.all(
+      [
+        ['Poppins GL', '500', 'poppins-500'],
+        ['Poppins GL', '600', 'poppins-600'],
+        ['Poppins GL', '700', 'poppins-700'],
+        ['Hadith GL', '500', 'hadith'],
+      ].map(async ([family, weight, file]) => {
+        const f = new FontFace(family, `url(/fonts/${file}.woff2)`, { weight });
+        document.fonts.add(await f.load());
+      }),
+    ).catch(() => {
+      fontsReady = null; // tried again at the next drawing; the phone's own font is used until then
+    }));
+  const pics = new Map(); // photo id -> ImageBitmap (pictures need the access key, so no plain <img>)
+  function photo(id) {
+    if (!id) return null;
+    if (pics.has(id)) return pics.get(id);
+    pics.set(id, null);
+    fetch('/receipt-photo/' + id)
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then(createImageBitmap)
+      .then((b) => {
+        pics.set(id, b);
+        paint();
+      })
+      .catch(() => pics.delete(id));
+    return null;
+  }
+  async function photoReady(id) {
+    for (let i = 0; id && !photo(id) && i < 50; i++) await new Promise((r) => setTimeout(r, 100));
+    return !id || !!photo(id);
+  }
+  const font = (c, size, weight) =>
+    (c.font = `${weight} ${size}px "Poppins GL", Poppins, system-ui, sans-serif`);
+  /* one line in the middle; a long one gets smaller, never cut */
+  function line(c, text, x, y, size, weight, color, max, min = 22) {
+    c.fillStyle = color;
+    font(c, size, weight);
+    while (size > min && c.measureText(text).width > max) font(c, --size, weight);
+    c.fillText(text, x, y, max);
+  }
+  function tick(c, x, y, r, w) {
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fillStyle = GREEN;
+    c.fill();
+    c.beginPath();
+    c.moveTo(x - r * 0.44, y + r * 0.04);
+    c.lineTo(x - r * 0.12, y + r * 0.36);
+    c.lineTo(x + r * 0.46, y - r * 0.3);
+    c.strokeStyle = '#fff';
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function logo(c) {
+    c.strokeStyle = '#0a0a0a';
+    c.lineWidth = 14;
+    c.beginPath();
+    c.arc(116, 100, 38, 0.06, -0.68, false);
+    c.stroke();
+    c.strokeStyle = '#e31e26';
+    c.lineWidth = 10;
+    c.beginPath();
+    for (const [x, y] of [
+      [109, 105],
+      [119, 105],
+      [124.5, 120],
+      [133.5, 90],
+      [138.5, 105],
+      [154, 105],
+    ])
+      c.lineTo(x, y);
+    c.stroke();
+    c.textAlign = 'left';
+    font(c, 52, 700);
+    const w = c.measureText('GiveLife').width;
+    c.save();
+    c.translate(181, 106);
+    c.scale(206 / w, 1);
+    c.fillStyle = '#0a0a0a';
+    c.fillText('Give', 0, 0);
+    c.fillStyle = '#e31e26';
+    c.fillText('Life', c.measureText('Give').width, 0);
+    c.restore();
+    c.fillStyle = '#0a0a0a';
+    font(c, 14.5, 600);
+    let x = 215;
+    for (const ch of 'FOUNDATION') {
+      c.fillText(ch, x, 138);
+      x += c.measureText(ch).width + 4.9;
+    }
+  }
+  /* The owner's receipt (sample of 22 Dec 2026), the same places and sizes on its 1080 px sheet. */
+  function draw(cv, r) {
+    const paid = [r.method, r.tid && 'ID ' + r.tid].filter(Boolean).join(' · ');
+    const more = paid ? 46 : 0;
+    const H = 1280 + more;
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W;
+      cv.height = H;
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.lineCap = c.lineJoin = 'round';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, W, H);
+    const rule = (y) => {
+      c.fillStyle = '#e3e4e9';
+      c.fillRect(70, y, 940, 2);
+    };
+    logo(c);
+    c.textAlign = 'right';
+    line(c, 'Donation receipt', 1010, 94, 32, 500, GREY, 420);
+    line(c, r.number || 'GL-000000', 1010, 139, 36, 700, INK, 420);
+    rule(171);
+    c.textAlign = 'center';
+    line(c, 'Rs ' + money(r.amount), 540, 315, 142, 700, INK, 920, 60);
+    // ✓ Received  23 Dec 2026, centred as one
+    font(c, 36, 600);
+    const got = c.measureText('Received').width;
+    font(c, 36, 500);
+    const day = nice(r.date);
+    const all = 54 + got + 24 + c.measureText(day).width;
+    let x = 540 - all / 2;
+    tick(c, x + 21, 382, 21.5, 5);
+    c.textAlign = 'left';
+    line(c, 'Received', x + 54, 395, 36, 600, GREEN, 400);
+    line(c, day, x + 54 + got + 24, 395, 36, 500, GREY, 400);
+    c.textAlign = 'center';
+    const what = r.for
+      ? /['’]s\b|\b(treatment|surgery|operation|medicines?|food|zakat|sadqa|sadaqah|fund)\b/i.test(
+          r.for,
+        )
+        ? r.for
+        : r.for + "'s treatment"
+      : '';
+    line(c, `From ${r.from || '…'}${what ? ', for ' + what : ''}`, 540, 461, 43, 500, INK, 940, 26);
+    if (paid) line(c, paid, 540, 506, 28, 500, GREY, 900);
+    c.translate(0, more);
+    rule(495);
+    // the child helped now -> the next one
+    const pic = photo(r.photo);
+    c.save();
+    c.beginPath();
+    c.arc(310, 620, 104, 0, 7);
+    c.fillStyle = '#d9efe3';
+    c.fill();
+    c.clip();
+    if (pic) c.drawImage(pic, 206, 516, 208, 208);
+    else {
+      c.fillStyle = GREEN; // no photo yet: a heart
+      c.beginPath();
+      c.moveTo(310, 672);
+      c.bezierCurveTo(232, 616, 258, 566, 288, 572);
+      c.bezierCurveTo(302, 575, 308, 586, 310, 594);
+      c.bezierCurveTo(312, 586, 318, 575, 332, 572);
+      c.bezierCurveTo(362, 566, 388, 616, 310, 672);
+      c.fill();
+    }
+    c.restore();
+    c.beginPath();
+    c.arc(310, 620, 106, 0, 7);
+    c.strokeStyle = GREEN;
+    c.lineWidth = 8;
+    c.stroke();
+    c.beginPath();
+    c.arc(400, 710, 36, 0, 7);
+    c.fillStyle = '#fff';
+    c.fill();
+    tick(c, 400, 710, 30, 7);
+    c.strokeStyle = '#c7c9d4';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(445, 620);
+    c.lineTo(638, 620);
+    c.moveTo(619, 600);
+    c.lineTo(639, 620);
+    c.lineTo(619, 640);
+    c.stroke();
+    c.beginPath();
+    c.arc(770, 620, 110, 0, 7);
+    c.fillStyle = '#fecd40';
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.arc(770, 620, 102, 0, 7);
+    c.clip();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(770, 594, 40, 0, 7);
+    c.arc(770, 730, 80, 0, 7);
+    c.fill();
+    c.restore();
+    const month = nextMonth(r.date);
+    const child = (r.for || '').replace(/['’]s\b.*$/, '').trim() || 'A child';
+    line(
+      c,
+      r.date === (r.made || today()) ? 'You helped today' : 'You helped',
+      310,
+      776,
+      34,
+      500,
+      GREY,
+      420,
+    );
+    line(c, child, 310, 827, 43, 700, INK, 420, 26);
+    line(c, 'Needs help in ' + month, 770, 776, 34, 500, GREY, 440);
+    line(c, 'A new child', 770, 827, 43, 700, INK, 420);
+    // the hadith
+    c.fillStyle = '#edf6f1';
+    c.beginPath();
+    c.roundRect(70, 858, 940, 212, 28);
+    c.fill();
+    c.fillStyle = GREEN;
+    c.direction = 'rtl';
+    c.font = '500 52px "Hadith GL", "Noto Naskh Arabic", serif';
+    c.fillText(VERSE, 540, 932, 880);
+    c.direction = 'ltr';
+    line(
+      c,
+      'The deeds Allah loves most are the regular ones, even if small.',
+      540,
+      1001,
+      28.5,
+      700,
+      INK,
+      892,
+    );
+    line(
+      c,
+      'Prophet Muhammad (peace be upon him), Sahih Muslim 783',
+      540,
+      1048,
+      26.5,
+      500,
+      GREY,
+      860,
+    );
+    // the ask
+    c.fillStyle = GREEN;
+    c.beginPath();
+    c.roundRect(100, 1088, 880, 114, 57);
+    c.fill();
+    line(c, `Help in ${month}? Reply YES`, 540, 1163, 52, 700, '#fff', 800);
+    line(c, 'Received by Wajdan Khan, Founder', 540, 1248, 29, 500, GREY, 800);
+  }
+  const shown = () => ({
+    ...rec,
+    ...now(),
+    number: rec?.number,
+    made: rec?.made,
+    photo: photoOf(),
+  });
+  /* a receipt that went out keeps the photo it had; a new one takes the photo saved for that name */
+  const photoOf = () => (locked() ? rec.photo : view.photos[keyOf(F.for.value)] || '');
+  let frame = 0;
+  function paint() {
+    if (!page.open || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!rec) return;
+      const r = shown();
+      draw(canvas, r);
+      canvas.setAttribute(
+        'aria-label',
+        `Receipt ${r.number}: Rs ${money(r.amount)} from ${r.from || '…'}${r.for ? ' for ' + r.for : ''}, ${nice(r.date)}`,
+      );
+      fit();
+    });
+  }
+  function fit() {
+    const box = $('rcStage').getBoundingClientRect();
+    const k = Math.min(box.width / canvas.width, box.height / canvas.height, 1);
+    const paper = $('rcPaper');
+    paper.style.width = Math.floor(canvas.width * k) + 'px';
+    paper.style.height = Math.floor(canvas.height * k) + 'px';
+    paper.style.setProperty('--shift', (canvas.height - 1280) / canvas.height);
+    paper.style.setProperty('--tall', canvas.height);
+  }
+  new ResizeObserver(() => page.open && rec && fit()).observe($('rcStage'));
+  const asBlob = (type = 'image/jpeg') => new Promise((ok) => canvas.toBlob(ok, type, 0.95));
+  const asData = (blob) =>
+    new Promise((ok, bad) => {
+      const f = new FileReader();
+      f.onload = () => ok(f.result);
+      f.onerror = () => bad(Error('The picture could not be made.'));
+      f.readAsDataURL(blob);
+    });
+  /* the exact picture that leaves the app: real fonts and photo first, then drawn once more */
+  async function picture() {
+    await fonts();
+    if (!fontsReady) throw Error('No connection. The receipt could not be drawn. Try again.');
+    if (!(await photoReady(photoOf()))) throw Error('The photo did not load. Try again.');
+    draw(canvas, shown());
+    return asBlob();
+  }
+
+  /* ---------- the form ---------- */
+  function buttons() {
+    const v = now();
+    const out = locked();
+    page.dataset.state = rec?.state || 'draft';
+    for (const f of Object.values(F)) f.disabled = out || busy;
+    for (const b of page.querySelectorAll('.rc-quick button')) {
+      b.disabled = out || busy;
+      b.setAttribute('aria-pressed', String(Number(b.dataset.n) === v.amount));
+    }
+    $('rcShot').disabled = out || busy;
+    if (rec?.donor_id) F.phone.disabled = true;
+    const go = $('rcGo');
+    const canSend = !!(rec?.donor_id ? donor()?.has_number !== false : v.phone);
+    go.disabled = busy || rec?.state === 'sending' || (!out && !(v.name && v.amount));
+    if (busy) return;
+    go.dataset.act = out && rec.state !== 'shared' ? 'new' : canSend ? 'send' : 'share';
+    go.textContent =
+      rec?.state === 'sending'
+        ? 'Sending…'
+        : go.dataset.act === 'new'
+          ? 'New receipt'
+          : go.dataset.act === 'send'
+            ? 'Send to ' + (v.from.split(' ')[0] || 'donor')
+            : 'Share';
+    if (go.dataset.act === 'send' && go.scrollWidth > go.clientWidth) go.textContent = 'Send'; // a long name
+    const p = $('rcPhoto');
+    p.hidden = out || !v.for;
+    p.querySelector('span').textContent = photoOf() ? '' : 'Add photo';
+    p.setAttribute('aria-label', (photoOf() ? 'Change the photo of ' : 'Add a photo of ') + v.for);
+    p.dataset.has = photoOf() ? '1' : '';
+  }
+  const STATES = {
+    draft: 'Not sent yet',
+    shared: 'Shared ✓',
+    sending: 'Sending…',
+    sent: 'Sent ✓',
+    uncertain: 'Check WhatsApp',
+    void: 'Cancelled',
+  };
+  function status(text) {
+    const s = $('rcSaved');
+    s.textContent =
+      text || `${rec.number} · ${rec.saved ? (locked() ? STATES[rec.state] : 'Saved ✓') : 'New'}`;
+  }
+  function fill(r) {
+    F.name.value = r.name || '';
+    F.phone.value = r.donor_id ? 'Saved number ✓' : r.phone || '';
+    F.amount.value = r.amount ? money(r.amount) : '';
+    F.date.max = today();
+    F.date.value = r.date || today();
+    F.from.value = r.from || '';
+    F.for.value = r.for || '';
+    F.method.value = r.method || '';
+    F.tid.value = r.tid || '';
+    dateText();
+  }
+  const dateText = () =>
+    ($('rcDateText').textContent =
+      (F.date.value || today()) === today() ? 'Today' : nice(F.date.value).replace(/ \d+$/, ''));
+  function show(r) {
+    rec = r;
+    warn = null;
+    fromTouched = !!r.from && r.from !== r.name;
+    fill(r);
+    note(
+      r.note || (r.state === 'uncertain' ? 'Not confirmed. Check the WhatsApp chat.' : ''),
+      r.note || r.state === 'uncertain' ? 'err' : '',
+    );
+    status();
+    buttons();
+    paint();
+  }
+  const blank = (more = {}) => ({
+    id: newId(),
+    number: view.next || '',
+    state: 'draft',
+    saved: false,
+    made: today(),
+    date: today(),
+    for: caseName(),
+    ...more,
+  });
+  const caseName = () =>
+    (cases.find((c) => c.current)?.name || $('caseSelect')?.selectedOptions[0]?.textContent || '')
+      .replace(/ · done ✓$/, '')
+      .replace(/^\s*current case\s*$/i, '') // a case nobody named yet
+      .replace(/\b(case|baby)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  async function fresh(more) {
+    show(blank(more));
+    remember();
+    try {
+      view = await api();
+      if (!rec.saved && view.next) rec.number = view.next;
+      status();
+      paint();
+    } catch (e) {}
+  }
+  /* a phone may close the app while the gallery or WhatsApp is open: the typed receipt comes back */
+  function remember() {
+    try {
+      locked()
+        ? localStorage.removeItem(DRAFT)
+        : localStorage.setItem(DRAFT, JSON.stringify({ ...rec, ...now(), at: Date.now() }));
+    } catch (e) {}
+  }
+
+  /* saved by itself: half a second after the last key, one save at a time, the newest text last */
+  let timer = 0;
+  let saving = null;
+  function touched() {
+    if (locked()) return;
+    dateText();
+    remember();
+    buttons();
+    paint();
+    clearTimeout(timer);
+    const v = now();
+    if (v.name && v.amount) {
+      status(`${rec.number} · Saving…`);
+      timer = setTimeout(() => save().catch((e) => note(e.message, 'err')), 500);
+    } else status();
+  }
+  async function save() {
+    clearTimeout(timer);
+    while (saving) await saving.catch(() => {});
+    const mine = rec;
+    if (mine.state !== 'draft') return;
+    const v = now();
+    const sent = JSON.stringify(v);
+    if (mine.last === sent) return void status();
+    saving = api({ action: 'save', id: mine.id, number: mine.number, ...v });
+    let d;
+    try {
+      d = await saving;
+    } catch (e) {
+      if (rec === mine) status(`${mine.number} · Not saved`);
+      throw e;
+    } finally {
+      saving = null;
+    }
+    mine.last = sent;
+    mine.saved = true;
+    mine.number = d.receipt.number;
+    mine.made = d.receipt.made;
+    if (rec !== mine) return;
+    warn = d.twin;
+    if (JSON.stringify(now()) === sent) status();
+    twinNote();
+    remember();
+    paint();
+  }
+  function twinNote() {
+    const n = $('rcNote');
+    if (warn)
+      note(
+        warn.why === 'id'
+          ? `This payment ID is already on ${warn.number}.`
+          : `${warn.number} has the same person, amount and day.`,
+        'warn',
+      );
+    else if (n.dataset.kind === 'warn') note('');
+  }
+
+  F.amount.addEventListener('input', () => {
+    const n = amountOf();
+    F.amount.value = n ? money(Math.min(n, 1e7)) : '';
+    touched();
+  });
+  F.name.addEventListener('input', () => {
+    if (rec.donor_id) {
+      rec.donor_id = ''; // another name: the saved donor's number no longer belongs to it
+      F.phone.value = '';
+    }
+    if (!fromTouched) F.from.value = F.name.value;
+    suggest();
+    touched();
+  });
+  F.from.addEventListener('input', () => {
+    fromTouched = !!F.from.value.trim();
+    touched();
+  });
+  F.for.addEventListener('input', () => {
+    suggestCases();
+    touched();
+  });
+  for (const k of ['phone', 'date', 'method', 'tid']) F[k].addEventListener('input', touched);
+  F.date.addEventListener('click', () => {
+    try {
+      F.date.showPicker?.();
+    } catch (e) {}
+  });
+  page.querySelector('.rc-quick').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    F.amount.value = money(b.dataset.n);
+    touched();
+  });
+  $('rcForm').addEventListener('submit', (e) => e.preventDefault());
+  $('rcForm').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
+    e.preventDefault();
+    const open = e.target.closest('.rc-pick')?.querySelector('.rc-list:not([hidden]) button');
+    if (open && e.target === F.name) return void open.click();
+    const all = Object.values(F).filter((f) => !f.disabled);
+    const order = [F.name, F.phone, F.amount, F.date, F.from, F.for, F.method, F.tid].filter((f) =>
+      all.includes(f),
+    );
+    const next = order[order.indexOf(e.target) + 1];
+    next ? next.focus() : e.target.blur();
+  });
+
+  /* ---------- pick a saved donor / a case ---------- */
+  function choices(box, input, rows) {
+    box.replaceChildren(
+      ...rows.map(([main, sub, fn]) => {
+        const b = make('button');
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        b.append(make('b', '', main));
+        if (sub) b.append(make('small', '', sub));
+        b.addEventListener('pointerdown', (e) => e.preventDefault()); // the field keeps the keyboard until the pick
+        b.addEventListener('click', () => {
+          hide(box, input);
+          fn();
+        });
+        return b;
+      }),
+    );
+    box.hidden = !rows.length;
+    input.setAttribute('aria-expanded', String(!!rows.length));
+  }
+  const hide = (box, input) => {
+    box.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+  };
+  function suggest() {
+    const q = keyOf(F.name.value);
+    const hits = q
+      ? donors
+          .filter((d) => (' ' + keyOf(d.name)).includes(' ' + q))
+          .sort((a, b) => (b.important || 0) - (a.important || 0) || a.name.length - b.name.length)
+          .slice(0, 4)
+      : [];
+    choices(
+      $('rcDonors'),
+      F.name,
+      hits.map((d) => [d.name, d.has_number ? 'Saved number' : 'No number', () => pick(d)]),
+    );
+  }
+  function pick(d) {
+    rec.donor_id = d.has_number ? d.id : '';
+    F.name.value = d.name.slice(0, 60);
+    if (!fromTouched) F.from.value = personal(d).slice(0, 60);
+    F.phone.value = d.has_number ? 'Saved number ✓' : '';
+    touched();
+    (amountOf() ? F.name : F.amount).focus();
+    if (amountOf()) F.name.blur();
+  }
+  function suggestCases() {
+    const q = keyOf(F.for.value);
+    const names = [...new Set(cases.map((c) => c.name.replace(/\s+/g, ' ').trim()))];
+    const hits = names.filter((n) => keyOf(n) !== q && (!q || keyOf(n).includes(q))).slice(0, 4);
+    choices(
+      $('rcCases'),
+      F.for,
+      hits.map((n) => [
+        n,
+        '',
+        () => {
+          F.for.value = n;
+          touched();
+          F.for.blur();
+        },
+      ]),
+    );
+  }
+  F.name.addEventListener('focus', suggest);
+  F.for.addEventListener('focus', () => {
+    F.for.select();
+    const names = [...new Set(cases.map((c) => c.name))].filter((n) => n !== F.for.value);
+    if (names.length > 0) suggestCases();
+  });
+  F.name.addEventListener('blur', () => hide($('rcDonors'), F.name));
+  F.for.addEventListener('blur', () => hide($('rcCases'), F.for));
+
+  /* ---------- the payment screenshot fills the form (read on this phone; never uploaded) ---------- */
+  $('rcShot').onclick = () => $('rcShotFile').click();
+  $('rcShotFile').onchange = () => {
+    const f = $('rcShotFile').files[0];
+    $('rcShotFile').value = '';
+    if (f) readShot(f);
+  };
+  function dateIn(text) {
+    const M = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+    let m = text.match(
+      /\b(\d{1,2})[\s\-/.]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,\-/.]*(20\d\d)/i,
+    );
+    let d = m && new Date(+m[3], M.indexOf(m[2].toLowerCase()), +m[1]);
+    if (
+      !d &&
+      (m = text.match(
+        /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)/i,
+      ))
+    )
+      d = new Date(+m[3], M.indexOf(m[1].toLowerCase()), +m[2]);
+    if (!d && (m = text.match(/\b(\d{1,2})[/\-.](\d{1,2})[/\-.](20\d\d)\b/)) && +m[2] <= 12)
+      d = new Date(+m[3], +m[2] - 1, +m[1]);
+    return d && iso(d) <= today() && Date.now() - d < 60 * DAY ? iso(d) : '';
+  }
+  async function readShot(file) {
+    const mine = rec;
+    const b = $('rcShot').querySelector('span');
+    b.textContent = 'Reading…';
+    $('rcShot').disabled = true;
+    note('Reading the screenshot…');
+    try {
+      const r = await window.GLReadPayment(file);
+      if (rec !== mine || locked()) return;
+      const all = r.lines.join('\n');
+      if (r.amount) F.amount.value = money(r.amount);
+      if (r.tid) F.tid.value = r.tid;
+      const date = dateIn(all);
+      if (date) F.date.value = date;
+      F.method.value = /jazz\s*cash/i.test(all)
+        ? 'JazzCash'
+        : /easy\s*paisa/i.test(all)
+          ? 'Easypaisa'
+          : F.method.value;
+      if (r.sender && !F.name.value.trim()) {
+        F.name.value = r.sender;
+        if (!fromTouched) F.from.value = r.sender;
+      }
+      const theirs = r.receiver && !/wajdan/i.test(r.receiver) && !/8815\b/.test(all);
+      note(
+        theirs
+          ? `The money went to “${r.receiver}”. Is this our account?`
+          : r.amount
+            ? 'Filled from the screenshot. Check it.'
+            : 'The amount could not be read. Type it.',
+        theirs ? 'err' : r.amount ? 'ok' : 'err',
+      );
+      touched();
+    } catch (e) {
+      note('The screenshot could not be read. Type the details.', 'err');
+    } finally {
+      b.textContent = 'Screenshot';
+      buttons();
+    }
+  }
+
+  /* ---------- the child's photo: drag and zoom in a circle, once per child ---------- */
+  const crop = make('dialog', 'rc-crop');
+  crop.id = 'rcCrop';
+  crop.setAttribute('aria-labelledby', 'rcCropTitle');
+  crop.innerHTML = `<h2 id="rcCropTitle">Photo</h2><p>Drag to move it</p><canvas id="rcCropCanvas" width="480" height="480" aria-label="The photo in its circle. Drag to move it."></canvas><label for="rcZoom"><span>Zoom</span><input id="rcZoom" type="range" min="1" max="4" step="0.01" value="1"></label><div class="rc-crop-bar"><button type="button" id="rcCropCancel">Cancel</button><button type="button" id="rcCropDone" class="primary">Use photo</button></div>`;
+  document.body.append(crop);
+  const cc = $('rcCropCanvas');
+  let shot = null; // {bmp, x, y, k}: the middle of the circle on the photo (0..1) and the zoom
+  function cropPaint(g = cc.getContext('2d'), size = 480, ring = true) {
+    const { bmp, k } = shot;
+    const side = Math.min(bmp.width, bmp.height) / k;
+    const half = side / 2;
+    shot.x = Math.min(1 - half / bmp.width, Math.max(half / bmp.width, shot.x));
+    shot.y = Math.min(1 - half / bmp.height, Math.max(half / bmp.height, shot.y));
+    g.drawImage(
+      bmp,
+      shot.x * bmp.width - half,
+      shot.y * bmp.height - half,
+      side,
+      side,
+      0,
+      0,
+      size,
+      size,
+    );
+    if (!ring) return;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, size, size);
+    g.arc(size / 2, size / 2, size / 2 - 4, 0, 7, true);
+    g.fillStyle = 'rgba(0,0,0,.65)';
+    g.fill('evenodd');
+    g.restore();
+  }
+  $('rcPhoto').onclick = () => $('rcPhotoFile').click();
+  $('rcPhotoFile').onchange = async () => {
+    const f = $('rcPhotoFile').files[0];
+    $('rcPhotoFile').value = '';
+    if (!f) return;
+    try {
+      shot = { bmp: await createImageBitmap(f), x: 0.5, y: 0.4, k: 1 };
+    } catch (e) {
+      return void note('This photo could not be opened. Choose a JPEG or PNG.', 'err');
+    }
+    $('rcZoom').value = 1;
+    crop.showModal();
+    cropPaint();
+  };
+  $('rcZoom').oninput = () => {
+    shot.k = Number($('rcZoom').value);
+    cropPaint();
+  };
+  cc.onpointerdown = (e) => {
+    cc.setPointerCapture(e.pointerId);
+    let [px, py] = [e.clientX, e.clientY];
+    cc.onpointermove = (m) => {
+      const per = Math.min(shot.bmp.width, shot.bmp.height) / shot.k / cc.clientWidth;
+      shot.x -= ((m.clientX - px) * per) / shot.bmp.width;
+      shot.y -= ((m.clientY - py) * per) / shot.bmp.height;
+      [px, py] = [m.clientX, m.clientY];
+      cropPaint();
+    };
+  };
+  cc.onpointerup = cc.onpointercancel = () => (cc.onpointermove = null);
+  $('rcCropCancel').onclick = () => crop.close();
+  $('rcCropDone').onclick = async () => {
+    const b = $('rcCropDone');
+    b.disabled = true;
+    b.textContent = 'Saving…';
+    try {
+      const o = make('canvas');
+      o.width = o.height = 480;
+      cropPaint(o.getContext('2d'), 480, false);
+      const d = await api({
+        action: 'photo',
+        for: F.for.value,
+        picture: o.toDataURL('image/jpeg', 0.9),
+      });
+      view.photos = d.photos;
+      crop.close();
+      rec.last = ''; // the saved receipt takes the new photo too
+      note('✓ Photo saved. The next receipts have it too.', 'ok');
+      touched();
+    } catch (e) {
+      crop.close();
+      note(e.message, 'err');
+    } finally {
+      b.disabled = false;
+      b.textContent = 'Use photo';
+    }
+  };
+
+  /* ---------- it goes out ---------- */
+  function working(on, text) {
+    busy = on;
+    page.setAttribute('aria-busy', String(on));
+    if (on) $('rcGo').textContent = text;
+    buttons();
+  }
+  /* The receipt says Received: one question, and the way out for a second receipt for the same payment. */
+  async function sure(verb, donated) {
+    const v = now();
+    const title =
+      (warn && rec.state === 'draft'
+        ? warn.why === 'id'
+          ? `⚠️ Payment ID already on ${warn.number}. `
+          : `⚠️ Same as ${warn.number}. `
+        : '') + `Is Rs ${money(v.amount)} in your account?`;
+    return window.GLChoose(
+      title,
+      donated
+        ? [
+            [`Yes, ${verb} and mark as Donated`, 'donated'],
+            [`Yes, only ${verb}`, 'yes'],
+          ]
+        : [[`Yes, ${verb}`, 'yes']],
+    );
+  }
+  /* saved and compared with the other receipts before the question is asked */
+  async function settled() {
+    if (locked()) return true;
+    try {
+      await save();
+      return true;
+    } catch (e) {
+      note(e.message, 'err');
+      return false;
+    }
+  }
+  async function send(again) {
+    if (busy || !(await settled())) return;
+    const d = donor();
+    const v = now();
+    const mark = !again && d && !d.donated && keyOf(v.for) === keyOf(caseName());
+    const ok = again
+      ? await window.GLChoose(`Send ${rec.number} to ${v.from} again?`, [['Send again', 'yes']])
+      : rec.checked
+        ? 'yes'
+        : await sure('send', mark);
+    if (!ok || busy) return;
+    const mine = rec;
+    working(true, 'Sending…');
+    note('');
+    try {
+      await save();
+      const pic = await asData(await picture());
+      const r = await api(
+        {
+          action: 'send',
+          id: mine.id,
+          picture: pic,
+          checked: true,
+          twin_ok: !!warn,
+          again: again === true,
+          mark_donated: ok === 'donated',
+        },
+        '/receipts',
+        400000,
+      );
+      busy = false;
+      if (r.donated && d) d.donated = true;
+      if (rec === mine) {
+        show({ ...r.receipt, saved: true });
+        if (r.receipt.state === 'sent')
+          note(`✓ Sent to ${r.receipt.from}${r.donated ? ' · marked as Donated' : ''}`, 'ok');
+      }
+    } catch (e) {
+      busy = false;
+      await reread(mine, e);
+    } finally {
+      busy = false;
+      page.setAttribute('aria-busy', 'false');
+      remember();
+      buttons();
+    }
+  }
+  /* no clear answer: what the server saved is the truth (it may still be sending) */
+  async function reread(mine, error) {
+    let r = null;
+    try {
+      view = await api();
+      r = view.items.find((x) => x.id === mine.id);
+    } catch (e) {}
+    if (rec !== mine) return;
+    if (r && r.state !== 'draft') {
+      show({ ...r, saved: true });
+      if (r.state === 'sending')
+        setTimeout(() => page.open && rec?.id === r.id && reread(rec), 4000);
+    } else note(error?.message || 'Not sent. Try again.', 'err');
+  }
+  const fileName = () => `GiveLife receipt ${rec.number}.jpg`;
+  async function out(kind) {
+    if (busy || !(await settled())) return;
+    const mine = rec;
+    if (!rec.checked && !locked() && !(await sure(kind === 'share' ? 'share' : 'save', false)))
+      return;
+    working(true, kind === 'share' ? 'Opening…' : 'Saving…');
+    try {
+      await save();
+      const blob = await picture();
+      const file = new File([blob], fileName(), { type: 'image/jpeg' });
+      if (kind === 'share' && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (e) {
+          if (e.name === 'AbortError') return; // closed without sharing: nothing went out
+          throw e;
+        }
+      } else {
+        const a = make('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      }
+      const d = await api({ action: 'shared', id: mine.id, checked: true, twin_ok: !!warn });
+      busy = false;
+      if (rec === mine) {
+        show({ ...d.receipt, saved: true });
+        note(kind === 'share' ? '✓ Shared' : '✓ Picture saved on this device', 'ok');
+      }
+    } catch (e) {
+      note(e.message, 'err');
+    } finally {
+      busy = false;
+      page.setAttribute('aria-busy', 'false');
+      remember();
+      buttons();
+    }
+  }
+  async function cancel() {
+    const r = await api({ action: 'void', id: rec.id });
+    return r.receipt;
+  }
+  $('rcGo').onclick = () => {
+    const act = $('rcGo').dataset.act;
+    if (act === 'new') return void fresh();
+    act === 'send' ? send() : out('share');
+  };
+  $('rcMore').onclick = async () => {
+    const st = rec.state;
+    const v = now();
+    const full = v.name && v.amount;
+    const again = st === 'sent' || st === 'uncertain';
+    const list = [
+      ...(full && st !== 'void'
+        ? [
+            ['Share', 'share'],
+            ['Save picture', 'keep'],
+          ]
+        : []),
+      ...(again ? [['Send again', 'again']] : []),
+      ...(again || st === 'shared' ? [['Fix a mistake', 'fix']] : []),
+      ...(st === 'draft' || st === 'shared' ? [['New receipt', 'new']] : []),
+      ...(rec.saved && st !== 'void' && st !== 'sending'
+        ? [['Cancel this receipt', 'void', true]]
+        : []),
+    ];
+    const what = await window.GLChoose(rec.number, list);
+    try {
+      if (what === 'share' || what === 'keep') await out(what);
+      else if (what === 'again') await send(true);
+      else if (what === 'new') {
+        if (!locked() && full) await save();
+        await fresh();
+        F.name.focus();
+      } else if (what === 'fix') {
+        // the donor has the old one: it is cancelled, and a new number starts with the same details
+        const { name, from, amount, date, method, tid, donor_id } = rec;
+        const old = rec.number;
+        const forWhom = rec.for;
+        await cancel();
+        await fresh({ name, from, amount, date, method, tid, donor_id, for: forWhom });
+        note(`${old} is cancelled. Correct it here, then send.`, 'ok');
+        touched();
+      } else if (what === 'void') {
+        show({ ...(await cancel()), saved: true });
+        note(`${rec.number} is cancelled. It stays in Saved.`, 'ok');
+        remember();
+      }
+    } catch (e) {
+      note(e.message, 'err');
+    }
+  };
+
+  /* ---------- bigger ---------- */
+  const big = make('dialog', 'rc-zoom');
+  big.id = 'rcZoomed';
+  big.setAttribute('aria-label', 'The receipt, bigger');
+  big.innerHTML = '<img alt=""><button type="button">Done</button>';
+  document.body.append(big);
+  big.onclick = () => big.close();
+  $('rcBig').onclick = () => {
+    const i = big.querySelector('img');
+    i.src = canvas.toDataURL('image/png');
+    i.alt = canvas.getAttribute('aria-label');
+    big.showModal();
+  };
+
+  /* ---------- Saved: every receipt, search, totals ---------- */
+  const hist = make('dialog', 'rc-page rc-hist');
+  hist.id = 'rcHist';
+  hist.setAttribute('aria-labelledby', 'rcHistTitle');
+  hist.innerHTML = `<header class="rc-top"><h2 id="rcHistTitle" tabindex="-1" autofocus>Saved receipts</h2><p id="rcSum"></p></header><div class="rc-rows" id="rcRows"></div><footer class="rc-bar"><button type="button" class="rc-back" id="rcHistBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><label class="rc-find" for="rcFind"><span>Search receipts</span><input id="rcFind" type="search" autocomplete="off" placeholder="Name, number, amount"></label></footer>`;
+  document.body.append(hist);
+  function rows(v) {
+    const m = nice(today()).split(' ')[1];
+    $('rcSum').textContent =
+      `Today Rs ${money(v.today.sum)} · ${m} Rs ${money(v.month.sum)} (${v.month.n})`;
+    $('rcRows').replaceChildren(
+      ...v.items.map((r) => {
+        const b = make('button', 'rc-item');
+        b.type = 'button';
+        b.dataset.state = r.state;
+        const left = make('span', 'rc-item-l');
+        left.append(make('b', '', r.name), make('small', '', `${r.number} · ${nice(r.date)}`));
+        const right = make('span', 'rc-item-r');
+        right.append(
+          make('b', '', 'Rs ' + money(r.amount)),
+          make('small', '', STATES[r.state] || ''),
+        );
+        b.append(left, right);
+        b.onclick = async () => {
+          if (!locked() && rec.name !== undefined && now().name && now().amount)
+            await save().catch(() => {});
+          show({ ...r, saved: true });
+          remember();
+          hist.close();
+        };
+        return b;
+      }),
+    );
+    if (!v.items.length)
+      $('rcRows').append(
+        make(
+          'p',
+          'rc-empty',
+          $('rcFind').value
+            ? 'No receipt found.'
+            : 'No receipts yet. Every receipt you make is saved here.',
+        ),
+      );
+  }
+  let findTimer = 0;
+  let findNo = 0;
+  async function find() {
+    const no = ++findNo;
+    const q = $('rcFind').value.trim();
+    try {
+      const v = await api(null, '/receipts' + (q ? '?q=' + encodeURIComponent(q) : ''));
+      if (no !== findNo) return;
+      if (!q) view = v;
+      rows(v);
+    } catch (e) {
+      if (no === findNo && !$('rcRows').childElementCount)
+        $('rcRows').replaceChildren(make('p', 'rc-empty', e.message));
+    }
+  }
+  $('rcFind').oninput = () => {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(find, 250);
+  };
+  $('rcHistory').onclick = async () => {
+    $('rcFind').value = '';
+    if (view.month?.sum !== undefined) rows(view);
+    hist.showModal();
+    if (!locked() && now().name && now().amount) await save().catch(() => {});
+    find();
+  };
+  $('rcHistBack').onclick = () => hist.close();
+
+  /* ---------- open / close ---------- */
+  $('rcBack').onclick = () => page.close();
+  page.addEventListener('close', () => {
+    if (!locked() && now().name && now().amount) save().catch(() => {});
+  });
+  async function load() {
+    const [v, d, c] = await Promise.allSettled([
+      api(),
+      api(null, '/donors?tab=all'),
+      api(null, '/cases'),
+    ]);
+    if (c.status === 'fulfilled') cases = c.value.cases || [];
+    if (d.status === 'fulfilled') donors = d.value.items || [];
+    if (v.status === 'fulfilled') {
+      view = v.value;
+      const kept = view.items.find((r) => r.id === rec.id);
+      if (kept && kept.state !== 'draft') return void fresh(); // it went out from another phone
+      if (kept) rec.saved = true;
+      else if (!rec.saved && view.next && !now().name) rec.number = view.next;
+      if (!rec.number) rec.number = view.next;
+    } else note(v.reason.message, 'err');
+    if (!rec.saved && !F.for.value) F.for.value = caseName();
+    status();
+    buttons();
+    paint();
+  }
+  function open() {
+    if (page.open) return;
+    let d = null;
+    try {
+      d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+      donors = JSON.parse(localStorage.getItem('givelife-donor-list') || '[]');
+    } catch (e) {}
+    if (!Array.isArray(donors)) donors = [];
+    page.showModal();
+    const keep = d && d.id && d.name && Date.now() - d.at < DAY;
+    show(keep ? { ...d, state: 'draft', last: '' } : blank());
+    fonts().then(paint);
+    load();
+    if (!keep && matchMedia('(min-width: 900px)').matches) F.name.focus(); // a phone shows the receipt first
+  }
+  window.GLReceipt = { open, draw };
+})();

@@ -3288,7 +3288,8 @@ const Sheets = (() => {
   const tokens = () => live.map((g) => g.token);
   addEventListener('beforeunload', () => (leaving = true));
   window.navigation?.addEventListener?.('navigate', (e) => {
-    if (!e.destination?.sameDocument) leaving = true;
+    // a file being downloaded is not a page being left
+    if (!e.destination?.sameDocument && e.downloadRequest == null) leaving = true;
   });
   // the phone donor menu and the message page's ⋯ More are sheets too (they are <details>)
   const MENUS = 'details.donor-more,details.focus-rail-more';

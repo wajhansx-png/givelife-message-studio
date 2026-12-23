@@ -2192,6 +2192,14 @@ function ui2Observe(run, options) {
       }
     };
     document.addEventListener('selectionchange', () => {
+      // typing in a field of another page: asking for the selection would make the browser measure on every key
+      const at = document.activeElement;
+      if (
+        at?.matches('input, textarea') &&
+        !page.contains(at) &&
+        !page.hasAttribute('data-ui2-sel')
+      )
+        return;
       const sel = getSelection();
       const on = sel.rangeCount > 0 && !sel.isCollapsed && ed.contains(sel.anchorNode);
       clearTimeout(hideTimer);

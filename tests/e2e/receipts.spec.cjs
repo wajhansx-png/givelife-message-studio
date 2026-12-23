@@ -23,6 +23,8 @@ async function open(page, w = 386, h = 641) {
 }
 const list = async () => (await api(PORT, '/receipts')).items;
 const paper = (page) => page.locator('#rcCanvas');
+/* date, from, for, paid by and its ID are under one bar */
+const openBar = (page) => page.locator('#rcFold[aria-expanded="false"]').click();
 
 test('phone: a few taps, live, saved by itself, one question, sent once, then locked', async ({
   page,
@@ -30,13 +32,21 @@ test('phone: a few taps, live, saved by itself, one question, sent once, then lo
   await open(page);
   await expect(page.locator('#rcDateText')).toHaveText('Today');
   await expect(page.locator('#rcGo')).toBeDisabled();
+  // in front only what changes every time; the rest waits under one bar that says it
+  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(3);
+  await expect(page.locator('#rcFoldText')).toHaveText(/^Today · /);
   await page.fill('#rcName', 'Ali Raza');
+  await openBar(page);
+  await expect(page.locator('#rcPage .rc-cell:visible')).toHaveCount(8);
   await expect(page.locator('#rcFrom')).toHaveValue('Ali Raza'); // From follows the name…
   await page.fill('#rcFrom', 'Ali'); // …until it is typed
   await page.fill('#rcPhone', '0300 1234567');
   await page.locator('.rc-quick button', { hasText: '2,000' }).click();
   await page.fill('#rcFor', 'Ikhtisham');
   await expect(paper(page)).toHaveAttribute('aria-label', /Rs 2,000 from Ali for Ikhtisham/);
+  await expect(page.locator('#rcFoldText')).toHaveText('Today · for Ikhtisham · from Ali');
+  await page.locator('#rcFold').click();
+  await expect(page.locator('#rcFor')).toBeHidden();
   await expect(page.locator('#rcSaved')).toHaveText(/Saved ✓/);
   const [saved] = await list();
   expect([saved.name, saved.amount, saved.state]).toEqual(['Ali Raza', 2000, 'draft']);
@@ -109,6 +119,8 @@ test('a saved donor fills the name and number; the screenshot fills the payment'
   await expect(page.locator('#rcTid')).toHaveValue('48210077123');
   await expect(page.locator('#rcMethod')).toHaveValue('Easypaisa');
   await expect(page.locator('#rcName')).toHaveValue(d.name); // the picked donor stays
+  await expect(page.locator('#rcFoldText')).toContainText('Easypaisa');
+  await openBar(page);
   await page.fill('#rcFor', 'Ikhtisham');
   await page.setInputFiles('#rcPhotoFile', { name: 'c.png', mimeType: 'image/png', buffer: png });
   await page.locator('#rcCropDone').click();
@@ -155,9 +167,11 @@ for (const [w, h] of [
     await page.fill('#rcName', 'Muhammad Abdullah Khan');
     await page.fill('#rcPhone', '03001234567');
     await page.fill('#rcAmount', '125000');
+    await openBar(page);
     await page.fill('#rcFor', 'Ikhtisham');
     await expect(page.locator('#rcSaved')).toHaveText(/Saved ✓/);
-    const bad = await page.evaluate(() => {
+    await page.locator('#rcFor').blur();
+    const look = (min) => {
       const out = [];
       const all = [...document.querySelectorAll('#rcPage button, #rcPage .rc-cell, #rcPaper')];
       for (const e of all.filter((x) => x.offsetParent)) {
@@ -166,11 +180,14 @@ for (const [w, h] of [
         if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
           out.push(id + ' off screen');
         if (e.tagName === 'BUTTON' && r.height < 43.5) out.push(id + ' small');
-        if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1) out.push(id + ' cut');
+        if (e.tagName === 'BUTTON' && e.id !== 'rcFold' && e.scrollWidth > e.clientWidth + 1)
+          out.push(id + ' cut');
       }
       const p = document.getElementById('rcPaper').getBoundingClientRect();
-      if (p.height < 230) out.push('receipt too small ' + p.height);
+      if (p.height < min) out.push('receipt too small ' + p.height);
       return out;
-    });
-    expect(bad).toEqual([]);
+    };
+    expect(await page.evaluate(look, 170)).toEqual([]); // the bar open
+    await page.locator('#rcFold').click();
+    await expect.poll(() => page.evaluate(look, 270)).toEqual([]); // and closed: a bigger receipt
   });

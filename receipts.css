@@ -80,7 +80,63 @@
   grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 .UI2 .rc-r4 {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.UI2 .rc-r5 {
+  grid-template-columns: minmax(0, 1fr) 122px;
+}
+.UI2 .rc-rest {
+  display: grid;
+  gap: 6px;
+}
+.UI2 .rc-rest[hidden] {
+  display: none;
+}
+/* what is nearly always the same, said in one bar; a tap opens it */
+.UI2 .rc-fold {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px !important;
+  min-width: 0;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: #1c1c1e !important;
+  box-shadow: none !important;
+  color: #d1d1d6 !important;
+  font:
+    400 15px/20px system-ui,
+    sans-serif !important;
+  text-align: left;
+  cursor: pointer;
+}
+.UI2 .rc-fold span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 .rc-fold[data-todo='1'] {
+  color: #ffb340 !important;
+}
+.UI2 .rc-fold svg {
+  flex: none;
+  width: 20px;
+  height: 20px !important;
+  color: #aeaeb2;
+  transition: transform 0.2s;
+}
+.UI2 .rc-fold[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .UI2 .rc-fold svg {
+    transition: none;
+  }
 }
 .UI2 .rc-pick {
   position: relative;
@@ -187,9 +243,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   color: #5eb0ff !important;
-  font-size: 13px !important;
+}
+.UI2 .rc-r5 .rc-shot {
+  height: 44px !important;
+  font-size: 14px !important;
 }
 .UI2 .rc-shot svg {
   flex: none;
@@ -293,7 +352,7 @@
   flex: none;
   overflow: hidden;
   border-radius: 8px !important;
-  background: #fff !important;
+  background: #ebebe9 !important;
 }
 .UI2 .rc-paper canvas {
   display: block;
@@ -313,14 +372,14 @@
   background: none !important;
   cursor: zoom-in;
 }
-/* over the child's circle on the receipt (centre 310, 620 of 1080 x 1280) */
+/* over the child's circle on the receipt (centre 270, 693 of 1080 x 1249) */
 .UI2 .rc-photo {
   position: absolute;
-  top: calc((620 / var(--tall, 1280) + var(--shift, 0)) * 100%);
-  left: 28.7%;
+  top: 55.5%;
+  left: 25%;
   display: grid;
   place-items: center;
-  width: 21%;
+  width: 19.8%;
   min-width: 48px;
   height: auto !important;
   min-height: 0 !important;
@@ -329,7 +388,7 @@
   padding: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: rgba(11, 61, 32, 0.82) !important;
+  background: rgba(20, 24, 35, 0.86) !important;
   color: #fff !important;
   transform: translate(-50%, -50%);
   cursor: pointer;
@@ -617,14 +676,6 @@
     sans-serif !important;
   cursor: pointer;
 }
-@media (max-width: 899px) {
-  .UI2 .rc-shot {
-    flex-direction: column;
-    gap: 0;
-    font-size: 12px !important;
-    line-height: 15px;
-  }
-}
 @media (max-width: 359px) {
   .UI2 dialog.rc-page > * {
     padding-inline: 8px;
@@ -651,14 +702,14 @@
     width: 44px;
     padding: 0 !important;
   }
-  .UI2 .rc-shot span {
-    font-size: 11px !important;
+  .UI2 .rc-r5 {
+    grid-template-columns: minmax(0, 1fr) 108px;
   }
   .UI2 .rc-quick button {
     font-size: 13px !important;
   }
 }
-/* tablet and computer: the fields in two rows, so the receipt gets the height */
+/* tablet and computer: the fields in one row and the bar, so the receipt gets the height */
 @media (min-width: 600px) {
   .UI2 .rc-form {
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -669,11 +720,12 @@
   .UI2 .rc-r2 {
     grid-column: span 7;
   }
-  .UI2 .rc-r3 {
-    grid-column: span 6;
+  .UI2 .rc-r5 {
+    grid-column: span 12;
   }
-  .UI2 .rc-r4 {
-    grid-column: span 6;
+  .UI2 .rc-rest {
+    grid-column: span 12;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
 @media (min-width: 900px) {
@@ -686,7 +738,7 @@
 }
 /* a short screen: slimmer fields, so the receipt stays big enough to read */
 @media (max-height: 600px) {
-  .UI2 :is(.rc-cell, .rc-quick button, .rc-shot) {
+  .UI2 :is(.rc-cell, .rc-quick button) {
     height: 44px !important;
   }
   .UI2 .rc-top {

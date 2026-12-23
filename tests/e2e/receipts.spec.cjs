@@ -177,6 +177,86 @@ test('three taps: Name, the donor DMed last, his usual amount; a pasted contact 
   await expect(page.locator('#rcPhone')).toHaveValue('0300 7654321');
 });
 
+test('For is always the open case: after a switch, and when it is emptied', async ({ page }) => {
+  let current = 'Ihtesham';
+  await page.route('**/cases', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const r = await route.fetch();
+    const d = await r.json();
+    d.cases = ['Ihtesham', 'Baby Zohaib'].map((name, i) => ({
+      ...d.cases[0],
+      id: 'c' + i,
+      name,
+      current: name === current,
+    }));
+    await route.fulfill({ response: r, json: d });
+  });
+  const again = async () => {
+    await page.goBack();
+    await expect(page.locator('#rcPage')).toBeHidden();
+    await page
+      .locator('button:visible', { hasText: /^More$/ })
+      .first()
+      .click();
+    await page.locator('#ui2ReceiptTile').click();
+  };
+  const bar = page.locator('#rcFoldText');
+  await open(page);
+  await expect(bar).toHaveText('Today · for Ihtesham');
+  await page.fill('#rcName', 'Sara'); // half typed, then the case is switched
+  current = 'Baby Zohaib';
+  await again();
+  await expect(page.locator('#rcName')).toHaveValue('Sara');
+  await expect(bar).toHaveText('Today · for Zohaib');
+  await openBar(page);
+  await page.fill('#rcFor', '');
+  await page.locator('#rcFor').blur();
+  await expect(page.locator('#rcFor')).toHaveValue('Zohaib');
+  await page.fill('#rcFor', 'Aon'); // typed by hand: kept for this receipt only
+  await again();
+  await expect(bar).toHaveText('Today · for Aon');
+});
+
+test('a photo added once stays: next receipt, next day, no internet', async ({ page }) => {
+  await open(page);
+  await openBar(page);
+  await page.fill('#rcFor', 'Hamza');
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 200;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0000ff';
+    g.fillRect(0, 0, 200, 200);
+    return c.toDataURL().split(',')[1];
+  });
+  await page.setInputFiles('#rcPhotoFile', {
+    name: 'c.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await page.locator('#rcCropDone').click();
+  const blue = () =>
+    page.evaluate(() => {
+      const c = document.getElementById('rcCanvas').getContext('2d');
+      const [r, g, b] = c.getImageData(270, 693, 1, 1).data;
+      return b > 200 && r < 60 && g < 60;
+    });
+  await expect.poll(blue).toBe(true);
+  // the app opened again, and the receipt pages do not answer
+  await page.route(/\/receipts?(-photo\/\w+)?(\?.*)?$/, (route) => route.abort());
+  await page.evaluate(() => localStorage.removeItem('givelife-receipt-draft'));
+  await page.reload();
+  await page
+    .locator('button:visible', { hasText: /^More$/ })
+    .first()
+    .click();
+  await page.locator('#ui2ReceiptTile').click();
+  await openBar(page);
+  await page.fill('#rcFor', 'Hamza');
+  await expect(page.locator('#rcPhoto')).toHaveAttribute('data-has', '1');
+  await expect.poll(blue).toBe(true);
+});
+
 test('Back closes one step and the typed receipt is still there', async ({ page }) => {
   await open(page);
   await page.fill('#rcName', 'Sara');

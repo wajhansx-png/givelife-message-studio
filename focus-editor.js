@@ -32,7 +32,9 @@
     if (on) screen.querySelector('.focus-workspace').append(groupPanel);
     else if (groupAnchor.parentNode) groupAnchor.after(groupPanel);
   }
-  for (const button of groupPanel?.querySelectorAll('[data-group],#sendAll,[data-test]') || []) {
+  for (const button of document.querySelectorAll(
+    '.group-send :is([data-group], [data-test]), .tm-send:not(#tmMain)',
+  )) {
     const original = button.onclick;
     button.onclick = async (e) => {
       if (actionBusy) return;

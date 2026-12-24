@@ -140,9 +140,12 @@ test('Poster opens the poster and files screen; closing it comes straight back',
 test('Timer & groups opens above the send buttons', async ({ page }) => {
   await open(page);
   await page.locator('#ui2GroupPicker').click();
-  const panel = await box(page, '#ui2OtherGroups');
   const send = await box(page, '#btnGivelife');
+  await expect(page.locator('#tmSheet')).toBeVisible();
+  await page.waitForTimeout(250); // it slides in
+  const panel = await box(page, '#tmSheet');
   expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(panel.x + panel.width - send.x - send.width)).toBeLessThanOrEqual(1);
   expect(panel.y + panel.height).toBeLessThanOrEqual(send.y);
 });
 

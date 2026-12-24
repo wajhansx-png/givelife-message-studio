@@ -1278,10 +1278,12 @@ const requestId = () =>
 /* Progress inside the tapped button: fills as each group is confirmed; the second line says what is happening. */
 function progressButton(keys) {
   const k = keys || [];
-  if (k.length > 5) return $('sendAll');
-  if (k.length === 1 && k[0] === 'main') return $('btnGivelife');
+  if (k.length === 1)
+    return k[0] === 'main'
+      ? $('btnGivelife')
+      : document.querySelector('.tm-send[data-group="' + k[0] + '"]');
   if (k.length && k.every((x) => FREE_KEYS.includes(x))) return $('btnFree');
-  return null;
+  return k.length ? $('sendAll') : null;
 }
 function setButtonProgress(btn, fraction, text, slow) {
   if (!btn) return;
@@ -1385,7 +1387,7 @@ async function watchGroupJob(id, caption) {
           !bad && !stopped,
         );
         stoppedJobs.delete(id);
-        if (bad && displayJob === id) $('groupStatus').textContent = job.message;
+        if (bad && displayJob === id) groupNote(job.message);
         say(
           'app',
           job.message +
@@ -1412,7 +1414,7 @@ async function watchGroupJob(id, caption) {
     if (!done) throw Error('This send is still unconfirmed. Check WhatsApp before sending again.');
   } catch (e) {
     if (btn) endButtonProgress(btn, '✗ Not confirmed', false);
-    $('groupStatus').textContent = '✗ ' + e.message;
+    groupNote('✗ ' + e.message);
     say('app', e.message, 1);
   } finally {
     watchingJobs.delete(id);
@@ -1469,18 +1471,18 @@ async function sendGroup(key) {
   } catch (e) {
     if (e.stopped) {
       endButtonProgress(btn, 'Stopped', false);
-      $('groupStatus').textContent = 'Sending stopped. Nothing was sent.';
+      groupNote('Sending stopped. Nothing was sent.');
       say('app', 'Sending stopped. Nothing was sent.');
     } else if (asked && !e.refused) {
       const note = /check whatsapp/i.test(e.message || '')
         ? e.message
         : 'No clear answer from the server, so this send is not confirmed. Check WhatsApp before sending again.';
       endButtonProgress(btn, '⚠ Check WhatsApp', false);
-      $('groupStatus').textContent = '⚠ ' + note;
+      groupNote('⚠ ' + note);
       say('app', note, 1);
     } else {
       endButtonProgress(btn, '✗ Not sent', false);
-      $('groupStatus').textContent = '✗ ' + e.message;
+      groupNote('✗ ' + e.message);
       say('app', e.message, 1);
     }
   } finally {
@@ -1488,21 +1490,26 @@ async function sendGroup(key) {
     busy(false);
   }
 }
-/* ---- send timers ----
-   A group button always sends now. A time pill schedules that group once; the pending
-   time is coloured with its send clock, and tapping it again cancels. */
+/* ---- Timer & groups: one box (#tmSheet) ----
+   Who (GiveLife, Freelance, All 6, or one freelance group) · when (six times, each with its clock) · send now.
+   A time sends once. The newest timer of a group counts (the server takes the group out of the older one). */
 const delayText = (m) =>
-  [m >= 60 && Math.floor(m / 60) + ' hr', m % 60 && (m % 60) + ' min'].filter(Boolean).join(' ');
-/* on its button: 45m, 1h, 1h 30, 2h */
-const delayShort = (m) =>
-  m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) : '');
+  [m >= 60 && Math.floor(m / 60) + (m < 120 ? ' hour' : ' hours'), m % 60 && (m % 60) + ' min']
+    .filter(Boolean)
+    .join(' ');
 const clockText = (t) =>
   new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+/* the one place a note about a group send is shown: under the message, and in the box while it is open */
+function groupNote(text, timer) {
+  $('groupStatus').textContent = text;
+  $('groupStatus').classList.toggle('is-timer', !!timer);
+  if (!timer && $('tmSheet').open) tmFlash(text);
+}
 let groupTimers = {};
 try {
   localStorage.removeItem('givelife-delays');
 } catch (e) {}
-/* The time last picked for each group stays lit (outlined) when nothing is scheduled */
+/* The time last picked for a group stays: Auto never posts to it sooner than that */
 let serverPicks = null; // the server's copy (survives refresh, other devices and deploys)
 function lastDelay() {
   if (serverPicks) return { ...serverPicks };
@@ -1518,186 +1525,263 @@ function keepPicks(picks) {
     localStorage.setItem('givelife-last-delay', JSON.stringify(picks));
   } catch (e) {}
 }
-/* A time picked before the choices changed (30m, 1h 30) keeps its button until it is cancelled or another one is picked */
-function keepOldPill(scope, row) {
-  const picked = groupTimers[scope]?.delay || lastDelay()[scope];
-  const [old] = row.querySelectorAll('[data-kept]');
-  if (old && Number(old.dataset.delay) === picked) return;
-  old?.remove();
-  if (!picked || row.querySelector(`[data-delay="${picked}"]`)) return;
-  const b = row.querySelector('.delay-pill').cloneNode();
-  b.dataset.kept = '1';
-  b.dataset.delay = picked;
-  b.onclick = pillTap;
-  row.prepend(b);
-}
 function paintTimers(timers) {
   if (timers && typeof timers === 'object') groupTimers = timers;
-  // A timer whose time has passed has sent (or is sending): show it as plain again, not as pending.
+  // A timer whose time has passed has sent (or is sending): it is not waiting any more.
   for (const k of Object.keys(groupTimers))
     if (groupTimers[k].due_at <= Date.now() / 1000) delete groupTimers[k];
-  document.querySelectorAll('.gb-timer').forEach((b) => {
-    const t = groupTimers[b.dataset.timer];
-    b.classList.toggle('is-pending', !!t);
-    b.textContent = t ? clockText(t.due_at) : '⏱';
-    keepOldPill(b.dataset.timer, $(b.getAttribute('aria-controls')));
-  });
-  document.querySelectorAll('.delay-pill').forEach((b) => {
-    const t = groupTimers[b.dataset.delayScope],
-      on = !!t && Number(b.dataset.delay) === t.delay;
-    b.classList.toggle('is-pending', on);
-    b.classList.toggle(
-      'is-last',
-      !on && lastDelay()[b.dataset.delayScope] === Number(b.dataset.delay),
-    );
-    b.setAttribute('aria-pressed', String(on));
-    /* The chosen time keeps its own label (e.g. 1h) and is coloured; the clock shows on the group button. */
-    b.textContent = delayShort(Number(b.dataset.delay));
-    b.setAttribute(
-      'aria-label',
-      on
-        ? 'Scheduled at ' + clockText(t.due_at) + '. Tap to cancel'
-        : 'Send in ' + delayText(Number(b.dataset.delay)),
-    );
-  });
+  paintTimerBox();
+  dispatchEvent(new Event('group-timers'));
 }
 let timerBusy = false,
+  timerWish = null, // the tap on its way to the server: { scope, minutes } (null = off); shown at once
+  timerNext = null, // another time tapped meanwhile: the last tap counts
   timerRev = 0; // counts local timer changes, so a status refresh that started before one cannot undo it
-/* Show the choice at once (the server answer can take a second): the tapped time lights up, or goes dark when
-   it was the one already scheduled. A failed request repaints the real state. */
-function markPill(scope, minutes) {
-  document.querySelectorAll('.delay-pill').forEach((b) => {
-    if (b.dataset.delayScope !== scope) return;
-    const on = minutes != null && Number(b.dataset.delay) === minutes;
-    b.classList.toggle('is-pending', on);
-    if (on) b.classList.remove('is-last');
-    b.setAttribute('aria-pressed', String(on));
-  });
-}
 async function timerTap(scope, minutes) {
-  if (timerBusy) return;
+  if (timerBusy) {
+    if (timerWish?.scope !== scope || timerWish.minutes !== minutes) {
+      timerNext = [scope, minutes];
+      timerWish = { scope, minutes };
+      paintTimerBox();
+    }
+    return;
+  }
   timerBusy = true;
   timerRev++;
   const t = groupTimers[scope],
+    off = t && t.delay === minutes, // the time that is set, tapped again (or Cancel)
     label = GN[scope] || scope;
-  /* Tapping the lit time again deselects it (picked by mistake): cancels it if scheduled and forgets it */
-  const forget = () => {
-    const all = lastDelay();
-    delete all[scope];
-    keepPicks(all);
-  };
-  if (!t && lastDelay()[scope] === minutes) {
-    forget();
-    post('/schedule-group', { forget: scope }).catch(() => {});
-    paintTimers();
-    $('groupStatus').textContent = 'Time deselected for ' + label + '.';
-    $('groupStatus').classList.remove('is-timer');
-    timerBusy = false;
-    return;
-  }
-  markPill(scope, t && t.delay === minutes ? null : minutes);
+  timerWish = { scope, minutes: off ? null : minutes };
+  paintTimerBox();
   try {
-    if (t && t.delay === minutes) {
-      forget();
-      const r = await post('/schedule-group', { cancel: t.id }),
-        d = await r.json();
-      if (!r.ok) throw Error(d.error || 'Could not cancel');
-      delete groupTimers[scope];
-      $('groupStatus').textContent = 'Timer cancelled for ' + label + '.';
-      $('groupStatus').classList.remove('is-timer');
-    } else {
+    if (!off) {
       await fillEmptyCaption('group');
       await ensureCaption('group');
       await save();
-      const r = await post('/schedule-group', {
-          group: scope,
-          delay_minutes: minutes,
-          request_id: requestId(),
-        }),
-        d = await r.json();
-      if (!r.ok) throw Error(d.error || 'Could not schedule');
-      groupTimers[scope] = { id: d.task_id, due_at: d.due_at, delay: minutes };
-      keepPicks({ ...lastDelay(), [scope]: minutes });
-      $('groupStatus').textContent =
-        '⏱ ' + label + ' sends at ' + clockText(d.due_at) + ' · tap again to cancel';
-      $('groupStatus').classList.add('is-timer');
     }
-    paintTimers();
+    const r = await post(
+        '/schedule-group',
+        off ? { cancel: t.id } : { group: scope, delay_minutes: minutes, request_id: requestId() },
+      ),
+      d = await r.json();
+    if (!r.ok) throw Error(d.error || (off ? 'Could not cancel' : 'Could not schedule'));
+    if (d.timers) groupTimers = d.timers;
+    if (d.picks) keepPicks(d.picks);
+    if (off) groupNote('Timer cancelled for ' + label + '.');
+    else groupNote('⏱ ' + label + ' sends at ' + clockText(d.due_at), true);
   } catch (e) {
-    paintTimers(); // put the real state back
-    $('groupStatus').textContent = '✗ ' + e.message;
+    groupNote('✗ ' + e.message);
     say('app', e.message, 1);
   } finally {
     timerBusy = false;
+    timerWish = null;
     timerRev++;
+    paintTimers();
+    const next = timerNext;
+    timerNext = null;
+    if (next && groupTimers[next[0]]?.delay !== next[1]) timerTap(...next);
   }
 }
-function showTimerRow(b, open) {
-  const row = $(b.getAttribute('aria-controls'));
-  row.hidden = !open;
-  b.setAttribute('aria-expanded', String(open));
+/* "Clear": the kept time is forgotten, Auto goes back to its own rhythm */
+function forgetPick(scope) {
+  const all = lastDelay();
+  delete all[scope];
+  keepPicks(all);
+  timerRev++;
+  post('/schedule-group', { forget: scope }).catch(() => {});
+  paintTimerBox();
 }
-document
-  .querySelectorAll('.gb-timer')
-  .forEach((b) => (b.onclick = () => showTimerRow(b, b.getAttribute('aria-expanded') !== 'true')));
-async function pillTap(e) {
-  const p = e.currentTarget;
-  await timerTap(p.dataset.delayScope, Number(p.dataset.delay));
-  if (p.closest('#ui2LaterPanel') || !p.isConnected) return;
-  showTimerRow(
-    document.querySelector('.gb-timer[data-timer="' + p.dataset.delayScope + '"]'),
-    false,
-  );
-}
-document.querySelectorAll('.delay-pill').forEach((p) => (p.onclick = pillTap));
-paintTimers();
-/* ---- group dropdowns ---- */
-function closeGroupDrops() {
-  for (const drop of document.querySelectorAll('.group-drop:not([hidden])')) {
-    drop.hidden = true;
-    drop
-      .closest('.group-drop-wrap')
-      ?.querySelector('[aria-haspopup]')
-      ?.setAttribute('aria-expanded', 'false');
-  }
-}
-function toggleGroupDrop(btnId, dropId) {
-  const btn = $(btnId),
-    drop = $(dropId);
-  if (!btn || !drop) return;
-  const open = !drop.hidden;
-  closeGroupDrops();
-  if (!open) {
-    drop.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
-  }
-}
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.group-drop-wrap')) closeGroupDrops();
-});
-$('btnGivelife').onclick = () => sendGroup('main');
-$('btnFree').onclick = () => {
-  $('dropFree').hidden = true;
-  $('btnFreePick').setAttribute('aria-expanded', 'false');
-  sendGroup('free');
+let tmWho = 'main', // main | free | all
+  tmOne = '', // one freelance group, when chosen
+  tmNote = 0;
+const tmKey = () => (tmWho === 'free' && tmOne) || tmWho;
+const setText = (el, text) => {
+  if (el.textContent !== text) el.textContent = text;
 };
-$('btnFreePick').onclick = () => toggleGroupDrop('btnFreePick', 'dropFree');
-document.querySelectorAll('.group-drop [data-group]').forEach((b) => {
-  b.onclick = () => {
-    b.closest('.group-drop').hidden = true;
-    b.closest('.group-drop-wrap')
-      .querySelector('[aria-haspopup]')
-      ?.setAttribute('aria-expanded', 'false');
-    sendGroup(b.dataset.group);
+/* the timer this group gets: its own, or the one of the set it belongs to */
+function timerOf(key) {
+  const inside = (t) =>
+    key === 'free'
+      ? FREE_KEYS.some((k) => t.targets?.includes(k))
+      : !!t.targets && t.targets.includes(key);
+  const from = [
+    key,
+    ...(FREE_KEYS.includes(key) ? ['free'] : []),
+    ...(key === 'all' ? [] : ['all']),
+  ].find((k) => groupTimers[k] && (k === key || inside(groupTimers[k])));
+  return from ? { from, ...groupTimers[from] } : null;
+}
+/* The sending hours (Settings), Pakistan time: a time outside them is crossed out */
+const minuteText = (m) =>
+  ((Math.floor(m / 60) + 11) % 12) +
+  1 +
+  (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') +
+  (m % 1440 < 720 ? ' AM' : ' PM');
+function hoursText() {
+  const h = liveSnapshot?.send_hours;
+  return h ? 'You send ' + h.map((w) => w.map(minuteText).join('–')).join(', ') : '';
+}
+function hoursOpen(stamp) {
+  const h = liveSnapshot?.send_hours,
+    m = Math.floor(stamp / 60 + 300) % 1440;
+  return !h || h.some(([a, b]) => a <= m && m < b);
+}
+function tmFlash(text) {
+  clearTimeout(tmNote);
+  tmNote = setTimeout(() => ((tmNote = 0), paintTimerBox()), 4500);
+  const say = $('tmSay');
+  say.className = 'is-note';
+  setText(say, text);
+  $('tmAct').hidden = $('tmPick').hidden = true;
+}
+function paintTimerBox() {
+  const box = $('tmSheet');
+  if (!box?.open) return;
+  const key = tmKey(),
+    now = Date.now() / 1000,
+    choosing = !$('tmList').hidden,
+    wish = timerWish?.scope === key ? timerWish : null,
+    t = timerOf(key),
+    own = t && t.from === key ? t : null,
+    set = wish ? wish.minutes : own?.delay,
+    kept = !t && !wish ? lastDelay()[key] : 0;
+  for (const b of box.querySelectorAll('[data-who]')) {
+    const who = b.dataset.who,
+      due = timerOf(who === 'free' && tmWho === 'free' ? key : who);
+    b.setAttribute('aria-pressed', String(who === tmWho));
+    b.classList.toggle('is-set', !!due);
+    setText(b.querySelector('.tm-at'), due ? '⏱ ' + clockText(due.due_at) : '');
+  }
+  for (const b of $('tmTimes').children) {
+    const m = Number(b.dataset.delay),
+      on = m === set,
+      at = on && own && !wish ? own.due_at : now + m * 60,
+      open = on || hoursOpen(at),
+      name = b.querySelector('b').textContent;
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('is-kept', m === kept);
+    b.classList.toggle('is-shut', !open);
+    setText(b.querySelector('small'), clockText(at));
+    b.setAttribute(
+      'aria-label',
+      on
+        ? 'Sends at ' + clockText(at) + '. Tap to cancel'
+        : 'Send in ' +
+            name +
+            ', at ' +
+            clockText(at) +
+            (open ? '' : ', outside your sending hours'),
+    );
+  }
+  for (const b of box.querySelectorAll('[data-one]'))
+    b.setAttribute('aria-pressed', String(b.dataset.one === tmOne));
+  for (const b of $('tmGo').children) b.hidden = b.dataset.for !== key;
+  if (tmNote) return;
+  const say = $('tmSay'),
+    act = $('tmAct'),
+    pick = $('tmPick'),
+    closed = [...$('tmTimes').children].every((b) => b.classList.contains('is-shut'));
+  let does = '';
+  say.className = '';
+  if (choosing) setText(say, 'Which group?');
+  else if (wish) setText(say, wish.minutes ? 'Setting…' : 'Cancelling…');
+  else if (t) {
+    say.className = 'is-on';
+    const all = own && { all: 6, free: 5 }[key],
+      some = all && t.targets?.length < all;
+    say.innerHTML = !own
+      ? 'With ' + (t.from === 'all' ? 'All 6' : 'Freelance') + ' at ' + clockText(t.due_at)
+      : some
+        ? t.targets.length + ' of ' + all + ' at ' + clockText(t.due_at)
+        : '<span>Sends at </span>' + clockText(t.due_at);
+    does = own ? 'Cancel' : ''; // one of a set: it is cancelled there
+  } else if (kept) {
+    setText(say, 'Auto waits ' + delayText(kept));
+    does = 'Clear';
+  } else if (closed) setText(say, hoursText());
+  else if (tmWho === 'free')
+    say.innerHTML = 'Goes to <b>' + (tmOne ? GN[tmOne] || tmOne : 'all 5 groups') + '</b>';
+  else setText(say, 'Send later, or now');
+  act.hidden = !does;
+  setText(act, does);
+  act.classList.toggle('is-red', does === 'Cancel');
+  pick.hidden = tmWho !== 'free';
+  pick.setAttribute('aria-expanded', String(choosing));
+  pick.innerHTML = choosing ? '‹ Back' : tmOne ? 'Change ›' : 'Choose<span> one</span> ›';
+}
+/* the list of the freelance groups takes the place of the times */
+function tmChoose(on) {
+  $('tmList').hidden = !on;
+  $('tmTimes').hidden = $('tmGo').hidden = on;
+  tmNote = clearTimeout(tmNote) || 0;
+  paintTimerBox();
+}
+function openTimerBox() {
+  const box = $('tmSheet');
+  if (box.open) return;
+  tmChoose(false);
+  box.showModal();
+  box.dispatchEvent(new Event('tm-open'));
+  paintGroupTimes();
+  paintTimers();
+}
+(() => {
+  const box = $('tmSheet');
+  box.addEventListener('click', (e) => {
+    if (e.target === box) {
+      // beside the box = close (the box itself fills its whole frame)
+      const r = box.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+        box.close();
+      return;
+    }
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.matches('.tm-grip')) return void box.close();
+    if (b.dataset.who) {
+      tmWho = b.dataset.who;
+      return void tmChoose(false);
+    }
+    if (b.dataset.one != null) {
+      tmOne = b.dataset.one;
+      return void tmChoose(false);
+    }
+    if (b.id === 'tmPick') return void tmChoose($('tmList').hidden);
+    if (b.id === 'tmAct') {
+      const t = groupTimers[tmKey()];
+      if (t) timerTap(tmKey(), t.delay);
+      else forgetPick(tmKey());
+      return;
+    }
+    if (b.dataset.delay) {
+      if (b.classList.contains('is-shut')) return void tmFlash(hoursText());
+      tmNote = clearTimeout(tmNote) || 0;
+      return void timerTap(tmKey(), Number(b.dataset.delay));
+    }
+  });
+  // Back (and Esc) with the list open: back to the times first
+  box.addEventListener('cancel', (e) => {
+    if ($('tmList').hidden) return;
+    e.preventDefault();
+    tmChoose(false);
+  });
+  box.addEventListener('close', () => (tmNote = clearTimeout(tmNote) || 0));
+  setInterval(() => box.open && paintTimers(), 10000); // the clocks move on
+  // GiveLife: the main button does it, with its 5 seconds to undo
+  $('tmMain').onclick = () => {
+    box.close();
+    if (!stops.has('main') && !$('btnGivelife').classList.contains('is-undo'))
+      $('btnGivelife').click();
   };
+})();
+$('btnGivelife').onclick = () => sendGroup('main');
+$('sendAll').onclick = () => sendGroup('all');
+document.querySelectorAll('.tm-send[data-group]').forEach((b) => {
+  b.onclick = () => sendGroup(b.dataset.group);
 });
 document.querySelectorAll('[data-test]').forEach((b) => {
   b.onclick = () => sendTest(b.dataset.test);
 });
-function armAll() {
-  return sendGroup('all');
-}
-$('sendAll').onclick = armAll;
 async function fillEmptyCaption(kind) {
   await ensureDrafts();
   if ($(kind) && !$(kind).value.trim()) {
@@ -1891,13 +1975,18 @@ function paintGroupTimes(data) {
     const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
     const todayOnly = el.closest?.('#ui2Today'),
       latest = valid.length ? Math.max(...valid) : 0;
+    const inBox = el.closest?.('#tmSheet');
     el.textContent = !groupSentTimes
       ? 'Checking…'
-      : todayOnly && latest && day(latest) !== day(Date.now() / 1000)
-        ? 'Not sent today'
-        : !valid.length
-          ? 'Not sent yet'
-          : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
+      : inBox && latest
+        ? keys.length > 1
+          ? 'Last ' + sentAge(latest)
+          : sentAge(latest)
+        : todayOnly && latest && day(latest) !== day(Date.now() / 1000)
+          ? 'Not sent today'
+          : !valid.length
+            ? 'Not sent yet'
+            : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
     el.title =
       keys.length > 1
         ? keys

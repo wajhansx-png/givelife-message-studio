@@ -933,29 +933,11 @@ function ui2Observe(run, options) {
 
   /* Keep the primary destination and the three daily controls together at every width. */
   function sendList() {
-    const box = document.querySelector('.group-send');
-    const two = box?.querySelector('.group-two');
+    const two = document.querySelector('.group-send .group-two');
     const main = $('btnGivelife');
     const test = two?.querySelector('.test-row');
-    const free = $('btnFree')?.closest('.grp-card');
-    const all = $('sendAll')?.closest('.send-row');
-    const drop = $('dropFree');
-    const choose = $('btnFreePick');
-    const mainTimes = $('timerMain');
-    const freeTimes = $('timerFree');
-    if (
-      !two ||
-      !main ||
-      !test ||
-      !free ||
-      !all ||
-      !drop ||
-      !choose ||
-      !mainTimes ||
-      !freeTimes ||
-      $('ui2GroupMore')
-    )
-      return;
+    const sheet = $('tmSheet');
+    if (!two || !main || !test || !sheet || $('ui2GroupMore')) return;
 
     const name = main.querySelector('.gb-name');
     name.replaceChild(document.createTextNode('Send to GiveLife'), name.firstChild);
@@ -968,115 +950,96 @@ function ui2Observe(run, options) {
       testName.firstChild,
     );
 
+    /* One button opens the Timer box: which groups, when, or send now (#tmSheet, app.js). */
     const more = mk('div', 'ui2-group-more');
     more.id = 'ui2GroupMore';
-    const groups = mk('div', 'ui2-other-groups');
-    groups.id = 'ui2OtherGroups';
-    groups.setAttribute('role', 'group');
-    groups.setAttribute('aria-label', 'Other group sends');
-    const panel = mk('div', 'ui2-later-panel');
-    panel.id = 'ui2LaterPanel';
-    panel.setAttribute('role', 'group');
-    panel.setAttribute('aria-label', 'Schedule group sends');
-    const disclosure = (label, id, region) => {
-      const button = mk('button', 'ui2-dock-tool', label);
-      button.type = 'button';
-      button.id = id;
-      button.setAttribute('aria-controls', region.id);
-      button.setAttribute('aria-expanded', 'false');
-      return button;
-    };
-    /* One quiet button opens both: the other groups and the Timer (fewer buttons on the screen). */
-    const other = disclosure('Timer & groups', 'ui2GroupPicker', groups);
-    const timer = disclosure('Timer', 'ui2Later', panel);
-    other.innerHTML =
-      '<span class="tg-word">Timer<span class="tg-more"> &amp; groups</span></span>';
+    const other = mk(
+      'button',
+      'ui2-dock-tool',
+      '<span class="tg-word">Timer<span class="tg-more"> &amp; groups</span></span>',
+    );
+    other.type = 'button';
+    other.id = 'ui2GroupPicker';
     other.setAttribute('aria-label', 'Timer & groups');
-    other.setAttribute('aria-haspopup', 'true');
-    timer.hidden = true; /* kept for the keyboard and old links; the Timer is inside Timer & groups */
-    const choices = [
-      [other, groups],
-      [timer, panel],
-    ];
-    const show = (current) => {
-      for (const [button, region] of choices) {
-        const open = button === current || (current === other && region === panel);
-        region.hidden = !open;
-        button.setAttribute('aria-expanded', String(open));
-      }
-      /* the two parts of the menu stack above the send buttons: the groups sit on top of the Timer */
-      box.style.setProperty('--ui2-later-h', panel.hidden ? '0px' : panel.offsetHeight + 12 + 'px');
-      if (current !== other && !drop.hidden) {
-        drop.hidden = true;
-        choose.setAttribute('aria-expanded', 'false');
-      }
-    };
-    for (const [button, region] of choices) {
-      button.addEventListener('click', (event) => {
-        const open = region.hidden;
-        show(open ? button : null);
-        if (open && event.detail === 0) region.querySelector('button:not([disabled])')?.focus();
-      });
-    }
-
-    const wrap = mk('div', 'group-drop-wrap ui2-choose');
-    choose.className = 'ui2-choose-btn';
-    choose.textContent = 'Choose group';
-    choose.setAttribute('aria-label', 'Choose group');
-    choose.setAttribute('aria-controls', drop.id);
-    choose.addEventListener('click', () => {
-      if (!drop.hidden) requestAnimationFrame(() => drop.scrollIntoView({ block: 'nearest' }));
-    });
-    wrap.append(choose, drop);
-    groups.append(free, all, wrap);
+    other.setAttribute('aria-haspopup', 'dialog');
+    other.setAttribute('aria-controls', sheet.id);
+    other.setAttribute('aria-expanded', 'false');
     const emptyTestRow = test.parentElement;
-    more.append(other, timer, test);
+    more.append(other, test);
     emptyTestRow.remove();
-
-    for (const [row, label] of [
-      [mainTimes, 'GiveLife'],
-      [freeTimes, 'All freelance'],
-    ]) {
-      const line = mk('div', 'ui2-later-line');
-      const title = mk('span', '', label);
-      row.hidden = false;
-      line.append(title, row);
-      panel.append(line);
-    }
-    two.before(groups, panel);
     two.after(more);
-    show(null);
-    document.addEventListener('click', (event) => {
-      if (!box.contains(event.target) && (!groups.hidden || !panel.hidden)) show(null);
-    });
-    box.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      if (!drop.hidden) {
-        drop.hidden = true;
-        choose.setAttribute('aria-expanded', 'false');
-        choose.focus();
-      } else {
-        const active = choices.find(([, region]) => !region.hidden);
-        if (!active) return;
-        show(null);
-        (active[0].hidden ? other : active[0]).focus();
-      }
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    const paint = () => {
-      const pending = [mainTimes, freeTimes].some((row) => row.querySelector('.is-pending'));
-      timer.toggleAttribute('data-scheduled', pending);
-      timer.title = pending ? 'A group send is scheduled' : 'Schedule a group send';
+
+    /* computer: the box stands right above the send buttons, as wide as they are */
+    const place = () => {
+      const a = other.getBoundingClientRect(),
+        z = main.getBoundingClientRect();
+      if (!a.width) return;
+      sheet.style.setProperty('--tm-x', Math.round(a.left) + 'px');
+      sheet.style.setProperty('--tm-w', Math.round(z.right - a.left) + 'px');
+      sheet.style.setProperty('--tm-b', Math.round(innerHeight - a.top + 12) + 'px');
     };
-    new MutationObserver(paint).observe(panel, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
+    other.addEventListener('click', () => {
+      place();
+      openTimerBox();
     });
+    addEventListener('resize', () => sheet.open && place());
+    sheet.addEventListener('tm-open', () => other.setAttribute('aria-expanded', 'true'));
+    sheet.addEventListener('close', () => other.setAttribute('aria-expanded', 'false'));
+    const paint = () => {
+      const waits = Object.keys(groupTimers).length > 0;
+      other.toggleAttribute('data-scheduled', waits);
+      other.title = waits ? 'A group send is scheduled' : '';
+    };
+    addEventListener('group-timers', paint);
     paint();
+    pullDown(sheet);
     // opened straight on the message page (#/preview, a refresh there): the card sits inside it, outside .app, for now
-    (box.closest('.app') || document.querySelector('.app'))?.classList.add('ui2-message-home');
+    (two.closest('.app') || document.querySelector('.app'))?.classList.add('ui2-message-home');
+  }
+  /* Phone: the box follows a pull down and closes past a third of it (or on a flick); a short pull springs back. */
+  function pullDown(sheet) {
+    let from = null,
+      dy = 0,
+      vy = 0,
+      last = 0;
+    const move = (e) => {
+      if (!from || e.pointerId !== from.id) return;
+      const d = e.clientY - from.y;
+      if (!from.on) {
+        if (d < 8 || d < Math.abs(e.clientX - from.x)) return;
+        from.on = true;
+        sheet.style.transition = 'none';
+      }
+      vy = (d - dy) / Math.max(1, e.timeStamp - last);
+      last = e.timeStamp;
+      dy = Math.max(0, d);
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+    };
+    const end = (e) => {
+      if (!from || e.pointerId !== from.id) return;
+      const was = from,
+        gone = e.type === 'pointerup' && (dy > sheet.offsetHeight / 3 || (vy > 0.6 && dy > 24));
+      from = null;
+      if (!was.on) return;
+      const eat = (ev) => ev.stopPropagation(); // the pull is not a tap on the button it started on
+      sheet.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => sheet.removeEventListener('click', eat, true), 80);
+      sheet.style.transition = 'transform 0.2s ease-out';
+      sheet.style.transform = gone ? 'translateY(100%)' : '';
+      setTimeout(() => {
+        if (gone) sheet.close();
+        sheet.style.transition = sheet.style.transform = '';
+      }, 200);
+    };
+    sheet.addEventListener('pointerdown', (e) => {
+      if (innerWidth >= 900 || e.pointerType === 'mouse' || sheet.scrollTop > 0) return;
+      from = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+      dy = vy = 0;
+      last = e.timeStamp;
+    });
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
   }
 
   /* Computer: today's message with its style choices and keyboard letters; chat becomes a slim bar. */
@@ -3580,15 +3543,7 @@ document.addEventListener(
     }
     for (const ms of [600, 1500, 3000]) setTimeout(place, ms);
     // the timer buttons change when a send is scheduled or done: the Today line follows
-    const timers = document.querySelectorAll('.gb-timer');
-    timers.forEach((b) =>
-      new MutationObserver(paintToday).observe(b, {
-        attributes: true,
-        childList: true,
-        characterData: true,
-        subtree: true,
-      }),
-    );
+    addEventListener('group-timers', paintToday);
     setInterval(paintToday, 30000);
     return true;
   }
@@ -3749,13 +3704,10 @@ document.addEventListener(
       return;
     }
     if (b.parentElement !== document.body) document.body.append(b);
-    /* the Timer & groups panel is open, or a long message reaches the top bar: the line waits */
-    const open = !!document.querySelector(
-      '.ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden])',
-    );
+    /* a long message reaches the top bar: the line waits */
     const top = Math.round(r.top - 52); // 8px above the message
     const card = $('card')?.getBoundingClientRect();
-    const show = !open && top >= (card ? card.top : 56) - 4;
+    const show = top >= (card ? card.top : 56) - 4;
     if (b.hidden !== !show) b.hidden = !show;
     if (!show) return;
     put('top', top + 'px');
@@ -3959,6 +3911,7 @@ document.addEventListener(
     loadFiles();
   });
   setInterval(() => wide.matches && paintTimer(), 5000);
+  addEventListener('group-timers', paintTimer);
   if (!place()) {
     const t = setInterval(() => place() && (clearInterval(t), fresh()), 300);
     setTimeout(() => clearInterval(t), 20000);

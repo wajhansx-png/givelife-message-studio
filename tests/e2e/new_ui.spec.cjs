@@ -284,7 +284,7 @@ test('/new compact group dock keeps its controls reachable at every tested width
   const testGroup = page.getByRole('button', { name: 'Send to Test group', exact: true });
   const free = page.locator('#btnFree');
   const all = page.locator('#sendAll');
-  const picker = page.getByRole('button', { name: 'Choose group', exact: true });
+  const picker = page.locator('#tmPick'); // one freelance group
   await expect(main).toContainText('Send to GiveLife');
   for (const [width, height] of [
     [240, 420],
@@ -341,25 +341,26 @@ test('/new compact group dock keeps its controls reachable at every tested width
     if (width < 600 || width >= 900)
       expect(new Set(secondary.map((b) => Math.round(b.y))).size).toBe(1);
     await other.click();
+    await page.locator('#tmSheet [data-who="free"]').click();
     await expect(free).toBeVisible();
-    await expect(all).toBeVisible();
     await expect(picker).toBeVisible();
     if ([240, 1440].includes(width)) {
       await picker.click();
-      await expect(page.locator('#dropFree button').first()).toBeVisible();
+      await expect(page.locator('#tmList button').first()).toBeVisible();
       await expect(picker).toHaveAttribute('aria-expanded', 'true');
-      await page.keyboard.press('Escape');
-      await expect(page.locator('#dropFree')).toBeHidden();
-      await expect(picker).toBeFocused();
+      await page.keyboard.press('Escape'); // one step back: the times again
+      await expect(page.locator('#tmList')).toBeHidden();
+      await expect(page.locator('#tmTimes')).toBeVisible();
     }
-    // the same click also shows the Timer
-    await expect(page.locator('#timerMain .delay-pill').first()).toBeVisible();
-    await expect(page.locator('#timerFree .delay-pill').last()).toBeVisible();
+    await page.locator('#tmSheet [data-who="all"]').click();
+    await expect(all).toBeVisible();
+    await expect(page.locator('#tmTimes .tm-t')).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
     await page.keyboard.press('Escape');
-    await expect(page.locator('#ui2LaterPanel')).toBeHidden();
+    await expect(page.locator('#tmSheet')).toBeHidden();
+    await expect(other).toHaveAttribute('aria-expanded', 'false');
   }
 });
 
@@ -383,11 +384,16 @@ test('/new Message dock keeps each send tied to its original destination', async
     ['#btnGivelife', 'main'],
     ['#btnFree', 'free'],
     ['#sendAll', 'all'],
-    ['#dropFree [data-group="community"]', 'community'],
+    ['.tm-send[data-group="community"]', 'community'],
   ]) {
-    if (group !== 'main' && (await other.getAttribute('aria-expanded')) === 'false')
-      await other.click();
-    if (group === 'community') await page.locator('#btnFreePick').click();
+    if (group !== 'main') {
+      if ((await other.getAttribute('aria-expanded')) === 'false') await other.click();
+      await page.locator(`[data-who="${group === 'all' ? 'all' : 'free'}"]`).click();
+    }
+    if (group === 'community') {
+      await page.locator('#tmPick').click();
+      await page.locator('#tmList [data-one="community"]').click();
+    }
     await page.locator(selector).click();
     if (group === 'main')
       await expect(page.locator('#btnGivelife .ui2-undo')).toContainText('Undo'); // 5 s to undo first
@@ -395,6 +401,7 @@ test('/new Message dock keeps each send tied to its original destination', async
     await expect(groupStatus).toContainText('Simulated send failure');
     expect(sends.at(-1)).toMatchObject({ group, message });
   }
+  await page.keyboard.press('Escape'); // the box stays open after a send: its button says what happened
   await page.getByRole('button', { name: 'Send to Test group', exact: true }).click();
   await expect(page.locator('.test-row .gb-progress')).toHaveText('✓ Sent');
   expect(sends.map((item) => item.group)).toEqual(['main', 'free', 'all', 'community', 'test']);
@@ -1281,49 +1288,12 @@ test('/new More: the old "New case from zero" choice opens the same page, not th
   expect(dialogs).toBe(0);
 });
 
-for (const width of [320, 360, 390, 430])
-  test(`/new Later panel at ${width}px: timers are real buttons, one line per group, nothing off-screen`, async ({
-    page,
-  }) => {
-    await open(page, '/new', width, 709);
-    await page.locator('#ui2GroupPicker').click(); // Timer & groups opens the other groups and the Timer
-    const panel = page.locator('#ui2LaterPanel');
-    await expect(panel).toBeVisible();
-    const lines = await panel.locator('.ui2-later-line').count();
-    expect(lines).toBeGreaterThanOrEqual(2);
-    for (let i = 0; i < lines; i++) {
-      const pills = panel.locator('.ui2-later-line').nth(i).locator('.delay-pill');
-      await expect(pills).toHaveText(['45m', '1h', '2h', '3h', '5h', '7h']);
-      const boxes = await pills.evaluateAll((l) =>
-        l.map((n) => {
-          const r = n.getBoundingClientRect();
-          return { x: r.x, y: Math.round(r.y), w: r.width, h: r.height };
-        }),
-      );
-      expect(new Set(boxes.map((b) => b.y)).size).toBe(1); // the timers share one line
-      for (const b of boxes) {
-        expect(b.w).toBeGreaterThanOrEqual(38); // was 16-31px wide
-        expect(b.h).toBeGreaterThanOrEqual(44);
-        expect(b.x).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.w).toBeLessThanOrEqual(width + 0.5);
-      }
-    }
-    const pb = await panel.boundingBox();
-    expect(pb.height).toBeLessThan(160); // per group: its name and one line of times
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-      true,
-    );
-  });
-
 test('/new Later timers: tapping the chosen time again deselects it at once, and a slow refresh that started earlier cannot bring it back', async ({
   page,
 }) => {
   await open(page, '/new', 390, 709);
   await page.locator('#ui2GroupPicker').click(); // Timer & groups
-  const pill = page
-    .locator('#ui2LaterPanel .ui2-later-line')
-    .first()
-    .locator('.delay-pill', { hasText: '45m' });
+  const pill = page.locator('#tmTimes [data-delay="45"]');
   await pill.click();
   await expect(pill).toHaveAttribute('aria-pressed', 'true');
   await page.waitForFunction(() => !autoPolling); // no refresh in flight

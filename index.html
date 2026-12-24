@@ -2179,7 +2179,14 @@
               <summary aria-label="More message actions" title="More message actions">More</summary>
               <div>
                 <button class="tool" id="copy" title="Copy (C)">Copy message</button
-                ><button class="tool" id="openCase" type="button" style="display: none" title="Open the Case page">Case page</button
+                ><button
+                  class="tool"
+                  id="openCase"
+                  type="button"
+                  style="display: none"
+                  title="Open the Case page"
+                >
+                  Case page</button
                 ><button class="tool" id="hideMsg" title="Hide message (H)">Hide message</button>
               </div>
             </details>
@@ -2292,224 +2299,8 @@
                         ></small></span
                       ><span class="gb-go" aria-hidden="true">➤</span>
                     </button>
-                    <span class="row-tools"
-                      ><button
-                        type="button"
-                        class="gb-timer"
-                        data-timer="main"
-                        aria-controls="timerMain"
-                        aria-expanded="false"
-                        aria-label="Schedule GiveLife"
-                      >
-                        ⏱
-                      </button></span
-                    >
+                    <span class="row-tools"></span>
                   </div>
-                  <div
-                    class="delay-row"
-                    id="timerMain"
-                    role="group"
-                    aria-label="GiveLife timer"
-                    hidden
-                  >
-                    <button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="45"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      45m</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="60"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      1h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="120"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      2h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="180"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      3h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="300"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      5h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="420"
-                      data-delay-scope="main"
-                      aria-pressed="false"
-                    >
-                      7h
-                    </button>
-                  </div>
-                </div>
-                <div class="grp-card" data-scope="free">
-                  <div class="send-row group-drop-wrap" data-tools="2">
-                    <button
-                      class="group-free-btn"
-                      data-group="free"
-                      id="btnFree"
-                      aria-label="Send to all 5 freelance groups"
-                    >
-                      <span class="gb-name"
-                        >All freelance<small
-                          class="last-sent"
-                          data-last-group="free"
-                          id="sent-free"
-                        ></small></span
-                      ><span class="gb-go" aria-hidden="true">➤</span>
-                    </button>
-                    <span class="row-tools"
-                      ><button
-                        type="button"
-                        class="gb-pick"
-                        id="btnFreePick"
-                        aria-haspopup="true"
-                        aria-expanded="false"
-                        aria-label="Choose one freelance group"
-                      >
-                        ▾</button
-                      ><button
-                        type="button"
-                        class="gb-timer"
-                        data-timer="free"
-                        aria-controls="timerFree"
-                        aria-expanded="false"
-                        aria-label="Schedule all freelance"
-                      >
-                        ⏱
-                      </button></span
-                    >
-                    <div class="group-drop" id="dropFree" hidden>
-                      <button data-group="community">
-                        Upwork Community<small
-                          class="last-sent"
-                          data-last-group="community"
-                          id="sent-community"
-                        ></small></button
-                      ><button data-group="fiverr">
-                        Fiverr Course<small
-                          class="last-sent"
-                          data-last-group="fiverr"
-                          id="sent-fiverr"
-                        ></small></button
-                      ><button data-group="upwork">
-                        Upwork Course<small
-                          class="last-sent"
-                          data-last-group="upwork"
-                          id="sent-upwork"
-                        ></small></button
-                      ><button data-group="uet">
-                        Fiverr UET<small
-                          class="last-sent"
-                          data-last-group="uet"
-                          id="sent-uet"
-                        ></small></button
-                      ><button data-group="toprated">
-                        Top Rated<small
-                          class="last-sent"
-                          data-last-group="toprated"
-                          id="sent-toprated"
-                        ></small></button
-                      ><button
-                        type="button"
-                        class="free-sw on"
-                        id="freeAuto"
-                        role="switch"
-                        aria-checked="true"
-                      >
-                        <span>Freelance auto-sending</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div
-                    class="delay-row"
-                    id="timerFree"
-                    role="group"
-                    aria-label="Freelance timer"
-                    hidden
-                  >
-                    <button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="45"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      45m</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="60"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      1h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="120"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      2h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="180"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      3h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="300"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      5h</button
-                    ><button
-                      type="button"
-                      class="delay-pill"
-                      data-delay="420"
-                      data-delay-scope="free"
-                      aria-pressed="false"
-                    >
-                      7h
-                    </button>
-                  </div>
-                </div>
-                <div class="send-row">
-                  <button class="group-all-btn" id="sendAll" aria-label="Send to all 6 groups">
-                    <span class="gb-name"
-                      >All 6 groups<small
-                        class="last-sent"
-                        data-last-group="all"
-                        id="sent-all"
-                      ></small></span
-                    ><span class="gb-go" aria-hidden="true">➤</span>
-                  </button>
                 </div>
               </div>
               <div id="groupStatus" role="status"></div>
@@ -2748,6 +2539,177 @@
       <h2>Memory & feedback</h2>
       <div id="memoryContent"></div>
       <button type="button" id="memoryClose">Close</button>
+    </dialog>
+    <!-- Timer & groups: who, when, or send now (app.js "timer box", new-ui.css .tm) -->
+    <dialog id="tmSheet" class="tm" aria-label="Timer and groups">
+      <button type="button" class="tm-grip" aria-label="Close"><i></i></button>
+      <div class="tm-seg" role="group" aria-label="Which groups">
+        <button type="button" data-who="main" aria-pressed="false">
+          GiveLife<small data-last-group="main"></small><small class="tm-at"></small></button
+        ><button type="button" data-who="free" aria-pressed="false">
+          Freelance<small data-last-group="free"></small><small class="tm-at"></small></button
+        ><button type="button" data-who="all" aria-pressed="false">
+          All 6<small data-last-group="all"></small><small class="tm-at"></small>
+        </button>
+      </div>
+      <div class="tm-line">
+        <span id="tmSay" role="status"></span><button type="button" id="tmAct"></button
+        ><button type="button" id="tmPick" aria-controls="tmList" aria-expanded="false"></button>
+      </div>
+      <div class="tm-times" id="tmTimes" role="group" aria-label="Send later">
+        <button type="button" class="tm-t" data-delay="45" aria-pressed="false">
+          <b>45 min</b><small></small></button
+        ><button type="button" class="tm-t" data-delay="60" aria-pressed="false">
+          <b>1 hour</b><small></small></button
+        ><button type="button" class="tm-t" data-delay="120" aria-pressed="false">
+          <b>2 hours</b><small></small></button
+        ><button type="button" class="tm-t" data-delay="180" aria-pressed="false">
+          <b>3 hours</b><small></small></button
+        ><button type="button" class="tm-t" data-delay="300" aria-pressed="false">
+          <b>5 hours</b><small></small></button
+        ><button type="button" class="tm-t" data-delay="420" aria-pressed="false">
+          <b>7 hours</b><small></small>
+        </button>
+      </div>
+      <div class="tm-list" id="tmList" role="group" aria-label="Freelance groups" hidden>
+        <button type="button" data-one="" aria-pressed="false">
+          <span>All 5 groups</span><small></small></button
+        ><button type="button" data-one="community" aria-pressed="false">
+          <span>Upwork Community</span><small data-last-group="community"></small></button
+        ><button type="button" data-one="fiverr" aria-pressed="false">
+          <span>Fiverr Course</span><small data-last-group="fiverr"></small></button
+        ><button type="button" data-one="upwork" aria-pressed="false">
+          <span>Upwork Course</span><small data-last-group="upwork"></small></button
+        ><button type="button" data-one="uet" aria-pressed="false">
+          <span>Fiverr UET</span><small data-last-group="uet"></small></button
+        ><button type="button" data-one="toprated" aria-pressed="false">
+          <span>Top Rated</span><small data-last-group="toprated"></small></button
+        ><button type="button" class="free-sw on" id="freeAuto" role="switch" aria-checked="true">
+          <span>Freelance auto-sending</span><i aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="tm-go" id="tmGo">
+        <button type="button" class="tm-send" id="tmMain" data-for="main">
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to GiveLife</span></button
+        ><button
+          type="button"
+          class="tm-send"
+          id="btnFree"
+          data-for="free"
+          data-group="free"
+          hidden
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Freelance</span></button
+        ><button type="button" class="tm-send" id="sendAll" data-for="all" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to All 6</span></button
+        ><button type="button" class="tm-send" data-for="community" data-group="community" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Upwork Community</span></button
+        ><button type="button" class="tm-send" data-for="fiverr" data-group="fiverr" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Fiverr Course</span></button
+        ><button type="button" class="tm-send" data-for="upwork" data-group="upwork" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Upwork Course</span></button
+        ><button type="button" class="tm-send" data-for="uet" data-group="uet" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Fiverr UET</span></button
+        ><button type="button" class="tm-send" data-for="toprated" data-group="toprated" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" /></svg
+          ><span class="gb-name">Send now to Top Rated</span>
+        </button>
+      </div>
     </dialog>
     <p id="startupRecovery" role="alert">
       The screen could not open.

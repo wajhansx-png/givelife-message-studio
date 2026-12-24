@@ -473,7 +473,12 @@ if "--fake-ai" in sys.argv:
     _reason = _fb.reject_reason
     _fb.reject_reason = lambda s, t, e=(), novelty=True: _reason(s, t, e, novelty=False)
     _fb.FocusBank._rounds = _rounds
-    _fb.FocusBank._generate = lambda self, *a: _with_ai(_write, self, *a)
+    # (a message without that line has no writer, as before: its tests see "AI is not connected")
+    _fb.FocusBank._generate = lambda self, kind, row, key: (
+        _with_ai(_write, self, kind, row, key)
+        if "imam." in row["source"]
+        else _write(self, kind, row, key)
+    )
     case_setup.more = lambda app: _with_ai(_more, app)
 # No engine/background AI loops are started. The only sends are explicit preview actions.
 server.Handler.log_message = lambda *a: None

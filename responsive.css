@@ -2670,6 +2670,11 @@ html body #donorThanksDialog footer .thanks-start {
     padding: 5px 4px 5px 8px !important;
   }
 }
+@media (max-width: 299.98px) {
+  html body.ui2 #donorThanksDialog .thanks-timing select {
+    padding: 5px 0 5px 4px !important;
+  }
+}
 
 /* Mobile donor controls retain full tap targets; the duplicate Top action stays in More. */
 @media (max-width: 899px) {

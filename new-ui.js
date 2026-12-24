@@ -2972,25 +2972,13 @@ document.addEventListener(
     try {
       const send = document.querySelector('.ui2-message-home .group-send');
       const room = wide.matches
-        ? () => {
-            const td = document.getElementById('ui2Today'),
-              sf = document.getElementById('ui2SendFiles'),
-              under =
-                td && !td.classList.contains('is-side') && td.getClientRects().length
-                  ? td.getBoundingClientRect().bottom
-                  : 0,
-              files = sf?.getClientRects().length ? sf.getBoundingClientRect().bottom : 0;
-            return (
-              window.innerHeight -
-              Math.max(
-                card.getBoundingClientRect().bottom,
-                send?.getBoundingClientRect().bottom || 0,
-                under,
-                files,
-              ) -
-              16
-            );
-          }
+        ? () =>
+            window.innerHeight -
+            Math.max(
+              card.getBoundingClientRect().bottom,
+              send?.getBoundingClientRect().bottom || 0,
+            ) -
+            16
         : () => chat.clientHeight - chat.scrollHeight + 2; // 2px for rounding
       app.classList.remove('ui2-msg-scroll');
       /* mini read: one look, the eyes do not travel down (owner, 2026-12-16: smaller on a computer too). Phone, picture A
@@ -3039,52 +3027,10 @@ document.addEventListener(
   let list = [],
     index = 0,
     nav = null,
-    sent = { source: false, items: [] },
-    row = null;
+    sent = { source: false, items: [] };
   const take = (d) => {
     list = [d.source, ...(d.items || [])].filter((t) => typeof t === 'string' && t.trim());
     sent = d.sent && typeof d.sent === 'object' ? d.sent : { source: false, items: [] };
-  };
-  /* the language of a version, for the small tag under its number (Roman Urdu words = Urdu + English) */
-  const lang = (t) => {
-    const hits = (
-      String(t)
-        .toLowerCase()
-        .match(
-          /\b(hai|hain|ki|ka|ke|ko|aur|se|nahi|bachi|bacha|madad|zindagi|sirf|apni|apna|abhi|kar|karein|dua)\b/g,
-        ) || []
-    ).length;
-    return hits >= 4 ? 'Urdu+Eng' : 'English';
-  };
-  /* Computer: the versions as one row above the message (Base · 1 · 2 …), one click to any; a green dot = already
-     sent to the GiveLife group, so the same words do not go twice */
-  const drawRow = () => {
-    if (!row) return;
-    row.hidden = list.length < 2;
-    const chips = list.map((t, i) => {
-      const was = i ? sent.items?.[i - 1] : sent.source;
-      return (
-        '<button type="button" class="ui2-vr-chip' +
-        (i === index ? ' is-on' : '') +
-        (was ? ' is-sent' : '') +
-        '" data-i="' +
-        i +
-        '" aria-pressed="' +
-        (i === index) +
-        '" title="' +
-        (i ? 'Version ' + i : 'Base message') +
-        (was ? ' · already sent to GiveLife' : '') +
-        '"><b>' +
-        (i ? i : 'Base') +
-        '</b><small>' +
-        lang(t) +
-        '</small></button>'
-      );
-    });
-    row.innerHTML =
-      '<div class="ui2-vr-seg" role="group" aria-label="Versions">' +
-      chips.join('') +
-      '</div><span class="ui2-vr-keys">← → keys</span>';
   };
   const svg = (d) =>
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
@@ -3124,7 +3070,6 @@ document.addEventListener(
       b.title = word;
     }
     window.focusShownVersion = showing() || '';
-    drawRow();
   };
   const draw = (text) => {
     $('groupPreview').innerHTML = window
@@ -3200,22 +3145,6 @@ document.addEventListener(
     /* ‹ 2/6 › lives inside the message (main screen, every width), next to Rewrite */
     const home = $('ui2GnavMain');
     (home || tools).append(nav);
-    row = document.createElement('div');
-    row.id = 'ui2VerRow';
-    row.className = 'ui2-ver-row';
-    row.hidden = true;
-    row.addEventListener('click', (e) => {
-      const c = e.target.closest('.ui2-vr-chip');
-      if (!c || stepping || $('groupPreview')?.isContentEditable) return;
-      const i = Number(c.dataset.i);
-      if (i === index) return;
-      index = i;
-      if (i === 0) window.paint?.('group');
-      else draw(list[i]);
-      label();
-      dispatchEvent(new Event('resize'));
-    });
-    $('card')?.before(row);
     /* computer: ← → change the version (not while typing, not on another page) */
     addEventListener('keydown', (e) => {
       if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey)
@@ -3451,177 +3380,10 @@ document.addEventListener(
   start();
 })();
 
-/* Computer, main Message screen (owner picks 6 and 9 + reactions):
-   - "Sends in this order": the case message (poster or video + text), then the files 1st / 2nd / 3rd, on or off.
-   - Today: when the Test group, the GiveLife group and the other groups last got it, and what is scheduled.
-   - Send to GiveLife waits 5 s with Undo before it starts (every width). */
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const ORD = ['1st', '2nd', '3rd'],
-    NAME = { poster: 'Extra poster', video: 'Video', pdf: 'PDF' },
-    ICON = {
-      // line icons (the same stroke as the poster screen), not emoji
-      poster:
-        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m21 16-5-5-8 9"/></svg>',
-      video:
-        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>',
-      pdf: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
-    };
-  let files = null,
-    today = null;
-  async function loadFiles() {
-    if (!files) return;
-    try {
-      const r = await fetch('/group-extras');
-      if (!r.ok) return;
-      const v = await r.json();
-      const order =
-        Array.isArray(v.order) && v.order.length === 3 ? v.order : ['poster', 'video', 'pdf'];
-      const led = v.text_on === 'video' && v.video?.has && v.video?.on;
-      const tiles = ['<span class="ui2-sf-lbl">Sends in this order</span>'];
-      tiles.push(
-        '<span class="ui2-sf-tile is-case"><span class="ui2-sf-ic">' +
-          (led ? ICON.video : ICON.poster) +
-          '</span><span><b>Case</b><small>' +
-          (led ? 'Video + text' : 'Poster + text') +
-          '</small></span></span>',
-      );
-      /* only what really goes out is listed (test report: an empty "Poster: none yet" read as "no poster at all") */
-      order
-        .filter((k) => !(k === 'video' && led) && v[k]?.has && v[k]?.on) // a leading video is the case above
-        .forEach((k, i) => {
-          const f = v[k] || {},
-            state = !f.has ? 'none yet' : f.on ? 'on' : 'off';
-          tiles.push(
-            '<span class="ui2-sf-tile' +
-              (f.has && f.on ? '' : ' is-off') +
-              '" title="' +
-              NAME[k] +
-              ': ' +
-              state +
-              '"><span class="ui2-sf-ic">' +
-              ICON[k] +
-              '</span><span><b>' +
-              ORD[i] +
-              ' ' +
-              NAME[k] +
-              '</b><small>' +
-              state +
-              '</small></span></span>',
-          );
-        });
-      tiles.push('<button type="button" class="ui2-sf-change">Change</button>');
-      files.innerHTML = tiles.join('');
-    } catch (e) {}
-  }
-  function paintToday() {
-    if (!today) return;
-    const t = typeof groupTimers === 'object' && groupTimers ? groupTimers : {},
-      now = Date.now() / 1000,
-      clock = (s) =>
-        typeof clockText === 'function'
-          ? clockText(s)
-          : new Date(s * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-      due = [
-        ['main', 'GiveLife'],
-        ['free', 'Other groups'],
-      ]
-        .filter(([k]) => t[k] && t[k].due_at > now)
-        .map(([k, w]) => w + ' at ' + clock(t[k].due_at));
-    const sch = today.querySelector('.ui2-td-sch');
-    sch.textContent = due.length ? due.join(' · ') : 'Nothing scheduled';
-    sch.classList.toggle('is-set', !!due.length);
-    if (typeof paintGroupTimes === 'function') paintGroupTimes(); // fills the "Sent 5 min ago" lines
-  }
-  /* beside the message on a wide screen; under the send line on a smaller computer */
-  function place() {
-    const card = $('card');
-    if (!today || !card) return;
-    const wide = matchMedia('(min-width: 1280px)').matches && !!card.getClientRects().length;
-    today.classList.toggle('is-side', wide);
-    if (!wide) {
-      today.style.top = today.style.left = '';
-      today.hidden = false;
-      if (files) {
-        files.classList.remove('is-side');
-        files.style.top = files.style.left = '';
-      }
-      return;
-    }
-    // the column moved left to make room: measure once it has
-    requestAnimationFrame(() => {
-      const par = today.offsetParent || card.parentElement,
-        pr = par.getBoundingClientRect(),
-        cr = card.getBoundingClientRect();
-      today.style.top = Math.round(cr.top - pr.top - par.clientTop + par.scrollTop) + 'px';
-      today.style.left = Math.round(cr.right + 24 - pr.left - par.clientLeft) + 'px';
-      today.hidden = cr.right + 24 + (today.offsetWidth || 260) > window.innerWidth - 12; // never over the edge
-      /* The "Sends in this order" tiles stand in a card under Today (owner, 2026-12-16: "main screen sucks, no scroll"),
-         so the column under the message keeps only the send buttons and a long message never pushes them off screen. */
-      if (files) {
-        const side = !today.hidden;
-        files.classList.toggle('is-side', side);
-        if (side) {
-          files.style.left = today.style.left;
-          files.style.top = parseFloat(today.style.top) + today.offsetHeight + 12 + 'px';
-        } else files.style.top = files.style.left = '';
-      }
-    });
-  }
-  function add() {
-    const card = $('card'),
-      rail =
-        document.querySelector('.ui2-message-home .action-rail') ||
-        document.querySelector('.ui2-message-home .group-send')?.parentElement;
-    if (!card || !rail || typeof sendGroup !== 'function') return false;
-    if ($('ui2SendFiles')) return true;
-    files = document.createElement('div');
-    files.id = 'ui2SendFiles';
-    files.className = 'ui2-send-files';
-    files.addEventListener('click', (e) => {
-      if (!e.target.closest('.ui2-sf-change')) return;
-      if (typeof Nav !== 'undefined') Nav.go('preview');
-      setTimeout(() => {
-        const more = document.querySelector('#messageFocus .focus-rail-more');
-        if (more) more.open = true;
-      }, 450);
-    });
-    rail.after(files); // under the send line: the send line stays right under the message
-    today = document.createElement('aside');
-    today.id = 'ui2Today';
-    today.className = 'ui2-today';
-    today.setAttribute('aria-label', 'Today');
-    today.innerHTML =
-      '<div class="ui2-td-t">Today</div>' +
-      '<div class="ui2-td-row"><span>Test group</span><span data-last-group="test">Checking…</span></div>' +
-      '<div class="ui2-td-row"><span>GiveLife group</span><span data-last-group="main">Checking…</span></div>' +
-      '<div class="ui2-td-row"><span>Other groups</span><span data-last-group="free">Checking…</span></div>' +
-      '<div class="ui2-td-row"><span>Scheduled</span><span class="ui2-td-sch">Nothing scheduled</span></div>';
-    files.after(today);
-    loadFiles();
-    paintToday();
-    place();
-    addEventListener('group-extras-changed', loadFiles);
-    addEventListener('focus', loadFiles);
-    addEventListener('resize', place);
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(place);
-      for (const el of [card, files, today, $('ui2VerRow')]) if (el) ro.observe(el); // the row above appearing moves the card
-    }
-    for (const ms of [600, 1500, 3000]) setTimeout(place, ms);
-    // the timer buttons change when a send is scheduled or done: the Today line follows
-    addEventListener('group-timers', paintToday);
-    setInterval(paintToday, 30000);
-    return true;
-  }
-  if (!add()) {
-    const t = setInterval(() => add() && clearInterval(t), 400);
-    setTimeout(() => clearInterval(t), 20000);
-  }
-
   /* Send to GiveLife: 5 s to undo (Gmail style) instead of an "are you sure" box. Tap again = Undo. A send that is
      already running keeps its own tap-to-stop. */
-  const btn = $('btnGivelife');
+  const btn = document.getElementById('btnGivelife');
   if (!btn) return;
   let timer = 0,
     tick = 0,

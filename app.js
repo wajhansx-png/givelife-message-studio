@@ -2002,22 +2002,17 @@ function paintGroupTimes(data) {
       .filter(
         (t) => typeof t === 'number' && Number.isFinite(t) && t > 0 && t <= Date.now() / 1000 + 60,
       );
-    /* the Today panel shows today only (Pakistan time): an older send is "Not sent today" */
-    const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
-    const todayOnly = el.closest?.('#ui2Today'),
-      latest = valid.length ? Math.max(...valid) : 0;
-    const inBox = el.closest?.('#tmSheet');
+    const latest = valid.length ? Math.max(...valid) : 0,
+      inBox = el.closest?.('#tmSheet');
     el.textContent = !groupSentTimes
       ? 'Checking…'
       : inBox && latest
         ? keys.length > 1
           ? 'Last ' + sentAge(latest)
           : sentAge(latest)
-        : todayOnly && latest && day(latest) !== day(Date.now() / 1000)
-          ? 'Not sent today'
-          : !valid.length
-            ? 'Not sent yet'
-            : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
+        : !valid.length
+          ? 'Not sent yet'
+          : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(latest);
     el.title =
       keys.length > 1
         ? keys

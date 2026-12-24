@@ -15,7 +15,7 @@
     "test:e2e:groups": "playwright test -c playwright.group-finder.config.cjs",
     "test:python": "python -m unittest discover -s tests -q",
     "format": "prettier --write \"**/*.{js,cjs,mjs,css}\" && ruff format .",
-    "lint": "prettier --check \"donors.js\" \"new-ui.css\" \"responsive.css\" \"studio.css\" \"compact-nav.css\""
+    "lint": "ruff check . && ruff format --check . && prettier --check \"**/*.{js,cjs,mjs,css}\""
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

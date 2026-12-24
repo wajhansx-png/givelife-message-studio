@@ -74,3 +74,30 @@ test('nothing copied: the box opens for a long-press paste and says so', async (
   // the editor is open (the live editor takes the box's place) with its Done, ready for a long-press paste
   await expect(page.locator('#focusEdit')).toHaveText('Done');
 });
+
+test('slow internet: Paste tapped before the message is there still opens the box, or puts the copied text in', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  await page.route('**/focus-bank?*', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue().catch(() => {});
+  });
+  const rewrite = page.getByRole('button', { name: /Rewrite/ }).first();
+  await rewrite.click();
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await page.locator('#focusPaste').click();
+  await expect(page.locator('#focusEdit')).toHaveText('Done');
+  await page.waitForTimeout(1800); // the message has arrived meanwhile: the box stays open
+  await expect(page.locator('#focusEdit')).toHaveText('Done');
+  await page.reload();
+  await expect(page.locator('#focusPaste')).toBeVisible();
+  await page.evaluate((t) => navigator.clipboard.writeText(t), PASTED);
+  await page.locator('#focusPaste').click();
+  await expect(page.locator('#focusPaste')).toHaveText('Undo');
+  await page.waitForTimeout(1800);
+  await expect(page.locator('#focusFormatted')).toContainText('life-threatening brain condition');
+});

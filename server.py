@@ -313,7 +313,7 @@ def serialized_send(fn):
     return call
 
 
-STORE = configured_store()
+STORE = configured_store().remember()  # the app server is the one writer: each row is read once
 LINES["giki"] = wa_lines.Line("giki", STORE, GOWA_URL)
 LINES["giki2"] = wa_lines.Line("giki2", STORE, GOWA_URL)  # the Giki 2 page's own WhatsApp
 GIKI_PAGES = {"/giki": "giki", "/giki2": "giki2"}  # page -> its line (and its list in donors())
@@ -4366,7 +4366,7 @@ def auto_controls():
         return AUTO_CONTROLS
 
 
-MSTYLE_LOCK = threading.Lock()
+MSTYLE_LOCK = threading.BoundedSemaphore(3)  # after Back the next tool starts at once
 MSTYLE_MEMORY = {}
 
 
@@ -8756,6 +8756,20 @@ def resume_batches_after_restart(wait=10, tries=360, sleep=time.sleep):
     return resumed
 
 
+# The rows the screens ask for first (no pictures): one trip at the start, so the first opening after a restart is as
+# fast as the next ones. A row that is not in this list only costs its own trip, once.
+FIRST_ROWS = (
+    "cases cases_deleted case_run case_run_settings case_caption_facts donor_messages donor_follow_up donor_follow_tick "
+    "donor_resume_schedule donor_thanks_active donor_delivery dm_poster_kind focus_wording group_extras last_sent "
+    "poster_kind receipt_months receipt_photos reply_setup resume_log sent_text_log timed_tasks timer_picks "
+    "volunteer_book volunteer_delivery volunteer_message giki_book giki_delivery giki2_book giki2_delivery"
+).split()
+
+
+def read_ahead():
+    STORE.get_many(FIRST_ROWS)
+
+
 def graceful_exit(signum=None, frame=None, wait=150, exit=os._exit):
     """A deploy (SIGTERM): no new person is started; the person being sent to gets the rest of their messages
     (case, 2nd, 3rd, share); each running batch is saved as Interrupted, so it carries on by itself after the
@@ -8802,6 +8816,8 @@ if __name__ == "__main__":
     def spawn(target, name):
         start_worker(name, threading.Thread(target=target, daemon=True, name=name).start)
 
+    ARCHIVE_BEHIND = True  # a save does not wait for the text archive (message_library.behind)
+    spawn(read_ahead, "read-ahead")
     spawn(resume_batches_after_restart, "dm-resume")
     spawn(recover_group_research, "research-recovery")
     spawn(donor_autopilot, "keep-awake")

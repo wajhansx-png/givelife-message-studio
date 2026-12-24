@@ -2,6 +2,7 @@ import concurrent.futures
 import json
 from pathlib import Path
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -96,6 +97,46 @@ class LibraryTests(unittest.TestCase):
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(lambda i: self.library.record("group", f"Message {i % 12}"), range(48)))
         self.assertEqual(self.library.count(), 12)
+
+    def test_on_the_live_server_nobody_waits_for_the_archive(self):
+        slow, order = self.store.put, []
+
+        def put(key, value):  # a far database that also fails once
+            time.sleep(0.02)
+            order.append(key)
+            if len(order) == 2:
+                raise OSError("temporary database failure")
+            return slow(key, value)
+
+        app = SimpleNamespace(DATA=self.folder, STORE=self.store, ARCHIVE_BEHIND=True)
+        archive = library_for(app)
+        archive.PAUSES = (0.01, 0.01)
+        with patch.object(self.store, "put", side_effect=put):
+            begun = time.monotonic()
+            for i in range(6):
+                self.assertTrue(archive.record("dm", f"Message {i % 5}"))
+            self.assertLess(time.monotonic() - begun, 0.05)
+            archive.settle(20)
+        self.assertEqual(MessageLibrary(self.folder, self.store).count(), 5)
+        self.assertEqual(archive.recent(1)[0]["text"], "Message 4")
+
+    def test_a_text_that_cannot_be_filed_does_not_stop_the_next_ones(self):
+        app = SimpleNamespace(DATA=self.folder, STORE=self.store, ARCHIVE_BEHIND=True)
+        archive = library_for(app)
+        archive.PAUSES = (0,)
+        write = archive._write
+
+        def refuse(key, value):
+            if isinstance(value, dict) and value.get("text") == "Never":
+                raise OSError("database down")
+            return write(key, value)
+
+        with patch.object(archive, "_write", side_effect=refuse):
+            with self.assertLogs("givelife.archive", "WARNING"):
+                archive.record("dm", "Never")
+                archive.record("dm", "The next one")
+                archive.settle(20)
+        self.assertEqual([r["text"] for r in archive.recent()], ["The next one"])
 
     def test_rejected_candidates_are_saved_but_not_used_as_style_examples(self):
         self.library.record("group", "Invented unsafe claim", quality="candidate")

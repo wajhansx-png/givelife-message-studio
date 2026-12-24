@@ -77,7 +77,8 @@ class GroupGenerationFailures(unittest.TestCase):
         with patch.object(bank, "_spawn"):
             row = bank.save("group", fb.SRC)
             bank.generate("group")
-        bank.running.add(("group", row["revision"]))  # as _spawn does: one worker per batch
+        ident = bank._load()["group"]["batch"]["id"]
+        bank.running.add(("group", ident))  # as _spawn does: one worker per batch
         return bank, row, fb.DEEP
 
     def test_rate_limit_is_waited_out(self):

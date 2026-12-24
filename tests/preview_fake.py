@@ -420,6 +420,61 @@ if "--fake-ai" in sys.argv:
             server.assistant.client, server.assistant._chat_raw = client, raw
 
     server.message_style = _style_with_fake_ai
+
+    # New text in Case setup: 5 new group messages, one every half second (only this one line changes)
+    import case_setup
+    import dm_variants
+    import focus_bank as _fb
+    import quality
+
+    _FIVE = [
+        "His family has no money for it.",
+        "The treatment costs more than he earns.",
+        "There is no money at home for the treatment.",
+        "He has nothing left to pay with.",
+        "His pay is not enough for the treatment.",
+        "They cannot pay for it on their own.",
+        "The family has sold what it had.",
+        "He asks for help with the treatment.",
+        "No one at home can pay for it.",
+        "The money at home is finished.",
+        "They need help to pay the doctors.",
+        "He tried, but he cannot pay it alone.",
+        "What he earns goes on food.",
+        "The doctors wait for the money.",
+        "He has asked everyone he knows.",
+        "The hospital bill is too much for him.",
+        "He sold his bike and it was not enough.",
+        "Nobody in the family can lend him more.",
+        "He prays that someone helps.",
+        "The cost is far above his pay.",
+        "All they saved is spent.",
+        "He cannot do this without help.",
+    ]
+    _five, _more, _write = itertools.count(), case_setup.more, _fb.FocusBank._generate
+
+    def _with_ai(run, *args):
+        kept = server.assistant.client, dm_variants.assistant.client, quality.review
+        server.assistant.client = dm_variants.assistant.client = lambda: object()
+        quality.review = lambda chat, source, passed, *a, **k: [None] * len(passed)
+        try:
+            return run(*args)
+        finally:
+            server.assistant.client, dm_variants.assistant.client, quality.review = kept
+
+    def _rounds(self, api, source, avoid, need, *a, **k):
+        import re
+        import time
+
+        for _ in range(need):
+            time.sleep(0.5)
+            yield [re.sub(r"(imam\.).*", r"\1 " + _FIVE[next(_five) % len(_FIVE)], source, count=1)]
+
+    _reason = _fb.reject_reason
+    _fb.reject_reason = lambda s, t, e=(), novelty=True: _reason(s, t, e, novelty=False)
+    _fb.FocusBank._rounds = _rounds
+    _fb.FocusBank._generate = lambda self, *a: _with_ai(_write, self, *a)
+    case_setup.more = lambda app: _with_ai(_more, app)
 # No engine/background AI loops are started. The only sends are explicit preview actions.
 server.Handler.log_message = lambda *a: None
 original_get = server.Handler.do_GET

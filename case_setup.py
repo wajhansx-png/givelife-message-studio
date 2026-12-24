@@ -408,8 +408,14 @@ def _texts(app, hub, kind, now, kept):
     versions that are saved with it (Generate, or written by the app itself)."""
     now_shown = caption_facts.current(app, now)
     out = {}
+    gone = set()
     if kind == "group":
-        more = app.focus_bank().versions_of("group", now)
+        bank = app.focus_bank()
+        more = bank.versions_of("group", now)
+        # 5 at a time: a new set takes the place of the last one here too
+        gone = {
+            _plain(caption_facts.current(app, t)) for t in bank.progress("group", now)["gone"]
+        } - {_plain(caption_facts.current(app, t)) for t in more}
     else:
         saved = [r["text"] for r in hub.messages.get()["items"] if isinstance(r.get("text"), str)]
         more = (
@@ -421,7 +427,7 @@ def _texts(app, hub, kind, now, kept):
         text = caption_facts.current(app, text)
         out.setdefault(_plain(text), text)
     out[_plain(now_shown)] = now_shown
-    texts = [t for key, t in out.items() if key]
+    texts = [t for key, t in out.items() if key and (key not in gone or t == now_shown)]
     while len(texts) > MOST:
         texts.remove(next(t for t in texts if t != now_shown))
     return texts
@@ -489,6 +495,7 @@ def view(app):
     donors = _texts(app, hub, "donor", donor, kept) if donor else []
     import group_extras
 
+    writing = app.focus_bank().progress("group", raw) if group else {}
     return {
         "case": next(
             ({"id": c["id"], "name": c["name"], "left": left} for c in cases if c["current"]), {}
@@ -510,6 +517,10 @@ def view(app):
             if len(donors) > 1
             else [],
         },
+        "making": writing.get(
+            "making"
+        ),  # the 5 new texts that are being written now: {"done": 2, "of": 5}
+        "making_error": writing.get("error", ""),
         "donor_made": made,
         "donor_problem": _why_not(donor),
         "payment": _payment_note(group) if group else "",
@@ -713,6 +724,22 @@ def write(app, body):
     return out
 
 
+def more(app):
+    """New text: 5 new versions of the group message, one after the other in the background. They take the place of the
+    last 5; the owner's own text stays."""
+    raw = str(app.get_message("group")["text"] or "")
+    if not written(raw):
+        raise ValueError("Paste your message first.")
+    if app.assistant.client() is None:
+        raise ValueError("AI is not connected. Your message is unchanged.")
+    bank = app.focus_bank()
+    row = bank.get("group")
+    if row.get("source") != raw or not row.get("revision"):
+        bank.save("group", raw, mirror=False)
+    bank.generate("group", fresh=True)
+    return view(app)
+
+
 def add_payment(app):
     """The owner's payment lines at the end of the group message (it had none)."""
     text = str(app.get_message("group")["text"] or "")
@@ -774,6 +801,8 @@ def _act(app, body):
         return message(app, body)
     if op == "write":
         return write(app, body)
+    if op == "more":
+        return more(app)
     if op == "pay":
         return add_payment(app)
     if op == "done":

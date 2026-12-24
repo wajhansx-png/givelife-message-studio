@@ -94,7 +94,7 @@ test.describe('phone 390x844', () => {
     for (let round = 1; round <= 3; round++) {
       await page.locator('#groupPreview').click();
       await expect(page.locator('#suTools')).toBeVisible();
-      if (round === 2) await page.locator('#suTools .su-dn').click();
+      if (round === 2) await page.locator('#suTop .su-dn').click();
       else await page.goBack();
       await atMain(page);
     }

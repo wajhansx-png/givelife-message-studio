@@ -253,10 +253,10 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
   await page.locator('#suText').fill(story('Aon', 20000).replace('7.6 cm', '8 cm'));
   await go(page).click();
   await expect(msg).toContainText('8 cm bigger');
-  await expect(tools.locator('.su-sht')).toContainText('Saved');
+  await expect(page.locator('#suTop')).toContainText('Saved');
   expect((await setup()).texts.group).toBe(story('Aon', 20000).replace('7.6 cm', '8 cm'));
   // Undo is there for a few seconds
-  await tools.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('#suTop').getByRole('button', { name: 'Undo' }).click();
   await expect(msg).toContainText('7.6 cm bigger');
   expect((await setup()).texts.group).toContain('7.6 cm bigger');
   // Paste replaces this message, never the case
@@ -275,8 +275,8 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
   await tools.getByRole('button', { name: 'Trigger' }).click();
   await expect(tools.locator('[data-k="en_more"]')).toHaveText('Writing…');
   await expect(msg).toContainText('He has NOTHING to pay');
-  await expect(tools.locator('.su-sht')).toContainText('Trigger');
-  await expect(tools.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect(page.locator('#suTop')).toContainText('Trigger');
+  await expect(page.locator('#suTop').getByRole('button', { name: 'Undo' })).toBeVisible();
   expect(asked).toEqual([
     expect.objectContaining({ style: 'en_more', kind: 'group', current: was }),
   ]);
@@ -292,7 +292,7 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
     }),
   );
   await tools.locator('[data-k="new"]').click();
-  await expect(tools.locator('.su-sht .su-bad')).toHaveText(
+  await expect(page.locator('#suTop .su-bad')).toHaveText(
     'Could not rewrite it. Your message is unchanged.',
   );
   await expect(msg).toContainText('He has NOTHING to pay');
@@ -302,7 +302,7 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
   await expect(tools.locator('[data-k="test"]')).toContainText('✓ Sent 3', { timeout: 20000 });
   const sent = (await events()).slice(before);
   expect(sent.length).toBeGreaterThanOrEqual(3);
-  await page.locator('#suTools .su-dn').click();
+  await page.locator('#suTop .su-dn').click();
   await expect(tools).toBeHidden();
   await expect(go(page)).toHaveText('Done');
 });
@@ -353,7 +353,7 @@ test('a message with its tools: no picture, and Next goes through the messages t
   // the message of the main screen: only its words, its tools and Next
   await page.locator('#groupPreview').click();
   const tools = page.locator('#suTools');
-  const title = tools.locator('.su-sht');
+  const title = page.locator('#suTop');
   const msg = page.locator('.su-bub .su-msg');
   await expect(title).toContainText('Group message');
   await expect(msg).toContainText("Rehan's only hope");
@@ -401,8 +401,8 @@ test('Done closes the tools from any message; without a poster Next ends at the 
   const tools = page.locator('#suTools');
   await page.locator('.su-bub .su-msg').click();
   await go(page).click();
-  await expect(tools).toContainText('Donor message');
-  await tools.locator('.su-dn').click();
+  await expect(page.locator('#suTop')).toContainText('Donor message');
+  await page.locator('#suTop .su-dn').click();
   await expect(tools).toBeHidden();
   await expect(page.locator('#suRow [aria-pressed="true"]')).toHaveText('Donors'); // the message that was looked at stays
   await expect(go(page)).toHaveText('Add poster');
@@ -414,10 +414,10 @@ test('Done closes the tools from any message; without a poster Next ends at the 
   await expect(page.locator('.su-po')).toBeVisible();
   await expect(go(page)).toHaveText('Add poster');
   await page.goBack();
-  await expect(tools).toContainText('Volunteer message');
+  await expect(page.locator('#suTop')).toContainText('Volunteer message');
   await tools.getByRole('button', { name: 'Edit' }).click();
   await page.goBack(); // from the edit screen back to the same message
-  await expect(tools).toContainText('Volunteer message');
+  await expect(page.locator('#suTop')).toContainText('Volunteer message');
 });
 
 test('the clipboard is not allowed: a box to paste in, and it goes on by itself', async ({

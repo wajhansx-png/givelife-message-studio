@@ -68,7 +68,7 @@ test('the first donor DM of a new case: its message is shown once, Back sends no
   expect((await events()).length).toBe(before);
   // it can be changed right there
   await page.locator('.su-bub .su-msg').click();
-  await expect(page.locator('#suTools')).toContainText('Donor message');
+  await expect(page.locator('#suTop')).toContainText('Donor message');
   await page.goBack();
   await expect(go(page)).toHaveText('OK, send');
   await page.waitForTimeout(650);

@@ -104,7 +104,7 @@
   page.tabIndex = -1;
   page.setAttribute('aria-label', 'Case setup');
   page.innerHTML =
-    '<header class="su-hd"><button type="button" class="su-bk" id="suBack" aria-label="Back"></button><h2 class="su-tt" id="suTitle"></h2><p class="su-sb" id="suSub"></p>' +
+    '<header class="su-hd"><button type="button" class="su-bk" id="suBack" aria-label="Back"></button><h2 class="su-tt" id="suTitle"></h2><div class="su-sht" id="suTop" hidden></div><p class="su-sb" id="suSub"></p>' +
     '<button type="button" class="su-nm" id="suName"><span></span></button><button type="button" class="su-rs" id="suMoney"><span></span></button>' +
     '<button type="button" class="su-ed" id="suList"></button></header>' +
     '<div class="su-md" id="suMid"></div>' +
@@ -1060,7 +1060,7 @@
     $('suTitle').textContent = title;
     $('suTitle').hidden = !title;
     $('suSub').textContent = (at === 'edit' && ABOUT[editing?.kind]) || '';
-    const named = !title && !!v;
+    const named = !title && !!v && (at !== 'tools' || WIDE.matches); // a phone: which message, and Done
     $('suName').hidden = $('suMoney').hidden = !named;
     if (named) {
       label($('suName'), v.case.name || 'Case');
@@ -1833,65 +1833,69 @@
     const box = $('suTools');
     const open = at === 'tools';
     if (box.hidden === open) box.hidden = !open;
+    $('suTop').hidden = !open || WIDE.matches;
     $('suFoot').hidden = open && WIDE.matches; // a phone keeps the blue button, at its place: Next
     if (!open) return;
     const last = !WIDE.matches && next()[2] === done; // the blue button says Done then
     const list = tab === 'volunteers' ? TOOLS.slice(0, 2) : TOOLS;
     const u = undo && undo.kind === tab && !busy;
     const share = WIDE.matches && tab === 'donor'; // a phone has it under the message
-    put(
-      box,
-      JSON.stringify([
-        tab,
-        working,
-        workWord,
-        !!u,
-        undo?.word,
-        note?.text,
-        share && v?.texts.question,
-        WIDE.matches,
-        last,
-      ]),
-      () => {
-        const head = make('div', 'su-sht');
-        if (note) head.append(make('span', 'su-bad', note.text));
-        else if (u) {
-          const two = make('span', 'su-ok');
-          two.append(icon('check', 17, 2.4), make('span', '', undo.word));
-          head.append(two, btn('su-tx', undoIt, 'Undo'));
-        } else head.append(make('b', '', TITLE[tab]));
-        if (share && !note && !u) head.append(shareRow());
-        if (!last) head.append(btn('su-tx su-dn', shutTools, 'Done'));
-        const tiles = make('div', 'su-tl');
-        for (const [k, ic, word] of list) {
-          const on = working === k;
-          const t = btn(
-            'su-ti',
-            () => tool(k),
-            P[ic] ? icon(ic, 23, 1.7) : make('em', '', ic),
-            make('b', '', on ? workWord : word),
-          );
-          t.dataset.k = k;
-          if (HINT[k]) t.title = HINT[k];
-          t.disabled = !!working && !on;
-          t.setAttribute('aria-busy', String(on && !workWord.startsWith('✓')));
-          tiles.append(t);
-        }
-        const then = WIDE.matches && following();
-        if (then) {
-          const t = btn(
-            'su-ti su-tn',
-            () => !busy && onto(then[0]),
-            icon('next', 23, 2),
-            make('b', '', 'Next'),
-          );
-          t.title = 'Next: ' + then[1];
-          t.disabled = !!working;
-          tiles.append(t);
-        } else if (!WIDE.matches && tab === 'volunteers') tiles.append(make('p', 'su-nt', NOTE)); // the place of the other tools: nothing jumps
-        return [head, tiles];
-      },
-    );
+    /* which message, what just happened (Undo), Done: over the tools on a computer. A phone has it in the header, so the
+       whole message fits over the tools */
+    const head = () => {
+      const row = [];
+      if (note) row.push(make('span', 'su-bad', note.text));
+      else if (u) {
+        const two = make('span', 'su-ok');
+        two.append(icon('check', 17, 2.4), make('span', '', undo.word));
+        row.push(two, btn('su-tx', undoIt, 'Undo'));
+      } else row.push(make('b', '', TITLE[tab]));
+      if (share && !note && !u) row.push(shareRow());
+      if (!last) row.push(btn('su-tx su-dn', shutTools, 'Done'));
+      return row;
+    };
+    const said = JSON.stringify([
+      tab,
+      !!u,
+      undo?.word,
+      note?.text,
+      share && v?.texts.question,
+      last,
+    ]);
+    if (!WIDE.matches) put($('suTop'), said, head);
+    put(box, JSON.stringify([tab, working, workWord, WIDE.matches && said]), () => {
+      const tiles = make('div', 'su-tl');
+      for (const [k, ic, word] of list) {
+        const on = working === k;
+        const t = btn(
+          'su-ti',
+          () => tool(k),
+          P[ic] ? icon(ic, 23, 1.7) : make('em', '', ic),
+          make('b', '', on ? workWord : word),
+        );
+        t.dataset.k = k;
+        if (HINT[k]) t.title = HINT[k];
+        t.disabled = !!working && !on;
+        t.setAttribute('aria-busy', String(on && !workWord.startsWith('✓')));
+        tiles.append(t);
+      }
+      const then = WIDE.matches && following();
+      if (then) {
+        const t = btn(
+          'su-ti su-tn',
+          () => !busy && onto(then[0]),
+          icon('next', 23, 2),
+          make('b', '', 'Next'),
+        );
+        t.title = 'Next: ' + then[1];
+        t.disabled = !!working;
+        tiles.append(t);
+      } else if (!WIDE.matches && tab === 'volunteers') tiles.append(make('p', 'su-nt', NOTE)); // the place of the other tools: nothing jumps
+      if (!WIDE.matches) return tiles;
+      const top = make('div', 'su-sht');
+      top.append(...head());
+      return [top, tiles];
+    });
   }
 
   /* ---- the whole message is on screen without scrolling: the letters go down to 11px, then the poster gives way.

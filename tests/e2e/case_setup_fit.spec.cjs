@@ -1,8 +1,8 @@
 /* Case setup at every size: all on one screen, nothing cut, nothing on top of something else, big enough for a thumb,
    easy to read, and the blue button always at the same place. How it works: case_setup.spec.cjs. Fake WhatsApp only. */
 const { test, expect } = require('@playwright/test');
-const { startOwnServer, KEY } = require('./own_server.cjs');
-const { JPG, story } = require('./case_message.cjs');
+const { startOwnServer, KEY, api } = require('./own_server.cjs');
+const { JPG, LONG, story } = require('./case_message.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 1251;
 let server;
 test.use({
@@ -171,14 +171,14 @@ for (const [w, h] of [
     for (const t of ['Donor message', 'Volunteer message']) {
       if (!wide) expect(await go.boundingBox()).toEqual(place);
       await (wide ? page.locator('.su-tn') : go).click();
-      await expect(page.locator('#suTools')).toContainText(t);
+      await expect(page.locator('.su-sht:visible')).toContainText(t);
       await check('tools, ' + t);
       expect(await sheet()).toEqual(box);
     }
     if (!wide) expect(await go.boundingBox()).toEqual(place);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await expect(page.locator('#suTools')).toContainText('Group message');
+    await expect(page.locator('.su-sht:visible')).toContainText('Group message');
     await page.locator('#suTools [data-k="edit"]').click();
     await check('edit');
     if (!wide) {
@@ -203,4 +203,32 @@ for (const [w, h] of [
     await go.click();
     await page.locator('.su-alt').click();
     await check('say');
+  });
+
+/* a long message: every line of it is seen on usual phones, also over the tools (the payment number is near its end) */
+for (const [w, h] of [
+  [360, 640],
+  [384, 637], // the owner's phone
+  [390, 780],
+  [430, 860],
+])
+  test(`a long message is whole over its tools at ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await api(port, '/case-setup', {
+      action: 'new',
+      text: story('Ihtehsam', 49000, LONG),
+      again: true,
+    });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new');
+    await page.waitForFunction(() => window.CaseSetup && window.CaseRun.id());
+    await page.evaluate(() => window.CaseSetup.open({ tools: 'group' }));
+    for (const t of ['Group message', 'Donor message', 'Volunteer message']) {
+      await expect(page.locator('#suTop')).toContainText(t);
+      await expect.poll(() => faults(page), { message: t, timeout: 1500 }).toEqual([]);
+      const last = await page.locator('.su-bub .wa-ln:not(.wa-gap)').last().boundingBox();
+      const sheet = await page.locator('#suTools').boundingBox();
+      expect(last.y + last.height).toBeLessThan(sheet.y);
+      if (t !== 'Volunteer message') await page.locator('#suGo').click();
+    }
   });

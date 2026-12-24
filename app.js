@@ -1373,10 +1373,10 @@ async function watchGroupJob(id, caption) {
   watchingJobs.add(id);
   displayJob = id;
   busy(true);
+  let btn = null;
   try {
     let done = false,
-      failures = 0,
-      btn = null;
+      failures = 0;
     const clock = {},
       until = Date.now() + 12 * 60 * 1000;
     while (!done && Date.now() < until) {

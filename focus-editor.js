@@ -629,6 +629,8 @@
       watch();
     } catch (e) {
       status(e.message);
+      // a restart or no internet: the message comes by itself as soon as it can be read
+      setTimeout(() => epoch === loading && !screen.hidden && !ready && open(), 3000);
     } finally {
       settle();
     }
@@ -661,7 +663,10 @@
       return;
     edit(false);
   });
-  $('focusEdit').onclick = () => edit(!editing);
+  $('focusEdit').onclick = () => {
+    if (ready || editing) edit(!editing);
+    else here($('focusEdit')).then((ok) => ok && edit(true));
+  };
   /* A small purple arrow on the card's right edge moves to the next version; the big Next button is retired. */
   {
     const arrow = document.createElement('button');
@@ -691,7 +696,7 @@
       if (more.open && !more.contains(e.target)) more.open = false;
     });
   }
-  $('focusFormatted').ondblclick = () => edit(true);
+  $('focusFormatted').ondblclick = () => ready && edit(true);
   $('focusBack').onclick = async () => {
     try {
       if (editing) edit(false);

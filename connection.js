@@ -18,6 +18,7 @@
     '<form id="cloudLogin"><div class="brandmark" style="margin-bottom:16px">♡</div><h2>Welcome to your studio</h2><label for="cloudKey">Private access key</label><input id="cloudKey" name="access_key" type="password" autocomplete="current-password" placeholder="Paste your access key…" required><p id="cloudError" class="connect-note" role="status" aria-live="polite"></p><button id="cloudUnlock" class="primary" style="width:100%">Unlock studio</button></form>';
   document.body.append(modal);
   const el = (id) => document.getElementById(id);
+  const reads = (options) => /^(GET|HEAD)$/i.test(options.method || 'GET');
   async function request(path, options = {}, token = key, timeout = 90000) {
     const controller = new AbortController(),
       timer = setTimeout(() => controller.abort(), timeout),
@@ -34,16 +35,21 @@
         signal: controller.signal,
       });
       const type = response.headers.get('content-type') || '';
-      if (type.includes('text/html')) {
+      if (
+        type.includes('text/html') ||
+        (/^50[24]$/.test(response.status) && !type.includes('json'))
+      ) {
         // A host error/wake-up page is not an API response. Never retry a send here.
         throw Error(
-          'The cloud is restarting or unavailable. Sending was not confirmed; check WhatsApp before retrying.',
+          reads(options)
+            ? 'The server is restarting. Try again in a moment.'
+            : 'The cloud is restarting or unavailable. Sending was not confirmed; check WhatsApp before retrying.',
         );
       }
       return response;
     } catch (e) {
       throw Error(
-        e.message.startsWith('The cloud is restarting')
+        /^The (cloud|server) is restarting/.test(e.message)
           ? e.message
           : e.name === 'AbortError'
             ? 'The cloud is taking too long. Tap Try again.'
@@ -301,6 +307,18 @@
     u === '/' ||
     u === '/health' ||
     /^\/[^?]*\.(?:js|css|html|png|jpe?g|svg|ico|webp|json|webmanifest|woff2?)(?:\?|$)/i.test(u);
+  /* The server is away for some seconds at every update, and a phone loses its internet for a moment: a screen that
+     only reads waits and asks again (up to 25 s), so no page stays empty. Anything that changes or sends goes once. */
+  const patient = async (url, options) => {
+    for (const pause of reads(options) ? [700, 1300, 2000, 3000, 4000, 4000, 5000, 5000] : [])
+      try {
+        return await request(url, options);
+      } catch (e) {
+        if (options.signal?.aborted || !navigator.onLine || /too long/.test(e.message)) throw e;
+        await new Promise((r) => setTimeout(r, pause));
+      }
+    return request(url, options);
+  };
   window.fetch = async (url, options = {}) => {
     if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//') || isStatic(url))
       return raw(url, options);
@@ -316,7 +334,7 @@
         throw Error('WhatsApp is disconnected. Reconnect before sending.');
       }
     }
-    let r = await request(url, options);
+    let r = await patient(url, options);
     if (r.status === 401) {
       key = '';
       connected = false;

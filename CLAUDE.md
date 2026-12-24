@@ -82,6 +82,8 @@ Apply these rules automatically to every coding task.
 
 - Fast database (2026-12-24): the live database is far away, every row read or written is one trip. The app server remembers the rows it read or wrote (`persist.Memory`, switched on only in `server.py` by `STORE.remember()`: it is the one writer while it runs; the launcher and tools always ask), does not send a row the database has already, files the text archive behind the scenes (`message_library.behind`) and reads the usual rows in one trip at the start (`FIRST_ROWS`). Never write `givelife_studio_state` from another process while the app runs, and never read a row past `STORE`. Tests: `tests/test_store_memory.py`.
 
+- A server restart is never seen (2026-12-24): in `connection.js` a request that only reads waits and asks again for up to 25 s (`patient`); anything that changes or sends goes once and is never repeated. A screen's first load must also come right by itself. Test: `tests/e2e/restart_heals.spec.cjs`.
+
 # DONATION RECEIPT (More -> Receipt; owner, 2026-12-22)
 - `receipts.py` (record, number, checks, the one send; `/receipts`, `/receipt-photo/<id>`) + `receipts.js` / `receipts.css` (page; `.UI2` prefix like new-ui.css). The picture is drawn on a canvas (`draw`, the owner's picture of 2026-12-24: red frame, the donor's name big in the middle with From above and "For …'s treatment" under it, exactly 1080 x 1250) with `fonts/` (Poppins; `hadith.woff2`, the Arabic of the first design, is not used now).
 - No green on the receipt or its page (owner, 2026-12-23: "our brand is black n red"): red frame, the amount white on a black band, red tick, black text (#080808), only YES on yellow as in his picture; white notes on the page.

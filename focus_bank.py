@@ -90,9 +90,9 @@ class FocusBank:
         # A chat edit is a new source too; never resurrect an older bank over it.
         return self.save(kind, current) if changed else result
 
-    def save(self, kind, text, revision=None, mirror=True):
+    def save(self, kind, text, revision=None, mirror=True, keep=None):
         """`mirror=False` only files the text that is already the message (no owner edit), so the donor message is
-        left exactly as it is."""
+        left exactly as it is. `keep` (Case setup) says which saved versions stay, see `_stay`; None = none of them."""
         if (
             kind not in ("group", "dm")
             or not isinstance(text, str)
@@ -123,6 +123,9 @@ class FocusBank:
                 "history": history,
                 "updated": time.time(),
             }
+            if keep is not None:
+                row.update(self._stay(old, text, keep))
+                row["history"] = list(dict.fromkeys(reversed(history)))[::-1]  # ‹ › back and forth
             self.app.save_draft(kind, text)
             data[kind] = row
             if kind == "group" and mirror and not data.get("dm", {}).get("custom"):
@@ -141,6 +144,48 @@ class FocusBank:
                 row["custom"] = True
             self._put(data)
         return self.get(kind)  # saving never writes versions; that is the Generate button
+
+    @staticmethod
+    def _stay(old, text, keep):
+        """The saved versions belong to a message. True = the same message in other words (New text, English ...): they
+        stay, those that fit it are sent with it. False = another message (an edit, a paste): none goes out with it.
+        "back" = a text from before (‹ ›, Undo): it comes with the versions it had. `lead`: the text on screen is always
+        one of those that are sent, and the first."""
+        mine, gone = wording_key(text), set(old.get("avoid", []))
+        source = [old["source"]] if old.get("source") else []
+        sets = [
+            {
+                "texts": list(dict.fromkeys([*old.get("texts", []), *source]))[-20:],
+                "pool": [
+                    t
+                    for t in dict.fromkeys([*old.get("pool", []), *old.get("items", [])])
+                    if t not in gone
+                ],
+                "manual": old.get("manual", []),
+            },
+            *old.get("shelf", []),
+        ]
+        at = 0 if keep is True else None
+        if keep == "back":
+            known = [{wording_key(t) for t in s["texts"] + s["pool"]} for s in sets]
+            at = next((i for i, keys in enumerate(known) if mine in keys), None)
+        here = {"texts": [], "pool": [], "manual": []} if at is None else sets.pop(at)
+        items = verified_items(text, here["pool"], here["manual"])
+        items = [v for v in items if wording_key(v) != mine]
+        return {
+            **here,
+            "shelf": [s for s in sets if s["pool"]][:5],
+            "items": items,
+            "state": "Ready" if items else "Not generated",
+            "avoid": old.get("avoid", []),
+            "lead": True,
+        }
+
+    def versions_of(self, kind, text):
+        """The saved versions of this text, as they are: for a list on a page. Nothing is checked or written."""
+        with self.lock:
+            row = self._load().get(kind) or {}
+        return list(row.get("items") or []) if row.get("source") == text else []
 
     def owner_style(self, exclude="", limit=3):
         """The owner's own recent messages, newest first, as style examples for new versions."""
@@ -546,6 +591,8 @@ class FocusBank:
             row.update(
                 manual=texts,
                 items=texts,
+                pool=[],
+                shelf=[],
                 revision=uuid.uuid4().hex,
                 state="Ready",
                 error="",
@@ -600,22 +647,24 @@ class FocusBank:
                     pool.append(value)
                     seen.add(signature)
             written = [wording_key(v) for v in pool]
-            if len(pool) < 10 and wording_key(row["source"]) not in seen:
+            # the text the owner had on screen when pressing Send goes first (only a saved, checked one)
+            pin = wording_key(first) if isinstance(first, str) and first.strip() else None
+            base, lead = wording_key(row["source"]), row.get("lead") is True
+            if (len(pool) < 10 or lead or pin == base) and base not in seen:
                 pool.append(row["source"])
             saved = self.app.STORE.get("focus_group_rotation", {}) or {}
             revision = row.get("revision")
-            cursor = (
-                int(saved.get("next_index", 0) or 0) % len(pool)
-                if saved.get("revision") == revision
-                else 0
-            )
+            if saved.get("revision") == revision:
+                cursor = int(saved.get("next_index", 0) or 0) % len(pool)
+            else:  # a text from Case setup is the first of its round
+                cursor = next((i for i, v in enumerate(pool) if lead and v == row["source"]), 0)
             last = saved.get("last_key")
             # Wording already sent is remembered by its text, not its position, so versions arriving
             # mid-generation or a new revision can never bring back a recently sent wording.
             recent = [k for k in saved.get("recent", []) if isinstance(k, str)] or (
                 [last] if last else []
             )
-            if auto and written:
+            if auto and written and not (lead and base not in recent):
                 unused = self._unused(written, recent, len(pool))
                 if not unused and (row.get("state") == "Generating" or row.get("auto_failed")):
                     if row.get("state") != "Generating":
@@ -631,8 +680,6 @@ class FocusBank:
                     )
             window = len(pool) - 1
             selected = []
-            # the version the owner had on screen when pressing Send goes first (only a saved, checked one)
-            pin = wording_key(first) if isinstance(first, str) and first.strip() else None
             pin_at = next((i for i, v in enumerate(pool) if wording_key(v) == pin), None)
             for n in range(count):
                 blocked = set(recent[-window:]) if window > 0 else set()
@@ -667,6 +714,8 @@ class FocusBank:
                 ]
                 row.update(
                     items=row.get("manual", [])[:],
+                    pool=[],
+                    shelf=[],
                     revision=uuid.uuid4().hex,
                     state="Not generated",
                     batch=None,

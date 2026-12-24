@@ -647,6 +647,21 @@
   }
   window.GLDrag = sortable;
   window.GLChoose = (title, choices) => chooseAction(title, choices);
+  /* Paste puts in what was copied, in one tap. Only a copy that is clearly no case message (a few words, or no amount
+     and no phone number in it) is asked about: one wrong copy never becomes the message that is sent. `few`: a short
+     message without numbers is normal (volunteers). */
+  window.GLPasteOk = async (text, few = false) => {
+    const t = String(text || '').trim();
+    const number =
+      /[\d۰-۹][\d۰-۹,٬.\s]{2,}[\d۰-۹]|[\d۰-۹]\s*(?:k|lakh|lac|hazar|hazaar|thousand)\b/i;
+    if (few ? t.split(/\s+/).length > 2 : t.length >= 80 && number.test(t)) return true;
+    const said = t.replace(/\s+/g, ' ');
+    const short = said.length > 60 ? said.slice(0, 58).trim() + '…' : said;
+    const pick = await chooseAction(`You copied “${short}”. This is not a case message.`, [
+      ['Use it anyway', 'use'],
+    ]);
+    return pick === 'use';
+  };
   /* Apple's action sheet: the choices for one thing (Remove in red), then Cancel; from the bottom on a phone. */
   const actionSheet = make('dialog', 'ios-actions');
   actionSheet.id = 'iosActions';

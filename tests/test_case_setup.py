@@ -1,5 +1,6 @@
 """Case setup: one pasted message becomes the whole case. Stubbed transport: nothing is ever sent."""
 
+import time
 import unittest
 from unittest.mock import patch
 
@@ -303,6 +304,203 @@ class Setup(tac.Base):
         app.focus_bank().save("group", new)
         cs.follow(app, IHTEHSAM)
         self.assertIn("teaches the Quran", cs.view(app)["texts"]["donor"])
+
+    # --- ‹ 2/4 ›: every text a message had ---
+    def words(self, line):
+        """The case message with its father line in other words."""
+        return IHTEHSAM.replace("His father is an imam.", line)
+
+    def write(self, line, kind="group"):  # what New text, English, Trigger ... do
+        return self.act("message", kind=kind, text=self.words(line), how="new", same=True)
+
+    def shown(self, v, kind="group"):
+        """(the place of the text on screen, how many there are)"""
+        texts = v["versions"][kind]
+        return (texts.index(v["texts"][kind]) + 1, len(texts)) if texts else (0, 0)
+
+    def test_every_new_text_is_added_and_the_ones_before_stay(self):
+        v = self.act("new", text=IHTEHSAM)
+        self.assertEqual(self.shown(v), (0, 0))  # one text: no ‹ ›
+        one, two = "His father leads the prayer.", "The father is an imam."
+        self.write(one)
+        v = self.write(two)
+        self.assertEqual(v["versions"]["group"], [IHTEHSAM, self.words(one), self.words(two)])
+        self.assertEqual(self.shown(v), (3, 3))
+        # ‹: the text before is the message now, and the list stays as it is
+        v = self.act("message", kind="group", text=self.words(one), how="pick")
+        self.assertEqual((v["texts"]["group"], self.shown(v)), (self.words(one), (2, 3)))
+        self.assertIn(one, v["texts"]["donor"])  # the donor message follows, as with every change
+        # an edit changes that text, it is not one more; Undo puts the old words back
+        mine = "His father leads the prayer in a village."
+        v = self.act("message", kind="group", text=self.words(mine))
+        self.assertEqual(self.shown(v), (2, 3))
+        self.assertNotIn(self.words(one), v["versions"]["group"])
+        v = self.act("message", kind="group", text=self.words(one), how="undo")
+        self.assertEqual(v["versions"]["group"], [IHTEHSAM, self.words(one), self.words(two)])
+        # Undo right after New text: that text goes away
+        self.write("A third way to say it: his father is an imam.")
+        v = self.act("message", kind="group", text=self.words(one), how="undo")
+        self.assertEqual((self.shown(v), len(v["versions"]["group"])), ((2, 3), 3))
+        # still there on the next open, and the same words are never there twice
+        self.assertEqual(self.shown(cs.view(app)), (2, 3))
+        self.assertEqual(self.shown(self.write(two)), (3, 3))
+        self.assertEqual(self.sent, [])
+
+    def test_the_donor_message_has_its_own_texts(self):
+        v = self.act("new", text=IHTEHSAM)
+        first = v["texts"]["donor"]
+        mine = first.replace("please read this once", "I need two minutes")
+        v = self.act("message", kind="donor", text=mine, how="new", same=True)
+        self.assertEqual(v["versions"]["donor"], [first, mine])
+        self.assertEqual((self.shown(v, "donor"), self.shown(v)), ((2, 2), (0, 0)))
+        self.assertTrue(v["versions"]["donor_shown"][1].startswith("Ali Bhai, I need two minutes"))
+        v = self.act("message", kind="donor", text=first, how="pick")
+        self.assertEqual((v["texts"]["donor"], self.shown(v, "donor")), (first, (1, 2)))
+        self.assertEqual(self.h.messages.get()["items"][0]["text"], first)  # what donors get
+
+    def test_another_case_and_back_all_saved_versions_are_still_there(self):
+        """They were gone for good after one look at another case."""
+        self.act("new", text=IHTEHSAM)
+        shown = app.get_message("group")["text"]
+        ways = [shown.replace("Pipe", f"{w} Pipe", 1) for w in ("thin", "small", "long")]
+        bank = app.focus_bank()
+        data = bank._load()
+        data["group"].update(items=ways, manual=ways, state="Ready")
+        bank._put(data)
+        first = self.h.cases._load()["current"]
+        self.h.cases.new("Other case", 30000)
+        self.assertEqual(app.focus_bank().get("group")["items"], [])  # never in another case
+        self.assertEqual(cs.view(app)["versions"]["group"], [])
+        self.act("message", kind="group", text=READS[2][0])
+        self.h.cases.switch(first)
+        self.assertEqual(app.get_message("group")["text"], shown)
+        self.assertEqual(app.focus_bank().get("group")["items"], ways)
+        self.assertEqual(len(cs.view(app)["versions"]["group"]), 4)
+        self.assertEqual(app.focus_bank().reserve_groups(shown, 1, first=ways[1]), [ways[1]])
+        self.assertEqual(self.sent, [])
+
+    def donor_bank(self, texts):
+        """The donor texts that Generate (or the app itself, after some DMs) wrote for this message."""
+        bank = self.h.messages
+        data = bank.get()
+        data.update(
+            items=bank._entries(texts), generation={"state": "Ready", "source": texts[0], "id": "x"}
+        )
+        bank._save(data)
+
+    def test_donors_get_the_message_that_is_on_the_page_never_the_one_before(self):
+        first = self.act("new", text=IHTEHSAM)["texts"]["donor"]
+        ways = "see this today|look at this now|read about him|take a moment|hear his story|stop for him"
+        ways += "|read his story|open your heart|help him today|give this one minute|think of him"
+        saved = [first, *(first.replace("read this once", w) for w in ways.split("|"))]
+        self.donor_bank(saved)
+        v = cs.view(app)
+        self.assertEqual((v["versions"]["donor"], self.shown(v, "donor")), (saved, (1, 12)))
+        # a saved one is picked: it goes first, all the others stay
+        self.act("message", kind="donor", text=saved[4], how="pick")
+        bank = self.h.messages
+        self.assertEqual(bank.reserve_one(), saved[4])
+        self.assertEqual(sorted(bank._rotation_texts()), sorted(saved))
+        self.act("message", kind="donor", text=first, how="pick")
+        # a changed message: 12 old texts were sent in its place before
+        mine = first.replace("read this once", "I need two minutes")
+        for writer_fails in (False, True):
+            with self.subTest(writer_fails=writer_fails):
+                v = self.act("message", kind="donor", text=mine)
+                self.assertEqual(v["texts"]["donor"], mine)
+                if writer_fails:  # it never puts the old message back
+                    with patch("dm_variants.generate", side_effect=ValueError("provider down")):
+                        bank.start_regeneration()
+                        for _ in range(200):
+                            if not bank.regeneration_running:
+                                break
+                            time.sleep(0.01)
+                    self.assertEqual(cs.view(app)["texts"]["donor"], mine)
+                # a batch needs a second wording: until its own are written the message itself is one of them
+                self.assertIn(mine, bank.reserve_round(13))
+                self.assertEqual([bank.reserve_one() for _ in range(3)], [mine] * 3)
+                self.assertEqual(bank.next_test()[2], mine)
+                # Undo: the message of before, with all its texts
+                self.act("message", kind="donor", text=first, how="undo")
+                self.assertEqual(sorted(bank._rotation_texts()), sorted(saved))
+        # another amount reaches the texts that wait too
+        self.act("message", kind="donor", text=mine, how="new")
+        v = self.act("left", left=41000)
+        v = self.act("message", kind="donor", text=v["versions"]["donor"][0], how="pick")
+        self.assertEqual(len(bank._rotation_texts()), 12)
+        self.assertTrue(all("41,000" in t and "59,500" not in t for t in bank._rotation_texts()))
+        self.assertEqual(self.sent, [])
+
+    def test_each_case_keeps_its_own_texts_and_they_say_todays_amount(self):
+        a = self.act("new", text=IHTEHSAM)["case"]["id"]
+        self.write("The father is an imam.")
+        v = self.act("left", left=41000)
+        self.assertEqual(self.shown(v), (2, 2))
+        self.assertTrue(all("Rs. 41,000 STILL LEFT" in t for t in v["versions"]["group"]))
+        v = self.act("new", text=IHTEHSAM.replace("Ihtehsam", "Bilal"))
+        self.assertEqual(self.shown(v), (0, 0))
+        v = self.act("open", id=a)
+        self.assertEqual(self.shown(v), (2, 2))
+        self.assertTrue(all("Ihtehsam" in t for t in v["versions"]["group"]))
+
+    def test_twenty_texts_are_kept_and_the_one_on_screen_is_always_there(self):
+        self.act("new", text=IHTEHSAM)
+        for n in range(cs.MOST + 3):
+            v = self.write(f"His father is an imam. Way {n}.")
+        self.assertEqual(self.shown(v), (cs.MOST, cs.MOST))
+        self.assertNotIn(IHTEHSAM, v["versions"]["group"])  # the oldest went
+
+    def bank(self):
+        return app.focus_bank().get("group")["items"]
+
+    def test_the_versions_of_the_main_screen_stay_with_the_same_message_only(self):
+        self.act("new", text=IHTEHSAM)
+        made = [self.words(f"Saved version {n}. His father is an imam.") for n in range(3)]
+        app.focus_bank().get("group")
+        app.focus_bank().manual("group", made)
+        self.assertEqual(self.shown(cs.view(app)), (1, 4))  # they are in ‹ › here too
+        v = self.write("The father is an imam.")
+        self.assertEqual((self.bank(), self.shown(v)), (made, (5, 5)))  # once: 3 -> 0
+        # an edit can change a fact: the versions of the text before are not sent with it, nor with a rewrite of it
+        self.act("message", kind="group", text=self.words("His father is a teacher."))
+        self.assertEqual(self.bank(), [])
+        self.write("The father is a teacher.")
+        self.assertEqual(self.bank(), [])
+        # a paste is another message; ‹ back to a text of before brings its versions back
+        self.act("message", kind="group", text=self.words("Pasted. His father is ill."), how="new")
+        self.assertEqual(self.bank(), [])
+        self.act("message", kind="group", text=IHTEHSAM, how="pick")
+        self.assertEqual(self.bank(), made)
+        # a saved version is on screen: it is the message, the other two stay
+        v = self.act("message", kind="group", text=made[1], how="pick")
+        self.assertEqual((v["texts"]["group"], self.bank()), (made[1], [made[0], made[2]]))
+        self.act("message", kind="group", text=IHTEHSAM, how="undo")
+        self.assertEqual(self.bank(), made)
+        # a new amount reaches the versions of the texts before too
+        self.act("message", kind="group", text=self.words("Pasted. His father is ill."), how="new")
+        self.act("left", left=41000)
+        self.act("message", kind="group", text=cs.view(app)["versions"]["group"][0], how="pick")
+        self.assertEqual(len(self.bank()), 3)
+        self.assertTrue(all("Rs. 41,000 STILL LEFT" in t for t in self.bank()))
+
+    def test_the_text_on_screen_is_the_text_that_is_sent(self):
+        self.act("new", text=IHTEHSAM)
+        bank = app.focus_bank()
+        bank.get("group")
+        made = [self.words(f"Saved version {n}. His father is an imam.") for n in range(10)]
+        bank.manual("group", made)
+        send = lambda auto=False, **body: bank.reserve_groups(
+            "", 1, auto=auto, first=None if auto else app.on_screen(body)
+        )[0]
+        # Send and Test with the message itself on screen: that text goes out, never another one, however often
+        self.assertEqual([send(), send()], [IHTEHSAM, IHTEHSAM])
+        self.assertEqual(
+            send(version=made[6]), made[6]
+        )  # ‹ › on the main screen: the version on screen
+        # a text from Case setup is the next one that the Timer posts; then the saved ones go on
+        new = self.write("The father is an imam.")["texts"]["group"]
+        self.assertEqual(send(auto=True), new)
+        self.assertIn(send(auto=True), made)
 
     def test_a_message_with_another_amount_asks_which_one_is_right(self):
         self.act("new", text=IHTEHSAM)

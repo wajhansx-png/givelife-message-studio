@@ -79,6 +79,10 @@ class MessageBank:
             if isinstance(data.get(field), str):
                 data[field] = draft_workflow.update_amount(data[field], old, current)
                 changed = True
+        data["kept"] = [
+            [draft_workflow.update_amount(t, old, current) for t in texts]
+            for texts in data.get("kept") or []
+        ]
         data["left"] = current
         if changed:
             generation = data.get("generation")
@@ -242,9 +246,11 @@ class MessageBank:
                     data.pop("previous_items", None)
                 elif state == "Partial" and 1 + len(values) < self.MIN_VERSIONS:
                     # Too few new versions to send from: the earlier approved bank is what DMs use,
-                    # so show exactly that again. The new versions stay saved for Retry.
+                    # so show exactly that again. The new versions stay saved for Retry. Only the bank of this
+                    # very message: a message the owner changed is never put back to the old one.
                     earlier = self._of_master(source, data.get("previous_items"))
-                    if len(self._sendable(earlier)) >= self.MIN_VERSIONS:
+                    approved = self._sendable(earlier)
+                    if len(approved) >= self.MIN_VERSIONS and source in approved:
                         data["items"] = earlier
                         data["generation"]["error"] = (
                             (error.rstrip(". ") + ". ") if error else ""
@@ -353,7 +359,8 @@ class MessageBank:
 
     def set_base(self, text):
         """Save the owner's base message as the only message. No versions are made until
-        the owner presses Generate 10 versions (start_regeneration)."""
+        the owner presses Generate 10 versions (start_regeneration). A text from before (Undo, ‹ › in Case setup)
+        comes with the versions that were saved with it."""
         text = dm_variants.clean_source(text) if isinstance(text, str) else text
         if not isinstance(text, str) or len(text) > 10000 or not dm_composer.complete(text):
             raise ValueError(
@@ -362,18 +369,28 @@ class MessageBank:
         library_for(self.app).record("dm", text, source="base_message", quality="owner")
         with self.lock:
             data = self.get()
+            custom = data.get("mode") == "custom"
+            if custom and self._sendable(data.get("items"))[:1] == [text]:
+                self._save(
+                    {**data, "updated_at": time.time()}
+                )  # it is the message already: its versions stay
+                return copy.deepcopy(data)
             if (data.get("generation") or {}).get("state") == "Generating":
                 data["generation"].update(
                     state="Superseded",
                     error="A new base message was saved. Press Generate 10 versions.",
                 )
+            sets = [self._sendable(data.get("items")) if custom else []]
+            sets += data.get("kept") or []
+            mine = next((texts for texts in sets if text in texts), [])
             data.update(
                 mode="custom",
                 origin=text,
                 fingerprint=self._fingerprint(text),
                 base=text,
-                items=self._entries([text]),
-                previous_items=self._of_master(text, data.get("items")),
+                items=self._entries([text, *(t for t in mine if t != text)]),
+                previous_items=[] if mine else self._of_master(text, data.get("items")),
+                kept=[texts for texts in sets if texts is not mine and len(texts) > 1][:5],
                 generation={},
                 updated_at=time.time(),
                 warning="",
@@ -387,7 +404,7 @@ class MessageBank:
     def next_test(self):
         """The next saved version for a Test DM. One version repeats; with twenty, each test is the next one."""
         with self.lock:
-            texts = self._rotation_texts()
+            texts = self._rotation_texts(many=False)
             revision = hashlib.sha256(json.dumps(texts, ensure_ascii=False).encode()).hexdigest()
             saved = (
                 self.app.STORE.get(self.TEST_KEY, {})
@@ -481,13 +498,16 @@ class MessageBank:
             return ""
         return dm_variants.fact_problem(items[0]["text"], text)
 
-    def _rotation_texts(self):
+    def _rotation_texts(self, many=True):
         """Validated, enabled Donors > Messages texts (the only source any DM route may use).
 
         While a regeneration is still writing the new versions, the bank on screen can briefly
         hold fewer than MIN_VERSIONS. The previously approved bank (kept in `previous_items`
         until the new one is complete) keeps sending in the meantime, so starting Regenerate
-        never stops DMs; the newly written versions take over as soon as there are enough."""
+        never stops DMs; the newly written versions take over as soon as there are enough.
+
+        A message that was CHANGED is what donors get from then on: a single DM never uses the earlier bank, and a
+        batch (`many`, it needs 2 wordings) only while the message has no other wording yet, the message itself first."""
         bank = self.get()
         texts = self._sendable(bank.get("items"))
         generation = bank.get("generation") or {}
@@ -505,7 +525,10 @@ class MessageBank:
                 )  # the earlier bank counts only if it is the SAME appeal
             earlier = self._sendable(rows)
             if len(earlier) >= self.MIN_VERSIONS and len(earlier) == len(set(earlier)):
-                texts = earlier
+                if master is None or master in earlier:
+                    texts = earlier
+                elif many and len(texts) < 2:
+                    texts = [*texts, *earlier]
         texts = list(
             dict.fromkeys(texts)
         )  # a repeated wording is sent once per round, never an error
@@ -531,7 +554,7 @@ class MessageBank:
         """
         if not self.app.STORE:
             raise ValueError("Saved DM rotation is unavailable. Nothing was sent.")
-        texts = self._rotation_texts()
+        texts = self._rotation_texts(many=count > 1)
         if count > 1 and len(texts) < 2:
             raise ValueError(
                 "Save at least 2 different messages in Messages before starting this batch."

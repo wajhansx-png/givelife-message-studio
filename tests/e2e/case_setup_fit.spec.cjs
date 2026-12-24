@@ -164,6 +164,21 @@ for (const [w, h] of [
     await page.locator('.su-bub[data-kind="group"] .su-msg').click();
     await expect(page.locator('#suTools')).toBeVisible();
     await check('tools');
+    // a phone: no picture there, and Next is where the blue button always is; nothing jumps from message to message
+    const sheet = () => page.locator('#suTools').boundingBox();
+    const box = await sheet();
+    if (!wide) await expect(page.locator('.su-po')).toBeHidden();
+    for (const t of ['Donor message', 'Volunteer message']) {
+      if (!wide) expect(await go.boundingBox()).toEqual(place);
+      await (wide ? page.locator('.su-tn') : go).click();
+      await expect(page.locator('#suTools')).toContainText(t);
+      await check('tools, ' + t);
+      expect(await sheet()).toEqual(box);
+    }
+    if (!wide) expect(await go.boundingBox()).toEqual(place);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#suTools')).toContainText('Group message');
     await page.locator('#suTools [data-k="edit"]').click();
     await check('edit');
     if (!wide) {

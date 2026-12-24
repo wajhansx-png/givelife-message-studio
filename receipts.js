@@ -343,10 +343,8 @@
     logo(c);
     c.textAlign = 'right';
     line(c, 'Donation receipt', 1000, 73, 24, 500, INK, 420);
-    c.textAlign = 'left';
-    line(c, 'From', 80, 431, 36, 500, INK, 250);
-    line(c, 'For', 80, 513, 36, 500, INK, 250);
-    c.fillRect(80, 458, 920, 3);
+    c.textAlign = 'center';
+    line(c, 'From', 540, 408, 26, 500, INK, 250);
     c.strokeStyle = INK;
     c.lineWidth = 6;
     c.beginPath();
@@ -437,7 +435,7 @@
     c.restore();
     return cv;
   }
-  /* The owner's receipt (his picture of 23 Dec 2026, the red frame): the same places, sizes and colours on its 1080 x 1250 sheet. */
+  /* The owner's receipt (his picture of 24 Dec 2026: the red frame, the donor's name big in the middle): the same places, sizes and colours on its 1080 x 1250 sheet. */
   function draw(cv, r) {
     if (cv.width !== W || cv.height !== H) {
       cv.width = W;
@@ -468,13 +466,14 @@
         )
         ? r.for
         : r.for + "'s treatment"
-      : 'A child in need';
-    for (const [value, y] of [
-      [r.from || '…', 431],
-      [what, 513],
-    ]) {
-      line(c, value, 350, y, 36, 700, INK, 650);
-    }
+      : 'a child in need';
+    // who gave: the biggest words after the amount (a long name gets smaller, never cut)
+    c.textAlign = 'center';
+    const name = r.from || '…';
+    font(c, 76, 700);
+    const size = Math.max(22, Math.min(76, Math.floor((76 * 920) / c.measureText(name).width)));
+    line(c, name, 540, 490 - (76 - size) * 0.35, size, 700, INK, 920); // smaller: still in the middle
+    line(c, 'For ' + what, 540, 548, 31, 500, INK, 920);
     // the child helped now -> the next one
     const pic = photo(r.photo);
     if (pic) {
@@ -1546,7 +1545,7 @@
             [156, null],
             [290, F.amount],
             [370, F.date],
-            [460, F.from],
+            [515, F.from],
             [560, F.for],
           ].find(([end]) => y < end)?.[1];
     if (f) {

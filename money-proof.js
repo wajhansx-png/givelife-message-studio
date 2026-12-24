@@ -614,6 +614,8 @@
       await new Promise((ok, bad) => {
         const s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        s.integrity = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F'; // exactly this file, or it does not run
+        s.crossOrigin = 'anonymous';
         s.onload = ok;
         s.onerror = () => bad(Error('reader not loaded'));
         document.head.append(s);

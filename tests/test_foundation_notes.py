@@ -24,7 +24,7 @@ class Store:
 class NotesTests(unittest.TestCase):
     def setUp(self):
         self.store = Store()
-        N._attempts.clear()
+        N._tries.forget("local")
 
     def test_private_lock_with_remembered_desktop_device(self):
         with patch.dict(os.environ, {"NOTES_PASSWORD": "only-for-tests"}):

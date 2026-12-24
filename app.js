@@ -2554,7 +2554,6 @@ if ($('runChatEval'))
   };
 
 /* ---- autopilot ---- */
-let aiAvailable = false;
 function paintAuto(on) {
   autoKnown = true;
   autoOn = !!on;
@@ -2799,7 +2798,6 @@ async function pollAuto() {
       paintTimers(d.status?.group_timers || {});
     }
     pollError = '';
-    aiAvailable = !!d.ai;
     liveSnapshot = d.status || null;
     paintAuto(d.on);
     paintFreeAuto(d.summary);

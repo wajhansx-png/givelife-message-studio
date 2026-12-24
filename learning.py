@@ -9,8 +9,8 @@ Everything here is plain data in one dict (`L`), stored with the engine state:
 """
 
 import hashlib, random, time, datetime
+from team_rules import PKT
 
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 WINDOW = 3600  # a donation within an hour of a post is credited to that post
 
 
@@ -23,7 +23,9 @@ def _v(L, variant):
 
 
 def _text_key(text):
-    return hashlib.sha1(" ".join(str(text).split()).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(
+        " ".join(str(text).split()).encode("utf-8"), usedforsecurity=False
+    ).hexdigest()[:16]
 
 
 def record_post(L, variant, ts=None, text=None):

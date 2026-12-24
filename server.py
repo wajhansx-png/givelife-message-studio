@@ -1,29 +1,89 @@
-import sys
-import hot_sync
-import ops
-from http_runtime import BoundedHTTPServer
-import caption_facts, case_plan, message_rules, team_rules
-import json, subprocess, urllib.request, urllib.parse, threading, time, uuid, datetime, math, re, secrets, os, base64, hashlib, gzip
-from pathlib import Path
-from http.server import ThreadingHTTPServer as ThreadingHTTPServer, BaseHTTPRequestHandler
-from persist import configured_store, atomic_write
-import manual_commands
-import dm_composer, reply_setup
-import ai_call
+"""The app server: pages, sending through the WhatsApp gateway, the automatic parts and the chat assistant."""
 
-DM_DAILY_CAP = 0  # 0 = no daily DM limit (old 40 ceiling removed)
-DM_MIN_GAP = 0  # 0 = no server-side minimum; the gap the owner picks for a batch is what is used
-import dm_templates
-from state_shapes import mapping, memories, history as valid_history
+import base64
+import contextlib
+import contextvars
+import datetime
+import difflib
+import gzip
+import hashlib
+import ipaddress
+import json
+import math
+import os
+import random
+import re
+import secrets
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+import uuid
+from functools import wraps
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as ThreadingHTTPServer
+from pathlib import Path
+
+import ai_call
+import assistant
+import auto_controls as auto_control_rows
+import autopilot
+import backups
+import batch_media
+import caption_facts
+import case_plan
+import case_run
+import case_setup
+import chat_eval
 import chat_policy
-import timed_tasks
+import conversation_insights
+import dm_composer
+import dm_templates
+import dm_variants
+import donor_integration
 import draft_flow
 import draft_workflow
-from chat_memory import Knowledge, safe_text
-from functools import wraps
-from message_library import library_for
+import giki_line
+import group_extras
+import hot_sync
+import learning
+import manual_commands
+import message_rules
+import message_styles
+import money_proof
+import notes_store
+import ops
+import poster_set
+import receipts
+import reply_setup
+import rules
+import style_fix
+import task_intent
+import team_rules
+import timed_tasks
+import wa_lines
+import wa_login
 from case_writer import CaseWriter
+from chat_memory import Knowledge, safe_text
 from delivery_locks import DeviceLocks
+from donor_thanks import personalize_thanks
+from focus_bank import FocusBank, VersionsPaused
+from group_delivery import summarize
+from group_finder import Conflict
+from group_finder_integration import GroupFinder
+from group_research import ResearchError
+from guess_limit import GuessLimit
+from http_runtime import BoundedHTTPServer
+from message_library import library_for
+from persist import atomic_write, configured_store
+from state_shapes import history as valid_history, mapping, memories
+from team_rules import PKT
+
+APP = sys.modules[__name__]  # this server, for the parts that work with it
+DM_DAILY_CAP = 0  # 0 = no daily DM limit (old 40 ceiling removed)
+DM_MIN_GAP = 0  # 0 = no server-side minimum; the gap the owner picks for a batch is what is used
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DATA_DIR", "/data/studio"))
@@ -31,7 +91,6 @@ DATA.mkdir(parents=True, exist_ok=True)
 DRAFT = DATA / "drafts.json"
 DEVICE = os.environ.get("WHATSAPP_DEVICE_ID", "")
 GOWA_URL = os.environ.get("GOWA_URL", "http://127.0.0.1:3000").rstrip("/")
-import contextlib, contextvars, wa_lines, wa_login
 
 _LINE = contextvars.ContextVar("wa_line", default="")
 _LOCKED_ROUTE = contextvars.ContextVar("locked_send_route", default=None)
@@ -59,8 +118,6 @@ class send_route:
         if line:
             self.tokens.append((_LINE, _LINE.set(line)))
             if line.startswith("giki") and self.body.get("target") == "phone":
-                import giki_line
-
                 if giki_line.is_test_phone(self.body.get("phone")):
                     self.tokens.append((_DM_TO_GROUP, _DM_TO_GROUP.set(True)))
         return self
@@ -478,7 +535,7 @@ def scan_messages(jid, fresh=False):
 def custom_recipient(body):
     target = str(body.get("target", ""))
     if target == "test":
-        return "120363431210327603@g.us", True
+        return TEST_GROUP_JID, True
     if target in GROUPS:
         return GROUPS[target][1], True
     if target != "phone":
@@ -617,7 +674,7 @@ def _send_custom(body):
             "volunteer_manual",
         )
     ):
-        message = caption_facts.current(sys.modules[__name__], message)
+        message = caption_facts.current(APP, message)
         body = {**body, "message": message}
     if not isinstance(message, str):
         raise ValueError("Message must be text.")
@@ -666,8 +723,6 @@ def _send_custom(body):
         if str(body.get("line") or "").startswith(
             "giki"
         ):  # the Giki lists: "Asad Bhai" / "Areeba Sister", or no name at all
-            import giki_line
-
             message = giki_line.fill_name(message, body.get("name"))
         else:
             message = message.replace("{name}", str(body.get("name") or "").strip() or "friend")
@@ -678,7 +733,7 @@ def _send_custom(body):
     if (
         not is_group and body.get("kind") != "donation_receipt"
     ):  # a receipt is not a message to reuse
-        library_for(sys.modules[__name__]).record("dm", message, source="prepared_dm")
+        library_for(APP).record("dm", message, source="prepared_dm")
     if not STORE:
         raise ValueError("Persistent send records are unavailable. Try again later.")
     manual = body.get("kind") in ("donor_manual", "team_msg", "owner_text", "donation_receipt")
@@ -1085,8 +1140,6 @@ def dm_selection(new):
         raw = [0]
     index = raw[0] % dm_templates.COUNT
     if new:
-        import random
-
         old = index
         if (
             dm_templates.COUNT > 1
@@ -1192,7 +1245,7 @@ def refresh_saved_counts():
             ]
             texts += [bank[f] for f in ("origin", "base") if isinstance(bank.get(f), str)]
         if any(fix(t) != t for t in texts):
-            caption_facts.transform_banks(sys.modules[__name__], fix)
+            caption_facts.transform_banks(APP, fix)
 
 
 def save_draft(key, text):
@@ -1207,16 +1260,13 @@ def save_draft(key, text):
                 "This case is completed. A saved caption cannot request new donations or show Rs. 0 LEFT. Use a completion or thank-you message instead. Nothing was saved."
             )
         draft = read_drafts()
-        library_for(sys.modules[__name__]).record(key, text, source="saved_draft")
+        library_for(APP).record(key, text, source="saved_draft")
         draft[key] = text
         atomic_write(DRAFT, json.dumps(draft, ensure_ascii=False))
         persist_file("drafts", DRAFT)
 
 
 _FOCUS_BANK = None
-
-
-from focus_bank import VersionsPaused
 
 
 _SINGLETON_LOCK = threading.RLock()  # two threads must never build two copies of a send registry
@@ -1227,9 +1277,7 @@ def focus_bank():
     if _FOCUS_BANK is None:
         with _SINGLETON_LOCK:
             if _FOCUS_BANK is None:
-                from focus_bank import FocusBank
-
-                _FOCUS_BANK = FocusBank(sys.modules[__name__])
+                _FOCUS_BANK = FocusBank(APP)
     return _FOCUS_BANK
 
 
@@ -1266,7 +1314,7 @@ def next_message():
         if not items:
             return get_message("group")["text"]
         # same amount refresh as a real send, so the preview never shows an old balance
-        text = caption_facts.current(sys.modules[__name__], items[int(time.time()) % len(items)])
+        text = caption_facts.current(APP, items[int(time.time()) % len(items)])
         save_draft("group", text)
         return text
     with LOCK:
@@ -1296,7 +1344,7 @@ def regenerate_drafts(left, case_name=None):
         draft["group"] = build_group(variant(False), left, case_name)
         draft["dm"] = build_dm(dm_selection(False), left, case_name)
         for kind in ("group", "dm"):
-            library_for(sys.modules[__name__]).record(kind, draft[kind], source="case_template")
+            library_for(APP).record(kind, draft[kind], source="case_template")
         atomic_write(DRAFT, json.dumps(draft, ensure_ascii=False))
         persist_file("drafts", DRAFT)
 
@@ -1349,7 +1397,7 @@ def set_left(left):
         save_draft("dm", d)
         if int(left) > 0:
             caption_facts.transform_banks(
-                sys.modules[__name__], lambda text: draft_workflow.update_amount(text, old, left)
+                APP, lambda text: draft_workflow.update_amount(text, old, left)
             )
         if custom:
             task.commit(custom, g if custom == "group" else d)
@@ -1388,8 +1436,6 @@ def poster_media(use="group"):
 def _refuse_video_poster(use, profile):
     """Before anybody is marked as contacted: when the Poster picture must carry the text but the saved Poster is an
     older video, stop with a clear message (nothing is sent, nobody is marked)."""
-    import group_extras
-
     if STORE and group_extras.lead(STORE, profile):
         return  # the case video carries the text; the poster picture is not used first
     if poster_file_kind(use) == "video":
@@ -1455,16 +1501,12 @@ def post_media(jid, cap, path):
 
 def batch_media_path(ident):
     """The file of a saved attachment (an added poster), ready to send. ValueError when it is gone."""
-    import batch_media
-
     return batch_media.load(STORE, ident, ATT)[0]
 
 
 def _send_proof(jid, mark=True):
     """Send the money proof this group gets next (money_proof.due), if any. Marked sent only when WhatsApp confirms;
     an unclear answer is never sent twice. Never stops the post it rides on. Returns the code, or None."""
-    import money_proof
-
     if not STORE:
         return None
     try:
@@ -1496,8 +1538,6 @@ def _send_proof(jid, mark=True):
 @serialized_send
 def send_proof_test():
     """Test: the next money proof and its caption go to the test group only."""
-    import money_proof
-
     proof = money_proof.due(STORE, TEST_GROUP_JID, read_left()) if STORE else None
     if not proof:
         return {"code": "ERROR", "message": "No proof to test now."}
@@ -1512,8 +1552,6 @@ def send_proof_test():
 def send_proof_now():
     """The owner tapped Send now on the Pictures page: the next money proof and its caption go to the main group
     now, once. Marked sent only when WhatsApp confirms; an unclear answer is never sent twice."""
-    import money_proof
-
     check_hold()
     check_stop()
     jid = GROUPS["main"][1]
@@ -1533,8 +1571,6 @@ def send_proof_now():
 
 @serialized_send
 def send_batch_attachment(jid, caption, ident):
-    import batch_media
-
     path, mime = batch_media.load(STORE, ident, ATT)
     field = "video" if mime == "video/mp4" else "image" if mime.startswith("image/") else "file"
     cap = ATT / ("caption-" + uuid.uuid4().hex + ".txt")
@@ -1586,8 +1622,6 @@ def pdf_title():
 
 def dm_extras_check(pdf, video):
     """A ticked PDF / video must exist: say so plainly instead of silently sending without it."""
-    import group_extras
-
     for flag, kind in ((pdf, "pdf"), (video, "video")):
         if flag is True and not group_extras.saved(STORE, kind):
             raise ValueError(
@@ -1597,8 +1631,6 @@ def dm_extras_check(pdf, video):
 
 def send_dm_extra(jid, is_group, kind, file_id=None):
     """One DM attachment (the case's PDF or video, saved in the Poster dialog). DMs only; never for a closed case."""
-    import group_extras
-
     if is_group or kind not in group_extras.KINDS:
         raise ValueError("Choose the PDF or the video for a DM.")
     if read_left() <= 0:
@@ -1638,8 +1670,6 @@ def files_note(files):
 def dm_ticks(pdf=None, video=None):
     """The PDF / video ticks for DMs: what the screen sends when it says (True / False), else the DM ticks saved on the
     server (Donors saves them there when the owner ticks, so Auto, the chat and the Report start with the same choice)."""
-    import group_extras
-
     saved = group_extras.setup(STORE, "dm")
     return {
         "pdf": pdf if isinstance(pdf, bool) else bool(saved.get("pdf")),
@@ -1672,8 +1702,6 @@ def send_dm_test_files(jid, pdf=None, video=None):
 def send_group_extras(jid, items=None):
     """After a group's opening message, send the remaining selected attachments in order.
     Never retried: if one is not confirmed, the next one is not sent and the owner is told to check WhatsApp."""
-    import group_extras
-
     out = []
     for kind, ident in group_extras.to_send(STORE) if items is None else items:
         try:
@@ -1728,9 +1756,6 @@ def send_image(jid, caption, check_gap=False, _retry=True):
                     "message": f"Posted recently. Try in {math.ceil((900 - age) / 60)} min.",
                 }
     check_stop()
-    import group_extras
-    import poster_set
-
     to_group = (
         str(jid).endswith("@g.us") and not _DM_TO_GROUP.get()
     )  # a test person's DM keeps the DM rules
@@ -2036,27 +2061,21 @@ def _group_attempt(job, jid, outgoing):
 
 def sending_hours():
     """The name of the saved sending hours, or None when none were chosen."""
-    from case_run import HOURS, SETTINGS
-
-    settings = STORE.get(SETTINGS) if STORE else None
+    settings = STORE.get(case_run.SETTINGS) if STORE else None
     hours = settings.get("hours") if isinstance(settings, dict) else None
-    return hours if hours in HOURS else None
+    return hours if hours in case_run.HOURS else None
 
 
 def sending_opens(at=None):
     """Use the saved Case sending hours for automated outreach across the studio."""
-    from case_run import sending_opens as next_open
-
     hours = sending_hours()
-    return next_open(hours, time.time() if at is None else at) if hours else None
+    return case_run.sending_opens(hours, time.time() if at is None else at) if hours else None
 
 
 def sending_windows():
     """[[start, end], …] in minutes after midnight, Pakistan time; None = any time."""
-    from case_run import HOURS
-
     hours = sending_hours()
-    return [list(w) for w in HOURS[hours]] if hours else None
+    return [list(w) for w in case_run.HOURS[hours]] if hours else None
 
 
 def run_job(job_id, keys, caption, queue=False):
@@ -2069,9 +2088,7 @@ def run_job(job_id, keys, caption, queue=False):
             outgoing = job.get("captions", [caption] * len(keys))[index]
             if event.is_set() or on_hold():
                 break
-            name, jid = (
-                ("Givelife test", "120363431210327603@g.us") if key == "test" else GROUPS[key]
-            )
+            name, jid = ("Givelife test", TEST_GROUP_JID) if key == "test" else GROUPS[key]
             remaining_gap = (
                 max(0, 60 - (time.monotonic() - last_send)) if last_send is not None else 0
             )
@@ -2098,7 +2115,7 @@ def run_job(job_id, keys, caption, queue=False):
                         break
                     job.update(message="Sending to " + name, next_send_at=None, next_target=key)
                     save_job(job_id)
-                    current_caption = caption_facts.current(sys.modules[__name__], outgoing)
+                    current_caption = caption_facts.current(APP, outgoing)
                     OWNER_GUARD.cancel_event = event
                     try:
                         started_at = time.monotonic()
@@ -2127,7 +2144,7 @@ def run_job(job_id, keys, caption, queue=False):
         if sent and job.get("manual"):
             # Owner-sent and scheduled group posts teach too (Auto posts are recorded by the engine).
             try:
-                learning_mod.record_text(ENGINE.L, caption)
+                learning.record_text(ENGINE.L, caption)
             except Exception:
                 pass
         if (
@@ -2138,8 +2155,6 @@ def run_job(job_id, keys, caption, queue=False):
             and read_drafts().get("group") == caption
         ):
             job["next_caption"] = next_message()
-        from group_delivery import summarize
-
         job["message"] = (
             (job.get("cancel_reason", "Stopped by owner.") + " ")
             if event.is_set() or on_hold()
@@ -2158,8 +2173,6 @@ def run_job(job_id, keys, caption, queue=False):
             quiet=bool(job.get("manual")),
         )
     except Exception as exc:
-        from group_delivery import summarize
-
         detail = (
             " Reason: " + safe_text(str(exc), 180)
             if isinstance(exc, ValueError)
@@ -2172,8 +2185,6 @@ def run_job(job_id, keys, caption, queue=False):
             if ACTIVE == job_id:
                 ACTIVE = None
 
-
-import assistant
 
 MEMORY = DATA / "memory.json"
 AUTO = DATA / "autopilot.json"
@@ -2681,8 +2692,6 @@ def find_data(query):
             if all(w in hay or w in norm for w in words) or q in hay:
                 found[n["id"]] = n
     if not found and pool:
-        import difflib
-
         for jid, n in pool.items():
             if difflib.SequenceMatcher(None, q, n["name"].lower()).ratio() >= 0.62:
                 found[jid] = n
@@ -2723,9 +2732,9 @@ def send_free(to, text, with_picture, literal=False):
     if key:
         if key in ("all", "free"):
             raise ValueError("Use the group appeal action for a broadcast.")
-        target = "120363431210327603@g.us" if key == "test" else GROUPS[key][1]
+        target = TEST_GROUP_JID if key == "test" else GROUPS[key][1]
     elif to.endswith("@g.us"):
-        if to not in [v[1] for v in GROUPS.values()] and to != "120363431210327603@g.us":
+        if to not in [v[1] for v in GROUPS.values()] and to != TEST_GROUP_JID:
             raise ValueError("That group is not one of the foundation groups.")
         target = to
     elif to.endswith("@s.whatsapp.net"):
@@ -2814,9 +2823,7 @@ def send_scheduled(target, text):
 
 
 def rule_from_text(text):
-    import rules as R
-
-    rule, msg = R.parse(text)
+    rule, msg = rules.parse(text)
     return rule, msg
 
 
@@ -3048,9 +3055,6 @@ CHAT_IMAGE = {}
 def shrink_saved_media():
     """Once after a start: the case files already saved (sent on every message) are made smaller, one at a time,
     a minute after start so sending and the page come first. Files already done are skipped at once."""
-    import batch_media
-    import group_extras
-
     time.sleep(60)
     try:
         ids = [
@@ -3174,8 +3178,6 @@ def base_chat_callbacks():
     }
 
 
-import autopilot, learning as learning_mod, random as _random
-
 OWNER_PHONE = os.environ.get("OWNER_PHONE", "923205069925")
 TEST_DM_PHONE = os.environ.get("TEST_DM_PHONE", "923097458815")  # Test DMs go to this number
 
@@ -3216,8 +3218,6 @@ TEST_GROUP_JID = "120363431210327603@g.us"
 def send_thanks_test(message, media):
     """The Thank donors update, exactly as a donor would get it, sent ONLY to the GiveLife test group
     ({name} becomes "Test Bhai"). It never reaches a donor and changes no donor record."""
-    from donor_thanks import personalize_thanks
-
     check_hold()
     send_lock = _send_lock()
     if not send_lock.acquire(blocking=False):
@@ -3291,7 +3291,7 @@ def dashboard_send_times():
         else None
         for key, jid in {
             **{k: v[1] for k, v in GROUPS.items()},
-            "test": "120363431210327603@g.us",
+            "test": TEST_GROUP_JID,
         }.items()
         for stamp in [saved.get(jid)]
     }
@@ -3454,8 +3454,6 @@ def send_giki_test(case, share, pdf=False, video=False, line="giki"):
     """The Giki DM as one person gets it: the case with the poster, the PDF / video that are on, then the share
     message. It goes only to your own WhatsApp (never to anyone in the list), from the Giki WhatsApp, marked TEST.
     If the case or the share message is missing, the other one is still sent."""
-    import group_extras
-
     case, share = str(case or "").strip(), str(share or "").strip()
     if not case and not share:
         raise ValueError(
@@ -3617,7 +3615,9 @@ def media_tag(path):
     if not tag:
         if len(_MEDIA_TAGS) > 16:
             _MEDIA_TAGS.clear()
-        tag = _MEDIA_TAGS[key] = hashlib.sha1(path.read_bytes()).hexdigest()[:20]
+        tag = _MEDIA_TAGS[key] = hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest()[
+            :20
+        ]
     return tag
 
 
@@ -3637,7 +3637,7 @@ def save_poster_preview(raw, data_url):
         STORE.put(
             "poster_preview",
             {
-                "tag": hashlib.sha1(raw).hexdigest()[:20],
+                "tag": hashlib.sha1(raw, usedforsecurity=False).hexdigest()[:20],
                 "b64": base64.b64encode(small).decode() if small else "",
             },
         )
@@ -3660,8 +3660,6 @@ def poster_preview(tag):
 
 def save_upload(data_url, use, preview=None):
     if use == "bulk":
-        import batch_media
-
         ident = batch_media.save(STORE, data_url)
         batch_media.shrink_later(
             STORE, ident, ATT
@@ -3771,8 +3769,6 @@ OPTION_LINE = re.compile(
 def normal_donation_line(text, normal, left):
     """For a donor with a usual amount: first 'Just N people donating Rs. <usual> will save him', then the shared
     2,000 line follows as 'OR … as well'. Any option line with the same amount as the usual one is dropped."""
-    import math
-
     lines = text.split("\n")
     first = None
     for index, line in enumerate(lines):
@@ -3846,7 +3842,7 @@ def dm_campaign(people, gap, image, vary, message, start_after, rest_every, rest
                 dm_text(name, p["tier"])
                 if p.get("tier")
                 else (
-                    build_dm([_random.randrange(dm_templates.COUNT)], read_left())
+                    build_dm([random.randrange(dm_templates.COUNT)], read_left())
                     if (vary or not message)
                     else message
                 )
@@ -3872,7 +3868,7 @@ def dm_campaign(people, gap, image, vary, message, start_after, rest_every, rest
             note_dm(phone)
             c["log"].append(f"✓ {(name + ' ') if name else ''}{gender} …{phone[-4:]}")
             if i < len(people) - 1:
-                wait = _random.uniform(max(gap, 180), max(gap, 420))
+                wait = random.uniform(max(gap, 180), max(gap, 420))
                 if rest_every and c["sent"] % rest_every == 0:
                     wait = max(wait, rest_minutes * 60)
                     c["log"].append(f"Resting {rest_minutes} min after {c['sent']} messages")
@@ -4219,27 +4215,14 @@ def dm_batch_now(kind, count=10, group="main"):
             scope="all", gap_seconds=60, limit=max(1, min(1000, int(count)))
         )["reply"]
     count = max(1, min(int(count or 10), 50))
-    if kind == "donors":
-        pairs = donor_contacts() + learning_mod.repeat_donors(ENGINE.L)
-        pairs = list({p: (p, n) for p, n in pairs}.values())
-        label = "existing donors"
-        tier = "repeat"
-        if not pairs:
-            return 'I found no contacts saved with "donor" in the name yet. Save donors like "Ali Donor" in your phone, or send me a list of numbers.'
-    else:
-        if group not in GROUPS:
-            raise ValueError("Unknown group.")
-        pairs = group_members(group)
-        _random.shuffle(pairs)
-        label = "members of " + GROUPS[group][0]
-        tier = "member"
-        if not pairs:
-            return (
-                "I could not read the members of "
-                + GROUPS[group][0]
-                + ". Check the linked WhatsApp number is in that group."
-            )
-    people = _batch_people(pairs, tier, count)
+    if group not in GROUPS:
+        raise ValueError("Unknown group.")
+    pairs = group_members(group)
+    random.shuffle(pairs)
+    label = "members of " + GROUPS[group][0]
+    if not pairs:
+        return f"I could not read the {label}. Check the linked WhatsApp number is in that group."
+    people = _batch_people(pairs, "member", count)
     if not people:
         return f"Everyone I found in {label} was already messaged recently or asked not to be."
     msg = start_campaign(
@@ -4274,13 +4257,13 @@ def outreach(caps):
             picked.append((phone, name, tier))
             n += 1
 
-    add("repeat", learning_mod.repeat_donors(ENGINE.L))
+    add("repeat", learning.repeat_donors(ENGINE.L))
     members = group_members()
-    _random.shuffle(members)
+    random.shuffle(members)
     add("donor", donor_contacts())
     add("member", [(p, n) for p, n in members if not DONOR_WORD.search(n)])
     chats = recent_chats()
-    _random.shuffle(chats)
+    random.shuffle(chats)
     add("saved", chats)
     return picked
 
@@ -4382,9 +4365,7 @@ def auto_controls():
     global AUTO_CONTROLS
     with _AUTO_CONTROLS_LOCK:
         if AUTO_CONTROLS is None:
-            import auto_controls as module
-
-            AUTO_CONTROLS = module.AutoControls(sys.modules[__name__])
+            AUTO_CONTROLS = auto_control_rows.AutoControls(APP)
         return AUTO_CONTROLS
 
 
@@ -4392,20 +4373,20 @@ MSTYLE_LOCK = threading.BoundedSemaphore(3)  # after Back the next tool starts a
 MSTYLE_MEMORY = {}
 
 
+_CASE_WRITER = None
+
+
 def case_writer():
+    global _CASE_WRITER
     with _SINGLETON_LOCK:
-        value = getattr(sys.modules[__name__], "_CASE_WRITER", None)
-        if value is None:
-            value = CaseWriter(sys.modules[__name__])
-            sys.modules[__name__]._CASE_WRITER = value
-        return value
+        if _CASE_WRITER is None:
+            _CASE_WRITER = CaseWriter(APP)
+        return _CASE_WRITER
 
 
 def message_style(body, left=None):
     """One of the four editor buttons (or "new": the same message in new words): write a new message from the live case,
     never sending anything. `left`: the money of a case that is not open yet (case setup)."""
-    import message_styles
-
     style = body.get("style")
     kind = "dm" if body.get("kind") == "dm" else "group"
     if style not in message_styles.STYLES and not (style == "new" and body.get("current")):
@@ -4427,8 +4408,6 @@ def message_style(body, left=None):
             # A message is on screen: every button works on THAT message (never a different one).
             # English = it in easy English; Urdu + English = Urdu first line, easy English after; Trigger = it,
             # much stronger, in its own language. Same lines, facts, verse and payment.
-            import dm_variants
-
             mode = (
                 "stronger"
                 if style in message_styles.TRIGGER
@@ -4467,7 +4446,7 @@ def message_style(body, left=None):
                     "Verified case facts: " + json.dumps(plan["facts"], ensure_ascii=False)
                 )
             facts += [t for t in (current, group, dm) if t.strip()]
-        archive = library_for(sys.modules[__name__])
+        archive = library_for(APP)
         examples = archive.examples(kind, exclude=current) or focus_bank().owner_style(
             exclude=current
         )
@@ -4520,8 +4499,6 @@ def message_style(body, left=None):
 def style_fix_message(body):
     """Style fix: the same words in the owner's structure (bold, italic, amount, help line, payment). Nothing is
     saved or sent here; the editor shows the result as an unsaved draft."""
-    import style_fix
-
     text = body.get("text")
     if not isinstance(text, str) or not text.strip():
         raise ValueError("There is no message to fix. Write or open a message first.")
@@ -4674,7 +4651,7 @@ ENGINE = autopilot.Engine(
         "plan_apply": plan_apply,
         "alert_jids": alert_jids,
         "case_name": lambda: active_case_name(),
-        "caption_now": lambda text: caption_facts.current(sys.modules[__name__], text),
+        "caption_now": lambda text: caption_facts.current(APP, text),
         "enabled": auto_on,
         "read_left": read_left,
         "wa_ok": wa_ok,
@@ -4734,24 +4711,22 @@ ENGINE = autopilot.Engine(
         "outreach": outreach,
     }
 )
-__import__("dm_variants").OWNER_STYLE = lambda: focus_bank().owner_style(
-    get_message("group")["text"]
+dm_variants.OWNER_STYLE = lambda: focus_bank().owner_style(get_message("group")["text"])
+dm_variants.RECORD = lambda text, quality, kind="message": library_for(APP).record(
+    kind, text, source="ai_rewrite", quality=quality
 )
-__import__("dm_variants").RECORD = lambda text, quality, kind="message": library_for(
-    sys.modules[__name__]
-).record(kind, text, source="ai_rewrite", quality=quality)
-__import__("dm_variants").CORRECTIONS = lambda: [m.get("rule", "") for m in mem_get()][-15:]
+dm_variants.CORRECTIONS = lambda: [m.get("rule", "") for m in mem_get()][-15:]
 # DM versions get the same taste review as the Group versions (owner's examples + corrections, no new facts).
-__import__("dm_variants").REVIEW = lambda source, versions: __import__("quality").review(
+dm_variants.REVIEW = lambda source, versions: __import__("quality").review(
     __import__("ai_call").chat,
     source,
     versions,
-    __import__("dm_variants").OWNER_STYLE() or [],
-    __import__("dm_variants").CORRECTIONS() or [],
+    dm_variants.OWNER_STYLE() or [],
+    dm_variants.CORRECTIONS() or [],
 )
-__import__("dm_variants").PROVEN = lambda: (
-    (learning_mod.proven_texts(ENGINE.L, 1) + donors().book.proven_dm_texts(1))
-    or learning_mod.proven_texts(ENGINE.L)
+dm_variants.PROVEN = lambda: (
+    (learning.proven_texts(ENGINE.L, 1) + donors().book.proven_dm_texts(1))
+    or learning.proven_texts(ENGINE.L)
 )
 
 
@@ -5034,7 +5009,7 @@ def delete_last_group(target=None):
     )
     if key not in GROUPS and key != "test":
         raise ValueError("Which group? Name the group whose last sent message should be deleted.")
-    jid = "120363431210327603@g.us" if key == "test" else GROUPS[key][1]
+    jid = TEST_GROUP_JID if key == "test" else GROUPS[key][1]
     with _wire_lock():
         check_hold()
         gateway, selected_device = GOWA_URL, device()
@@ -5474,7 +5449,7 @@ def chat_callbacks(
                 keys.update(LAST_MANUAL.get("targets", []))
             else:
                 keys.update(k for k, v in GROUPS.items() if v[1] == LAST_MANUAL.get("to"))
-            if LAST_MANUAL.get("to") == "120363431210327603@g.us":
+            if LAST_MANUAL.get("to") == TEST_GROUP_JID:
                 keys.add("test")
         # A contact lookup cannot re-authorize a group explicitly excluded by the owner.
         if not manual_commands.groups(chat_policy.owner_text(prompt)):
@@ -5619,8 +5594,6 @@ def chat_callbacks(
                         "That group setting is outside the groups named in your instruction."
                     )
                 if name == "set_group_pace":
-                    import rules
-
                     expected = rules.pace_rules(owner["text"])
                     single, _ = rules.parse(owner["text"])
                     if not expected and single and single.get("kind") == "gap":
@@ -5737,8 +5710,6 @@ def chat_callbacks(
                         )
                     )
                     target = resolve_person(args.get("to", ""))
-                    import task_intent
-
                     quoted_steps = task_intent.quoted_sends(prompt)
                     if len(quoted_steps) > 1:
                         # Each contact gets the exact text from THEIR clause, never the first
@@ -5960,8 +5931,6 @@ def assistant_task(body):
             if hist and hist[-1]["who"] == "you" and hist[-1]["text"].strip() == text.strip():
                 hist = hist[:-1]
             preferences = mem_get()
-            import conversation_insights
-
             review_data = {}
             if conversation_insights.wants_review(text):
                 # Entire available saved OWNER history (including older turns outside the
@@ -5999,8 +5968,6 @@ def assistant_task(body):
                     },
                 }
             else:
-                import task_intent
-
                 retrieval_query = task_intent.retrieval_query(
                     text,
                     hist,
@@ -6189,8 +6156,6 @@ def team_chat(text):
         raw,
     ) and not re.match(r"(?i)^task\s+#?\d", raw):
         return None
-    import chat_policy
-
     try:
         return donors().team.command(raw, chat_policy.owner_text(raw).strip())
     except ValueError as e:
@@ -6201,8 +6166,6 @@ def execute_manual_command(text, request_id=None, message_kind="group"):
     global OWNER_REVISION
     # Do not let a one-action fast-path silently swallow half a compound request.
     # The full owner instruction goes to the tool agent; historical data cannot authorize it.
-    import task_intent
-
     if task_intent.compound(text):
         return {"handled": False}
     team_result = team_chat(text)
@@ -6231,8 +6194,6 @@ def execute_manual_command(text, request_id=None, message_kind="group"):
     timed = timed_chat_command(text, request_id)
     if timed is not None:
         return {"handled": True, "reply": timed}
-    import rules
-
     literal_plan = manual_commands.parse(text) or {}
     pace = [] if literal_plan.get("kind") == "text" else rules.pace_rules(text)
     rule, description = (None, "") if literal_plan.get("kind") == "text" else rules.parse(text)
@@ -6439,7 +6400,7 @@ def manual_command(text, request_id=None, message_kind="group"):
         if janazah_time:
             return {
                 "handled": True,
-                "reply": caption_facts.set_time(sys.modules[__name__], janazah_time),
+                "reply": caption_facts.set_time(APP, janazah_time),
             }
         if draft_flow.preview_request(text):
             return execute_manual_command(text, request_id, message_kind)
@@ -6641,8 +6602,6 @@ def group_research():
     global GROUP_RESEARCH
     with LOCK:
         if GROUP_RESEARCH is None or GROUP_RESEARCH.store is not STORE:
-            from group_finder_integration import GroupFinder
-
             GROUP_RESEARCH = GroupFinder(__import__(__name__))
         return GROUP_RESEARCH
 
@@ -6664,10 +6623,399 @@ def donors():
     if DONORS is None or DONORS.book.store is not STORE:
         with _SINGLETON_LOCK:  # one registry only, or two could each send the same donor
             if DONORS is None or DONORS.book.store is not STORE:
-                import donor_integration, sys
-
-                DONORS = donor_integration.DonorIntegration(sys.modules[__name__])
+                DONORS = donor_integration.DonorIntegration(APP)
     return DONORS
+
+
+WRONG_KEYS = GuessLimit(tries=30)
+
+
+def not_a_number(word):
+    """NaN and Infinity are no JSON; an amount or a time made of them would break every sum after it."""
+    raise ValueError(word + " is not a number.")
+
+
+# ---------- the web addresses ----------
+# What a page needs before anybody is signed in. Everything else asks for the access key first.
+APP_FILES = (
+    "app-update.js app.js auto-controls.css case-plan.css case-plan.js case-run.js case-setup.css case-setup.js "
+    "case-writer.css case-writer.js comfort.css comfort.js compact-nav.css compact-nav.js connection.js "
+    "donor-thanks.css donor-thanks.js donors.css donors.js focus-editor.css focus-editor.js format-toolbar.css "
+    "format-toolbar.js format.js giki.css giki.js group-finder.css group-finder.js money-proof.js new-ui.css "
+    "new-ui.js notes.css notes.js receipts.css receipts.js replies.js responsive.css studio.css"
+).split()
+# Written with .UI2 where every rule needs the same strong prefix; expanded when the file is served.
+PREFIXED = {"case-setup.css", "giki.css", "new-ui.css", "receipts.css"}
+PUBLIC_PAGES = {
+    "/": "page_app",
+    "/new": "page_app",
+    "/new/": "page_app",
+    "/old": "page_old",
+    "/new/group-finder": "page_new_group_finder",
+    "/group-finder": "page_plain",
+    "/case-plan": "page_plain",
+    "/health": "page_health",
+    **{page + slash: "page_giki" for page in GIKI_PAGES for slash in ("", "/")},
+}
+PUBLIC_FILES = {
+    **{"/" + name: "file_app" for name in APP_FILES},
+    **dict.fromkeys(SITE_ICONS, "file_icon"),
+    **dict.fromkeys(RECEIPT_FONTS, "file_font"),
+}
+PUBLIC = {**PUBLIC_PAGES, **PUBLIC_FILES}
+
+ROUTES = {"GET": {}, "POST": {}}
+# Reading or logging: these do not count as a new order of the owner (serialized_send).
+NO_ORDER = {
+    "/chat-log",
+    "/assistant",
+    "/command",
+    "/feedback",
+    "/knowledge",
+    "/assistant-evaluate",
+    "/donors",
+    "/volunteers",
+    "/giki/volunteers",
+    "/giki/wa",
+    "/giki2/volunteers",
+    "/giki2/wa",
+    "/cases",
+    "/donor-messages",
+    "/donor-delivery",
+    "/donor-send",
+    "/donor-paste",
+    "/api/group-finder",
+    "/api/case-plan",
+    "/case-message",
+    "/donor-thanks",
+}
+WITH_FILES = {"/upload-image", "/group-extras", "/poster-set", "/money-proof"}
+
+
+def route(method, *paths, refuse):
+    """Put a Handler method on its address. An address that ends in "/" gives what follows it as self.tail. What the
+    method returns is the answer. `refuse`: a ValueError is a refusal in words the owner can read, sent with this
+    status; None = a ValueError here is a fault."""
+
+    def keep(handler):
+        for path in paths:
+            ROUTES[method][path] = (handler, refuse)
+        return handler
+
+    return keep
+
+
+def reads(*paths, refuse=None):
+    return route("GET", *paths, refuse=refuse)
+
+
+def does(*paths, refuse=400):
+    return route("POST", *paths, refuse=refuse)
+
+
+def group_keys(key):
+    """The groups behind one choice: all six, the freelance ones, or that single group."""
+    if key not in GROUPS and key not in ("all", "free"):
+        raise ValueError("Unknown group")
+    return list(GROUPS) if key == "all" else FREELANCE if key == "free" else [key]
+
+
+def whole(value, words):
+    """A whole number typed by the owner, or a refusal in plain words."""
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(words) from None
+
+
+def pakistan_clock(at):
+    return datetime.datetime.fromtimestamp(at, PKT).strftime("%d %b, %I:%M %p")
+
+
+def report():
+    """Every resume (donor DMs and groups) and how many people the Reply feature answered."""
+    names = {**{key: group[0] for key, group in GROUPS.items()}, "main": "GiveLife"}
+    resumes = []
+
+    def add(what, at, state):
+        resumes.append({"what": what, "when": pakistan_clock(at), "due": at, "state": state})
+
+    with contextlib.suppress(Exception):  # one unreadable list never hides the others
+        for task in timed_scheduler().tasks:
+            if task.get("action") != "resume":
+                continue
+            keys = set(task.get("targets") or [])
+            what = (
+                "All groups"
+                if keys >= set(GROUPS)
+                else "Freelance groups"
+                if keys == set(FREELANCE)
+                else ", ".join(names.get(k, k) for k in task.get("targets") or [])
+            )
+            add(what, task.get("due", 0), str(task.get("state", "")).title())
+    with contextlib.suppress(Exception):
+        donor = donors().resume_status()
+        if donor.get("due"):
+            add("Donor DMs", donor["due"], str(donor.get("state", "")).title())
+    for done in (STORE.get("resume_log", []) if STORE else []) or []:
+        add(done.get("what", ""), done.get("at", 0), "Done now")
+    resumes.sort(key=lambda r: -r["due"])
+    day = datetime.datetime.now(PKT).date().isoformat()
+    return {
+        "resumes": resumes[:12],
+        "replies": {
+            "today": (ENGINE.s.get("reply_people_by_day") or {}).get(day, 0),
+            "total": ENGINE.s.get("reply_people_total", 0),
+            "on": bool(reply_setup.get(STORE).get("enabled")),
+        },
+    }
+
+
+def start_evaluation(cases):
+    """Run the assistant's own test questions in the background, one run at a time. Nothing is ever sent."""
+    cases = chat_eval.validate_cases(cases)
+    running = next((k for k, v in EVAL_TASKS.items() if not v.get("done")), None)
+    if running:
+        return running
+    ident = uuid.uuid4().hex
+    prune_finished(EVAL_TASKS, 20)
+    task = EVAL_TASKS[ident] = {"done": False, "results": [], "total": len(cases)}
+
+    def evaluate():
+        for key in cases:
+            try:
+                result = chat_eval.run_case(key)
+            except Exception as e:
+                result = {"case": key, "passed": False, "error": str(e)[:160], "sandbox": True}
+            task["results"].append(result)
+        task["done"] = True
+        KNOWLEDGE.trace(
+            {
+                "evaluation": ident,
+                "passed": sum(x["passed"] for x in task["results"]),
+                "total": len(cases),
+                "sandbox": True,
+            }
+        )
+
+    threading.Thread(target=evaluate, daemon=True).start()
+    return ident
+
+
+def add_task(action, keys, when, signature, request_id, **more):
+    """Save one timed task (a send or a resume). Fields: timed_tasks.py."""
+    task = {
+        "action": action,
+        "targets": keys,
+        "due": when.timestamp(),
+        "daily": False,
+        "clock": when.strftime("%H:%M"),
+        "id": uuid.uuid4().hex[:8],
+        "state": "pending",
+        "created": time.time(),
+        "request_id": request_id,
+        "signature": signature + uuid.uuid4().hex,
+        **more,
+    }
+    sched = timed_scheduler()
+    with sched.lock:
+        if (
+            sum(t.get("state") in ("pending", "running", "dispatching") for t in sched.tasks)
+            >= timed_tasks.MAX_TASKS
+        ):
+            raise ValueError("Too many pending schedules. Cancel one first.")
+        if action == "send":  # one timer per group: the newest one counts
+            free_from_timers(sched, keys)
+        sched.tasks.append(task)
+        sched.save()
+    return task
+
+
+def start_group_timer(key, delay, message, request_id):
+    """Send to a group (or all / the freelance ones) `delay` minutes from now."""
+    keys = group_keys(key)
+    delay = whole(delay, "Delay must be 1–1440 minutes.")
+    if not 1 <= delay <= 1440:
+        raise ValueError("Delay must be 1–1440 minutes.")
+    if not (str(message or "").strip() or read_drafts().get("group", "").strip()):
+        raise ValueError("Save a group message first, then schedule.")
+    due = time.time() + delay * 60
+    if sending_opens(due):
+        raise ValueError(
+            "That time is outside your sending hours (Pakistan time). Choose another time."
+        )
+    # No text in the task: the saved message is read when the send is due, so an old amount left never goes out.
+    task = add_task(
+        "send",
+        keys,
+        datetime.datetime.fromtimestamp(due, PKT),
+        "ui-",
+        request_id,
+        text=None,
+        scope=key,
+        delay=delay,
+    )
+    set_timer_pick(key, delay)
+    name = {"all": "all 6 groups", "free": "all 5 freelance groups"}.get(key) or GROUPS[key][0]
+    wait = f"{delay} min" if delay < 60 else "1 hour" if delay == 60 else f"{delay // 60} hr"
+    return {
+        "scheduled": True,
+        "task_id": task["id"],
+        "due_at": task["due"],
+        "timers": group_timers(timed_scheduler()),
+        "picks": timer_picks(),
+        "message": f"Scheduled: send to {name} in {wait}. (Task #{task['id']})",
+    }
+
+
+def cancel_group_timer(ident):
+    sched = timed_scheduler()
+    with sched.lock:
+        task = next((t for t in sched.tasks if t.get("id") == ident and t.get("scope")), None)
+        if not task or task["state"] != "pending":
+            raise ValueError("That timer already ran or was cancelled.")
+        sched.cancel_task(task)
+    set_timer_pick(task["scope"])
+    return {"cancelled": True, "timers": group_timers(sched), "picks": timer_picks()}
+
+
+def resume_groups(which, at, request_id):
+    """Carry on in GiveLife, the freelance groups or all: now, or at a Pakistan time (HH:MM, today or tomorrow)."""
+    if which not in ("main", "free", "all"):
+        raise ValueError("Choose GiveLife, Freelance or All.")
+    keys = group_keys(which)
+    if not at:
+        for key in keys:
+            ENGINE.resume(key)
+        set_hold(False)
+        if not auto_on():
+            set_auto(True)
+        log_resume({"main": "GiveLife", "free": "Freelance groups", "all": "All groups"}[which])
+        when = "now."
+    else:
+        if not re.fullmatch(r"\d{1,2}:\d{2}", at, re.ASCII):
+            raise ValueError("Choose a time like 14:30.")
+        hour, minute = map(int, at.split(":"))
+        if hour > 23 or minute > 59:
+            raise ValueError("Choose a valid time.")
+        now = datetime.datetime.now(PKT)
+        due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if due <= now:
+            due += datetime.timedelta(days=1)
+        add_task("resume", keys, due, "ui-resume-", request_id)
+        when = (
+            "at "
+            + due.strftime("%I:%M %p").lstrip("0")
+            + (" tomorrow" if due.date() > now.date() else "")
+            + " (Pakistan time)."
+        )
+    name = {"main": "GiveLife", "free": "all freelance groups", "all": "all groups"}[which]
+    return {"message": ("Resume " if at else "Resumed ") + name + " " + when}
+
+
+def save_group_and_dm(texts):
+    """The two messages of the main screen, saved as typed."""
+    if any(not isinstance(texts.get(k), str) or len(texts[k]) > 10000 for k in ("group", "dm")):
+        raise ValueError("Both captions must be text, at most 10,000 characters each.")
+    texts = {k: texts[k] for k in ("group", "dm")}
+    with LOCK:
+        before = {k: get_message(k)["text"] for k in texts}
+        work = workflow()
+        active = work.current("group", before["group"])
+        atomic_write(DRAFT, json.dumps(texts, ensure_ascii=False))
+        persist_file("drafts", DRAFT)
+        if active and texts["group"] != before["group"]:
+            work.revise(texts["group"])
+    if STORE:
+        for kind, text in texts.items():
+            if text != before[kind]:
+                focus_bank().save(kind, text)
+
+
+def main_qr():
+    """The picture that links the main WhatsApp, or None."""
+    data = api("/devices/" + DEVICE + "/login")
+    results = mapping(data.get("results"))
+    path = urllib.parse.urlparse(results.get("qr_link", "")).path
+    if not path.startswith("/statics/qrcode/"):
+        return None
+    with urllib.request.urlopen(GOWA_URL + path, timeout=10) as picture:
+        encoded = base64.b64encode(picture.read()).decode()
+    return {"qr": "data:image/png;base64," + encoded, "duration": results.get("qr_duration", 30)}
+
+
+# A test only checks delivery: these refusals of the saved versions do not stop it.
+_TEST_WITHOUT_VERSIONS = (
+    "distinct saved versions",
+    "Could not safely create",
+    "Save a Group message",
+)
+
+
+def send_test(body):
+    """The message on screen (or the next version) to the GiveLife test group, exactly as a real post goes."""
+    caption = str(body["message"])
+    options = workflow().options("group", caption)
+    with _send_lock():
+        check_stop()
+        if body.get("kind") != "dm":  # a DM test sends the DM text itself
+            try:
+                caption = focus_bank().reserve_groups(caption, 1, first=to_test(body))[0]
+            except ValueError as e:
+                if not any(words in str(e) for words in _TEST_WITHOUT_VERSIONS):
+                    raise
+        if read_left() <= 0 and completed_case_appeal(caption):
+            raise ValueError(
+                "Completed case: saved Group version still asks for donations. Nothing sent."
+            )
+        picture = read_left() > 0 and (not options or options.get("poster", True))
+        result = (send_image if picture else send_text)(TEST_GROUP_JID, caption)
+        if not isinstance(result, dict) or result.get("code") != "SUCCESS":
+            return result
+        if not picture:
+            stamp = LAST_LOCAL[TEST_GROUP_JID] = time.time()
+            record_delivery(TEST_GROUP_JID, caption, result)
+            if STORE:
+                _record_last_sent(TEST_GROUP_JID, stamp)
+    if picture:
+        sent = result.get("extras") or []
+        note = files_note(result.get("extras"))
+        fine = all(e.get("code") == "SUCCESS" for e in sent)
+    else:  # a real text-only post sends no files either
+        note = (
+            "Text only is on, so no poster, PDF or video went"
+            if group_extras.to_send(STORE)
+            else ""
+        )
+        fine = not note
+    return {**result, "files_note": note, "files_ok": fine}
+
+
+def new_order():
+    """The owner did something new on a page: an older order that is still being prepared is out of date."""
+    global OWNER_REVISION
+    with LOCK:
+        OWNER_REVISION += 1
+    OWNER_GUARD.revision = OWNER_REVISION
+
+
+def page_sources():
+    """A page is built again when it or any app file changes."""
+    return [ROOT / "index.html", *(ROOT / name for name in APP_FILES)]
+
+
+def add_files(html, sheets, scripts):
+    """Put more app files in the page: the sheets after the others, the scripts at the end."""
+    last = '<link rel="stylesheet" href="/responsive.css" />'
+    links = "".join(f'\n    <link rel="stylesheet" href="/{name}" />' for name in sheets.split())
+    tags = "".join(f'<script src="/{name}"></script>' for name in scripts.split())
+    return html.replace(last, last + links, 1).replace("</body>", tags + "</body>", 1)
+
+
+VIDEO_ICON = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="9" '
+    b'fill="#5c40c9"/><path d="M19 12v24l19-12z" fill="#fff"/></svg>'
+)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -6677,16 +7025,47 @@ class Handler(BaseHTTPRequestHandler):
             "origins": [x for x in os.environ.get("ALLOWED_ORIGINS", "").split(",") if x],
         }
 
+    def client(self):
+        """Who is calling. Behind the server's own proxy: the address the proxy saw (the last one in the list; what a
+        caller writes into that header itself stands before it and is ignored). "" = cannot be told."""
+        peer = self.client_address[0]
+        if not ipaddress.ip_address(peer).is_private:
+            return peer
+        return self.headers.get("X-Forwarded-For", "").rsplit(",", 1)[-1].strip()
+
     def authorized(self):
+        who = self.client()
+        if who and WRONG_KEYS.blocked(who):
+            return False
+        given = self.headers.get("Authorization", "").encode()
         key = self.remote_config().get("key", "")
-        return bool(key) and secrets.compare_digest(
-            self.headers.get("Authorization", ""), "Bearer " + key
+        if key and secrets.compare_digest(given, b"Bearer " + key.encode()):
+            return True
+        if given and who:
+            WRONG_KEYS.claim(who, given)
+        return False
+
+    def refuse(self):
+        if WRONG_KEYS.blocked(self.client()):
+            return self.reply(
+                {"error": "Too many wrong access keys. Wait 10 minutes."},
+                status=429,
+                extra_headers={"Retry-After": "600"},
+            )
+        return self.reply({"error": "Access key required"}, status=401)
+
+    def own_machine(self):
+        """A program on this server itself, not a visitor who came through the proxy."""
+        return self.client_address[0] == "127.0.0.1" and not self.headers.get("X-Forwarded-For")
+
+    def safety(self, page=b""):
+        return ops.security_headers(
+            self.remote_config().get("origins", []),
+            self.headers.get("X-Forwarded-Proto") == "https",
+            page,
         )
 
-    def do_OPTIONS(self):
-        self.reply({})
-
-    def reply(self, data, kind="application/json", status=200, extra_headers=None):
+    def reply(self, data, kind="application/json", status=200, extra_headers=None, page=b""):
         self.response_sent = True
         if not isinstance(data, (str, bytes)):
             data = json.dumps(data, ensure_ascii=False)
@@ -6712,10 +7091,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("X-Content-Type-Options", "nosniff")
-        for name, value in ops.security_headers(
-            self.remote_config().get("origins", []),
-            self.headers.get("X-Forwarded-Proto") == "https",
-        ).items():
+        for name, value in self.safety(page or (payload if kind == "text/html" else b"")).items():
             self.send_header(name, value)
         for name, value in (extra_headers or {}).items():
             self.send_header(name, value)
@@ -6735,7 +7111,7 @@ class Handler(BaseHTTPRequestHandler):
             hit = Handler._STATIC[name] = (
                 key,
                 raw,
-                '"' + hashlib.sha1(raw).hexdigest()[:24] + '"',
+                '"' + hashlib.sha1(raw, usedforsecurity=False).hexdigest()[:24] + '"',
                 gzip.compress(raw, 6),
             )
         return self.send_cached(hit, kind)
@@ -6751,7 +7127,10 @@ class Handler(BaseHTTPRequestHandler):
             raw = (
                 path.read_bytes() + NEW_UI_PREFIX.encode()
             )  # the prefix is written into new-ui.css / giki.css
-            hit = Handler._STATIC["tag:" + name] = (key, hashlib.sha1(raw).hexdigest()[:16])
+            hit = Handler._STATIC["tag:" + name] = (
+                key,
+                hashlib.sha1(raw, usedforsecurity=False).hexdigest()[:16],
+            )
         return hit[1]
 
     _ASSET = re.compile(r'(src|href)="/([\w-]+\.(?:js|css))"')
@@ -6769,94 +7148,6 @@ class Handler(BaseHTTPRequestHandler):
 
         return self._ASSET.sub(one, html)
 
-    @staticmethod
-    def page_sources():
-        """A page is built again when it or any app file changes."""
-        return [
-            ROOT / "index.html",
-            *sorted(p for p in ROOT.iterdir() if p.suffix in (".js", ".css") and p.is_file()),
-        ]
-
-    def reply_new_ui(self):
-        """The app with the new design switched on: the main link ("/") and its old path (/new). index.html is its base
-        page (the previous design that once lived at /old is retired)."""
-
-        def build():
-            html = (ROOT / "index.html").read_text(encoding="utf-8")
-            html = html.replace('<body class="nomsg"', '<body class="nomsg ui2"', 1)
-            html = html.replace(
-                '<link rel="stylesheet" href="/responsive.css" />',
-                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />\n    <link rel="stylesheet" href="/receipts.css" />\n    <link rel="stylesheet" href="/case-setup.css" />',
-                1,
-            )
-            return html.replace(
-                "</body>",
-                '<script src="/new-ui.js"></script><script src="/case-run.js"></script><script src="/case-setup.js"></script><script src="/money-proof.js"></script><script src="/receipts.js"></script></body>',
-                1,
-            )
-
-        return self.reply_built(
-            "/new", self.page_sources(), lambda: self.with_tags(build()), "text/html"
-        )
-
-    def reply_giki_ui(self, page="/giki"):
-        """/giki: the same app, opened straight on the Volunteers screen of the Giki list (its own people, message and
-        WhatsApp). giki.js and giki.css only exist here; every other page is untouched."""
-
-        def build():
-            html = (ROOT / "index.html").read_text(encoding="utf-8")
-            html = html.replace('<body class="nomsg"', '<body class="nomsg ui2 giki"', 1)
-            html = html.replace(
-                "<head>",
-                "<head>\n    <script>window.GIKI_LINE = true; window.GIKI_BASE = "
-                + json.dumps(page)
-                + "; window.GIKI_TITLE = "
-                + json.dumps("Giki 2" if page == "/giki2" else "Giki 1")
-                + ";"
-                " if (!/^#\\/donors\\/volunteers/.test(location.hash))"
-                " history.replaceState(null, '', location.pathname + location.search + '#/donors/volunteers');</script>",
-                1,
-            )
-            html = html.replace(
-                '<link rel="stylesheet" href="/responsive.css" />',
-                '<link rel="stylesheet" href="/responsive.css" />\n    <link rel="stylesheet" href="/new-ui.css" />\n    <link rel="stylesheet" href="/giki.css" />',
-                1,
-            )
-            return html.replace(
-                "</body>",
-                '<script src="/new-ui.js"></script><script src="/giki.js"></script></body>',
-                1,
-            )
-
-        return self.reply_built(
-            page, self.page_sources(), lambda: self.with_tags(build()), "text/html"
-        )
-
-    def reply_new_group_finder(self):
-        """Group finder inside the redesign (/new/group-finder): same page, the new look added. /group-finder is untouched."""
-        html = (ROOT / "group-finder.html").read_text(encoding="utf-8")
-        html = html.replace("<body>", '<body class="ui2 ui2-gf">', 1)
-        html = html.replace(
-            '<link rel="stylesheet" href="/group-finder.css">',
-            '<link rel="stylesheet" href="/group-finder.css"><link rel="stylesheet" href="/new-ui.css">',
-            1,
-        )
-        html = html.replace("</body>", '<script src="/new-ui.js"></script></body>', 1)
-        return self.reply(
-            html.encode("utf-8"), "text/html", extra_headers={"Cache-Control": "no-cache"}
-        )
-
-    def reply_new_ui_css(self):
-        """new-ui.css is written with .UI2 where every rule needs the same strong prefix; expand it here."""
-        return self.reply_built(
-            "/new-ui.css",
-            [ROOT / "new-ui.css"],
-            lambda: (
-                (ROOT / "new-ui.css").read_text(encoding="utf-8").replace(".UI2", NEW_UI_PREFIX)
-            ),
-            "text/css",
-        )
-
     def reply_file(self, name, kind):
         """App files: revalidated every time (ETag, so a new deploy shows at once) and gzipped, so repeat opens are tiny."""
         path = ROOT / name
@@ -6865,7 +7156,7 @@ class Handler(BaseHTTPRequestHandler):
         hit = Handler._STATIC.get(name)
         if not hit or hit[0] != key:
             raw = path.read_bytes()
-            etag = '"' + hashlib.sha1(raw).hexdigest()[:24] + '"'
+            etag = '"' + hashlib.sha1(raw, usedforsecurity=False).hexdigest()[:24] + '"'
             gz = gzip.compress(raw, 6) if len(raw) > 1024 else None
             hit = Handler._STATIC[name] = (key, raw, etag, gz)
         return self.send_cached(hit, kind)
@@ -6887,92 +7178,57 @@ class Handler(BaseHTTPRequestHandler):
                     head["Cache-Control"] = "public, max-age=31536000, immutable"
             except OSError:
                 pass
+        page = raw if kind == "text/html" else b""
         if self.headers.get("If-None-Match") == etag:
             self.response_sent = True
             self.send_response(304)
-            head.update(
-                ops.security_headers(
-                    self.remote_config().get("origins", []),
-                    self.headers.get("X-Forwarded-Proto") == "https",
-                )
-            )
+            head.update(self.safety(page))
             for k, v in head.items():
                 self.send_header(k, v)
             self.end_headers()
             return
         if gz and "gzip" in self.headers.get("Accept-Encoding", ""):
-            return self.reply(gz, kind, extra_headers={**head, "Content-Encoding": "gzip"})
+            return self.reply(
+                gz, kind, extra_headers={**head, "Content-Encoding": "gzip"}, page=page
+            )
         return self.reply(raw, kind, extra_headers=head)
 
     timeout = 15  # bound idle/slow request-body reads; external operations keep their own deadlines
 
+    # ---------- how a request is answered ----------
+    @property
+    def address(self):
+        return self.path.split("?", 1)[0]
+
+    def asked(self, name, default=""):
+        """One value from the part after the "?"."""
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        return query.get(name, [default])[0]
+
+    def dispatch(self, method, *given):
+        folder, _, self.tail = self.address.rpartition("/")
+        found = ROUTES[method].get(self.address) or ROUTES[method].get(folder + "/")
+        if not found:
+            return self.reply({}, status=404)
+        handler, refuse = found
+        try:
+            answer = handler(self, *given)
+        except ValueError as e:
+            if refuse is None:
+                raise
+            return self.reply({"error": str(e)[:500]}, status=refuse)
+        if not self.response_sent:
+            self.reply(answer)
+
+    def do_OPTIONS(self):
+        self.reply({})
+
     def do_HEAD(self):
-        # Only public read-only resources can be delegated to GET. Some private
-        # GET endpoints create backups or perform other work.
-        path = self.path.split("?", 1)[0]
-        public_pages = {
-            "/",
-            "/old",
-            "/health",
-            "/new",
-            "/new/",
-            "/giki",
-            "/giki/",
-            "/giki2",
-            "/giki2/",
-            "/new/group-finder",
-            "/group-finder",
-            "/case-plan",
-        }
-        public_assets = {
-            "/app.js",
-            "/format.js",
-            "/connection.js",
-            "/donors.js",
-            "/case-writer.js",
-            "/donor-thanks.js",
-            "/app-update.js",
-            "/donor-thanks.css",
-            "/case-writer.css",
-            "/replies.js",
-            "/notes.js",
-            "/notes.css",
-            "/donors.css",
-            "/studio.css",
-            "/compact-nav.js",
-            "/compact-nav.css",
-            "/focus-editor.js",
-            "/format-toolbar.js",
-            "/format-toolbar.css",
-            "/auto-controls.css",
-            "/focus-editor.css",
-            "/comfort.js",
-            "/comfort.css",
-            "/responsive.css",
-            "/new-ui.js",
-            "/case-run.js",
-            "/case-setup.js",
-            "/case-setup.css",
-            "/money-proof.js",
-            "/receipts.js",
-            "/receipts.css",
-            "/new-ui.css",
-            "/giki.js",
-            "/giki.css",
-            "/group-finder.js",
-            "/group-finder.css",
-            "/case-plan.js",
-            "/case-plan.css",
-        }
-        if (
-            path in public_pages
-            or path in public_assets
-            or path in SITE_ICONS
-            or path in RECEIPT_FONTS
-        ):
+        # Only what is public: some private GET addresses create a backup or do other work.
+        if self.address in PUBLIC:
             return self.do_GET()
         if not self.authorized():
-            return self.reply({"error": "Access key required"}, status=401)
+            return self.refuse()
         return self.reply({"error": "Method not allowed"}, status=405)
 
     def do_GET(self):
@@ -6984,579 +7240,28 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             ops.record_error(self, exc)
             if not self.response_sent:
-                try:
+                with contextlib.suppress(Exception):
                     self.reply(
                         {"error": "This page could not load right now. Try again in a moment."},
                         status=500,
                     )
-                except Exception:
-                    pass
 
     def _get(self):
-        if self.path == "/health/busy" and self.client_address[0] == "127.0.0.1":
+        if self.path == "/health/busy" and self.own_machine():
             return self.reply({"busy": sending_now()})  # for the launcher's memory guard only
-        if self.path == "/health":
-            return self.reply(
-                {
-                    "ok": True,
-                    "version": (os.environ.get("RENDER_GIT_COMMIT") or "local")[:7],
-                    "ai_provider": (
-                        "DeepSeek ("
-                        + (os.environ.get("DEEPSEEK_REASONING_MODEL") or assistant.MODEL)
-                        + ")"
-                    )
-                    if assistant.client()
-                    else "Not connected",
-                    "hot_sync": hot_sync.status(),  # instant front-end updates: what it did last
-                }
-            )
-        font = RECEIPT_FONTS.get(self.path.split("?")[0])
-        if font:
-            return self.reply(
-                (ROOT / "fonts" / font).read_bytes(),
-                "font/woff2",
-                extra_headers={"Cache-Control": "public, max-age=31536000, immutable"},
-            )
-        icon = SITE_ICONS.get(self.path.split("?")[0])
-        if icon:
-            return self.reply((ROOT / "icons" / icon[0]).read_bytes(), icon[1])
-        if self.path.split("?")[0] in (
-            "/group-finder",
-            "/group-finder.js",
-            "/group-finder.css",
-            "/case-plan",
-            "/case-plan.js",
-            "/case-plan.css",
-        ):
-            name = self.path.split("?")[0][1:]
-            name = name + ".html" if name in ("group-finder", "case-plan") else name
-            return self.reply_file(
-                name,
-                "text/html"
-                if name.endswith(".html")
-                else "text/css"
-                if name.endswith(".css")
-                else "application/javascript",
-            )
-        # The main link ("/") is the new design. "/new" and "/new/" stay as the same page (old bookmarks and home-screen
-        # shortcuts). The previous design (/old) was retired: an old /old link now opens the main page.
-        if self.path.split("?")[0] in ("/", "/new", "/new/"):
-            return self.reply_new_ui()
-        if self.path.split("?")[0] == "/old":
-            self.send_response(302)
-            self.send_header("Location", "/")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
-        if self.path.split("?")[0].rstrip("/") in GIKI_PAGES:
-            return self.reply_giki_ui(self.path.split("?")[0].rstrip("/"))
-        if self.path.split("?")[0] == "/giki.js":
-            return self.reply_file("giki.js", "application/javascript")
-        if self.path.split("?")[0] == "/giki.css":
-            return self.reply_built(
-                "/giki.css",
-                [ROOT / "giki.css"],
-                lambda: (
-                    (ROOT / "giki.css").read_text(encoding="utf-8").replace(".UI2", NEW_UI_PREFIX)
-                ),
-                "text/css",
-            )
-        if self.path.split("?")[0] == "/new/group-finder":
-            return self.reply_new_group_finder()
-        if self.path.split("?")[0] == "/new-ui.css":
-            return self.reply_new_ui_css()
-        if self.path.split("?")[0] == "/new-ui.js":
-            return self.reply_file("new-ui.js", "application/javascript")
-        if self.path.split("?")[0] == "/case-run.js":
-            return self.reply_file("case-run.js", "application/javascript")
-        if self.path.split("?")[0] == "/money-proof.js":
-            return self.reply_file("money-proof.js", "application/javascript")
-        if self.path.split("?")[0] == "/case-setup.js":
-            return self.reply_file("case-setup.js", "application/javascript")
-        if self.path.split("?")[0] == "/case-setup.css":
-            return self.reply_built(
-                "/case-setup.css",
-                [ROOT / "case-setup.css"],
-                lambda: (
-                    (ROOT / "case-setup.css")
-                    .read_text(encoding="utf-8")
-                    .replace(".UI2", NEW_UI_PREFIX)
-                ),
-                "text/css",
-            )
-        if self.path.split("?")[0] == "/receipts.js":
-            return self.reply_file("receipts.js", "application/javascript")
-        if self.path.split("?")[0] == "/receipts.css":
-            return self.reply_built(
-                "/receipts.css",
-                [ROOT / "receipts.css"],
-                lambda: (
-                    (ROOT / "receipts.css")
-                    .read_text(encoding="utf-8")
-                    .replace(".UI2", NEW_UI_PREFIX)
-                ),
-                "text/css",
-            )
-        if self.path.split("?")[0] in (
-            "/app.js",
-            "/format.js",
-            "/connection.js",
-            "/donors.js",
-            "/case-writer.js",
-            "/donor-thanks.js",
-            "/app-update.js",
-            "/donor-thanks.css",
-            "/case-writer.css",
-            "/replies.js",
-            "/notes.js",
-            "/notes.css",
-            "/donors.css",
-            "/studio.css",
-            "/compact-nav.js",
-            "/compact-nav.css",
-            "/focus-editor.js",
-            "/format-toolbar.js",
-            "/format-toolbar.css",
-            "/auto-controls.css",
-            "/focus-editor.css",
-            "/comfort.js",
-            "/comfort.css",
-            "/responsive.css",
-        ):
-            name = self.path.split("?")[0][1:]
-            return self.reply_file(
-                name, "text/css" if name.endswith(".css") else "application/javascript"
-            )
+        public = PUBLIC.get(self.address)
+        if public:
+            return getattr(self, public)()
         if not self.authorized():
-            return self.reply({"error": "Access key required"}, status=401)
-        if self.path == "/ops/status":
-            import backups
-
-            return self.reply(
-                {
-                    **ops.diagnostics(),
-                    "storage": "postgresql" if hasattr(STORE, "uri") else "sqlite",
-                    "sqlite_encryption": bool(getattr(getattr(STORE, "cipher", None), "key", None)),
-                    "backups": backups.status(),
-                }
-            )
-        if self.path == "/ops/backup":
-            import backups
-
-            try:
-                path = backups.create(STORE, DATA / "encrypted-backups")
-                return self.reply(
-                    path.read_bytes(),
-                    "application/octet-stream",
-                    extra_headers={"Content-Disposition": 'attachment; filename="studio.backup"'},
-                )
-            except ValueError as exc:
-                return self.reply({"error": str(exc)}, status=503)
-        if self.path.split("?")[0] == "/api/case-plan":
-            return self.reply(plan_view())
-        if self.path.split("?")[0] == "/api/group-finder":
-            try:
-                return self.reply(group_research().snapshot(self.path))
-            except (ValueError, TypeError):
-                return self.reply({"error": "Choose valid research filters."}, status=400)
-            except Exception:
-                return self.reply(
-                    {
-                        "error": "Research records could not be loaded. Existing records were preserved."
-                    },
-                    status=502,
-                )
-        if self.path.split("?")[0] == "/donors":
-            try:
-                q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-                return self.reply(donors().book.list(q.get("tab", ["all"])[0], q.get("q", [""])[0]))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/notes":
-            import notes_store
-
-            try:
-                unlocked = notes_store.allowed(STORE, self.headers.get("Cookie"))
-                if not unlocked:
-                    return self.reply({"locked": True}, extra_headers={"Cache-Control": "no-store"})
-                token = notes_store.cookie_token(self.headers.get("Cookie"))
-                return self.reply(
-                    {"locked": False, **notes_store.load(STORE)},
-                    extra_headers={
-                        "Set-Cookie": notes_store.device_cookie(
-                            token, https=self.headers.get("X-Forwarded-Proto", "https") != "http"
-                        )
-                    },
-                )
-            except Exception:
-                return self.reply(
-                    {
-                        "error": "Notes are temporarily unavailable. Your saved notes were not changed."
-                    },
-                    status=503,
-                )
-        if self.path == "/donor-delivery":
-            return self.reply(
-                {
-                    **donors().jobs.status(),
-                    "paused": bool(donors().paused),
-                    "resume": donors().resume_status(),
-                    "auto": donors().auto.status(),
-                }
-            )
-        if self.path.startswith("/thanks-media/"):
-            try:
-                ident = self.path.rsplit("/", 1)[-1]
-                if ident != donors().thanks.view().get("attachment"):
-                    return self.reply({}, status=404)
-                import batch_media
-
-                path, mime = batch_media.load(STORE, ident, ATT)
-                return self.reply(path.read_bytes(), mime)
-            except ValueError:
-                return self.reply({}, status=404)
-        if self.path.startswith("/group-extras-media/"):
-            # the saved poster / video / PDF of the case, so the reader can show a small preview of each
-            try:
-                import batch_media
-                import group_extras
-
-                ident = group_extras.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
-                if not ident:
-                    return self.reply({}, status=404)
-                path, mime = batch_media.load(STORE, ident, ATT)
-                return self.reply(path.read_bytes(), mime)
-            except ValueError:
-                return self.reply({}, status=404)
-        if self.path == "/donor-thanks":
-            return self.reply(donors().thanks.view())
-        if self.path == "/case-message":
-            return self.reply(case_writer().view())
-        if self.path.split("?")[0] == "/case-setup":
-            import case_setup
-
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            typed = re.sub(r"\D", "", q.get("left", [""])[0])[:9]
-            app = sys.modules[__name__]
-            return self.reply(
-                case_setup.money_lines(app, int(typed)) if typed else case_setup.view(app)
-            )
-        if self.path == "/group-extras":
-            import group_extras
-
-            return self.reply({**group_extras.view(STORE), "poster_kind": poster_file_kind()})
-        if self.path == "/poster-set":
-            import poster_set
-
-            return self.reply(poster_set.view(STORE, GROUPS["main"][1]))
-        if self.path == "/money-proof":
-            import money_proof
-
-            return self.reply(money_proof.view(STORE, GROUPS["main"][1], read_left()))
-        if self.path.split("?")[0] == "/receipts":
-            import receipts
-
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            return self.reply(receipts.view(STORE, q.get("q", [""])[0]))
-        if self.path.startswith("/receipt-photo/"):
-            try:
-                import batch_media
-                import receipts
-
-                ident = receipts.photo_id(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
-                if not ident:
-                    return self.reply({}, status=404)
-                path, mime = batch_media.load(STORE, ident, ATT)
-                return self.reply(path.read_bytes(), mime)
-            except ValueError:
-                return self.reply({}, status=404)
-        if self.path.startswith("/money-proof-media/"):
-            try:
-                import batch_media
-                import money_proof
-
-                ident = money_proof.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
-                if not ident:
-                    return self.reply({}, status=404)
-                path, mime = batch_media.load(STORE, ident, ATT)
-                return self.reply(path.read_bytes(), mime)
-            except ValueError:
-                return self.reply({}, status=404)
-        if self.path.startswith("/poster-set-media/"):
-            # an added poster, for its tile on the page
-            try:
-                import poster_set
-
-                ident = poster_set.saved(STORE, self.path.split("?")[0].rsplit("/", 1)[-1])
-                if not ident:
-                    return self.reply({}, status=404)
-                import batch_media
-
-                path, mime = batch_media.load(STORE, ident, ATT)
-                return self.reply(path.read_bytes(), mime)
-            except ValueError:
-                return self.reply({}, status=404)
-        if self.path == "/cases":
-            try:
-                return self.reply(donors().cases.view())
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path.split("?")[0] == "/volunteers":
-            try:
-                return self.reply(
-                    donors().volunteers.view(
-                        urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get(
-                            "q", [""]
-                        )[0]
-                    )
-                )
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path.split("?")[0] in ("/giki/volunteers", "/giki2/volunteers"):
-            try:
-                return self.reply(
-                    giki_list(GIKI_PAGES[self.path.split("/volunteers")[0]]).view(
-                        urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get(
-                            "q", [""]
-                        )[0]
-                    )
-                )
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path in ("/giki/wa", "/giki2/wa"):
-            try:
-                return self.reply(line_action(GIKI_PAGES[self.path[:-3]], {"action": "status"}))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path.startswith("/focus-bank?"):
-            kind = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get(
-                "kind", ["group"]
-            )[0]
-            if kind not in ("group", "dm"):
-                return self.reply({"error": "Choose group or DM."}, status=400)
-            bank = focus_bank()
-            bank.start(
-                kind
-            )  # resume generation if needed; never rewrite the bank just because the tab opened
-            row = bank.get(kind)
-            if kind == "group" and isinstance(row, dict):
-                row = {**row, "sent": sent_versions(row, GROUPS["main"][1])}
-            return self.reply(row)
-        if self.path == "/donor-messages":
-            bank = donors().messages.get()
-            bank.pop(
-                "kept", None
-            )  # the texts of before are for Case setup only: keep this answer small
-            return self.reply(
-                {
-                    **bank,
-                    "follow_up": donors().follow_up_text(),
-                    "follow_tick": donors().follow_tick(),
-                }
-            )
-        if self.path == "/wa-status":
-            try:
-                return self.reply(api("/devices/" + DEVICE + "/status"))
-            except Exception:
-                return self.reply(
-                    {"error": "WhatsApp is restarting. Try again shortly."}, status=502
-                )
-        if self.path == "/drafts":
-            ensure_completed_drafts()
-            refresh_saved_counts()
-            self.reply(
-                read_drafts()
-            )  # a damaged file is repaired first, never passed to the browser
-        elif self.path == "/auto-controls":
-            try:
-                self.reply(auto_controls().view())
-            except Exception:
-                self.reply(
-                    {"error": "The Auto controls could not be read. Nothing was changed."},
-                    status=503,
-                )
-        elif self.path == "/case-run":
-            try:
-                self.reply(donors().caserun.view())
-            except Exception:
-                self.reply(
-                    {"error": "The case page could not be read. Nothing was changed."}, status=503
-                )
-        elif self.path == "/report":
-            # Every resume (donor DMs and groups) and how many people the Reply feature answered.
-            PKT = datetime.timezone(datetime.timedelta(hours=5))
-            clock = lambda ts: datetime.datetime.fromtimestamp(ts, PKT).strftime("%d %b, %I:%M %p")
-            names = {"main": "GiveLife"}
-            resumes = []
-            try:
-                for t in timed_scheduler().tasks:
-                    if t.get("action") != "resume":
-                        continue
-                    keys = t.get("targets") or []
-                    what = (
-                        "All groups"
-                        if set(keys) >= set(GROUPS)
-                        else "Freelance groups"
-                        if set(keys) == set(FREELANCE)
-                        else ", ".join(names.get(k, GROUPS.get(k, [k])[0]) for k in keys)
-                    )
-                    resumes.append(
-                        {
-                            "what": what,
-                            "when": clock(t.get("due", 0)),
-                            "due": t.get("due", 0),
-                            "state": str(t.get("state", "")).title(),
-                        }
-                    )
-            except Exception:
-                pass
-            try:
-                dr = donors().resume_status()
-                if dr.get("due"):
-                    resumes.append(
-                        {
-                            "what": "Donor DMs",
-                            "when": clock(dr["due"]),
-                            "due": dr["due"],
-                            "state": str(dr.get("state", "")).title(),
-                        }
-                    )
-            except Exception:
-                pass
-            for x in (STORE.get("resume_log", []) if STORE else []) or []:
-                resumes.append(
-                    {
-                        "what": x.get("what", ""),
-                        "when": clock(x.get("at", 0)),
-                        "due": x.get("at", 0),
-                        "state": "Done now",
-                    }
-                )
-            resumes.sort(key=lambda r: -r["due"])
-            day = datetime.datetime.now(PKT).date().isoformat()
-            self.reply(
-                {
-                    "resumes": resumes[:12],
-                    "replies": {
-                        "today": (ENGINE.s.get("reply_people_by_day") or {}).get(day, 0),
-                        "total": ENGINE.s.get("reply_people_total", 0),
-                        "on": bool(reply_setup.get(STORE).get("enabled")),
-                    },
-                }
-            )
-        elif self.path == "/chat-next-actions":
-            self.reply({"items": next_chat_actions()})
-        elif self.path == "/poster":
-            img = poster_media()
-            if not img.is_file():
-                return self.reply(
-                    {"error": "Selected poster is missing. Upload it again."}, status=404
-                )
-            if img.suffix == ".mp4":
-                # The compact chat icon is an image; never show an outdated JPEG.
-                return self.reply(
-                    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="9" fill="#5c40c9"/><path d="M19 12v24l19-12z" fill="#fff"/></svg>',
-                    "image/svg+xml",
-                )
-            self.send_media(img, "image/jpeg")
-        elif self.path == "/poster-preview":
-            # What the screens show (the poster dialog, the small icon, Prepare case): the small copy, about 40 KB,
-            # instead of the whole poster; a repeat open is a tiny "not changed" answer.
-            img = poster_media("dm")
-            if not img.is_file() or img.suffix == ".mp4":
-                return self.reply(
-                    {"error": "There is no poster picture yet. Add a photo."}, status=404
-                )
-            tag = media_tag(img)
-            small = poster_preview(tag)
-            if small:
-                return self.send_media(img, "image/jpeg", "pv-" + tag, small)
-            self.send_media(img, "image/jpeg", tag)
-        elif self.path == "/dm-poster":
-            img = poster_media("dm")
-            if not img.is_file():
-                return self.reply(
-                    {"error": "Selected poster is missing. Upload it again."}, status=404
-                )
-            self.send_media(img, "video/mp4" if img.suffix == ".mp4" else "image/jpeg")
-        elif self.path == "/format.js":
-            self.reply((ROOT / "format.js").read_bytes(), "application/javascript")
-        elif self.path == "/app.js":
-            self.reply((ROOT / "app.js").read_bytes(), "application/javascript")
-        elif self.path == "/left":
-            self.reply({"left": read_left()})
-        elif self.path.startswith("/autopilot"):
-            self.reply(live_snapshot())
-        elif self.path == "/memory":
-            self.reply(mem_get())
-        elif self.path == "/knowledge":
-            mem_get()
-            self.reply(KNOWLEDGE.summary())
-        elif self.path.startswith("/assistant-evaluate/"):
-            result = EVAL_TASKS.get(self.path.split("/")[-1])
-            self.reply(result or {"error": "Unknown evaluation."}, status=200 if result else 404)
-        elif self.path == "/campaign":
-            self.reply(
-                {
-                    **{k: v for k, v in CAMPAIGN.items() if k != "stop"},
-                    "log": CAMPAIGN["log"][-8:],
-                    "wait": max(0, round(CAMPAIGN["next_at"] - time.time())),
-                }
-            )
-        elif self.path == "/rules":
-            self.reply({"items": ENGINE.rule_list(), "autopilot": auto_on()})
-        elif self.path == "/reply-setup":
-            self.reply({**reply_setup.get(STORE), "autopilot": auto_on()})
-        elif self.path == "/ai-test":
-            self.reply(ai_test())
-        elif self.path == "/wa-check":
-            c = check_groups(True)
-            self.reply(
-                {
-                    "checked": c.get("checked"),
-                    "missing": c.get("missing", []),
-                    "fixed": c.get("fixed", []),
-                    "whatsapp": wa_ok(),
-                }
-            )
-        elif self.path == "/chat":
-            self.reply({"items": chat_get(200)})
-        elif self.path == "/suggestions":
-            self.reply(
-                {"items": ENGINE.suggestions(), "autopilot": auto_on(), "summary": ENGINE.summary()}
-            )
-        elif self.path == "/groups":
-            self.reply([{"key": k, "name": v[0]} for k, v in GROUPS.items()])
-        elif self.path.startswith("/assistant-status/"):
-            ident = self.path.split("/")[-1]
-            task = ASSIST_TASKS.get(ident)
-            if task is None and STORE:
-                task = mapping(STORE.get("assistant_task_" + ident)) or None
-                if task and not task.get("done"):
-                    task = {
-                        "done": True,
-                        "error": "The service restarted before completion. Check recent activity; this action will not repeat automatically.",
-                    }
-            self.reply(
-                task
-                or {
-                    "error": "This request is no longer tracked after a service restart. Check recent activity before trying again."
-                },
-                status=200 if task else 404,
-            )
-        elif self.path.startswith("/send-status/"):
-            job = get_job(self.path.split("/")[-1])
-            self.reply(job or {"error": "Unknown job"}, status=200 if job else 404)
-        elif self.path == "/":
-            self.reply((ROOT / "index.html").read_bytes(), "text/html")
-        else:
-            self.reply({}, status=404)
+            return self.refuse()
+        self.dispatch("GET")
 
     def do_POST(self):
         self.response_sent = False
         try:
             self._post()
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError) as exc:
+            ops.record_error(self, exc)  # the kind of fault and its place, never what was sent
             if not self.response_sent:
                 self.reply(
                     {"error": "The request data is invalid. Correct the fields and try again."},
@@ -7572,17 +7277,55 @@ class Handler(BaseHTTPRequestHandler):
                     status=502,
                 )
 
-    def _group_extras_file(self):
+    def _post(self):
+        if not self.authorized():
+            return self.refuse()
+        if not self.from_our_page():
+            return self.reply({}, status=403)
+        if self.path != "/api/group-finder":
+            ENGINE.touch_owner()
+        if self.path not in NO_ORDER:
+            new_order()
+        if self.path == "/group-extras-file":
+            return self.save_raw_file()
+        body = self.read_body()
+        if body is not None:
+            self.dispatch("POST", body)
+
+    def from_our_page(self):
+        origin = self.headers.get("Origin")
+        return (
+            not origin
+            or urllib.parse.urlparse(origin).netloc == self.headers.get("Host")
+            or origin in self.remote_config().get("origins", [])
+        )
+
+    def read_body(self):
+        """The JSON object that was sent, or None after a refusal."""
+        limit = 22_000_000 if self.path in WITH_FILES else 12_000_000
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= limit:
+                self.reply({"error": "Request is empty or too large."}, status=400)
+                return None
+            body = json.loads(self.rfile.read(length), parse_constant=not_a_number)
+        except Exception:
+            self.reply({"error": "Invalid request"}, status=400)
+            return None
+        if not isinstance(body, dict):
+            self.reply({"error": "Request must be a JSON object."}, status=400)
+            return None
+        return body
+
+    def save_raw_file(self):
         """The case PDF or video sent as the raw file (not base64 inside JSON): lighter on a phone, and the page can
         show a real upload percentage. The kind is in the X-Extra-Kind header, the file name in X-File-Name."""
-        import group_extras
-
         kind = self.headers.get("X-Extra-Kind", "")
         name = urllib.parse.unquote(self.headers.get("X-File-Name", ""))[:200]
         try:
             if kind not in group_extras.KINDS:
                 raise ValueError("Choose PDF, Video or Poster.")
-            length = int(self.headers.get("Content-Length", 0))
+            length = whole(self.headers.get("Content-Length", 0), "Choose a file under 15 MB.")
             if not 0 < length <= 15_000_000:
                 raise ValueError("Choose a file under 15 MB.")
             raw = self.rfile.read(length)  # always read it all, so a refusal still reaches the page
@@ -7612,10 +7355,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(group_extras.add(STORE, kind, data_url, name))
         except ValueError as e:
             return self.reply({"error": str(e)[:300]}, status=400)
-        except (
-            Exception
-        ) as e:  # say what went wrong instead of a blank failure (no private details)
-            print("[group-extras-file] save failed: " + type(e).__name__, flush=True)
+        except Exception as e:  # say what went wrong, without private details
+            ops.record_error(self, e)
             return self.reply(
                 {
                     "error": f"The {group_extras.LABEL.get(kind, 'file')} could not be saved ({type(e).__name__}). "
@@ -7624,1078 +7365,1012 @@ class Handler(BaseHTTPRequestHandler):
                 status=500,
             )
 
-    def _post(self):
-        global ACTIVE, OWNER_REVISION
-        if not self.authorized():
-            return self.reply({"error": "Access key required"}, status=401)
-        if self.path != "/api/group-finder":
-            ENGINE.touch_owner()
-        if self.path not in (
-            "/chat-log",
-            "/rule-text",
-            "/assistant",
-            "/command",
-            "/feedback",
-            "/knowledge",
-            "/assistant-evaluate",
-            "/donors",
-            "/volunteers",
-            "/giki/volunteers",
-            "/giki/wa",
-            "/giki2/volunteers",
-            "/giki2/wa",
-            "/cases",
-            "/donor-messages",
-            "/donor-delivery",
-            "/donor-send",
-            "/donor-paste",
-            "/api/group-finder",
-            "/api/case-plan",
-            "/case-message",
-            "/donor-thanks",
-        ):
-            with LOCK:
-                OWNER_REVISION += 1
-            OWNER_GUARD.revision = OWNER_REVISION
-        origin = self.headers.get("Origin")
-        same_origin = origin and urllib.parse.urlparse(origin).netloc == self.headers.get("Host")
-        if origin and not same_origin and origin not in self.remote_config().get("origins", []):
-            return self.reply({}, status=403)
-        if self.path == "/group-extras-file":
-            return self._group_extras_file()
+    # ---------- pages and files: no key needed ----------
+    def page_health(self):
+        ai = os.environ.get("DEEPSEEK_REASONING_MODEL") or assistant.MODEL
+        return self.reply(
+            {
+                "ok": True,
+                "version": (os.environ.get("RENDER_GIT_COMMIT") or "local")[:7],
+                "ai_provider": "DeepSeek (" + ai + ")" if assistant.client() else "Not connected",
+                "hot_sync": hot_sync.status(),  # instant front-end updates: what it did last
+            }
+        )
+
+    def page_app(self):
+        """The app: "/" and its older addresses (bookmarks, home-screen shortcuts). index.html is its base page."""
+
+        def build():
+            html = (ROOT / "index.html").read_text(encoding="utf-8")
+            html = html.replace('<body class="nomsg"', '<body class="nomsg ui2"', 1)
+            html = add_files(
+                html,
+                "new-ui.css receipts.css case-setup.css",
+                "new-ui.js case-run.js case-setup.js money-proof.js receipts.js",
+            )
+            return self.with_tags(html)
+
+        return self.reply_built("/new", page_sources(), build, "text/html")
+
+    def page_giki(self):
+        """/giki and /giki2: the same app, opened straight on the Volunteers screen of that list (its own people,
+        message and WhatsApp). giki.js and giki.css only exist here."""
+        page = self.address.rstrip("/")
+        settings = "window.GIKI_LINE = true; window.GIKI_BASE = {}; window.GIKI_TITLE = {};".format(
+            json.dumps(page), json.dumps("Giki 2" if page == "/giki2" else "Giki 1")
+        )
+        start = (
+            " if (!/^#\\/donors\\/volunteers/.test(location.hash))"
+            " history.replaceState(null, '', location.pathname + location.search + '#/donors/volunteers');"
+        )
+
+        def build():
+            html = (ROOT / "index.html").read_text(encoding="utf-8")
+            html = html.replace('<body class="nomsg"', '<body class="nomsg ui2 giki"', 1)
+            html = html.replace("<head>", f"<head>\n    <script>{settings}{start}</script>", 1)
+            return self.with_tags(add_files(html, "new-ui.css giki.css", "new-ui.js giki.js"))
+
+        return self.reply_built(page, page_sources(), build, "text/html")
+
+    def page_new_group_finder(self):
+        """Group finder inside the app (/new/group-finder): the same page with the app's look added."""
+        html = (ROOT / "group-finder.html").read_text(encoding="utf-8")
+        html = html.replace("<body>", '<body class="ui2 ui2-gf">', 1)
+        sheet = '<link rel="stylesheet" href="/group-finder.css">'
+        html = html.replace(sheet, sheet + '<link rel="stylesheet" href="/new-ui.css">', 1)
+        html = html.replace("</body>", '<script src="/new-ui.js"></script></body>', 1)
+        return self.reply(
+            html.encode("utf-8"), "text/html", extra_headers={"Cache-Control": "no-cache"}
+        )
+
+    def page_plain(self):
+        return self.reply_file(self.address[1:] + ".html", "text/html")
+
+    def page_old(self):
+        """The previous design is retired: an old link opens the app."""
+        return self.reply(b"", "text/html", status=302, extra_headers={"Location": "/"})
+
+    def file_app(self):
+        name = self.address[1:]
+        kind = "text/css" if name.endswith(".css") else "application/javascript"
+        if name not in PREFIXED:
+            return self.reply_file(name, kind)
+        path = ROOT / name
+        return self.reply_built(
+            self.address,
+            [path],
+            lambda: path.read_text(encoding="utf-8").replace(".UI2", NEW_UI_PREFIX),
+            kind,
+        )
+
+    def file_icon(self):
+        name, kind = SITE_ICONS[self.address]
+        return self.reply((ROOT / "icons" / name).read_bytes(), kind)
+
+    def file_font(self):
+        return self.reply(
+            (ROOT / "fonts" / RECEIPT_FONTS[self.address]).read_bytes(),
+            "font/woff2",
+            extra_headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    # ---------- reading ----------
+    @reads("/ops/status")
+    def get_ops_status(self):
+        return {
+            **ops.diagnostics(),
+            "storage": "postgresql" if hasattr(STORE, "uri") else "sqlite",
+            "sqlite_encryption": bool(getattr(getattr(STORE, "cipher", None), "key", None)),
+            "backups": backups.status(),
+        }
+
+    @reads("/ops/backup", refuse=503)
+    def get_ops_backup(self):
+        path = backups.create(STORE, DATA / "encrypted-backups")
+        return self.reply(
+            path.read_bytes(),
+            "application/octet-stream",
+            extra_headers={"Content-Disposition": 'attachment; filename="studio.backup"'},
+        )
+
+    @reads("/api/case-plan")
+    def get_case_plan(self):
+        return plan_view()
+
+    @reads("/api/group-finder")
+    def get_group_finder(self):
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            if (
-                not 0
-                < length
-                <= (
-                    22_000_000
-                    if self.path
-                    in ("/upload-image", "/group-extras", "/poster-set", "/money-proof")
-                    else 12_000_000
-                )
-            ):
-                return self.reply({"error": "Request is empty or too large."}, status=400)
-            body = json.loads(self.rfile.read(length))
+            return group_research().snapshot(self.path)
+        except (ValueError, TypeError):
+            return self.reply({"error": "Choose valid research filters."}, status=400)
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply(
+                {"error": "Research records could not be loaded. Existing records were preserved."},
+                status=502,
+            )
+
+    @reads("/donors", refuse=400)
+    def get_donors(self):
+        return donors().book.list(self.asked("tab", "all"), self.asked("q"))
+
+    def over_https(self):
+        return self.headers.get("X-Forwarded-Proto", "https") != "http"
+
+    @reads("/notes")
+    def get_notes(self):
+        cookie = self.headers.get("Cookie")
+        try:
+            if not notes_store.allowed(STORE, cookie):
+                return {"locked": True}
+            renewed = notes_store.device_cookie(notes_store.cookie_token(cookie), self.over_https())
+            return self.reply(
+                {"locked": False, **notes_store.load(STORE)}, extra_headers={"Set-Cookie": renewed}
+            )
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply(
+                {"error": "Notes are temporarily unavailable. Your saved notes were not changed."},
+                status=503,
+            )
+
+    @reads("/donor-delivery")
+    def get_donor_delivery(self):
+        return {
+            **donors().jobs.status(),
+            "paused": bool(donors().paused),
+            "resume": donors().resume_status(),
+            "auto": donors().auto.status(),
+        }
+
+    @reads("/group-extras-media/", "/receipt-photo/", "/money-proof-media/", "/poster-set-media/")
+    def get_saved_media(self):
+        """A poster, video, PDF or photo the app keeps. Each part of the app says itself which ones are its own."""
+        saved = {
+            "/group-extras-media": group_extras.saved,
+            "/receipt-photo": receipts.photo_id,
+            "/money-proof-media": money_proof.saved,
+            "/poster-set-media": poster_set.saved,
+        }[self.address.rpartition("/")[0]]
+        try:
+            path, mime = batch_media.load(STORE, saved(STORE, self.tail), ATT)
+        except ValueError:
+            return self.reply({}, status=404)
+        return self.reply(path.read_bytes(), mime)
+
+    @reads("/donor-thanks")
+    def get_donor_thanks(self):
+        return donors().thanks.view()
+
+    @reads("/case-message")
+    def get_case_message(self):
+        return case_writer().view()
+
+    @reads("/case-setup")
+    def get_case_setup(self):
+        typed = re.sub(r"[^0-9]", "", self.asked("left"))[:9]
+        return case_setup.money_lines(APP, int(typed)) if typed else case_setup.view(APP)
+
+    @reads("/group-extras")
+    def get_group_extras(self):
+        return {**group_extras.view(STORE), "poster_kind": poster_file_kind()}
+
+    @reads("/poster-set")
+    def get_poster_set(self):
+        return poster_set.view(STORE, GROUPS["main"][1])
+
+    @reads("/money-proof")
+    def get_money_proof(self):
+        return money_proof.view(STORE, GROUPS["main"][1], read_left())
+
+    @reads("/receipts")
+    def get_receipts(self):
+        return receipts.view(STORE, self.asked("q"))
+
+    @reads("/cases", refuse=400)
+    def get_cases(self):
+        return donors().cases.view()
+
+    @reads("/volunteers", refuse=400)
+    def get_volunteers(self):
+        return donors().volunteers.view(self.asked("q"))
+
+    def giki_line(self):
+        """The line of a Giki address: /giki/… or /giki2/…"""
+        return GIKI_PAGES[self.address.rpartition("/")[0]]
+
+    @reads("/giki/volunteers", "/giki2/volunteers", refuse=400)
+    def get_giki_volunteers(self):
+        return giki_list(self.giki_line()).view(self.asked("q"))
+
+    @reads("/giki/wa", "/giki2/wa", refuse=400)
+    def get_giki_wa(self):
+        return line_action(self.giki_line(), {"action": "status"})
+
+    @reads("/focus-bank")
+    def get_focus_bank(self):
+        kind = self.asked("kind", "group")
+        if kind not in ("group", "dm"):
+            return self.reply({"error": "Choose group or DM."}, status=400)
+        bank = focus_bank()
+        bank.start(kind)  # goes on writing if needed; never rewrites just because the tab opened
+        row = bank.get(kind)
+        if kind == "group" and isinstance(row, dict):
+            row = {**row, "sent": sent_versions(row, GROUPS["main"][1])}
+        return row
+
+    @reads("/donor-messages")
+    def get_donor_messages(self):
+        bank = donors().messages.get()
+        bank.pop("kept", None)  # the texts of before are for Case setup only: a small answer
+        return {
+            **bank,
+            "follow_up": donors().follow_up_text(),
+            "follow_tick": donors().follow_tick(),
+        }
+
+    @reads("/wa-status")
+    def get_wa_status(self):
+        try:
+            return api("/devices/" + DEVICE + "/status")
         except Exception:
-            return self.reply({"error": "Invalid request"}, status=400)
-        if not isinstance(body, dict):
-            return self.reply({"error": "Request must be a JSON object."}, status=400)
-        if self.path == "/api/case-plan":
-            try:
-                return self.reply(plan_mutate(body))
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/api/group-finder":
-            from group_finder import Conflict
-            from group_research import ResearchError
+            return self.reply({"error": "WhatsApp is restarting. Try again shortly."}, status=502)
 
-            try:
-                return self.reply(group_research().mutate(body))
-            except Conflict as e:
-                return self.reply({"error": str(e)}, status=409)
-            except ResearchError as e:
-                return self.reply({"error": str(e), "code": e.code}, status=502)
-            except (ValueError, TypeError, KeyError) as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/notes":
-            import notes_store
+    @reads("/drafts")
+    def get_drafts(self):
+        ensure_completed_drafts()
+        refresh_saved_counts()
+        return read_drafts()  # a damaged file is repaired first, never passed to the browser
 
-            action = body.get("action")
-            if action == "unlock":
-                try:
-                    token = notes_store.unlock(STORE, body.get("password"), self.client_address[0])
-                    return self.reply(
-                        {"locked": False, **notes_store.load(STORE)},
-                        extra_headers={
-                            "Set-Cookie": notes_store.device_cookie(
-                                token,
-                                https=self.headers.get("X-Forwarded-Proto", "https") != "http",
-                            )
-                        },
-                    )
-                except ValueError as e:
-                    return self.reply({"error": str(e)}, status=403)
-                except Exception:
-                    return self.reply(
-                        {"error": "Unable to unlock notes. Try again later."}, status=503
-                    )
+    @reads("/auto-controls")
+    def get_auto_controls(self):
+        try:
+            return auto_controls().view()
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply(
+                {"error": "The Auto controls could not be read. Nothing was changed."}, status=503
+            )
+
+    @reads("/case-run")
+    def get_case_run(self):
+        try:
+            return donors().caserun.view()
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply(
+                {"error": "The case page could not be read. Nothing was changed."}, status=503
+            )
+
+    @reads("/report")
+    def get_report(self):
+        return report()
+
+    @reads("/chat-next-actions")
+    def get_chat_next_actions(self):
+        return {"items": next_chat_actions()}
+
+    @reads("/poster")
+    def get_poster(self):
+        picture = poster_media()
+        if not picture.is_file():
+            return self.reply({"error": "Selected poster is missing. Upload it again."}, status=404)
+        if picture.suffix == ".mp4":  # the small chat icon is an image; never show an old JPEG
+            return self.reply(VIDEO_ICON, "image/svg+xml")
+        return self.send_media(picture, "image/jpeg")
+
+    @reads("/poster-preview")
+    def get_poster_preview(self):
+        """What the screens show (poster dialog, small icon, Case setup): the small copy, about 40 KB, instead of the
+        whole poster; a repeat open is a tiny "not changed" answer."""
+        picture = poster_media("dm")
+        if not picture.is_file() or picture.suffix == ".mp4":
+            return self.reply({"error": "There is no poster picture yet. Add a photo."}, status=404)
+        tag = media_tag(picture)
+        small = poster_preview(tag)
+        return self.send_media(picture, "image/jpeg", "pv-" + tag if small else tag, small or None)
+
+    @reads("/dm-poster")
+    def get_dm_poster(self):
+        picture = poster_media("dm")
+        if not picture.is_file():
+            return self.reply({"error": "Selected poster is missing. Upload it again."}, status=404)
+        return self.send_media(picture, "video/mp4" if picture.suffix == ".mp4" else "image/jpeg")
+
+    @reads("/left")
+    def get_left(self):
+        return {"left": read_left()}
+
+    @reads("/autopilot")
+    def get_autopilot(self):
+        return live_snapshot()
+
+    @reads("/memory")
+    def get_memory(self):
+        return mem_get()
+
+    @reads("/knowledge")
+    def get_knowledge(self):
+        mem_get()
+        return KNOWLEDGE.summary()
+
+    @reads("/assistant-evaluate/")
+    def get_evaluation(self):
+        result = EVAL_TASKS.get(self.tail)
+        return result or self.reply({"error": "Unknown evaluation."}, status=404)
+
+    @reads("/campaign")
+    def get_campaign(self):
+        return {
+            **{k: v for k, v in CAMPAIGN.items() if k != "stop"},
+            "log": CAMPAIGN["log"][-8:],
+            "wait": max(0, round(CAMPAIGN["next_at"] - time.time())),
+        }
+
+    @reads("/rules")
+    def get_rules(self):
+        return {"items": ENGINE.rule_list(), "autopilot": auto_on()}
+
+    @reads("/reply-setup")
+    def get_reply_setup(self):
+        return {**reply_setup.get(STORE), "autopilot": auto_on()}
+
+    @reads("/ai-test")
+    def get_ai_test(self):
+        return ai_test()
+
+    @reads("/wa-check")
+    def get_wa_check(self):
+        found = check_groups(True)
+        return {
+            "checked": found.get("checked"),
+            "missing": found.get("missing", []),
+            "fixed": found.get("fixed", []),
+            "whatsapp": wa_ok(),
+        }
+
+    @reads("/chat")
+    def get_chat(self):
+        return {"items": chat_get(200)}
+
+    @reads("/suggestions")
+    def get_suggestions(self):
+        return {
+            "items": ENGINE.suggestions(),
+            "autopilot": auto_on(),
+            "summary": ENGINE.summary(),
+        }
+
+    @reads("/groups")
+    def get_groups(self):
+        return [{"key": k, "name": v[0]} for k, v in GROUPS.items()]
+
+    @reads("/assistant-status/")
+    def get_assistant_status(self):
+        task = ASSIST_TASKS.get(self.tail)
+        if task is None and STORE:
+            task = mapping(STORE.get("assistant_task_" + self.tail)) or None
+            if task and not task.get("done"):
+                task = {
+                    "done": True,
+                    "error": "The service restarted before completion. Check recent activity; this action will not repeat automatically.",
+                }
+        return task or self.reply(
+            {
+                "error": "This request is no longer tracked after a service restart. Check recent activity before trying again."
+            },
+            status=404,
+        )
+
+    @reads("/send-status/")
+    def get_send_status(self):
+        return get_job(self.tail) or self.reply({"error": "Unknown job"}, status=404)
+
+    # ---------- doing ----------
+    @does("/api/case-plan")
+    def post_case_plan(self, body):
+        return plan_mutate(body)
+
+    @does("/api/group-finder")
+    def post_group_finder(self, body):
+        try:
+            return group_research().mutate(body)
+        except Conflict as e:
+            return self.reply({"error": str(e)}, status=409)
+        except ResearchError as e:
+            return self.reply({"error": str(e), "code": e.code}, status=502)
+        except (TypeError, KeyError) as e:
+            ops.record_error(self, e)
+            return self.reply({"error": "Choose valid research fields."}, status=400)
+
+    @does("/notes")
+    def post_notes(self, body):
+        action = body.get("action")
+        if action == "unlock":
+            return self.unlock_notes(body.get("password"))
+        try:
             if action == "lock":
-                try:
-                    notes_store.lock_device(STORE, self.headers.get("Cookie"))
-                except Exception:
-                    return self.reply(
-                        {"error": "Could not revoke this desktop unlock."}, status=503
-                    )
+                notes_store.lock_device(STORE, self.headers.get("Cookie"))
                 return self.reply(
                     {"locked": True},
-                    extra_headers={
-                        "Set-Cookie": notes_store.clear_cookie(
-                            https=self.headers.get("X-Forwarded-Proto", "https") != "http"
-                        )
-                    },
+                    extra_headers={"Set-Cookie": notes_store.clear_cookie(self.over_https())},
                 )
-            try:
-                if not notes_store.allowed(STORE, self.headers.get("Cookie")):
-                    return self.reply({"error": "Unlock private notes first."}, status=403)
-                if action == "save":
-                    return self.reply(
-                        notes_store.save(STORE, body.get("html"), body.get("revision"))
-                    )
+            if not notes_store.allowed(STORE, self.headers.get("Cookie")):
+                return self.reply({"error": "Unlock private notes first."}, status=403)
+            if action != "save":
                 raise ValueError("Unknown notes action.")
-            except ValueError as e:
-                return self.reply(
-                    {"error": str(e)}, status=409 if "another window" in str(e) else 400
-                )
-            except Exception:
-                return self.reply(
-                    {
-                        "error": "Notes could not be saved. Your existing saved notes were preserved."
-                    },
-                    status=503,
-                )
-        if self.path == "/cases":
-            try:
-                c = donors().cases
-                act = body.get("action")
-                if act == "new":
-                    return self.reply(
-                        c.new(
-                            body.get("name"),
-                            body.get("left"),
-                            keep_lists=body.get("keep_lists") is True,
-                        )
-                    )
-                if act == "switch":
-                    return self.reply(c.switch(body.get("id")))
-                if act == "rename":
-                    return self.reply(c.rename(body.get("id"), body.get("name")))
-                if act == "delete":
-                    return self.reply(c.delete(body.get("id")))
-                if act == "restore":
-                    return self.reply(c.restore(body.get("id")))
-                raise ValueError("Unknown case action.")
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/volunteers":
-            try:
-                return self.reply(donors().volunteers.mutate(body))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path in ("/giki/volunteers", "/giki2/volunteers"):
-            try:
-                return self.reply(giki_list(GIKI_PAGES[self.path[:-11]]).mutate(body))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path in ("/giki/wa", "/giki2/wa"):
-            try:
-                return self.reply(line_action(GIKI_PAGES[self.path[:-3]], body))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path in (
-            "/donors",
-            "/donor-delivery",
-            "/donor-send",
-            "/donor-messages",
-            "/donor-paste",
-        ):
-            try:
-                if self.path == "/donor-paste":
-                    if body.get("action") == "preview":
-                        return self.reply(
-                            donors().pasted.preview(body.get("text"), body.get("gap_seconds", 240))
-                        )
-                    if body.get("action") == "start":
-                        return self.reply(
-                            donors().pasted.start(
-                                body.get("token"),
-                                body.get("gap_seconds", 240),
-                                body.get("request_id"),
-                                body.get("poster", True),
-                                body.get("message"),
-                                body.get("attachment"),
-                            )
-                        )
-                    raise ValueError("Choose preview or start for the pasted donor list.")
-                if self.path == "/donors":
-                    return self.reply(donors().mutate(body))
-                if self.path == "/donor-send":
-                    dm_extras_check(body.get("pdf"), body.get("video"))
-                    return self.reply(
-                        donors().send_one(
-                            body.get("id"),
-                            body.get("request_id"),
-                            poster=body.get("poster", True),
-                            follow_up=body.get("follow_up") is True,
-                            pdf=body.get("pdf") is True,
-                            video=body.get("video") is True,
-                        )
-                    )
-                if self.path == "/donor-messages":
-                    if body.get("action") == "regenerate":
-                        return self.reply(donors().messages.start_regeneration())
-                    if body.get("action") == "generate":
-                        source = str(body.get("source", "") or "")
-                        if not source.strip():
-                            raise ValueError("Paste the complete message you want versions of.")
-                        return self.reply(donors().messages.generate(source, body.get("count", 10)))
-                    if body.get("action") == "follow_up":
-                        return self.reply(donors().set_follow_up(body.get("text")))
-                    if body.get("action") == "follow_tick":
-                        return self.reply(donors().set_follow_tick(body.get("on")))
-                    if body.get("action") == "base":
-                        return self.reply(donors().messages.set_base(body.get("text")))
-                    if body.get("action") == "test":
-                        return self.reply(
-                            donors().test_dm(
-                                body.get("poster", True),
-                                body.get("files") is not False,
-                                body.get("pdf"),
-                                body.get("video"),
-                            )
-                        )
-                    return self.reply(donors().messages.update(body.get("id"), body.get("text")))
-                if body.get("test"):
-                    return self.reply(
-                        donors().test_dm(
-                            body.get("poster", True),
-                            body.get("files") is not False,
-                            body.get("pdf"),
-                            body.get("video"),
-                        )
-                    )
-                if body.get("toggle"):
-                    return self.reply(donors().toggle())
-                if type(body.get("auto")) is bool:
-                    if body["auto"]:
-                        dm_extras_check(body.get("pdf"), body.get("video"))
-                    return self.reply(
-                        donors().auto.set(
-                            body["auto"],
-                            body.get("follow_up") is True,
-                            body.get("poster") is not False,
-                            body.get("pdf") is True,
-                            body.get("video") is True,
-                        )
-                    )
-                if isinstance(body.get("auto_options"), dict):
-                    opts = body["auto_options"]
-                    dm_extras_check(opts.get("pdf"), opts.get("video"))
-                    return self.reply(
-                        donors().auto.set_options(
-                            opts.get("follow_up"),
-                            opts.get("poster"),
-                            opts.get("pdf"),
-                            opts.get("video"),
-                        )
-                    )
-                if body.get("configure"):
-                    settings = body.get("settings")
-                    if isinstance(settings, dict):
-                        dm_extras_check(settings.get("pdf"), settings.get("video"))
-                    return self.reply(
-                        donors().configure_job(body["configure"], body.get("settings"))
-                    )
-                if body.get("stop"):
-                    return self.reply(donors().pause_personal())
-                if body.get("resume_at") is not None:
-                    return self.reply(
-                        donors().schedule_resume(body["resume_at"], body.get("request_id"))
-                    )
-                if body.get("resume") is True:
-                    return self.reply(donors().resume_all())
-                if CAMPAIGN.get("running"):
-                    raise ValueError("Another DM campaign is running. Stop it first.")
-                if body.get("scope") not in (
-                    "all",
-                    "important",
-                    "top",
-                    "donated",
-                    "not_donated",
-                    "selected",
-                ):
-                    raise ValueError("Choose an explicit DM audience. Nothing was sent.")
+            return notes_store.save(STORE, body.get("html"), body.get("revision"))
+        except ValueError as e:
+            status = 409 if "another window" in str(e) else 400
+            return self.reply({"error": str(e)}, status=status)
+        except Exception as e:
+            ops.record_error(self, e)
+            words = (
+                "Could not revoke this desktop unlock."
+                if action == "lock"
+                else "Notes could not be saved. Your existing saved notes were preserved."
+            )
+            return self.reply({"error": words}, status=503)
+
+    def unlock_notes(self, password):
+        try:
+            token = notes_store.unlock(STORE, password, self.client() or self.client_address[0])
+            return self.reply(
+                {"locked": False, **notes_store.load(STORE)},
+                extra_headers={"Set-Cookie": notes_store.device_cookie(token, self.over_https())},
+            )
+        except ValueError as e:
+            return self.reply({"error": str(e)}, status=403)
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply({"error": "Unable to unlock notes. Try again later."}, status=503)
+
+    @does("/cases")
+    def post_cases(self, body):
+        cases, action, ident = donors().cases, body.get("action"), body.get("id")
+        if action == "new":
+            return cases.new(
+                body.get("name"), body.get("left"), keep_lists=body.get("keep_lists") is True
+            )
+        if action == "rename":
+            return cases.rename(ident, body.get("name"))
+        if action in ("switch", "delete", "restore"):
+            return getattr(cases, action)(ident)
+        raise ValueError("Unknown case action.")
+
+    @does("/volunteers")
+    def post_volunteers(self, body):
+        return donors().volunteers.mutate(body)
+
+    @does("/giki/volunteers", "/giki2/volunteers")
+    def post_giki_volunteers(self, body):
+        return giki_list(self.giki_line()).mutate(body)
+
+    @does("/giki/wa", "/giki2/wa")
+    def post_giki_wa(self, body):
+        return line_action(self.giki_line(), body)
+
+    @does("/donor-paste")
+    def post_donor_paste(self, body):
+        gap = body.get("gap_seconds", 240)
+        if body.get("action") == "preview":
+            return donors().pasted.preview(body.get("text"), gap)
+        if body.get("action") == "start":
+            return donors().pasted.start(
+                body.get("token"),
+                gap,
+                body.get("request_id"),
+                body.get("poster", True),
+                body.get("message"),
+                body.get("attachment"),
+            )
+        raise ValueError("Choose preview or start for the pasted donor list.")
+
+    @does("/donors")
+    def post_donors(self, body):
+        return donors().mutate(body)
+
+    @does("/donor-send")
+    def post_donor_send(self, body):
+        dm_extras_check(body.get("pdf"), body.get("video"))
+        return donors().send_one(
+            body.get("id"),
+            body.get("request_id"),
+            poster=body.get("poster", True),
+            follow_up=body.get("follow_up") is True,
+            pdf=body.get("pdf") is True,
+            video=body.get("video") is True,
+        )
+
+    @staticmethod
+    def test_donor_dm(body):
+        return donors().test_dm(
+            body.get("poster", True),
+            body.get("files") is not False,
+            body.get("pdf"),
+            body.get("video"),
+        )
+
+    @does("/donor-messages")
+    def post_donor_messages(self, body):
+        messages, action = donors().messages, body.get("action")
+        if action == "regenerate":
+            return messages.start_regeneration()
+        if action == "generate":
+            source = str(body.get("source", "") or "")
+            if not source.strip():
+                raise ValueError("Paste the complete message you want versions of.")
+            return messages.generate(source, body.get("count", 10))
+        if action == "follow_up":
+            return donors().set_follow_up(body.get("text"))
+        if action == "follow_tick":
+            return donors().set_follow_tick(body.get("on"))
+        if action == "base":
+            return messages.set_base(body.get("text"))
+        if action == "test":
+            return self.test_donor_dm(body)
+        return messages.update(body.get("id"), body.get("text"))
+
+    BATCH_SCOPES = ("all", "important", "top", "donated", "not_donated", "selected")
+    BATCH_FIELDS = (
+        "scope gap_seconds ids limit request_id poster chunk rest_seconds fresh rests jitter skip_contacted "
+        "follow_up pdf video"
+    ).split()
+
+    @does("/donor-delivery")
+    def post_donor_delivery(self, body):
+        if body.get("test"):
+            return self.test_donor_dm(body)
+        if body.get("toggle"):
+            return donors().toggle()
+        if type(body.get("auto")) is bool:
+            if body["auto"]:
                 dm_extras_check(body.get("pdf"), body.get("video"))
-                return self.reply(
-                    donors().start_batch(
-                        **{
-                            k: v
-                            for k, v in body.items()
-                            if k
-                            in (
-                                "scope",
-                                "gap_seconds",
-                                "ids",
-                                "limit",
-                                "request_id",
-                                "poster",
-                                "chunk",
-                                "rest_seconds",
-                                "fresh",
-                                "rests",
-                                "jitter",
-                                "skip_contacted",
-                                "follow_up",
-                                "pdf",
-                                "video",
-                            )
-                        }
-                    )
-                )
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/focus-bank":
-            try:
-                kind = body.get("kind")
-                bank = focus_bank()
-                if kind not in ("group", "dm"):
-                    raise ValueError("Choose group or DM.")
-                action = body.get("action")
-                if action == "manual":
-                    return self.reply(bank.manual(kind, body.get("messages")))
-                if action == "generate":
-                    return self.reply(bank.generate(kind))
-                if action in ("retry", "regenerate"):
-                    return self.reply(bank.retry(kind, fresh=action == "regenerate"))
-                before = get_message("group")["text"]
-                saved = bank.save(kind, body.get("text"), body.get("revision"))
-                if kind == "group":
-                    import case_setup
-
-                    try:  # the donor message made from these words goes with them (case setup)
-                        case_setup.follow(sys.modules[__name__], before)
-                    except ValueError:
-                        pass
-                return self.reply(saved)
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=409)
-        if self.path == "/donor-thanks":
-            try:
-                thanks = donors().thanks
-                action = body.get("action")
-                if action == "save":
-                    return self.reply(thanks.save(body))
-                if body.get("case_id") != thanks.case_id():
-                    raise ValueError("The active case changed. Reopen Thank donors.")
-                if action in ("start", "send_one"):
-                    if body.get("revision") != thanks.view()["revision"]:
-                        raise ValueError("The update changed. Review it again before sending.")
-                    if action == "send_one":
-                        ident = body.get("id")
-                        if not isinstance(ident, str) or not ident:
-                            raise ValueError("Choose the donor to thank.")
-                        return self.reply(thanks.start(donor_id=ident))
-                    return self.reply(thanks.start())
-                if action == "stop":
-                    return self.reply(thanks.stop())
-                if action == "settings":
-                    return self.reply(thanks.configure(body.get("settings") or {}))
-                if action == "test":
-                    return self.reply(thanks.test())
-                raise ValueError("Choose save, settings, test, start or stop.")
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/case-run":
-            try:
-                return self.reply(donors().caserun.act(body))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/auto-controls":
-            try:
-                controls = auto_controls()
-                if "on" in body:
-                    return self.reply(
-                        controls.set(body.get("control"), body.get("on"), body.get("settings"))
-                    )
-                return self.reply(controls.edit(body.get("control"), body.get("settings")))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/poster-preview":
-            # A screen that had to load the whole poster sends back its small copy once, for every other screen.
-            img = poster_media("dm")
-            if not img.is_file() or img.suffix == ".mp4" or body.get("tag") != media_tag(img):
-                return self.reply({"saved": False})
-            if poster_preview(media_tag(img)):
-                return self.reply({"saved": True})
-            return self.reply({"saved": save_poster_preview(img.read_bytes(), body.get("data"))})
-        if self.path == "/case-setup":
-            import case_setup
-
-            try:
-                return self.reply(case_setup.act(sys.modules[__name__], body))
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/case-message":
-            try:
-                writer = case_writer()
-                action = body.get("action")
-                if action == "generate":
-                    return self.reply(writer.generate(body))
-                if action == "use":
-                    return self.reply(writer.use(body))
-                if action == "save":
-                    return self.reply(writer.save(body))
-                raise ValueError("Choose save, generate or use.")
-            except RuntimeError as e:
-                return self.reply({"error": str(e)}, status=503)
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/group-extras":
-            import group_extras
-
-            try:
-                return self.reply(
-                    {**group_extras.act(STORE, body), "poster_kind": poster_file_kind()}
-                )
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/poster-set":
-            import poster_set
-
-            try:
-                return self.reply(poster_set.act(STORE, body, GROUPS["main"][1]))
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/receipts":
-            import receipts
-
-            try:
-                return self.reply(receipts.act(sys.modules[__name__], body))
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/money-proof":
-            import money_proof
-
-            try:
-                if body.get("action") == "test":
-                    return self.reply(send_proof_test())
-                if body.get("action") == "send":
-                    return self.reply(send_proof_now())
-                return self.reply(money_proof.act(STORE, body, GROUPS["main"][1], read_left()))
-            except ValueError as e:
-                return self.reply({"error": str(e)[:300]}, status=400)
-        if self.path == "/style-fix":
-            try:
-                return self.reply(style_fix_message(body))
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/message-style":
-            try:
-                return self.reply(message_style(body))
-            except RuntimeError as e:
-                return self.reply({"error": str(e)}, status=503)
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-        if self.path == "/drafts":
-            if any(
-                not isinstance(body.get(k), str) or len(body[k]) > 10000 for k in ("group", "dm")
-            ):
-                return self.reply(
-                    {"error": "Both captions must be text, at most 10,000 characters each."},
-                    status=400,
-                )
-            with LOCK:
-                previous = {k: get_message(k)["text"] for k in ("group", "dm")}
-                old = get_message("group")["text"]
-                work = workflow()
-                active = work.current("group", old)
-                atomic_write(
-                    DRAFT,
-                    json.dumps({k: str(body[k]) for k in ("group", "dm")}, ensure_ascii=False),
-                )
-                persist_file("drafts", DRAFT)
-                if active and body["group"] != old:
-                    work.revise(body["group"])
-            if STORE:
-                for kind in ("group", "dm"):
-                    if body[kind] != previous[kind]:
-                        focus_bank().save(kind, body[kind])
-            self.reply({"saved": True})
-        elif self.path == "/chat-action":
-            try:
-                self.reply(execute_chat_action(body.get("action_id")))
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=409)
-        elif self.path == "/wa-reconnect":
-            try:
-                api("/app/reconnect")
-                self.reply({"ok": True})
-            except Exception:
-                self.reply(
-                    {"error": "Could not restore the connection. Try linking with a QR code."},
-                    status=502,
-                )
-        elif self.path == "/wa-logout":
-            if body.get("confirm") is not True:
-                return self.reply({"error": "Confirm disconnect first."}, status=400)
-            send_lock = _send_lock()
-            if not send_lock.acquire(blocking=False):
-                return self.reply(
-                    {"error": "A send is running. Wait before disconnecting."}, status=409
-                )
-            try:
-                api("/app/logout")
-                self.reply({"ok": True})
-            except Exception:
-                self.reply(
-                    {"error": "Disconnect was not confirmed. Check the connection status."},
-                    status=502,
-                )
-            finally:
-                send_lock.release()
-        elif self.path == "/stop-send":
-            if _stop_id(body.get("stop_id")):
-                stop_event(body["stop_id"]).set()
-            if isinstance(body.get("job_id"), str):
-                stop_job(body["job_id"])
-            self.reply({"ok": True})
-        elif self.path == "/send-custom":
-            try:
-                watch_stop(body.get("stop_id"))
-                self.reply(send_custom(body))
-            except SendStopped:
-                self.reply({"code": "STOPPED", "message": "Sending stopped. Nothing was sent."})
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-            except Exception:
-                self.reply(
-                    {"error": "Could not prepare this send. No automatic retry will occur."},
-                    status=502,
-                )
-            finally:
-                unwatch_stop(body.get("stop_id"))
-        elif self.path == "/wa-login":
-            try:
-                data = api("/devices/" + DEVICE + "/login")
-                url = mapping(data.get("results")).get("qr_link", "")
-                path = urllib.parse.urlparse(url).path
-                if not path.startswith("/statics/qrcode/"):
-                    return self.reply({"error": "QR not available; check connection."}, status=400)
-                with urllib.request.urlopen(GOWA_URL + path, timeout=10) as qr:
-                    encoded = base64.b64encode(qr.read()).decode()
-                self.reply(
-                    {
-                        "qr": "data:image/png;base64," + encoded,
-                        "duration": data["results"].get("qr_duration", 30),
-                    }
-                )
-            except Exception as e:
-                self.reply({"error": wa_login.problem(e)}, status=502)
-        elif self.path == "/wa-login-code":
-            # Link with a code typed in WhatsApp (no second screen needed). The number is never logged or stored.
-            try:
-                self.reply(wa_login.request_code(GOWA_URL, DEVICE, body.get("phone")))
-            except wa_lines.LineError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/next-message":
-            self.reply({"message": next_message()})
-        elif self.path == "/next-dm":
-            self.reply({"message": next_dm()})
-        elif self.path == "/memory":
-            self.reply({"reply": mem_add(body.get("rule", ""))})
-        elif self.path == "/hold":
-            self.reply({"reply": set_hold(body.get("on", True)), "hold": on_hold()})
-        elif self.path == "/dm-batch":
-            try:
-                self.reply(
-                    {
-                        "reply": dm_batch_now(
-                            body.get("kind", "donors"),
-                            body.get("count", 10),
-                            body.get("group", "main"),
-                        )
-                    }
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/chat-log":
-            self.reply(
-                {
-                    "ok": True,
-                    "turn_id": chat_add(
-                        body.get("who"),
-                        body.get("text", ""),
-                        body.get("err"),
-                        body.get("turn_id"),
-                        body.get("model", ""),
-                    ),
-                }
+            return donors().auto.set(
+                body["auto"],
+                body.get("follow_up") is True,
+                body.get("poster") is not False,
+                body.get("pdf") is True,
+                body.get("video") is True,
             )
-        elif self.path == "/knowledge":
-            self.reply(
-                {
-                    "removed": KNOWLEDGE.forget(str(body.get("forget", ""))),
-                    "memory": KNOWLEDGE.summary(),
-                }
+        if isinstance(body.get("auto_options"), dict):
+            options = body["auto_options"]
+            dm_extras_check(options.get("pdf"), options.get("video"))
+            return donors().auto.set_options(
+                options.get("follow_up"),
+                options.get("poster"),
+                options.get("pdf"),
+                options.get("video"),
             )
-        elif self.path == "/feedback":
-            try:
-                self.reply(
-                    {
-                        "saved": KNOWLEDGE.feedback(
-                            str(body.get("turn_id", "")),
-                            body.get("correction", ""),
-                            body.get("remember") is True,
-                        ),
-                        "warning": KNOWLEDGE.sync_error,
-                    }
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/assistant-evaluate":
-            import chat_eval
+        if body.get("configure"):
+            settings = body.get("settings")
+            if isinstance(settings, dict):
+                dm_extras_check(settings.get("pdf"), settings.get("video"))
+            return donors().configure_job(body["configure"], settings)
+        if body.get("stop"):
+            return donors().pause_personal()
+        if body.get("resume_at") is not None:
+            return donors().schedule_resume(body["resume_at"], body.get("request_id"))
+        if body.get("resume") is True:
+            return donors().resume_all()
+        if CAMPAIGN.get("running"):
+            raise ValueError("Another DM campaign is running. Stop it first.")
+        if body.get("scope") not in self.BATCH_SCOPES:
+            raise ValueError("Choose an explicit DM audience. Nothing was sent.")
+        dm_extras_check(body.get("pdf"), body.get("video"))
+        return donors().start_batch(**{k: body[k] for k in self.BATCH_FIELDS if k in body})
 
-            cases = body.get("cases", chat_eval.DEFAULT_CASES)
-            try:
-                cases = chat_eval.validate_cases(cases)
-            except ValueError as e:
-                return self.reply({"error": str(e)}, status=400)
-            running = next((k for k, v in EVAL_TASKS.items() if not v.get("done")), None)
-            if running:
-                return self.reply({"eval_id": running})
-            ident = uuid.uuid4().hex
-            prune_finished(EVAL_TASKS, 20)
-            EVAL_TASKS[ident] = {"done": False, "results": [], "total": len(cases)}
+    @does("/focus-bank", refuse=409)
+    def post_focus_bank(self, body):
+        bank, kind, action = focus_bank(), body.get("kind"), body.get("action")
+        if kind not in ("group", "dm"):
+            raise ValueError("Choose group or DM.")
+        if action == "manual":
+            return bank.manual(kind, body.get("messages"))
+        if action == "generate":
+            return bank.generate(kind)
+        if action in ("retry", "regenerate"):
+            return bank.retry(kind, fresh=action == "regenerate")
+        before = get_message("group")["text"]
+        saved = bank.save(kind, body.get("text"), body.get("revision"))
+        if kind == "group":
+            # the donor message made from these words goes with them (case setup)
+            with contextlib.suppress(ValueError):
+                case_setup.follow(APP, before)
+        return saved
 
-            def evaluate():
-                for key in cases:
-                    try:
-                        result = chat_eval.run_case(key)
-                    except Exception as e:
-                        result = {
-                            "case": key,
-                            "passed": False,
-                            "error": str(e)[:160],
-                            "sandbox": True,
-                        }
-                    EVAL_TASKS[ident]["results"].append(result)
-                EVAL_TASKS[ident]["done"] = True
-                KNOWLEDGE.trace(
-                    {
-                        "evaluation": ident,
-                        "passed": sum(x["passed"] for x in EVAL_TASKS[ident]["results"]),
-                        "total": len(cases),
-                        "sandbox": True,
-                    }
-                )
+    @does("/donor-thanks")
+    def post_donor_thanks(self, body):
+        thanks, action = donors().thanks, body.get("action")
+        if action == "save":
+            return thanks.save(body)
+        if body.get("case_id") != thanks.case_id():
+            raise ValueError("The active case changed. Reopen Thank donors.")
+        if action in ("start", "send_one"):
+            if body.get("revision") != thanks.view()["revision"]:
+                raise ValueError("The update changed. Review it again before sending.")
+            if action == "start":
+                return thanks.start()
+            ident = body.get("id")
+            if not isinstance(ident, str) or not ident:
+                raise ValueError("Choose the donor to thank.")
+            return thanks.start(donor_id=ident)
+        if action == "stop":
+            return thanks.stop()
+        if action == "settings":
+            return thanks.configure(body.get("settings") or {})
+        if action == "test":
+            return thanks.test()
+        raise ValueError("Choose save, settings, test, start or stop.")
 
-            threading.Thread(target=evaluate, daemon=True).start()
-            self.reply({"eval_id": ident})
-        elif self.path == "/autopilot":
-            self.reply({"reply": set_auto(bool(body.get("on"))), "on": auto_on()})
-        elif self.path == "/reply-setup":
-            try:
-                self.reply(
-                    {
-                        **reply_setup.save(
-                            STORE,
-                            bool(body.get("enabled")),
-                            body.get("replies", []),
-                            body.get("new_replies"),
-                        ),
-                        "autopilot": auto_on(),
-                    }
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/upload-image":
-            try:
-                self.reply(
-                    {
-                        "id": save_upload(
-                            str(body.get("data", "")),
-                            body.get("use", "attachment"),
-                            body.get("preview"),
-                        )
-                    }
-                )
-            except Exception as e:
-                self.reply({"error": str(e)[:120]}, status=400)
-        elif self.path == "/campaign":
-            if body.get("stop"):
-                CAMPAIGN["stop"] = True
-                return self.reply({"reply": "Stopping the DM list."})
-            try:
-                self.reply({"reply": start_campaign(body)})
-            except Exception as e:
-                self.reply({"error": str(e)[:160]}, status=400)
-        elif self.path == "/find":
-            out, checked = find_data(str(body.get("query", "")))
-            self.reply({"items": out, "checked": checked})
-        elif self.path == "/command":
-            if not isinstance(body.get("text", ""), str) or len(body.get("text", "")) > 10000:
-                return self.reply(
-                    {"error": "Command must be text of at most 10,000 characters."}, status=400
-                )
-            try:
-                self.reply(
-                    manual_command(
-                        str(body.get("text", "")), body.get("request_id"), body.get("view", "group")
-                    )
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/send-now":
-            if not isinstance(body.get("text"), str) or not isinstance(body.get("to", ""), str):
-                return self.reply({"error": "Recipient and message must be text."}, status=400)
-            to = str(body.get("to", "")).strip() or LAST_RECIPIENT.get("id", "")
-            if not to:
-                return self.reply(
-                    {"error": "Who should I send it to? Say: send hi to <name or number>."},
-                    status=400,
-                )
-            try:
-                send_free(
-                    to,
-                    body.get("text", ""),
-                    bool(body.get("with_picture")),
-                    literal=body.get("literal") is True,
-                )
-                self.reply({"ok": True, "to": LAST_RECIPIENT.get("name", "")})
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-            except Exception as e:
-                self.reply({"error": "Could not send: " + str(e)[:100]}, status=502)
-        elif self.path == "/rule-text":
-            rule, msg = rule_from_text(str(body.get("text", "")))
-            if not rule:
-                return self.reply({"rule": False})
-            if not auto_on():
-                return self.reply({"rule": True, "saved": False, "summary": msg})
-            ENGINE.add_rule(rule)
-            self.reply({"rule": True, "saved": True, "summary": msg})
-        elif self.path == "/rules":
-            self.reply(
-                {"removed": ENGINE.delete_rule(body.get("delete")), "items": ENGINE.rule_list()}
+    @does("/case-run")
+    def post_case_run(self, body):
+        return donors().caserun.act(body)
+
+    @does("/auto-controls")
+    def post_auto_controls(self, body):
+        name, settings = body.get("control"), body.get("settings")
+        if "on" in body:
+            return auto_controls().set(name, body.get("on"), settings)
+        return auto_controls().edit(name, settings)
+
+    @does("/poster-preview")
+    def post_poster_preview(self, body):
+        """A screen that had to load the whole poster sends back its small copy once, for every other screen."""
+        picture = poster_media("dm")
+        if (
+            not picture.is_file()
+            or picture.suffix == ".mp4"
+            or body.get("tag") != media_tag(picture)
+        ):
+            return {"saved": False}
+        if poster_preview(media_tag(picture)):
+            return {"saved": True}
+        return {"saved": save_poster_preview(picture.read_bytes(), body.get("data"))}
+
+    @does("/case-setup")
+    def post_case_setup(self, body):
+        return case_setup.act(APP, body)
+
+    @does("/case-message")
+    def post_case_message(self, body):
+        action = body.get("action")
+        if action not in ("generate", "use", "save"):
+            raise ValueError("Choose save, generate or use.")
+        try:
+            return getattr(case_writer(), action)(body)
+        except RuntimeError as e:
+            return self.reply({"error": str(e)}, status=503)
+
+    @does("/group-extras")
+    def post_group_extras(self, body):
+        return {**group_extras.act(STORE, body), "poster_kind": poster_file_kind()}
+
+    @does("/poster-set")
+    def post_poster_set(self, body):
+        return poster_set.act(STORE, body, GROUPS["main"][1])
+
+    @does("/receipts")
+    def post_receipts(self, body):
+        return receipts.act(APP, body)
+
+    @does("/money-proof")
+    def post_money_proof(self, body):
+        if body.get("action") == "test":
+            return send_proof_test()
+        if body.get("action") == "send":
+            return send_proof_now()
+        return money_proof.act(STORE, body, GROUPS["main"][1], read_left())
+
+    @does("/style-fix")
+    def post_style_fix(self, body):
+        return style_fix_message(body)
+
+    @does("/message-style")
+    def post_message_style(self, body):
+        try:
+            return message_style(body)
+        except RuntimeError as e:
+            return self.reply({"error": str(e)}, status=503)
+
+    @does("/drafts")
+    def post_drafts(self, body):
+        save_group_and_dm(body)
+        return {"saved": True}
+
+    @does("/chat-action", refuse=409)
+    def post_chat_action(self, body):
+        return execute_chat_action(body.get("action_id"))
+
+    @does("/wa-reconnect")
+    def post_wa_reconnect(self, body):
+        try:
+            api("/app/reconnect")
+            return {"ok": True}
+        except Exception:
+            return self.reply(
+                {"error": "Could not restore the connection. Try linking with a QR code."},
+                status=502,
             )
-        elif self.path == "/suggestion":
-            msg = ENGINE.run_suggestion(str(body.get("action", "")))
-            if msg is None:
-                return self.reply(
-                    {"error": "This one is done from the screen or by you."}, status=400
-                )
-            self.reply({"reply": msg})
-        elif self.path == "/autopilot-settings":
-            a = str(body.get("action", ""))
-            key = str(body.get("key", ""))
-            if a in ("pause", "resume") and key not in GROUPS:
-                return self.reply({"error": "Unknown group. Use: " + ", ".join(GROUPS)}, status=400)
-            try:
-                msg = (
-                    ENGINE.pause(key, float(body.get("hours", 24)))
-                    if a == "pause"
-                    else ENGINE.resume(key)
-                    if a == "resume"
-                    else ENGINE.set_quiet(int(body.get("start", 0)), int(body.get("end", 0)))
-                    if a == "quiet"
-                    else ENGINE.set_dms(
-                        bool(body.get("enabled", True)),
-                        int(body.get("daily", 30)),
-                        body.get("new_people"),
-                    )
-                    if a == "dms"
-                    else ENGINE.set_pace(body.get("main"), body.get("freelance"))
-                    if a == "pace"
-                    else None
-                )
-            except Exception as e:
-                return self.reply({"error": str(e)[:120]}, status=400)
-            if msg is None:
-                return self.reply({"error": "Unknown setting"}, status=400)
-            self.reply({"reply": msg, "summary": ENGINE.summary()})
-        elif self.path == "/assistant":
-            text = body.get("text", "")
-            if not isinstance(text, str) or len(text) > 10000:
-                return self.reply(
-                    {"error": "Use a text message of at most 10,000 characters."}, status=400
-                )
-            if not text.strip():
-                return self.reply({"error": "Type something first."}, status=400)
-            try:
-                direct = manual_command(
-                    text, body.get("request_id"), mapping(body.get("screen")).get("view", "group")
-                )
-                if direct.get("handled"):
-                    plan = manual_commands.parse(text) or {}
-                    KNOWLEDGE.trace(
-                        {
-                            "request_id": safe_text(body.get("request_id"), 100),
-                            "route": "command",
-                            "intent": [plan.get("kind") or "draft"],
-                            "ok": not direct.get("error"),
-                        }
-                    )
-                    return self.reply(direct)
-                ident = assistant_task(body)
-                self.reply({"task_id": ident})
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/left":
-            if isinstance(body.get("left"), bool):
-                return self.reply({"error": "Amount must be a number."}, status=400)
-            try:
-                left = int(body.get("left"))
-            except Exception:
-                return self.reply(
-                    {"error": "Enter the amount as a number, like 34000."}, status=400
-                )
-            if not 0 <= left <= 10000000:
-                return self.reply({"error": "Amount looks wrong."}, status=400)
-            g, d = set_left(left)
-            self.reply({"left": left, "group": g, "dm": d})
-        elif self.path == "/send-group":
-            if not isinstance(body.get("group"), str) or not isinstance(body.get("message"), str):
-                return self.reply({"error": "Group and caption must be text."}, status=400)
-            key = body.get("group")
-            caption = str(body.get("message", ""))
-            if key not in GROUPS and key not in ("all", "free"):
-                return self.reply({"error": "Unknown group"}, status=400)
-            try:
-                OWNER_REVISION += 1
-                remember_manual({"kind": "appeal", "target": key})
-                options = workflow().options("group", caption)
-                workflow().select(key, caption)
-                ident = start_send_job(
-                    list(GROUPS) if key == "all" else FREELANCE if key == "free" else [key],
-                    caption,
-                    True,
-                    body.get("request_id"),
-                    with_picture=options.get("poster", True) if options else True,
-                    first=on_screen(body),
-                )
-                self.reply({"job_id": ident})
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/schedule-group" and isinstance(body.get("forget"), str):
-            # Deselect a picked time that has already sent (nothing pending to cancel)
-            set_timer_pick(body["forget"])
-            self.reply({"forgotten": True, "picks": timer_picks()})
-        elif self.path == "/schedule-group" and body.get("cancel"):
-            sched = timed_scheduler()
-            with sched.lock:
-                task = next(
-                    (
-                        x
-                        for x in sched.tasks
-                        if x.get("id") == body.get("cancel") and x.get("scope")
-                    ),
-                    None,
-                )
-                if not task or task["state"] != "pending":
-                    return self.reply(
-                        {"error": "That timer already ran or was cancelled."}, status=400
-                    )
-                sched.cancel_task(task)
-            set_timer_pick(task.get("scope"))
-            self.reply({"cancelled": True, "timers": group_timers(sched), "picks": timer_picks()})
-        elif self.path == "/schedule-group":
-            if not isinstance(body.get("group"), str):
-                return self.reply({"error": "Group must be text."}, status=400)
-            key = body.get("group")
-            if key not in GROUPS and key not in ("all", "free"):
-                return self.reply({"error": "Unknown group"}, status=400)
-            try:
-                delay = int(body.get("delay_minutes", 0))
-                if not 1 <= delay <= 1440:
-                    raise ValueError("Delay must be 1–1440 minutes.")
-                caption = str(body.get("message") or "")
-                if not caption.strip():
-                    caption = read_drafts().get("group", "")
-                if not caption.strip():
-                    raise ValueError("Save a group message first, then schedule.")
-                keys = list(GROUPS) if key == "all" else FREELANCE if key == "free" else [key]
-                due = time.time() + delay * 60
-                PKT = datetime.timezone(datetime.timedelta(hours=5))
-                when = datetime.datetime.fromtimestamp(due, PKT)
-                if sending_opens(due):
-                    raise ValueError(
-                        "That time is outside your sending hours (Pakistan time). Choose another time."
-                    )
-                # The saved message is read when the send is due, so a changed amount left is never sent stale.
-                task = {
-                    "action": "send",
-                    "targets": keys,
-                    "text": None,
-                    "due": due,
-                    "daily": False,
-                    "clock": when.strftime("%H:%M"),
-                    "id": uuid.uuid4().hex[:8],
-                    "state": "pending",
-                    "created": time.time(),
-                    "request_id": body.get("request_id"),
-                    "signature": "ui-" + uuid.uuid4().hex,
-                    "scope": key,
-                    "delay": delay,
-                }
-                sched = timed_scheduler()
-                with sched.lock:
-                    if (
-                        sum(
-                            x["state"] in ("pending", "running", "dispatching") for x in sched.tasks
-                        )
-                        >= 100
-                    ):
-                        raise ValueError("Too many pending schedules. Cancel one first.")
-                    # One timer per group: the newest one counts.
-                    free_from_timers(sched, keys)
-                    sched.tasks.append(task)
-                    sched.save()
-                set_timer_pick(key, delay)
-                name = (
-                    "all 6 groups"
-                    if key == "all"
-                    else "all 5 freelance groups"
-                    if key == "free"
-                    else (GROUPS[key][0] if key in GROUPS else key)
-                )
-                mins_label = (
-                    str(delay) + " min"
-                    if delay < 60
-                    else ("1 hour" if delay == 60 else str(delay // 60) + " hr")
-                )
-                self.reply(
-                    {
-                        "scheduled": True,
-                        "task_id": task["id"],
-                        "due_at": due,
-                        "timers": group_timers(sched),
-                        "picks": timer_picks(),
-                        "message": "Scheduled: send to "
-                        + name
-                        + " in "
-                        + mins_label
-                        + ". (Task #"
-                        + task["id"]
-                        + ")",
-                    }
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/schedule-resume":
-            # Resume GiveLife or the freelance groups now, or at a Pakistan time (HH:MM, today or tomorrow).
-            which = body.get("which")
-            if which not in ("main", "free", "all"):
-                return self.reply({"error": "Choose GiveLife, Freelance or All."}, status=400)
-            keys = list(GROUPS) if which == "all" else FREELANCE if which == "free" else ["main"]
-            name = {"main": "GiveLife", "free": "all freelance groups", "all": "all groups"}[which]
-            try:
-                at = str(body.get("at") or "").strip()
-                if not at:
-                    for key in keys:
-                        ENGINE.resume(key)
-                    set_hold(False)
-                    if not auto_on():
-                        set_auto(True)
-                    log_resume(
-                        {"main": "GiveLife", "free": "Freelance groups", "all": "All groups"}[which]
-                    )
-                    return self.reply({"message": "Resumed " + name + " now."})
-                if not re.fullmatch(r"\d{1,2}:\d{2}", at):
-                    raise ValueError("Choose a time like 14:30.")
-                PKT = datetime.timezone(datetime.timedelta(hours=5))
-                now = datetime.datetime.now(PKT)
-                hh, mm = map(int, at.split(":"))
-                if not (0 <= hh < 24 and 0 <= mm < 60):
-                    raise ValueError("Choose a valid time.")
-                when = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                if when <= now:
-                    when += datetime.timedelta(days=1)
-                task = {
-                    "action": "resume",
-                    "targets": keys,
-                    "due": when.timestamp(),
-                    "daily": False,
-                    "clock": when.strftime("%H:%M"),
-                    "id": uuid.uuid4().hex[:8],
-                    "state": "pending",
-                    "created": time.time(),
-                    "request_id": body.get("request_id"),
-                    "signature": "ui-resume-" + uuid.uuid4().hex,
-                }
-                sched = timed_scheduler()
-                with sched.lock:
-                    sched.tasks.append(task)
-                    sched.save()
-                self.reply(
-                    {
-                        "message": "Resume "
-                        + name
-                        + " at "
-                        + when.strftime("%I:%M %p").lstrip("0")
-                        + (" tomorrow" if when.date() > now.date() else "")
-                        + " (Pakistan time)."
-                    }
-                )
-            except ValueError as e:
-                self.reply({"error": str(e)}, status=400)
-        elif self.path == "/test":
-            caption = str(body.get("message", ""))
-            if not caption.strip():
-                return self.reply({"error": "Message is empty"}, status=400)
-            try:
-                watch_stop(body.get("stop_id"))
-                options = workflow().options("group", caption)
-                with _send_lock():
-                    check_stop()
-                    try:
-                        # a DM test sends the DM text itself; a Group test sends the version on screen (or the next)
-                        if body.get("kind") != "dm":
-                            caption = focus_bank().reserve_groups(caption, 1, first=to_test(body))[
-                                0
-                            ]
-                    except ValueError as e:
-                        # A test only checks delivery; it must not wait for the ten-version bank to finish generating.
-                        if not any(
-                            x in str(e)
-                            for x in (
-                                "distinct saved versions",
-                                "Could not safely create",
-                                "Save a Group message",
-                            )
-                        ):
-                            raise
-                    if read_left() <= 0 and completed_case_appeal(caption):
-                        raise ValueError(
-                            "Completed case: saved Group version still asks for donations. Nothing sent."
-                        )
-                    picture = read_left() > 0 and (not options or options.get("poster", True))
-                    result = (
-                        send_image("120363431210327603@g.us", caption)
-                        if picture
-                        else send_text("120363431210327603@g.us", caption)
-                    )
-                    if not picture and result.get("code") == "SUCCESS":
-                        jid = "120363431210327603@g.us"
-                        stamp = time.time()
-                        LAST_LOCAL[jid] = stamp
-                        record_delivery(jid, caption, result)
-                        if STORE:
-                            _record_last_sent(jid, stamp)
-                if isinstance(result, dict) and result.get("code") == "SUCCESS":
-                    import group_extras
 
-                    if picture:
-                        note = files_note(result.get("extras"))
-                    elif group_extras.to_send(STORE):  # a real text-only post sends no files either
-                        note = "Text only is on, so no poster, PDF or video went"
-                    else:
-                        note = ""
-                    sent_files = (result.get("extras") or []) if picture else []
-                    result = {
-                        **result,
-                        "files_note": note,
-                        "files_ok": (picture or not note)
-                        and all(e.get("code") == "SUCCESS" for e in sent_files),
-                    }
-                self.reply(result)
-            except SendStopped:
-                self.reply({"code": "STOPPED", "message": "Sending stopped. Nothing was sent."})
-            except Exception as e:
-                self.reply({"code": "ERROR", "message": str(e)})
-            finally:
-                unwatch_stop(body.get("stop_id"))
+    @does("/wa-logout")
+    def post_wa_logout(self, body):
+        if body.get("confirm") is not True:
+            raise ValueError("Confirm disconnect first.")
+        send_lock = _send_lock()
+        if not send_lock.acquire(blocking=False):
+            return self.reply(
+                {"error": "A send is running. Wait before disconnecting."}, status=409
+            )
+        try:
+            api("/app/logout")
+            return {"ok": True}
+        except Exception:
+            return self.reply(
+                {"error": "Disconnect was not confirmed. Check the connection status."},
+                status=502,
+            )
+        finally:
+            send_lock.release()
+
+    @does("/stop-send")
+    def post_stop_send(self, body):
+        if _stop_id(body.get("stop_id")):
+            stop_event(body["stop_id"]).set()
+        if isinstance(body.get("job_id"), str):
+            stop_job(body["job_id"])
+        return {"ok": True}
+
+    STOPPED = {"code": "STOPPED", "message": "Sending stopped. Nothing was sent."}
+
+    @does("/send-custom")
+    def post_send_custom(self, body):
+        try:
+            watch_stop(body.get("stop_id"))
+            return send_custom(body)
+        except SendStopped:
+            return self.STOPPED
+        except ValueError:
+            raise
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply(
+                {"error": "Could not prepare this send. No automatic retry will occur."},
+                status=502,
+            )
+        finally:
+            unwatch_stop(body.get("stop_id"))
+
+    @does("/test")
+    def post_test(self, body):
+        if not str(body.get("message", "")).strip():
+            raise ValueError("Message is empty")
+        try:
+            watch_stop(body.get("stop_id"))
+            return send_test(body)
+        except SendStopped:
+            return self.STOPPED
+        except Exception as e:
+            return {"code": "ERROR", "message": str(e)}
+        finally:
+            unwatch_stop(body.get("stop_id"))
+
+    @does("/wa-login")
+    def post_wa_login(self, body):
+        try:
+            found = main_qr()
+        except Exception as e:
+            return self.reply({"error": wa_login.problem(e)}, status=502)
+        if not found:
+            raise ValueError("QR not available; check connection.")
+        return found
+
+    @does("/wa-login-code")
+    def post_wa_login_code(self, body):
+        """Link with a code typed in WhatsApp (no second screen needed). The number is never logged or stored."""
+        return wa_login.request_code(GOWA_URL, DEVICE, body.get("phone"))
+
+    @does("/next-message")
+    def post_next_message(self, body):
+        return {"message": next_message()}
+
+    @does("/next-dm")
+    def post_next_dm(self, body):
+        return {"message": next_dm()}
+
+    @does("/memory")
+    def post_memory(self, body):
+        return {"reply": mem_add(body.get("rule", ""))}
+
+    @does("/hold")
+    def post_hold(self, body):
+        return {"reply": set_hold(body.get("on", True)), "hold": on_hold()}
+
+    @does("/chat-log")
+    def post_chat_log(self, body):
+        turn = chat_add(
+            body.get("who"),
+            body.get("text", ""),
+            body.get("err"),
+            body.get("turn_id"),
+            body.get("model", ""),
+        )
+        return {"ok": True, "turn_id": turn}
+
+    @does("/knowledge")
+    def post_knowledge(self, body):
+        removed = KNOWLEDGE.forget(str(body.get("forget", "")))
+        return {"removed": removed, "memory": KNOWLEDGE.summary()}
+
+    @does("/feedback")
+    def post_feedback(self, body):
+        saved = KNOWLEDGE.feedback(
+            str(body.get("turn_id", "")), body.get("correction", ""), body.get("remember") is True
+        )
+        return {"saved": saved, "warning": KNOWLEDGE.sync_error}
+
+    @does("/assistant-evaluate")
+    def post_assistant_evaluate(self, body):
+        return {"eval_id": start_evaluation(body.get("cases", chat_eval.DEFAULT_CASES))}
+
+    @does("/autopilot")
+    def post_autopilot(self, body):
+        return {"reply": set_auto(bool(body.get("on"))), "on": auto_on()}
+
+    @does("/reply-setup")
+    def post_reply_setup(self, body):
+        saved = reply_setup.save(
+            STORE, bool(body.get("enabled")), body.get("replies", []), body.get("new_replies")
+        )
+        return {**saved, "autopilot": auto_on()}
+
+    @does("/upload-image")
+    def post_upload_image(self, body):
+        data, use = str(body.get("data", "")), body.get("use", "attachment")
+        return {"id": save_upload(data, use, body.get("preview"))}
+
+    @does("/campaign")
+    def post_campaign(self, body):
+        if body.get("stop"):
+            CAMPAIGN["stop"] = True
+            return {"reply": "Stopping the DM list."}
+        return {"reply": start_campaign(body)}
+
+    @does("/command")
+    def post_command(self, body):
+        text = body.get("text", "")
+        if not isinstance(text, str) or len(text) > 10000:
+            raise ValueError("Command must be text of at most 10,000 characters.")
+        return manual_command(text, body.get("request_id"), body.get("view", "group"))
+
+    @does("/send-now")
+    def post_send_now(self, body):
+        if not isinstance(body.get("text"), str) or not isinstance(body.get("to", ""), str):
+            raise ValueError("Recipient and message must be text.")
+        to = body.get("to", "").strip() or LAST_RECIPIENT.get("id", "")
+        if not to:
+            raise ValueError("Who should I send it to? Say: send hi to <name or number>.")
+        try:
+            send_free(
+                to,
+                body["text"],
+                bool(body.get("with_picture")),
+                literal=body.get("literal") is True,
+            )
+            return {"ok": True, "to": LAST_RECIPIENT.get("name", "")}
+        except ValueError:
+            raise
+        except Exception as e:
+            ops.record_error(self, e)
+            return self.reply({"error": "Could not send: " + type(e).__name__}, status=502)
+
+    @does("/rules")
+    def post_rules(self, body):
+        return {"removed": ENGINE.delete_rule(body.get("delete")), "items": ENGINE.rule_list()}
+
+    @does("/suggestion")
+    def post_suggestion(self, body):
+        words = ENGINE.run_suggestion(str(body.get("action", "")))
+        if words is None:
+            raise ValueError("This one is done from the screen or by you.")
+        return {"reply": words}
+
+    @does("/autopilot-settings")
+    def post_autopilot_settings(self, body):
+        action, key, wrong = body.get("action"), str(body.get("key", "")), "Use whole numbers only."
+        if action in ("pause", "resume"):
+            if key not in GROUPS:
+                raise ValueError("Unknown group. Use: " + ", ".join(GROUPS))
+            words = (
+                ENGINE.resume(key)
+                if action == "resume"
+                else ENGINE.pause(key, whole(body.get("hours", 24), wrong))
+            )
+        elif action == "quiet":
+            words = ENGINE.set_quiet(
+                whole(body.get("start", 0), wrong), whole(body.get("end", 0), wrong)
+            )
+        elif action == "dms":
+            words = ENGINE.set_dms(
+                bool(body.get("enabled", True)),
+                whole(body.get("daily", 30), wrong),
+                body.get("new_people"),
+            )
+        elif action == "pace":
+            words = ENGINE.set_pace(body.get("main"), body.get("freelance"))
         else:
-            self.reply({}, status=404)
+            raise ValueError("Unknown setting")
+        return {"reply": words, "summary": ENGINE.summary()}
+
+    @does("/assistant")
+    def post_assistant(self, body):
+        text = body.get("text", "")
+        if not isinstance(text, str) or len(text) > 10000:
+            raise ValueError("Use a text message of at most 10,000 characters.")
+        if not text.strip():
+            raise ValueError("Type something first.")
+        view = mapping(body.get("screen")).get("view", "group")
+        direct = manual_command(text, body.get("request_id"), view)
+        if not direct.get("handled"):
+            return {"task_id": assistant_task(body)}
+        plan = manual_commands.parse(text) or {}
+        KNOWLEDGE.trace(
+            {
+                "request_id": safe_text(body.get("request_id"), 100),
+                "route": "command",
+                "intent": [plan.get("kind") or "draft"],
+                "ok": not direct.get("error"),
+            }
+        )
+        return direct
+
+    @does("/left")
+    def post_left(self, body):
+        if isinstance(body.get("left"), bool):
+            raise ValueError("Amount must be a number.")
+        left = whole(body.get("left"), "Enter the amount as a number, like 34000.")
+        if not 0 <= left <= 10_000_000:
+            raise ValueError("Amount looks wrong.")
+        group, dm = set_left(left)
+        return {"left": left, "group": group, "dm": dm}
+
+    @does("/send-group")
+    def post_send_group(self, body):
+        key, caption = body.get("group"), body.get("message")
+        if not isinstance(key, str) or not isinstance(caption, str):
+            raise ValueError("Group and caption must be text.")
+        keys = group_keys(key)
+        remember_manual({"kind": "appeal", "target": key})
+        options = workflow().options("group", caption)
+        workflow().select(key, caption)
+        job = start_send_job(
+            keys,
+            caption,
+            True,
+            body.get("request_id"),
+            with_picture=options.get("poster", True) if options else True,
+            first=on_screen(body),
+        )
+        return {"job_id": job}
+
+    @does("/schedule-group")
+    def post_schedule_group(self, body):
+        if isinstance(body.get("forget"), str):  # a picked time that has sent: nothing to cancel
+            set_timer_pick(body["forget"])
+            return {"forgotten": True, "picks": timer_picks()}
+        if body.get("cancel"):
+            return cancel_group_timer(body["cancel"])
+        if not isinstance(body.get("group"), str):
+            raise ValueError("Group must be text.")
+        return start_group_timer(
+            body["group"], body.get("delay_minutes", 0), body.get("message"), body.get("request_id")
+        )
+
+    @does("/schedule-resume")
+    def post_schedule_resume(self, body):
+        return resume_groups(
+            body.get("which"), str(body.get("at") or "").strip(), body.get("request_id")
+        )
 
     def log_message(self, *args):
         pass
@@ -8712,20 +8387,24 @@ def team_loop():
         time.sleep(20)
 
 
+def dm_batches():
+    """The DM batches of the donors, the volunteers, Giki and Giki 2. None = that one cannot be read now."""
+    found = []
+    for name in ("", "volunteers", "giki", "giki2"):
+        try:
+            found.append((getattr(donors(), name) if name else donors()).jobs)
+        except Exception:
+            found.append(None)
+    return found
+
+
 def donor_autopilot():
     """Keeps a free host awake while a batch the owner started is running. Never resumes a batch by itself."""
-    import urllib.request
-
     url = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
     while True:
         time.sleep(540)
         try:
-            if url and (
-                donors().jobs.active
-                or donors().volunteers.jobs.active
-                or donors().giki.jobs.active
-                or donors().giki2.jobs.active
-            ):
+            if url and any(jobs and jobs.active for jobs in dm_batches()):
                 urllib.request.urlopen(url + "/health", timeout=20).read()
         except Exception:
             pass
@@ -8753,14 +8432,8 @@ def sending_now():
         if not lock.acquire(blocking=False):
             return True
         lock.release()
-    for pick in (
-        lambda: donors().jobs,
-        lambda: donors().volunteers.jobs,
-        lambda: donors().giki.jobs,
-        lambda: donors().giki2.jobs,
-    ):
+    for jobs in dm_batches():
         try:
-            jobs = pick()
             last = ((jobs._cache or {}).get("jobs") or [{}])[-1]
             between = last.get("state") == "Waiting" and last.get("current") in (
                 "Waiting between DMs",
@@ -8778,17 +8451,7 @@ def resume_batches_after_restart(wait=10, tries=360, sleep=time.sleep):
     carry on with each batch that was in flight (donor and volunteer). Anyone already sent, unconfirmed or
     caught mid-send is skipped, so nobody gets a second DM; batches the owner stopped stay stopped.
     Returns the number of batches resumed."""
-    registries = []
-    for pick in (
-        lambda: donors().jobs,
-        lambda: donors().volunteers.jobs,
-        lambda: donors().giki.jobs,
-        lambda: donors().giki2.jobs,
-    ):
-        try:
-            registries.append(pick())
-        except Exception:
-            pass
+    registries = [jobs for jobs in dm_batches() if jobs]
     resumed = 0
     for _ in range(tries):
         pending = [jobs for jobs in registries if jobs.connected()]
@@ -8826,17 +8489,7 @@ def graceful_exit(signum=None, frame=None, wait=150, exit=os._exit):
     maxShutdownDelaySeconds gives the time, and it stays under the next instance's 240 s lease wait)."""
 
     def run():
-        registries = []
-        for pick in (
-            lambda: donors().jobs,
-            lambda: donors().volunteers.jobs,
-            lambda: donors().giki.jobs,
-            lambda: donors().giki2.jobs,
-        ):
-            try:
-                registries.append(pick())
-            except Exception:
-                pass
+        registries = [jobs for jobs in dm_batches() if jobs]
         for jobs in registries:
             if jobs.active:
                 jobs.shutting_down = True
@@ -8851,8 +8504,6 @@ def graceful_exit(signum=None, frame=None, wait=150, exit=os._exit):
 
 ensure_dm_structure()
 if __name__ == "__main__":
-    import signal
-
     signal.signal(signal.SIGTERM, graceful_exit)
 
     # One background worker failing to start must never keep the website itself from starting.
@@ -8878,8 +8529,6 @@ if __name__ == "__main__":
     start_worker("auto engine", ENGINE.start)
     spawn(timed_loop, "timed-tasks")
     spawn(shrink_saved_media, "media-shrink")
-    import backups
-
     backups.start(STORE, DATA)
     # Front-end-only commits go live in seconds (no build, no restart); anything else waits for the full deploy.
     start_worker("instant front-end updates", lambda: hot_sync.start(ROOT))

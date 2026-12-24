@@ -15,6 +15,8 @@ import time
 from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 
+from guess_limit import GuessLimit
+
 NOTE_KEY = "foundation_notes_v1"
 SESSION_PREFIX = "foundation_notes_device_"
 COOKIE = "GL_NOTES_DEVICE"
@@ -26,7 +28,7 @@ PIN_SALT = bytes.fromhex("1555704ab0df55e47acf12389a5d1128")
 PIN_HASH = bytes.fromhex("7bdabe56198dbf1a97a3cdf562f3125aa5e18f98ef72810414f316c316d3462e")
 PIN_ITERATIONS = 320_000
 _lock = threading.RLock()
-_attempts = {}
+_tries = GuessLimit(tries=5)  # wrong PINs, in addition to the studio's own key
 
 
 def verify_pin(value):
@@ -80,18 +82,11 @@ def clear_cookie(https=True):
 def unlock(store, pin, ip="local"):
     if store is None:
         raise ValueError("Persistent storage is unavailable. Your notes were not unlocked.")
-    now = time.monotonic()
-    # Rate limit incorrect attempts (in addition to studio authentication).
-    with _lock:
-        recent = [t for t in _attempts.get(ip, []) if now - t < 600]
-        if len(recent) >= 5:
-            raise ValueError("Too many attempts. Try again in 10 minutes.")
+    if not _tries.claim(ip):
+        raise ValueError("Too many attempts. Try again in 10 minutes.")
     if not verify_pin(pin):
-        with _lock:
-            _attempts[ip] = recent + [now]
         raise ValueError("Incorrect notes password.")
-    with _lock:
-        _attempts.pop(ip, None)
+    _tries.forget(ip)
     token = secrets.token_hex(32)
     store.put(device_key(token), {"active": True, "created_at": time.time()})
     return token

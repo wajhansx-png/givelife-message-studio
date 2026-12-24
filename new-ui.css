@@ -87,8 +87,6 @@
   }
   /* send buttons: 42 px tall, name and status on one line */
   .UI2 .send-row .group-main-btn,
-  .UI2 .send-row .group-free-btn,
-  .UI2 .send-row .group-all-btn,
   .UI2 button.test-row {
     min-height: 42px !important;
     height: 42px !important;
@@ -130,8 +128,6 @@
     gap: 0 !important;
   }
   .UI2 .send-row .group-main-btn,
-  .UI2 .send-row .group-free-btn,
-  .UI2 .send-row .group-all-btn,
   .UI2 button.test-row {
     height: auto !important;
     min-height: 46px !important;
@@ -154,28 +150,11 @@
 /* ---------- Donors on a phone: big touch targets, quiet rows, one scrolling tab row ---------- */
 @media (max-width: 899px) {
   .UI2 #donorsPage .donor-tabs {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
     overflow-y: hidden !important;
     min-width: 0 !important;
     max-width: 100% !important;
-    gap: 6px;
-    border: 0 !important;
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-tap-highlight-color: transparent !important;
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-    scroll-behavior: smooth !important;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: none !important;
-  }
-  .UI2 #donorsPage .donor-tabs::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    background: transparent !important;
   }
   .UI2 #donorsPage .donor-tabs > [role='tab'] {
     flex: 0 0 auto !important;
@@ -305,7 +284,6 @@
   }
   .UI2 #messageFocus .focus-workspace {
     justify-content: start !important;
-    column-gap: 16px;
   }
   .UI2 #messageFocus .focus-workspace > .focus-paper {
     grid-column: 1 !important;
@@ -325,8 +303,6 @@
     width: min(340px, calc(100% - 24px)) !important;
     max-width: 340px !important;
     margin: 0 !important;
-    font-size: 13px !important;
-    line-height: 1.42 !important;
     top: 12px !important;
     left: 12px !important;
     align-self: flex-start !important;
@@ -336,12 +312,6 @@
 @media (max-width: 299px) {
   .UI2 .send-row .row-tools {
     gap: 4px !important;
-  }
-  .UI2 .send-row .row-tools > :is(.gb-pick, .gb-timer) {
-    width: 32px !important;
-    min-width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
   }
 }
 
@@ -588,10 +558,6 @@
     grid-template-columns: minmax(0, 1fr) 62px 50px;
     gap: 4px;
   }
-
-  .UI2 #messageFocus .ui2-reader-dock {
-    gap: 4px;
-  }
   .UI2 #messageFocus .ui2-reader-dock > button {
     padding-inline: 3px !important;
     font-size: 11px !important;
@@ -683,21 +649,15 @@
     z-index: 60;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    min-width: 230px;
-    padding: 10px;
     border: 1px solid var(--line2);
     border-radius: 12px;
     background: var(--surface);
     box-shadow: 0 8px 24px #0006;
   }
   .UI2 .ui2-options-panel > * {
-    width: 100% !important;
     max-width: none !important;
-    margin: 0 !important;
     justify-content: flex-start;
     text-align: left;
-    min-height: 40px;
   }
 }
 
@@ -709,16 +669,11 @@
     display: none !important;
   }
   .UI2 #donorMessages .bank-actions {
-    display: flex !important;
     flex-wrap: wrap !important;
-    gap: 6px !important;
-    align-items: stretch;
   }
 
   .UI2 #donorMessages .bank-actions > button.tool {
     min-width: 0 !important;
-    font-size: 12px !important;
-    min-height: 44px !important;
     flex: 1 1 calc(33% - 6px) !important;
   }
   .UI2 #donorMessages .bank-actions > button.tool.bank-format {
@@ -792,9 +747,6 @@
     grid-column: 3;
     grid-row: 1 / span 2;
     min-width: 0;
-  }
-  .UI2 #messageFocus .ui2-reader-dock {
-    border-top: 1px solid var(--line2);
   }
   .UI2 #messageFocus #focusText {
     min-height: 220px !important;
@@ -895,33 +847,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
-}
-.UI2 .ui2-group-more :is(.ui2-later, .ui2-choose-btn) {
-  padding: 0 14px;
-  border: 1px solid var(--line2);
-  border-radius: 999px;
-  background: var(--surface2, #232838);
-  color: var(--ink-muted, #aab0c5);
-  font-size: 12px;
-  font-weight: 700;
-}
-.UI2 .ui2-choose {
-  position: relative;
-}
-.UI2 .ui2-choose > .group-drop {
-  top: auto !important;
-  bottom: calc(100% + 6px) !important;
-  left: 0 !important;
-  right: auto !important;
-  min-width: 220px;
-  z-index: 30;
-}
-.UI2 .ui2-later-panel {
-  display: grid;
-  margin-top: 8px;
-  border: 1px solid var(--line2);
-  border-radius: 14px;
-  background: var(--surface);
 }
 
 /* Quick chips (chat and the slim chat bar) */
@@ -1031,20 +956,6 @@
 .UI2 .ui2-case .case-pick > span {
   pointer-events: none;
 }
-.UI2 .ui2-sheet-extra {
-  display: flex;
-  justify-content: center;
-  margin-top: 10px;
-}
-.UI2 .ui2-sheet-link {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted, #aab0c5);
-  font-size: 13px;
-  font-weight: 600;
-}
 
 /* Phone and tablet: one bottom bar, nothing else at the top (pages 1, 9) */
 @media (max-width: 899px) {
@@ -1072,21 +983,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
     min-height: 56px;
     padding: 4px;
     border: 1px solid var(--line2);
     border-radius: 14px;
     background: var(--surface);
     color: var(--ink-muted, #aab0c5);
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .UI2 .ui2-tab[aria-current='true'] {
-    border-color: transparent;
-    background: #2f6fe4;
-    color: #fff;
   }
 }
 /* Tablet: message beside the send list, status on one line (page 9) */
@@ -1301,9 +1203,6 @@
     font-size: 13px !important;
     line-height: 1.45 !important;
   }
-  .UI2 #card .tools :is(#edit, #fresh, #copy) {
-    min-height: 34px !important;
-  }
   .UI2 #card .tools #edit {
     background: #1ea672 !important;
     color: #fff !important;
@@ -1461,15 +1360,6 @@
     opacity: 1 !important;
     visibility: visible !important;
   }
-}
-
-.UI2 .ui2-later-line .delay-pill {
-  border: 1px solid var(--line2);
-  border-radius: 12px;
-  background: var(--surface2, #232838);
-  color: var(--ink, #eef0f6);
-  font-size: 13px;
-  font-weight: 700;
 }
 
 /* ======================= Reader and editor (PDF pages 10-14) ======================= */
@@ -1763,7 +1653,6 @@
 .UI2 #donorsPage .donor-toolbar:focus,
 .UI2 #donorsPage .donor-toolbar:focus-visible,
 .UI2 #donorsPage .donor-toolbar:focus-within {
-  outline: none !important;
   outline: 0 !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -2192,7 +2081,6 @@
   gap: 4px !important;
   max-height: none !important;
   padding: 6px !important;
-  overflow-x: auto !important;
   border: 1px solid #36404c !important;
   border-radius: 14px !important;
   background: #24323c !important;
@@ -3064,7 +2952,6 @@
     min-height: 0 !important;
   }
   .UI2 #main-workspace > #card {
-    flex: 1 1 auto !important;
     min-height: 120px !important;
     overflow: auto !important;
   }
@@ -3074,9 +2961,6 @@
   /* Donors: the All tab already shows the count, so the title goes; tools line up on the right in one calm row */
   .UI2 #donorsPage .donor-head > .donor-title {
     display: none !important;
-  }
-  .UI2 #donorsPage .donor-head {
-    justify-content: flex-end !important;
   }
 }
 
@@ -3157,12 +3041,6 @@
 .UI2 .group-send .group-main-btn .gb-name::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'/%3E%3C/svg%3E");
 }
-.UI2 .group-send .group-free-btn .gb-name::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M21 20a5 5 0 0 0-4-4.9'/%3E%3C/svg%3E");
-}
-.UI2 .group-send .group-all-btn .gb-name::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E");
-}
 .UI2 .group-send .gb-go {
   flex: 0 0 24px;
   width: 24px;
@@ -3170,24 +3048,6 @@
   font-size: 0 !important;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3L3 10.5l7 3 3 7z'/%3E%3Cpath d='M21 3L10 13.5'/%3E%3C/svg%3E")
     center / 22px no-repeat;
-}
-/* Later and Choose group: icons instead of glyphs */
-.UI2 .ui2-group-more :is(.ui2-later, .ui2-choose-btn) {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.UI2 .ui2-choose-btn::after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 16px;
-}
-
-.UI2 .ui2-choose-btn::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab0c5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 /* Amount: a pencil icon that says "tap to change" */
 .UI2 #leftChip::after,
@@ -3660,26 +3520,17 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
     min-height: 60px;
     padding: 6px 10px;
     border: 1px solid var(--line2);
     border-radius: 14px;
     background: var(--surface);
     color: var(--ink-muted, #aab0c5);
-    font-size: 13px;
-    font-weight: 700;
     cursor: pointer;
   }
   .UI2 .ui2-tab:hover {
     background: var(--surface2, #232838);
     color: var(--ink, #eef0f6);
-  }
-
-  .UI2 .ui2-tab[aria-current='true'] {
-    border-color: transparent;
-    background: #2f6fe4;
-    color: #fff;
   }
   .UI2 .app > .brandbar > :is(#ui2TopChat, #donorNotesShortcut, .report-open, #mainNavMore) {
     display: none !important;
@@ -4305,12 +4156,6 @@
 }
 
 @media (max-width: 359px) {
-  .UI2 dialog.report-dialog .report-card .report-list > li {
-    min-height: 76px !important;
-  }
-  .UI2 dialog.report-dialog .report-card .report-list > li > .rp-v {
-    font-size: 22px;
-  }
   .UI2 dialog.report-dialog .report-card .report-list > li > .rp-t {
     font-size: 11px;
   }
@@ -4371,10 +4216,6 @@
 }
 .UI2 dialog.report-dialog .report-card .auto-card .ui2-auto-sub:empty {
   display: none !important;
-}
-/* Later / Choose group open above the bottom bar, not under it. */
-.UI2 :is(#ui2LaterPanel, #dropFree) {
-  scroll-margin-bottom: 150px;
 }
 
 /* ---------- Case page: one page to run the whole case ---------- */
@@ -4706,7 +4547,6 @@
 /* Every daily tap on /new is at least 40px high (thumb-friendly), words instead of symbols. */
 .UI2 .ui2-status-row :is(#leftChip, #whatsappConnection),
 .UI2 #live .autosw,
-.UI2 .ui2-group-more :is(.ui2-later, .ui2-choose-btn),
 .UI2 #card .tools :is(#edit, #fresh, #copy),
 .UI2 .ui2-styles button {
   min-height: 40px !important;
@@ -5442,12 +5282,6 @@
   justify-self: start;
   margin-left: -10px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .UI2 dialog.case-page .cr-sw::before,
-  .UI2 dialog.case-page .cr-sw::after {
-    transition: none;
-  }
-}
 .UI2 dialog.case-sheet .cr-block {
   display: grid;
   gap: 8px;
@@ -6102,48 +5936,6 @@
   color: #fff !important;
 }
 
-/* ---------- Later panel: each group's name and its four timers on ONE line; the timers are real buttons.
-   (Moved out of the send card, the timer row lost its layout and the pills shrank to 16-31px wide.) ---------- */
-.UI2 .ui2-later-panel {
-  gap: 6px;
-  padding: 8px 10px;
-}
-.UI2 .ui2-later-line {
-  display: grid;
-  grid-template-columns: minmax(84px, 30%) minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-.UI2 .ui2-later-line > span {
-  color: var(--ink-muted, #aab0c5);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.UI2 .ui2-later-line .delay-row {
-  display: grid !important;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin: 0 !important;
-}
-.UI2 .ui2-later-line .delay-pill {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 2px;
-  white-space: nowrap;
-}
-.UI2 .ui2-later-line .delay-pill[aria-pressed='true'],
-.UI2 .ui2-later-line .delay-pill.is-pending {
-  border-color: transparent;
-  background: #2f6fe4;
-  color: #fff;
-}
-
 /* Case page: a row that is already on from the main page or the Donors page says so. */
 .UI2 .cr-live-line {
   display: block;
@@ -6605,8 +6397,7 @@
   border-color: #557ef0 !important;
   color: #b7cdff !important;
 }
-.UI2 .ui2-message-home #ui2GroupPicker::after,
-.UI2 .ui2-message-home #btnFreePick::after {
+.UI2 .ui2-message-home #ui2GroupPicker::after {
   content: '';
   flex: none;
   width: 5px;
@@ -6619,46 +6410,7 @@
 .UI2 .ui2-message-home :is(#ui2GroupPicker, #btnFreePick)[aria-expanded='true']::after {
   transform: translateY(2px) rotate(225deg);
 }
-.UI2 .ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden]) {
-  display: grid !important;
-  gap: 5px;
-  max-height: min(35dvh, 300px);
-  margin: 0;
-  padding: 5px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--line2);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.UI2 .ui2-message-home .ui2-choose > .group-drop {
-  position: static !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-height: none !important;
-  margin-top: 5px;
-}
-.UI2 .ui2-message-home #btnFreePick {
-  width: 100%;
-}
-.UI2 .ui2-message-home .ui2-later-line {
-  grid-template-columns: minmax(58px, 26%) minmax(0, 1fr);
-  gap: 5px;
-}
 /* a phone: six times fill the whole line, the group's name stands above them */
-@media (max-width: 599.98px) {
-  .UI2 .ui2-message-home .ui2-later-line {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 3px;
-  }
-  .UI2 .ui2-message-home .ui2-later-line > span {
-    padding-left: 4px;
-    line-height: 16px;
-  }
-}
-.UI2 .ui2-message-home .ui2-later-line .delay-row {
-  gap: 4px;
-}
 .UI2 .ui2-message-home .group-send #groupStatus:not(:empty) {
   max-height: min(13dvh, 68px);
   margin: 0 !important;
@@ -6791,11 +6543,6 @@
     padding-bottom: 48px !important;
   }
 }
-@media (max-height: 430px) {
-  .UI2 .ui2-message-home .group-send :is(.ui2-other-groups, .ui2-later-panel):not([hidden]) {
-    max-height: 28dvh;
-  }
-}
 @media (max-width: 299px) {
   .UI2 .app.ui2-message-home {
     padding-inline: 6px !important;
@@ -6911,7 +6658,6 @@
   width: 28px;
   height: 6px;
   border-radius: 3px;
-  background: #3a3a3c;
 }
 .UI2 dialog.case-sheet .cr-dot[data-s='ok'] {
   background: #30d158;
@@ -6941,12 +6687,6 @@
   background: #0b0d12 !important;
   overflow-y: auto;
   animation: cr-fade 0.2s ease;
-}
-.UI2 dialog.poster-dialog[data-return-route='case'] .cr-dot {
-  width: 28px;
-  height: 6px;
-  border-radius: 3px;
-  background: #3a3a3c;
 }
 .UI2 dialog.poster-dialog[data-return-route='case'] .cr-dot[data-s='ok'] {
   background: #30d158;
@@ -7028,15 +6768,9 @@
   height: 22px;
   margin-right: 9px;
   border-radius: 50%;
-  background: #0a84ff;
-  color: #fff;
   font-size: 12.5px;
   font-weight: 700;
   vertical-align: 1px;
-}
-.UI2 dialog.case-page .cr-num[data-s='ok'] {
-  background: #30d158;
-  color: #000;
 }
 .UI2 dialog.case-page .cr-prep-row .cr-li[data-todo='1'] > b::before {
   display: none;
@@ -7111,7 +6845,6 @@
    or into a corner (Back top-left, All steps top-right). Eyes: the five steps are centred on top, then one easy line,
    then the message. Nothing else on the page. */
 .UI2 dialog.case-sheet .cr-top,
-.UI2 dialog.case-sheet .cr-continue,
 .UI2 dialog.poster-dialog .cr-top {
   display: none;
 }
@@ -7256,14 +6989,6 @@
     color: #a1a1a8;
     font-size: 15px;
     text-align: center;
-  }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-continue) > footer {
-    top: 172px;
-  }
-  .UI2 dialog.case-sheet.cr-full:has(.cr-continue) > footer > .cr-go {
-    min-height: 52px;
-    background: #1c1c1e !important;
-    color: #fff !important;
   }
   /* Mouse model (owner): it rests in the middle of the screen. So the right column is centred on the green box, the
      icon strip is centred on the box's right edge (the nearest buttons to the rest point), and the order down the
@@ -7551,15 +7276,6 @@
   height: 100%;
   object-fit: contain;
 }
-.UI2 dialog.poster-dialog .proof-next-body {
-  min-width: 0;
-  flex: 1;
-}
-.UI2 dialog.poster-dialog .proof-next-label {
-  display: block;
-  color: #8e8e93;
-  font-size: 12px;
-}
 .UI2 dialog.poster-dialog .proof-caption {
   margin: 4px 0 6px;
   color: #fff;
@@ -7590,7 +7306,6 @@ dialog.proof-ask,
 dialog.proof-review {
   border: 0;
   border-radius: 14px;
-  background: #1c1c1e;
   color: #fff;
   padding: 16px;
   max-width: min(92vw, 420px);
@@ -8107,8 +7822,6 @@ dialog.pictures-page::backdrop {
 }
 .pictures-page .proof-next-tools {
   display: flex;
-  gap: 6px;
-  flex: none;
 }
 .pictures-page .proof-next-tools button {
   min-height: 44px;
@@ -8220,16 +7933,6 @@ dialog.pictures-page::backdrop {
   color: #8e8e93;
   font-size: 22px;
 }
-@media (max-height: 700px) {
-  .pictures-page .proof-next-pic {
-    width: 96px;
-    height: 112px;
-  }
-  .pictures-page .poster-tile {
-    width: 66px;
-    height: 84px;
-  }
-}
 /* the app's general button look must not reach the Pictures page */
 html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page button {
   box-shadow: none !important;
@@ -8284,7 +7987,6 @@ html
 html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
   border: 0 !important;
   padding: 0 !important;
-  background: #fff !important;
 }
 /* Pictures page on short phones: the money-proof part takes the room left; the one-by-one list slides inside its card */
 .pictures-page .proof-wrap {

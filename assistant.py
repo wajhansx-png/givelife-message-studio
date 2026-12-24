@@ -4,11 +4,11 @@ import os, json, time, datetime, threading, urllib.request, urllib.error
 from pathlib import Path
 from state_shapes import mapping, memories
 from chat_memory import safe_text
+from team_rules import PKT
 
 MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 API_URL = os.environ.get("DEEPSEEK_URL", "https://api.deepseek.com/chat/completions")
 ROOT = Path(__file__).resolve().parent
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 GROUP_KEYS = ["main", "community", "fiverr", "upwork", "uet", "toprated", "free", "all", "test"]
 
 

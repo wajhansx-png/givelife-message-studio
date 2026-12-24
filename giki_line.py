@@ -2,15 +2,11 @@
 its own WhatsApp (a second linked device). Nothing here touches the main volunteers or the main WhatsApp."""
 
 import os, re, time, uuid
-from pathlib import Path
 from donor_book import PHONE, normalize_phone
 from volunteers import Volunteers, VolunteerBook, VolunteerDelivery
 
 MAX_IMPORT = 300
 FOLLOW_MAX = 2000  # the share message follows the case as a second message
-SEED = Path(__file__).with_name(
-    "giki_numbers.md"
-)  # the people the owner gave; GIKI_SEED_FILE="" switches it off
 # Words saved on a contact that are not a first name ("Giki Donor 4", "Donor Giki Good", "Giki 500 Girl").
 NOISE = {
     "giki", "gikian", "donor", "donir", "donkr", "volunteer", "volunt", "vol", "best",
@@ -286,27 +282,8 @@ class GikiVolunteers(Volunteers):
             "rests": [v["rest_minutes"] * 60],
         }
 
-    def seed_path(self):
-        env = os.environ.get("GIKI_SEED_FILE")
-        return (Path(env) if env else None) if env is not None else SEED
-
-    def seed_once(self):
-        """The people the owner gave (giki_numbers.md) are added the first time the list opens, once. Someone
-        removed later does not come back."""
-        store, path = self.app.STORE, self.seed_path()
-        if not store or not path or store.get("giki_seeded") or not path.is_file():
-            return
-        with self.lock:
-            if store.get("giki_seeded"):
-                return
-            try:
-                done = self.import_numbers(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                return  # try again at the next open
-            store.put("giki_seeded", {"added": done["added"], "time": time.time()})
-
     def add_test_people(self):
-        """Ahmad test and Zain test, added once at the top (with the owner's list; not in previews or tests).
+        """Ahmad test and Zain test, added once at the top (not in previews or tests).
         Removed later, they stay removed."""
         store = self.app.STORE
         if not store or not self.test_people_on() or store.get(self.TEST_FLAG):
@@ -321,9 +298,7 @@ class GikiVolunteers(Volunteers):
     TEST_FLAG = "giki_test_people"
 
     def test_people_on(self):
-        """With the owner's list (not in previews or tests)."""
-        path = self.seed_path()
-        return bool(path and path.is_file())
+        return os.environ.get("GIKI_TEST_PEOPLE") != "0"
 
     def waiting_ids(self, skip=True):
         """Who DM all would message now: everyone, minus those already messaged for this case."""
@@ -341,7 +316,6 @@ class GikiVolunteers(Volunteers):
     )
 
     def view(self, query=""):
-        self.seed_once()
         self.add_test_people()
         if self.partner is not None:
             self.partner.move_from_giki()
@@ -758,9 +732,6 @@ class Giki2Volunteers(GikiVolunteers):
 
     source = None  # the Giki list, set by the donors hub: the people moved from it come from there
 
-    def seed_path(self):
-        return None  # its people are added on the page (+ Add, Add many)
-
     def view(self, query=""):
         self.move_from_giki()
         self.all_waiting_once()
@@ -802,8 +773,3 @@ class Giki2Volunteers(GikiVolunteers):
                 src.book.delete(r["id"])
                 moved.append(r["name"])
             store.put(MOVE_FLAG, {"moved": moved, "time": time.time()})
-
-    def test_people_on(self):
-        return (
-            os.environ.get("GIKI_SEED_FILE") != ""
-        )  # Ahmad test / Zain test on top (not in previews or tests)

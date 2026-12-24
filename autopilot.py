@@ -9,8 +9,8 @@ import reply_setup
 import json, re, time, datetime, threading, hashlib, os, urllib.request
 import rules, learning, team_rules, case_plan, message_rules, reply_intent, volunteer_flow
 from state_shapes import mapping, records
+from team_rules import PKT
 
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 ACCOUNT = "03097458815"
 
 # Minutes between posts by minutes since money last came: (from, name, main gap, freelance gap).

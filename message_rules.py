@@ -8,7 +8,9 @@ Slow-donations prompt: Urdu hook (bold), English details (italic), one listed ha
 import re, unicodedata
 import team_rules as T
 
-_BIDI = re.compile("[‎‏‪-‮⁦-⁩]")
+_BIDI = re.compile(
+    r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]"
+)  # hidden characters that turn the text around
 _EMOJI = re.compile(r"[\U0001F000-\U0001FAFF☀-➿]️?")
 _URDU = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 _LATIN = re.compile(r"[A-Za-z]")

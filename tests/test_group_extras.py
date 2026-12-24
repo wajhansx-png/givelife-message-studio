@@ -9,6 +9,16 @@ import group_extras  # noqa: E402
 import test_manual_sends  # noqa: E402,F401  (temporary data folder and import path)
 from test_manual_sends import app  # noqa: E402
 
+
+def after_poster(store, profile):
+    """The after poster's attachment id when it is saved and ticked for this place, else None."""
+    return (
+        dict(group_extras.after_items(store, profile)).get("poster")
+        if profile != "group"
+        else (dict(group_extras.to_send(store)).get("poster"))
+    )
+
+
 PDF = b"%PDF-1.4\n" + b"x" * 200
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 200
 GROUP = "120363431210327603@g.us"
@@ -87,8 +97,8 @@ class Rules(unittest.TestCase):
     def test_video_then_pdf_in_that_order_each_switched_on_when_added(self):
         group_extras.add(self.s, "video", url(MP4, "video/mp4"), "oxygen.mp4")
         group_extras.add(self.s, "pdf", url(PDF, "application/pdf"), "report.pdf")
-        group_extras.set_text_on(
-            self.s, "poster"
+        group_extras.set_setup(
+            self.s, "group", "text_on", "poster"
         )  # the poster carries the text: both files follow it
         order = [k for k, _ in group_extras.to_send(self.s)]
         self.assertEqual(order, ["video", "pdf"])  # the video first, then the PDF
@@ -98,7 +108,7 @@ class Rules(unittest.TestCase):
     def test_each_can_be_deselected_without_being_removed(self):
         group_extras.add(self.s, "pdf", url(PDF, "application/pdf"))
         group_extras.add(self.s, "video", url(MP4, "video/mp4"))
-        group_extras.set_text_on(self.s, "poster")
+        group_extras.set_setup(self.s, "group", "text_on", "poster")
         group_extras.set_on(self.s, "pdf", False)
         self.assertEqual([k for k, _ in group_extras.to_send(self.s)], ["video"])
         self.assertTrue(group_extras.view(self.s)["pdf"]["has"])  # still saved
@@ -113,15 +123,15 @@ class Rules(unittest.TestCase):
         self.assertEqual(
             [k for k, _ in group_extras.to_send(self.s)], ["pdf"]
         )  # the video went first
-        group_extras.set_text_on(self.s, "poster")
+        group_extras.set_setup(self.s, "group", "text_on", "poster")
         group_extras.set_on(self.s, "pdf", False)  # a later change keeps the choice
         self.assertEqual(group_extras.view(self.s)["text_on"], "poster")
         self.assertIsNone(group_extras.lead(self.s))
-        group_extras.set_text_on(self.s, "video")
+        group_extras.set_setup(self.s, "group", "text_on", "video")
         group_extras.set_on(self.s, "video", False)  # a switched-off video never carries the text
         self.assertIsNone(group_extras.lead(self.s))
         with self.assertRaises(ValueError):
-            group_extras.set_text_on(self.s, "pdf")
+            group_extras.set_setup(self.s, "group", "text_on", "pdf")
 
     def test_groups_dms_and_giki_each_keep_their_own_choices_and_share_the_files(self):
         group_extras.add(self.s, "video", url(MP4, "video/mp4"))
@@ -139,16 +149,16 @@ class Rules(unittest.TestCase):
         group_extras.set_setup(self.s, "giki", "text_on", "video")
         self.assertEqual(group_extras.lead(self.s, "giki"), video)
         group_extras.set_setup(self.s, "giki", "text_on", "poster")
-        self.assertIsNone(group_extras.after_poster(self.s, "group"))  # no after poster added yet
+        self.assertIsNone(after_poster(self.s, "group"))  # no after poster added yet
         group_extras.add(
             self.s, "poster", url(b"\xff\xd8\xff" + b"0" * 200, "image/jpeg"), "after.jpg"
         )
         after = group_extras.saved(self.s, "poster")
-        self.assertEqual(group_extras.after_poster(self.s, "group"), after)  # groups: on when added
-        self.assertIsNone(group_extras.after_poster(self.s, "giki"))  # Giki: only when ticked
-        self.assertIsNone(group_extras.after_poster(self.s, "dm"))
+        self.assertEqual(after_poster(self.s, "group"), after)  # groups: on when added
+        self.assertIsNone(after_poster(self.s, "giki"))  # Giki: only when ticked
+        self.assertIsNone(after_poster(self.s, "dm"))
         group_extras.set_setup(self.s, "dm", "poster", True)
-        self.assertEqual(group_extras.after_poster(self.s, "dm"), after)
+        self.assertEqual(after_poster(self.s, "dm"), after)
         # Giki's PDF goes as its 2nd / 3rd message, never again with the batch
         self.assertEqual(group_extras.extras_for(self.s, "giki"), {"pdf": False, "video": False})
         self.assertEqual([k for k, _ in group_extras.after_items(self.s, "giki")], ["pdf"])
@@ -205,7 +215,9 @@ class Sending(unittest.TestCase):
             self.addCleanup(p.stop)
         group_extras.add(app.STORE, "pdf", url(PDF, "application/pdf"), "r.pdf")
         group_extras.add(app.STORE, "video", url(MP4, "video/mp4"), "v.mp4")
-        group_extras.set_text_on(app.STORE, "poster")  # these tests: the poster carries the text
+        group_extras.set_setup(
+            app.STORE, "group", "text_on", "poster"
+        )  # these tests: the poster carries the text
         group_extras.set_setup(app.STORE, "dm", "text_on", "poster")
         self.pdf_id = group_extras.saved(app.STORE, "pdf")
         self.video_id = group_extras.saved(app.STORE, "video")
@@ -256,12 +268,12 @@ class Sending(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
 
     def test_each_group_finishes_the_attachment_selection_it_started_with(self):
-        group_extras.set_text_on(app.STORE, "video")
+        group_extras.set_setup(app.STORE, "group", "text_on", "video")
         transport = app.send_batch_attachment
 
         def send(jid, caption, ident):
             if caption:
-                group_extras.set_text_on(app.STORE, "poster")
+                group_extras.set_setup(app.STORE, "group", "text_on", "poster")
                 group_extras.set_on(app.STORE, "pdf", False)
             return transport(jid, caption, ident)
 
@@ -298,7 +310,7 @@ class Sending(unittest.TestCase):
         self.assertEqual([e["kind"] for e in auto["extras"]], ["pdf"])
 
     def test_the_after_poster_is_its_own_picture_sent_after_the_message_when_ticked(self):
-        group_extras.set_text_on(app.STORE, "video")
+        group_extras.set_setup(app.STORE, "group", "text_on", "video")
         group_extras.set_setup(app.STORE, "dm", "text_on", "video")
         group_extras.add(
             app.STORE, "poster", url(b"\xff\xd8\xff" + b"1" * 200, "image/jpeg"), "after.jpg"
@@ -431,8 +443,8 @@ class Sending(unittest.TestCase):
         self.assertTrue(group_extras.view(app.STORE)["poster"]["has"])
 
     def test_a_dm_whose_text_is_on_the_poster_sends_the_poster_with_the_text(self):
-        group_extras.set_text_on(
-            app.STORE, "poster"
+        group_extras.set_setup(
+            app.STORE, "group", "text_on", "poster"
         )  # one choice: groups and DMs both use the poster
         media = []
         ok = type(
@@ -460,23 +472,23 @@ class Sending(unittest.TestCase):
         self.assertEqual(media[1], (GROUP, "group text"))  # groups too: the same choice
 
     def test_an_older_video_poster_stops_a_poster_text_send_before_anyone_is_marked(self):
-        group_extras.set_text_on(app.STORE, "poster")
+        group_extras.set_setup(app.STORE, "group", "text_on", "poster")
         with patch.object(app, "poster_file_kind", lambda use="dm": "video"):
             with self.assertRaisesRegex(ValueError, "Poster must be a picture"):
                 app._refuse_video_poster("dm", "dm")
             with self.assertRaisesRegex(ValueError, "Poster must be a picture"):
                 app._refuse_video_poster("group", "group")
-            group_extras.set_text_on(
-                app.STORE, "video"
+            group_extras.set_setup(
+                app.STORE, "group", "text_on", "video"
             )  # the case video carries the text: no poster picture needed
             group_extras.set_setup(app.STORE, "dm", "text_on", "video")
             app._refuse_video_poster("dm", "dm")
         with patch.object(app, "poster_file_kind", lambda use="dm": "image"):
-            group_extras.set_text_on(app.STORE, "poster")
+            group_extras.set_setup(app.STORE, "group", "text_on", "poster")
             app._refuse_video_poster("dm", "dm")  # a picture is saved: fine
 
     def test_a_dm_ticked_video_is_not_sent_twice_when_it_carried_the_text(self):
-        group_extras.set_text_on(app.STORE, "video")
+        group_extras.set_setup(app.STORE, "group", "text_on", "video")
         group_extras.set_setup(app.STORE, "dm", "text_on", "video")
         with patch.object(app, "read_left", lambda: 5000):
             r = app.send_dm_extra("923001234567", False, "video")

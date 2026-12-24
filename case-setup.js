@@ -1005,12 +1005,10 @@
   }
 
   /* ---------------------------------------------------------------- change something: the money */
-  let lines = null; // the lines of the message that change: {left, html}
   let linesT = 0;
   function money() {
     if (busy || draft) return;
     sum = v?.case.left > 0 ? String(v.case.left) : '';
-    lines = null;
     to('money');
     void loadLines();
     const f = $('suSum');

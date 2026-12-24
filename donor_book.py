@@ -1150,7 +1150,9 @@ class DonorBook:
 def dm_text_key(text):
     import hashlib
 
-    return hashlib.sha1(" ".join(str(text).split()).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(
+        " ".join(str(text).split()).encode("utf-8"), usedforsecurity=False
+    ).hexdigest()[:16]
 
 
 def send_request(text):

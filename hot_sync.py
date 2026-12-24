@@ -172,7 +172,9 @@ def read_commit(blob: bytes) -> tuple[dict[str, bytes], dict[str, str]]:
                     continue
                 front[path] = f.read()
             elif k == "block":
-                others[path] = hashlib.sha1(alike(path, f.read())).hexdigest()
+                others[path] = hashlib.sha1(
+                    alike(path, f.read()), usedforsecurity=False
+                ).hexdigest()
     return front, others
 
 
@@ -196,7 +198,7 @@ class HotSync:
         hit = self.digests.get(path)
         if hit and hit[0] == key:
             return hit[1]
-        d = hashlib.sha1(alike(path, p.read_bytes())).hexdigest()
+        d = hashlib.sha1(alike(path, p.read_bytes()), usedforsecurity=False).hexdigest()
         self.digests[path] = (key, d)
         return d
 

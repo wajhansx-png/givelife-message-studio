@@ -84,7 +84,9 @@
             throw Error(
               r.status === 401
                 ? 'That key was not accepted. Check it and try again.'
-                : 'Cloud service is unavailable. Please try again shortly.',
+                : r.status === 429
+                  ? 'Too many wrong keys. Wait 10 minutes, then try again.'
+                  : 'Cloud service is unavailable. Please try again shortly.',
             );
           key = input.value.trim();
           localStorage.setItem('givelife-cloud-key', key);

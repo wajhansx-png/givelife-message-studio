@@ -347,7 +347,6 @@ class EngineTests(unittest.TestCase):
 
     def test_dm_gap_is_seven_minutes_between_messages(self):
         self.assertEqual(T.DM_GAP_SECONDS, 420)
-        self.assertEqual(T.DM_BATCH, 5)
         sleeps, sent = [], []
         people = [("92300000000%d" % i, "Ali", "donor") for i in range(3)]
         h = {

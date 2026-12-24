@@ -1,4 +1,4 @@
-import os, json, time, subprocess, signal, urllib.request, urllib.parse, uuid, shutil, threading, re
+import importlib, json, os, re, shutil, signal, subprocess, threading, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 from persist import configured_store
 import supervisor
@@ -23,86 +23,29 @@ if not supervisor.wait_for_db(store):
     raise SystemExit("Database unreachable after 10 minutes.")
 store.restore(DATA, ROOT)
 
-# Private, one-time name-only Top donors import. Never log or commit names or numbers.
-if os.environ.get("GIVELIFE_TOP_NAMES_JSON"):
+# One-time private imports: the names and numbers come in an environment variable, never from this repository, and
+# never reach a log. Each import remembers that it ran; nothing here sends a message.
+for variable, module, function, options in (
+    ("GIVELIFE_TOP_NAMES_JSON", "private_top_names", "import_top_names", {}),
+    (
+        "GIVELIFE_TOP_NAMES_EXTRA_JSON",
+        "private_top_names",
+        "import_top_names",
+        {"import_id": "giki_top_names_extra_2026_11_07"},
+    ),
+    ("GIVELIFE_GIKI_GROUP_B64", "private_top_names", "import_top_group", {}),
+    ("GIVELIFE_DONOR_IMPORT_B64", "private_donor_import", "import_from_environment", {}),
+    ("GIVELIFE_DM_PROFILES_B64", "dm_profile_import", "import_profiles", {}),
+    ("GIVELIFE_RECEIPT_RANKINGS_B64", "private_receipt_ranking", "import_rankings", {}),
+):
+    if not os.environ.get(variable):
+        continue
     try:
-        from private_top_names import import_top_names
-
-        receipt = import_top_names(store, DATA, os.environ["GIVELIFE_TOP_NAMES_JSON"])
-        print("[top-names-import] " + " ".join(f"{k}={v}" for k, v in receipt.items()), flush=True)
+        run = getattr(importlib.import_module(module), function)
+        done = run(store, DATA, os.environ[variable], **options)
+        print(f"[{variable}] " + " ".join(f"{k}={v}" for k, v in done.items()), flush=True)
     except Exception as exc:
-        print("[top-names-import] failed: " + type(exc).__name__, flush=True)
-
-
-# Second private GIKI name-only batch. Existing donors and original batch stay unchanged.
-if os.environ.get("GIVELIFE_TOP_NAMES_EXTRA_JSON"):
-    try:
-        from private_top_names import import_top_names
-
-        receipt = import_top_names(
-            store,
-            DATA,
-            os.environ["GIVELIFE_TOP_NAMES_EXTRA_JSON"],
-            import_id="giki_top_names_extra_2026_11_07",
-        )
-        print("[top-names-extra] " + " ".join(f"{k}={v}" for k, v in receipt.items()), flush=True)
-    except Exception as exc:
-        print("[top-names-extra] failed: " + type(exc).__name__, flush=True)
-
-# Private, one-time GIKI Top-donor group (names + numbers, in order). Held only in a Render env var.
-if os.environ.get("GIVELIFE_GIKI_GROUP_B64"):
-    try:
-        from private_top_names import import_top_group
-
-        receipt = import_top_group(store, DATA, os.environ["GIVELIFE_GIKI_GROUP_B64"])
-        print("[giki-group-import] " + " ".join(f"{k}={v}" for k, v in receipt.items()), flush=True)
-    except Exception as exc:
-        print("[giki-group-import] failed: " + type(exc).__name__, flush=True)
-
-# One-time, private bulk contact import. No outgoing WhatsApp messages.
-# Payload is held temporarily in Render env only, never in this repository.
-if os.environ.get("GIVELIFE_DONOR_IMPORT_B64"):
-    try:
-        from private_donor_import import import_from_environment
-
-        receipt = import_from_environment(store, DATA, os.environ["GIVELIFE_DONOR_IMPORT_B64"])
-        print(
-            "[donor-import] verified " + " ".join(f"{k}={v}" for k, v in receipt.items()),
-            flush=True,
-        )
-    except Exception as exc:
-        # Never log the private payload or contact details on failure.
-        print("[donor-import] failed: " + type(exc).__name__, flush=True)
-
-# One-time private, owner-correctable DM salutation suggestions.
-# All 103 phone/name matches are supplied privately at deploy time; never in GitHub.
-if os.environ.get("GIVELIFE_DM_PROFILES_B64"):
-    try:
-        from dm_profile_import import import_profiles
-
-        stats = import_profiles(store, DATA, os.environ["GIVELIFE_DM_PROFILES_B64"])
-        print(
-            "[dm-profile-import] verified " + " ".join(f"{k}={v}" for k, v in stats.items()),
-            flush=True,
-        )
-    except Exception as exc:
-        # No real numbers, names, or private payloads enter logs.
-        print("[dm-profile-import] failed: " + type(exc).__name__, flush=True)
-
-# Private one-time historical receipt rankings; never commit contact labels.
-# Do not change current-case donation totals or outgoing WhatsApp messages.
-if os.environ.get("GIVELIFE_RECEIPT_RANKINGS_B64"):
-    try:
-        from private_receipt_ranking import import_rankings
-
-        receipt = import_rankings(store, DATA, os.environ["GIVELIFE_RECEIPT_RANKINGS_B64"])
-        print(
-            "[receipt-ranking] verified "
-            + " ".join(f"{key}={value}" for key, value in receipt.items()),
-            flush=True,
-        )
-    except Exception as exc:
-        print("[receipt-ranking] failed: " + type(exc).__name__, flush=True)
+        print(f"[{variable}] failed: " + type(exc).__name__, flush=True)
 
 # Only one instance may be logged in to WhatsApp. While Render overlaps old and new instances,
 # wait here (answering /health) until the old one has stopped and released the lease.

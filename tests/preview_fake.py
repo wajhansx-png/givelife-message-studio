@@ -181,9 +181,7 @@ threading.Thread(target=fake.serve_forever, daemon=True).start()
 os.environ.pop("DB_URI", None)
 os.environ.pop("RENDER_EXTERNAL_URL", None)
 os.environ.pop("DEEPSEEK_API_KEY", None)
-os.environ.setdefault(
-    "GIKI_SEED_FILE", ""
-)  # the real Giki list is not loaded into a preview or a test
+os.environ.setdefault("GIKI_TEST_PEOPLE", "0")  # Ahmad test / Zain test are not in a preview
 os.environ.setdefault("NOTES_PASSWORD", "test-preview-only-pin")
 os.environ.update(
     GOWA_URL="http://127.0.0.1:" + str(fake.server_port),

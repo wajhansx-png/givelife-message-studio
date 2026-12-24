@@ -22,7 +22,6 @@ html body .compact-nav-menu > summary {
 }
 html body .compact-nav-menu > summary::after {
   content: '⌄';
-  margin-left: 7px;
 }
 html body .compact-nav-panel {
   position: absolute;
@@ -211,10 +210,6 @@ html body #donorsPage #donorNotice[data-error='true'] {
   border-radius: 7px;
 }
 @media (max-width: 720px) {
-  html body .brandbar {
-    gap: 5px;
-    flex-wrap: wrap;
-  }
   html body .brandbar .leftchip {
     font-size: 12px;
     padding-inline: 5px;
@@ -400,7 +395,6 @@ html body #donorsPage #donorNotice[data-error='true'] {
 }
 @media (max-width: 380px) {
   html body .brandbar {
-    gap: 4px;
     padding-inline: 6px;
   }
   html body .brandbar .seg button {
@@ -543,7 +537,6 @@ html body #donorsPage[data-panel='messages'] .bank-picker {
 
 @media (max-width: 1100px) {
   html body #donorsPage[data-panel='messages'] .bank-workspace {
-    grid-template-columns: minmax(0, 1fr) 132px 220px;
     gap: 12px;
   }
   html body #donorsPage[data-panel='messages'] .bank-preview,
@@ -574,7 +567,6 @@ html body #donorsPage[data-panel='messages'] .bank-picker {
   }
   html body #donorsPage[data-panel='messages'] .bank-picker {
     grid-area: pick;
-    display: flex;
     flex-direction: row;
     align-items: center;
     gap: 8px;
@@ -627,9 +619,6 @@ html body #donorsPage[data-panel='messages'] .bank-picker {
   }
 }
 @media (max-width: 850px) {
-  html body #donorsPage[data-panel='messages'] .bank-message.bank-detail header {
-    display: none;
-  }
   html body #donorsPage[data-panel='messages'] .bank-picker {
     padding: 4px 6px;
     scrollbar-width: none;

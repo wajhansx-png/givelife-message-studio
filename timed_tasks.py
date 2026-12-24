@@ -3,8 +3,7 @@
 import datetime as dt
 import hashlib, json, re, threading, time, uuid
 import manual_commands
-
-PKT = dt.timezone(dt.timedelta(hours=5))
+from team_rules import PKT
 
 
 def requested(text):
@@ -328,6 +327,9 @@ def parse(text, now=None):
     }
 
 
+MAX_TASKS = 100  # waiting at the same time
+
+
 class Scheduler:
     def __init__(
         self, path, store, dispatch, receipt, ready, cancel_job=lambda ident: None, clock=time.time
@@ -516,7 +518,10 @@ class Scheduler:
                     "You already have this exact task, so I did not add a second copy: "
                     + self.describe(twin)
                 )
-            if sum(x["state"] in ("pending", "running", "dispatching") for x in self.tasks) >= 100:
+            if (
+                sum(x["state"] in ("pending", "running", "dispatching") for x in self.tasks)
+                >= MAX_TASKS
+            ):
                 raise ValueError("You have 100 active schedules. Cancel one first.")
             task = {
                 **plan,

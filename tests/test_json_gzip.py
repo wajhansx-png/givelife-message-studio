@@ -14,6 +14,7 @@ def call(data, accept="", kind="application/json"):
     fake = SimpleNamespace(
         headers={"Accept-Encoding": accept} if accept else {},
         remote_config=lambda: {"origins": []},
+        safety=lambda page: {},
         send_response=lambda status: None,
         send_header=lambda name, value: sent.setdefault(name, value),
         end_headers=lambda: None,

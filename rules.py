@@ -11,8 +11,8 @@ A rule is a plain dict:
 """
 
 import re, time, datetime
+from team_rules import PKT
 
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 GROUPS = {
     "main": ["main", "givelife", "give life", "foundation"],
     "community": ["upwork community", "community"],

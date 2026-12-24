@@ -17,7 +17,7 @@ Sources: a note that is not a person +92 300 0000000 (6 Nov)
 |---:|------|--------|----------|
 | 1 | . Giki Donor 4 | +92 300 1111111 | +92 309 0000000 (7 Nov) |
 | 2 | Ali Donor Giki | +92 300 2222222 | Business +92 320 0000000 (6 Nov) |
-| 3 | Hassan 10k Afzal Giki | +974 5055 7391 | +92 309 0000000 (7 Nov) |
+| 3 | Hassan 10k Afzal Giki | +974 5550 1391 | +92 309 0000000 (7 Nov) |
 | 4 | 💫 Giki Donor 1000 | 0300 3333333 | x |
 """
 
@@ -59,7 +59,7 @@ class Fixture(unittest.TestCase):
         self.main = Volunteers(app, lambda phone: True)
         self.tests = []
         self.patches = [
-            patch.dict(os.environ, {"GIKI_SEED_FILE": ""}),
+            patch.dict(os.environ, {"GIKI_TEST_PEOPLE": "0"}),
             patch("caption_facts.current", side_effect=lambda app, text: text),
             patch(
                 "group_extras.extras_for",
@@ -358,9 +358,7 @@ class GikiList(Fixture):
     def test_the_two_test_people_come_first_in_the_list_and_in_dm_all(self):
         for name, phone in (("Aaliya Giki", "0300 2000001"), ("Bilal Giki", "0300 2000002")):
             self.g.mutate({"action": "add", "name": name, "phone": phone})
-        from giki_line import SEED
-
-        with patch.object(self.g, "seed_path", lambda: SEED):
+        with patch.object(self.g, "test_people_on", lambda: True):
             self.g.add_test_people()
             self.g.add_test_people()  # once only
         names = [x["name"] for x in self.g.view()["items"]]
@@ -389,13 +387,11 @@ class GikiList(Fixture):
         )  # the server routes the test numbers
 
     def test_a_removed_test_person_stays_removed(self):
-        from giki_line import SEED
-
-        with patch.object(self.g, "seed_path", lambda: SEED):
+        with patch.object(self.g, "test_people_on", lambda: True):
             self.g.add_test_people()
         ahmad = next(x for x in self.g.view()["items"] if x["name"] == "Ahmad test")
         self.g.mutate({"action": "delete", "id": ahmad["id"]})
-        with patch.object(self.g, "seed_path", lambda: SEED):
+        with patch.object(self.g, "test_people_on", lambda: True):
             self.g.add_test_people()
         self.assertEqual([x["name"] for x in self.g.view()["items"]], ["Zain test"])
 
@@ -642,7 +638,7 @@ class GikiImport(Fixture):
             [
                 ("Giki Donor 4", "923001111111"),
                 ("Ali Donor Giki", "923002222222"),
-                ("Hassan 10k Afzal Giki", "97450557391"),
+                ("Hassan 10k Afzal Giki", "97455501391"),
                 ("💫 Giki Donor 1000", "923003333333"),
             ],
         )
@@ -693,51 +689,9 @@ class GikiImport(Fixture):
         self.g.mutate({"action": "import", "text": TABLE})
         self.assertEqual(self.main.view()["items"], [])
 
-    def test_the_list_you_gave_is_added_once_when_the_page_first_opens(self):
-        seed = Path(self.folder.name) / "seed.md"
-        seed.write_text(TABLE, encoding="utf-8")
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": str(seed)}):
-            items = self.g.view()["items"]
-            # the 4 people from the file, under Ahmad test and Zain test (they go to the test group)
-            self.assertEqual([x["name"] for x in items[:2]], ["Ahmad test", "Zain test"])
-            self.assertEqual(len(items), 6)
-            self.assertEqual(self.g.view()["waiting"], 6)
-            gone = self.g.view()["items"][2]
-            self.g.mutate({"action": "delete", "id": gone["id"]})
-            self.assertEqual(
-                len(self.g.view()["items"]), 5
-            )  # removed on purpose: it does not come back
-        self.assertEqual(self.main.view()["items"], [])
-
-    def test_a_missing_or_switched_off_seed_adds_nobody(self):
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": str(Path(self.folder.name) / "nope.md")}):
-            self.assertEqual(self.g.view()["items"], [])
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": ""}):
-            self.assertEqual(self.g.view()["items"], [])
-
-    def test_the_bundled_list_is_the_42_people_from_the_file(self):
-        from giki_line import SEED
-
-        rows, problems = parse_numbers(SEED.read_text(encoding="utf-8"))
-        self.assertEqual((len(rows), len({p for _, p in rows}), problems), (42, 42, []))
-        self.assertEqual(rows[0][0], "Giki Donor 4")
-        self.assertIn(("Hassan 10k Afzal Giki", "97450557391"), rows)
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": str(SEED)}):
-            view = self.g.view()
-        self.assertEqual(
-            (len(view["items"]), view["waiting"]), (44, 44)
-        )  # the 42 + Ahmad test, Zain test
-        self.assertEqual([x["name"] for x in view["items"][:2]], ["Ahmad test", "Zain test"])
-
     def test_name_becomes_a_real_name_with_bhai_or_sister_or_nothing(self):
-        import re as _re
-        from giki_line import SEED, GREETING, fill_name, greeting
+        from giki_line import GREETING, fill_name, greeting
 
-        rows, _ = parse_numbers(SEED.read_text(encoding="utf-8"))
-        for label, _ in rows:  # every person you gave was checked by hand
-            with self.subTest(label=label):
-                key = " ".join(_re.sub(r"[^a-z0-9]+", " ", clean_name(label).lower()).split())
-                self.assertIn(key, GREETING)
         cases = {
             "Asad GIKI Donor": "Asad Bhai",
             "Areeba Malik Giki": "Areeba Sister",
@@ -765,10 +719,7 @@ class GikiImport(Fixture):
         self.assertEqual(fill_name("{name}, please share.", ""), "Please share.")
         self.assertEqual(fill_name("Hi {name}\nShare now", ""), "Hi\nShare now")
         self.assertEqual(fill_name("No placeholder here", ""), "No placeholder here")
-        for (
-            label,
-            _,
-        ) in rows:  # never a label, never "friend", never "Donor" / "Giki" in the greeting
+        for label in GREETING:  # the names checked by hand: never a label, never "friend", never "Donor" / "Giki" in the greeting
             self.assertNotRegex(greeting(label).lower(), r"giki|donor|volunt|friend|\d")
 
     def test_first_names_skip_the_words_that_are_not_names(self):
@@ -1239,7 +1190,7 @@ class GikiTwoMove(Fixture):
         self.g.book.delivery(areeba["id"], "Sent")  # already got this case from the Giki WhatsApp
         g2 = Giki2Volunteers(self.g.app, lambda phone: True)
         g2.source = self.g
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": ""}):
+        with patch.dict(os.environ, {"GIKI_TEST_PEOPLE": "0"}):
             v2 = g2.view()
             g2.view()  # once only
         self.assertEqual(
@@ -1321,7 +1272,7 @@ class GikiOneRemovesTheMoved(Fixture):
         g2 = Giki2Volunteers(self.g.app, lambda phone: True)
         g2.source, self.g.partner = self.g, g2
         self.assertEqual([x["name"] for x in self.g.view()["items"]], ["Faris Giki Donor"])
-        with patch.dict(os.environ, {"GIKI_SEED_FILE": ""}):
+        with patch.dict(os.environ, {"GIKI_TEST_PEOPLE": "0"}):
             self.assertEqual([x["name"] for x in g2.view()["items"]], ["Hajira Giki Donor 500"])
 
 

@@ -219,6 +219,31 @@ class Setup(tac.Base):
     def names(self):
         return [c["name"] for c in cs.view(app)["cases"]]
 
+    def test_new_text_starts_five_and_a_new_set_replaces_the_last_one(self):
+        self.act("new", text=IHTEHSAM)
+        with self.assertRaisesRegex(ValueError, "AI is not connected"):
+            self.act("more")
+        bank = app.focus_bank()
+        with patch.object(app.assistant, "client", return_value="ai"), patch.object(bank, "_spawn"):
+            v = self.act("more")
+        self.assertEqual(v["making"], {"done": 0, "of": 5})
+        self.assertEqual(v["versions"]["group"], [])
+        ways = [IHTEHSAM.replace("is you", w) for w in ("is YOU", "is only you", "is just you")]
+        row = bank._load()["group"]
+        bank.record("group", row["revision"], {"items": ways[:2], "state": "Ready", "batch": None})
+        self.assertEqual(len(cs.view(app)["versions"]["group"]), 3)  # his own and the new ones
+        v = self.act("message", kind="group", text=ways[0], how="pick")
+        self.assertEqual(v["texts"]["group"], ways[0])
+        bank.record(
+            "group",
+            bank._load()["group"]["revision"],
+            {"items": ways[2:], "avoid": ways[:2], "state": "Ready"},
+        )
+        got = cs.view(app)["versions"]["group"]
+        self.assertEqual(
+            got, [IHTEHSAM, ways[0], ways[2]]
+        )  # the one on screen stays until he moves on
+
     def test_one_paste_makes_the_whole_case(self):
         v = self.act("new", text=IHTEHSAM)
         self.assertEqual((v["case"]["name"], v["case"]["left"]), ("Ihtehsam", 59500))

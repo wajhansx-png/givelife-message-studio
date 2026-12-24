@@ -49,7 +49,7 @@ async function open(page, name, { picture = true, tools = 'group' } = {}) {
     await expect(page.locator('#suTools')).toBeVisible();
   }
 }
-/* the writer: each New text is the next way to say it */
+/* the writer: each tap on English is the next way to say it */
 async function writer(page, name) {
   const asked = [];
   await page.route('**/message-style', (route) => {
@@ -64,16 +64,16 @@ async function writer(page, name) {
   return asked;
 }
 
-test('every New text stays: ‹ 2/3 › goes through them, and the one on screen is the message', async ({
+test('every new text stays: ‹ 2/3 › goes through them, and the one on screen is the message', async ({
   page,
 }) => {
   await open(page, 'Noor');
   const asked = await writer(page, 'Noor');
   await expect(page.locator('#suVer')).toBeHidden(); // one text: nothing to go through
   const place = await go(page).boundingBox();
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('2/2');
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('3/3');
   await expect(msg(page)).toContainText(WAYS[2]);
   expect(asked[1].avoid).toEqual([way('Noor', 0), way('Noor', 1)]); // the next one is a really new one
@@ -115,6 +115,48 @@ test('every New text stays: ‹ 2/3 › goes through them, and the one on screen
   await expect(count(page)).toHaveText('1/3');
 });
 
+test('New text writes 5 at a time: they come one by one, the next 5 take their place', async ({
+  page,
+}) => {
+  await open(page, 'Zoya');
+  const own = way('Zoya', 0);
+  const shown = async () => (await setup()).versions.group;
+  await tile(page, 'new').click();
+  await expect(tile(page, 'new')).toHaveText('Writing 5…');
+  await expect(tile(page, 'new')).toHaveText(/^[1-4] of 5…$/);
+  // the first one is on screen while the others are written, and ‹ › works meanwhile
+  await expect(count(page)).toHaveText(/^2\/[2-5]$/);
+  await expect(page.locator('#suTop')).toContainText('New text');
+  await expect(page.locator('#suTop').getByRole('button', { name: 'Undo' })).toBeVisible();
+  const first = await group();
+  expect(first).not.toBe(own);
+  await step(page, 'Previous').click();
+  await expect(msg(page)).toContainText('He cannot pay for the treatment.');
+  await step(page, 'Next').click();
+  await expect(tile(page, 'new')).toHaveText('New text', { timeout: 15000 });
+  await expect(count(page)).toHaveText('2/6'); // his own text and 5 new ones
+  await expect.poll(group).toBe(first);
+  const one = await shown();
+  expect([one[0], new Set(one).size]).toEqual([own, 6]);
+  // the next 5: not 11, his own text is still there
+  await tile(page, 'new').click();
+  await expect(tile(page, 'new')).toHaveText(/of 5…$/);
+  await expect(tile(page, 'new')).toHaveText('New text', { timeout: 15000 });
+  await expect(count(page)).toHaveText('2/6');
+  const two = await shown();
+  expect(two[0]).toBe(own);
+  expect(two.slice(1).filter((t) => one.includes(t))).toEqual([]);
+  // closed while they are written: they are there the next time, and nothing on screen was changed
+  const now = await group();
+  await tile(page, 'new').click();
+  await expect(tile(page, 'new')).toHaveText('Writing 5…');
+  await page.locator('#suTop .su-dn').click();
+  await expect(page.locator('#suPage')).toBeHidden();
+  await expect.poll(async () => (await setup()).making, { timeout: 15000 }).toBe(null);
+  expect(await group()).toBe(now);
+  expect((await shown()).filter((t) => !two.includes(t)).length).toBe(5);
+});
+
 test('Undo takes the new text away; Done right after ‹ keeps the text on screen', async ({
   page,
 }) => {
@@ -122,12 +164,12 @@ test('Undo takes the new text away; Done right after ‹ keeps the text on scree
   await writer(page, 'Hina');
   await page.evaluate(() => window.CaseSetup.open({}));
   await msg(page).click();
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('2/2');
   await page.locator('#suTop').getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('#suVer')).toBeHidden();
   await expect(msg(page)).toContainText(WAYS[0]);
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('2/2');
   await page.route('**/case-setup', async (route) => {
     await new Promise((r) => setTimeout(r, 400)); // a slow phone
@@ -146,7 +188,7 @@ test('Undo takes the new text away; Done right after ‹ keeps the text on scree
 test('no internet at ‹: the text that is saved comes back, and it says so', async ({ page }) => {
   await open(page, 'Omar');
   await writer(page, 'Omar');
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('2/2');
   await page.route('**/case-setup', (route) => route.abort());
   await step(page, 'Previous').click();
@@ -160,9 +202,9 @@ test('computer: ‹ 2/3 › above Next, ← and → too, and nothing moves', asy
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page, 'Sara');
   await writer(page, 'Sara');
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('2/2');
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('3/3');
   const box = await page.locator('#suVer').boundingBox();
   const next = await page.locator('.su-tn').boundingBox();
@@ -246,7 +288,7 @@ test('Test without a poster says one thing, and the blue button adds it', async 
   expect((await api(port, '/__test/events')).events.length).toBe(before); // nothing was sent
 });
 
-test('main screen: its versions stay after New text, its count is right, and what it shows is what is sent', async ({
+test('main screen: its versions stay after a rewrite, its count is right, and what it shows is what is sent', async ({
   page,
 }) => {
   await open(page, 'Laiba', { tools: '' });
@@ -260,7 +302,7 @@ test('main screen: its versions stay after New text, its count is right, and wha
   await page.route('**/message-style', (r) => r.fulfill({ json: { text: way('Laiba', 3) } }));
   await page.evaluate(() => window.CaseSetup.open({ tools: 'group' }));
   await expect(count(page)).toHaveText('1/3'); // the versions of the main screen are here too
-  await tile(page, 'new').click();
+  await tile(page, 'en').click();
   await expect(count(page)).toHaveText('4/4');
   await page.locator('#suTop .su-dn').click();
   await expect(page.locator('#suPage')).toBeHidden();

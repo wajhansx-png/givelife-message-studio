@@ -171,9 +171,9 @@ for (const [w, h] of [
       const { current } = route.request().postDataJSON();
       return route.fulfill({ json: { text: current.replace('is an imam', 'leads the prayer') } });
     });
-    await page.locator('#suTools [data-k="new"]').click();
+    await page.locator('#suTools [data-k="en"]').click();
     await expect(page.locator('#suVer span')).toHaveText('2/2');
-    await expect(page.locator('#suTools [data-k="new"]')).toHaveText('New text');
+    await expect(page.locator('#suTools [data-k="en"]')).toHaveText(/English$/);
     await check('tools, 2 texts');
     expect(await sheet()).toEqual(box);
     if (!wide) {

@@ -291,7 +291,7 @@ test('tap the message: Edit, Paste with Undo, the writing tools, Test', async ({
       },
     }),
   );
-  await tools.locator('[data-k="new"]').click();
+  await tools.locator('[data-k="en"]').click();
   await expect(page.locator('#suTop .su-bad')).toHaveText(
     'Could not rewrite it. Your message is unchanged.',
   );

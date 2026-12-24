@@ -26,6 +26,7 @@
     down: '<path d="M6 9l6 6 6-6"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
     pen: '<path d="M4 20l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19 4 20z"/>',
+    copy: '<rect x="8.5" y="8.5" width="11.500" height="12" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H7A2.500 2.500 0 0 0 4.500 6v7A2.500 2.500 0 0 0 7 15.500h1.500"/>',
     paste:
       '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5V4a1.5 1.5 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 4v.5a1.500 1.500 0 0 1-1.500 1.500h-3A1.500 1.500 0 0 1 9 4.500zM9 11h6M9 15h4"/>',
     pic: '<rect x="3.500" y="4.500" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l4.800-4.400 3.400 3 3-2.600L20.500 17"/>',
@@ -1184,7 +1185,49 @@
         t.replaceWith(make('span', 'su-who', m[1]), after); // each donor's own name goes there
       }
     }
+    // Copy and Edit stand after the last words, as the time does in WhatsApp
+    if (at !== 'look')
+      [...box.querySelectorAll('.wa-ln:not(.wa-gap, .wa-rule)')].at(-1)?.append(make('i', 'su-by'));
     return box;
+  }
+  /* the two icons in the message box: Copy takes the exact text, with its * and _ */
+  function boxTools(kind) {
+    const row = make('div', 'su-two');
+    const name = TITLE[kind].toLowerCase();
+    const copy = btn(
+      'su-tw',
+      async () => {
+        let ok = true;
+        try {
+          await navigator.clipboard.writeText(raw(kind) || textOf(kind));
+        } catch (e) {
+          ok = false;
+        }
+        const said = make('span', 'su-cp');
+        said.setAttribute('role', 'status');
+        said.append(...(ok ? [icon('check', 16, 2.6), 'Copied'] : ['Not copied']));
+        row.querySelector('.su-cp')?.remove();
+        row.append(said);
+        setTimeout(() => said.remove(), 1600);
+      },
+      icon('copy', 20, 1.8),
+    );
+    copy.setAttribute('aria-label', 'Copy the ' + name);
+    const pen = btn(
+      'su-tw',
+      () => {
+        if (busy) return;
+        if (!raw(kind)) return void openTools(kind);
+        tab = kind;
+        edit(kind);
+      },
+      icon('pen', 20, 1.8),
+    );
+    pen.setAttribute('aria-label', 'Edit the ' + name);
+    copy.title = 'Copy';
+    pen.title = 'Edit';
+    row.append(copy, pen);
+    return row;
   }
   const bubble = (kind, ...kids) => {
     const b = make('div', 'su-bub');
@@ -1192,6 +1235,7 @@
     b.append(
       ...kids.filter(Boolean),
       message(kind),
+      at !== 'look' && textOf(kind) ? boxTools(kind) : '',
       btn('su-vh', () => openTools(kind), 'Change the ' + TITLE[kind].toLowerCase()),
     );
     b.onclick = (e) => {

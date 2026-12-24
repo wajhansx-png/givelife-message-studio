@@ -213,6 +213,49 @@
   overflow-wrap: anywhere;
   transition: opacity 0.2s;
 }
+/* Copy and Edit, icons only, in the bottom corner of the message box; the last line keeps their place free */
+.UI2 .su .su-bub {
+  position: relative;
+}
+.UI2 .su .su-by {
+  display: inline-block;
+  width: 88px;
+  height: 1px;
+}
+.UI2 .su .su-two {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  display: flex;
+}
+.UI2 .su .su-tw {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: none !important;
+  color: #d5ebe4 !important;
+}
+.UI2 .su .su-tw:active {
+  background: #17806a !important;
+}
+.UI2 .su .su-cp {
+  position: absolute;
+  inset: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  background: #005c4b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  pointer-events: none;
+  animation: suIn 0.2s ease-out;
+}
 /* the same text, unseen: how tall it is at each letter size */
 .UI2 .su .su-ruler {
   position: absolute;

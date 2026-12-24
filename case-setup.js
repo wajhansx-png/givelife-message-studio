@@ -180,7 +180,11 @@
   const refresh = () =>
     (coming ??= ask()
       .then(() => (paint(), poster()))
-      .catch(() => {})
+      .catch(() => {
+        if (v || !page.open) return;
+        paint(); // nothing to show yet: say why and ask again until it is there
+        setTimeout(refresh, 3000);
+      })
       .finally(() => (coming = null)));
   /* the main screen, the side bar and the Case page follow every change */
   function spread() {
@@ -1876,7 +1880,7 @@
         return onward();
       default:
     }
-    if (!ready()) return ['', 'Loading…', null, true];
+    if (!ready()) return ['', navigator.onLine ? 'Loading…' : 'No internet', null, true];
     if (!filled()) return ['paste', 'Paste message', paste];
     if (over()) return ['plus', 'New case', start];
     if (!pictured()) return ['pic', 'Add poster', choose];

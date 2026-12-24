@@ -6645,6 +6645,17 @@
   grid-template-columns: minmax(58px, 26%) minmax(0, 1fr);
   gap: 5px;
 }
+/* a phone: six times fill the whole line, the group's name stands above them */
+@media (max-width: 599.98px) {
+  .UI2 .ui2-message-home .ui2-later-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .UI2 .ui2-message-home .ui2-later-line > span {
+    padding-left: 4px;
+    line-height: 16px;
+  }
+}
 .UI2 .ui2-message-home .ui2-later-line .delay-row {
   gap: 4px;
 }

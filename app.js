@@ -1491,7 +1491,11 @@ async function sendGroup(key) {
 /* ---- send timers ----
    A group button always sends now. A time pill schedules that group once; the pending
    time is coloured with its send clock, and tapping it again cancels. */
-const delayText = (m) => (m < 60 ? m + ' min' : m === 60 ? '1 hr' : m / 60 + ' hr');
+const delayText = (m) =>
+  [m >= 60 && Math.floor(m / 60) + ' hr', m % 60 && (m % 60) + ' min'].filter(Boolean).join(' ');
+/* on its button: 45m, 1h, 1h 30, 2h */
+const delayShort = (m) =>
+  m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) : '');
 const clockText = (t) =>
   new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 let groupTimers = {};
@@ -1534,7 +1538,7 @@ function paintTimers(timers) {
     );
     b.setAttribute('aria-pressed', String(on));
     /* The chosen time keeps its own label (e.g. 1h) and is coloured; the clock shows on the group button. */
-    b.textContent = String(b.dataset.delay === '60' ? '1h' : b.dataset.delay + 'm');
+    b.textContent = delayShort(Number(b.dataset.delay));
     b.setAttribute(
       'aria-label',
       on
@@ -1601,7 +1605,7 @@ async function timerTap(scope, minutes) {
       groupTimers[scope] = { id: d.task_id, due_at: d.due_at, delay: minutes };
       keepPicks({ ...lastDelay(), [scope]: minutes });
       $('groupStatus').textContent =
-        '⏱ ' + label + ' sends at ' + clockText(d.due_at) + ' · tap the time again to deselect';
+        '⏱ ' + label + ' sends at ' + clockText(d.due_at) + ' · tap again to cancel';
       $('groupStatus').classList.add('is-timer');
     }
     paintTimers();

@@ -240,3 +240,35 @@ for (const [w, h] of [
       ).toBeLessThanOrEqual(1);
     }
   });
+
+test('phone: a timer of 1h 30 or 2h is set, and its note never squeezes Send to GiveLife', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 386, height: 641 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  const send = page.locator('#btnGivelife');
+  await expect(send).toBeVisible();
+  await expect.poll(async () => (await send.boundingBox()).width).toBeGreaterThan(150);
+  const before = await send.boundingBox();
+  await page.locator('#ui2GroupPicker').click();
+  const pill = (t) => page.locator('#timerFree .delay-pill', { hasText: new RegExp(`^${t}$`) });
+  for (const [t, minutes] of [
+    ['1h 30', 90],
+    ['2h', 120],
+  ]) {
+    const asked = page.waitForRequest('**/schedule-group');
+    await pill(t).click();
+    expect((await asked).postDataJSON()).toMatchObject({ group: 'free', delay_minutes: minutes });
+    await expect(pill(t)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#groupStatus')).toContainText('sends at');
+    const [note, now] = [
+      await page.locator('#groupStatus').boundingBox(),
+      await send.boundingBox(),
+    ];
+    expect(now).toEqual(before);
+    expect(note.y + note.height).toBeLessThanOrEqual(now.y);
+  }
+  await pill('2h').click(); // off again
+  await expect(pill('2h')).toHaveAttribute('aria-pressed', 'false');
+});

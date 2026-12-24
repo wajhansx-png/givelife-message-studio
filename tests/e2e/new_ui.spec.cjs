@@ -1293,7 +1293,7 @@ for (const width of [320, 360, 390, 430])
     expect(lines).toBeGreaterThanOrEqual(2);
     for (let i = 0; i < lines; i++) {
       const pills = panel.locator('.ui2-later-line').nth(i).locator('.delay-pill');
-      expect(await pills.count()).toBeGreaterThanOrEqual(4);
+      await expect(pills).toHaveText(['15m', '30m', '45m', '1h', '1h 30', '2h']);
       const boxes = await pills.evaluateAll((l) =>
         l.map((n) => {
           const r = n.getBoundingClientRect();
@@ -1309,7 +1309,7 @@ for (const width of [320, 360, 390, 430])
       }
     }
     const pb = await panel.boundingBox();
-    expect(pb.height).toBeLessThan(135); // two lines, not two stacked blocks
+    expect(pb.height).toBeLessThan(160); // per group: its name and one line of times
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );

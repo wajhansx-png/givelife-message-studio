@@ -558,7 +558,7 @@
   flex: none;
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 12px 0;
+  padding: 12px 12px 0;
   border-radius: 24px 24px 0 0;
   background: #17222a;
   animation: suUp 0.22s ease-out;
@@ -572,13 +572,19 @@
 .UI2 .su .su-sht {
   display: flex;
   align-items: center;
+  min-width: 0;
   min-height: 44px;
-  margin-bottom: 6px;
-  padding-left: 6px;
+}
+/* a phone has this row in the header: the place over the tools is for the message */
+.UI2 .su .su-hd > .su-sht {
+  flex: 1;
 }
 .UI2 .su .su-sht > b {
-  font-size: 17px;
+  overflow: hidden;
+  font-size: 18px;
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .UI2 .su .su-sht > .su-ok {
   padding: 0;
@@ -1094,17 +1100,14 @@
     padding-block: 10px;
   }
   .UI2 .su .su-ti {
-    height: 60px;
-    gap: 3px;
-  }
-  .UI2 .su .su-sht {
-    margin-bottom: 0;
+    height: 54px;
+    gap: 2px;
   }
 }
 /* a short screen: the words that are changed come first */
 @media (max-width: 899.98px) and (max-height: 599.98px) {
   .UI2 .su .su-sh {
-    padding-top: 0;
+    padding-top: 10px;
   }
   .UI2 .su .su-ti {
     height: 50px;
@@ -1117,6 +1120,9 @@
 @media (min-width: 560px) and (max-width: 899.98px) and (max-height: 520px) {
   .UI2 .su .su-tl {
     grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .UI2 .su .su-ti b {
+    font-size: 11px;
   }
   .UI2 .su .su-tl .su-nt {
     grid-column: 3 / -1;

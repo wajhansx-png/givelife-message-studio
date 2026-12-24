@@ -117,7 +117,7 @@ test('tap a word, type, Save: only that word is another one', async ({ page }) =
   await expect(lit(page)).toContainText('His brain cannot');
   await page.keyboard.type('1');
   await save(page).tap();
-  await expect(page.locator('#suTools .su-sht')).toContainText('Saved');
+  await expect(page.locator('#suTop')).toContainText('Saved');
   expect(await group()).toBe(
     text.replace('an imam.', 'an imam and a teacher.').replace('*7.6 cm', '*17.6 cm'),
   );

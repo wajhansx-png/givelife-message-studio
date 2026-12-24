@@ -53,13 +53,20 @@
     inflight = null; // the request being answered: one at a time, so a slow server is never asked twice
 
   /* ---------------------------------------------------------------- server */
+  let changes = 0; // counts at the start and the end of every change: a look that began before is old
   async function post(body) {
-    const r = await fetch('/case-run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const d = await r.json().catch(() => ({}));
+    changes += 1;
+    let r, d;
+    try {
+      r = await fetch('/case-run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      d = await r.json().catch(() => ({}));
+    } finally {
+      changes += 1;
+    }
     if (!r.ok) throw Error(d.error || 'That did not work. Nothing was changed.');
     return d;
   }
@@ -68,11 +75,14 @@
     if (inflight) return inflight.then(load); // after a change: a fresh answer, not the one already on its way
     const ask = new AbortController();
     const stop = setTimeout(() => ask.abort(), 12000);
+    const since = changes;
     inflight = (async () => {
       try {
         const r = await fetch('/case-run', { signal: ask.signal });
         if (!r.ok) throw Error('down'); // the server answered with a problem (not slow)
-        data = await r.json();
+        const got = await r.json();
+        if (data && since !== changes) return data; // something changed meanwhile: the next look has it
+        data = got;
         if (page.dataset.stale === '1') {
           page.dataset.stale = '0'; // the fresh answer: buttons work again, "Updating…" goes
           sig = '';
@@ -398,7 +408,7 @@
     }
   }
   /* one switch per row: ON = this row sends. Nothing else on the page decides that. */
-  const rowBusy = new Set();
+  const wanted = new Map(); // rows whose tap is on its way -> what the last tap wants
   let asking = ''; // the row whose "Start …?" question is open keeps its switch on
   const repaint = () => {
     sig = '';
@@ -414,8 +424,11 @@
       li.dataset.key = r.key;
       /* r.live: already ON outside this case run (the main page's Auto, or a batch from the Donors page). */
       /* "night": outside the sending hours the row waits and starts again by itself, so it stays ON */
-      const on =
-        (live && ['running', 'queued', 'night'].includes(r.state)) || asking === r.key || !!r.live;
+      const on = wanted.has(r.key)
+        ? wanted.get(r.key)
+        : (live && ['running', 'queued', 'night'].includes(r.state)) ||
+          asking === r.key ||
+          !!r.live;
       li.dataset.state = live ? r.state : 'idle';
       const name = make('button', 'cr-name', '');
       name.append(make('b', '', r.title));
@@ -480,18 +493,16 @@
     }
   }
   /* A switch never trusts itself: it asks the server and then repaints from the server's answer, so a refused or
-     failed tap always snaps back to what is really happening. Each row has its own busy flag. A tap while the one before
+     failed tap always snaps back to what is really happening. Each row is on its own. A tap while the one before
      is still on its way is never lost (ON, then a quick OFF must stop it): the last one is done right after it. */
-  const rowNext = new Map();
   async function toggleRow(r, want) {
     const sw = document.querySelector(`.cr-row[data-key="${r.key}"] .cr-sw`);
-    if (rowBusy.has(r.key)) {
-      const next = sw?.getAttribute('aria-checked') !== 'true'; // the other way than it stands now
-      rowNext.set(r.key, next);
-      sw?.setAttribute('aria-checked', String(next));
+    if (wanted.has(r.key)) {
+      wanted.set(r.key, !wanted.get(r.key));
+      sw?.setAttribute('aria-checked', String(wanted.get(r.key)));
       return;
     }
-    rowBusy.add(r.key);
+    wanted.set(r.key, want);
     if (sw) sw.setAttribute('aria-checked', want ? 'true' : 'false'); // answer the tap at once
     try {
       const live = data.status === 'running' || data.status === 'paused';
@@ -521,11 +532,11 @@
       say(e.message);
       if (r.key === 'important' && /Important donors/i.test(e.message)) rowSheet(r.key, 'people');
     } finally {
-      rowBusy.delete(r.key);
-      const next = rowNext.get(r.key);
-      rowNext.delete(r.key);
+      const last = wanted.get(r.key);
+      wanted.delete(r.key);
       const now = data.rows.find((x) => x.key === r.key);
-      if (next !== undefined && next !== want && !asking && now) toggleRow(now, next);
+      if (last !== want && !asking && now) toggleRow(now, last);
+      else repaint(); // what is really happening
     }
   }
   function rowSummary(s, key) {

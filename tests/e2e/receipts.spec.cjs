@@ -252,10 +252,10 @@ test('a tap on a line of the receipt changes that line', async ({ page }) => {
   };
   await at(230);
   await expect(page.locator('#rcAmount')).toBeFocused();
-  await at(425);
+  await at(470);
   await expect(page.locator('#rcFrom')).toBeFocused();
   await page.keyboard.type(' Bano');
-  await at(505);
+  await at(535);
   await expect(page.locator('#rcFor')).toBeFocused();
   await page.locator('#rcFor').blur();
   await expect(page.locator('#rcRest')).toBeHidden(); // closes by itself

@@ -32,7 +32,7 @@
   wrap.id = 'proofWrap';
   wrap.dataset.state = 'loading';
   wrap.innerHTML = `<p class="ios-head pic-head" id="proofHead">Money proof<span class="pic-note">joins the next post</span></p>
-<div class="poster-set proof-set" id="proofSet" role="list" aria-labelledby="proofHead"></div>
+<div class="poster-set proof-set" id="proofSet" role="group" aria-labelledby="proofHead"></div>
 <div class="poster-text-on proof-mode" id="proofMode" role="group" aria-label="How proofs go" hidden>
 <button type="button" id="proofMode-collage" data-v="collage" aria-pressed="false">Collage</button><button type="button" id="proofMode-single" data-v="single" aria-pressed="false">One by one</button></div>
 <div class="proof-next" id="proofNext" hidden>
@@ -128,7 +128,6 @@
   const tile = (s, n) => {
     const t = make('div', 'poster-tile proof-tile');
     t.dataset.id = s.id;
-    t.setAttribute('role', 'listitem');
     if (s.sent) t.classList.add('is-sent');
     const b = make('button', 'poster-tile-main');
     b.type = 'button';

@@ -994,7 +994,7 @@
   setHead.id = 'posterSetHead';
   const setBox = make('div', 'poster-set');
   setBox.id = 'posterSet';
-  setBox.setAttribute('role', 'list');
+  setBox.setAttribute('role', 'group');
   setBox.setAttribute('aria-labelledby', 'posterSetHead');
   const setFoot = make(
     'p',
@@ -1046,7 +1046,6 @@
   const isPicture = (f) => /^image\//.test(f.type) || (!f.type && PIC_EXT.test(f.name || ''));
   const pendingTile = (file, n) => {
     const t = make('div', 'poster-tile pt-pending');
-    t.setAttribute('role', 'listitem');
     const label = make('span', 'pt-state');
     const bar = make('span', 'pt-bar');
     const fill = make('i');
@@ -1166,7 +1165,6 @@
   const posterTile = (id, src, n, next) => {
     const t = make('div', 'poster-tile');
     t.dataset.id = id;
-    t.setAttribute('role', 'listitem');
     if (next) t.classList.add('is-next');
     const b = make('button', 'poster-tile-main');
     b.type = 'button';

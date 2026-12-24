@@ -1,6 +1,7 @@
 import http.client
 import io
 import os
+import re
 import sqlite3
 import tempfile
 import threading
@@ -78,6 +79,14 @@ class HttpHardening(unittest.TestCase):
                         self.assertEqual(r.status, 401)
             finally:
                 srv.shutdown()
+
+    def test_the_page_has_its_title(self):
+        """It once stood inside the style block, so the browser tab showed the bare address."""
+        page = (fixture.ROOT / "index.html").read_text(encoding="utf-8")
+        styles = re.findall(r"<style>.*?</style>", page, re.S)
+        self.assertTrue(styles)
+        self.assertFalse([s for s in styles if "<title>" in s or "<meta" in s])
+        self.assertIn("<title>GiveLife Message Studio</title>", page)
 
     def test_errors_are_logged_without_credentials_and_keep_safe_reply(self):
         h = app.Handler.__new__(app.Handler)

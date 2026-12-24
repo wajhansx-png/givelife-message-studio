@@ -80,12 +80,12 @@ test('easy to reach: More › Pictures and the row in Poster and files open it; 
   expect(mb.x + mb.width).toBeLessThanOrEqual(rw.x); // never on top of Rewrite
   await main.click();
   await expect(page.locator('#picturesPage')).toBeVisible();
-  await page.locator('#picturesBack').click();
+  await page.locator('#picturesDone').click();
   await page.locator('.ui2-tab[data-tab="more"]').click();
   await page.locator('#ui2PicturesTile').click();
   await expect(page.locator('#picturesPage')).toBeVisible();
   await expect(page.locator('#picturesTitle')).toHaveText('Pictures');
-  await page.locator('#picturesBack').click();
+  await page.locator('#picturesDone').click();
   await expect(page.locator('#picturesPage')).toBeHidden();
   await page.evaluate(() => window.DonorHub.openPoster());
   await expect(page.locator('#picturesOpen')).toBeVisible();
@@ -119,7 +119,7 @@ test('gallery open or closed: a system Back never closes Pictures; a reload open
   expect(await page.evaluate(() => location.hash)).toBe(hash);
   /* back on the page: Back works as always */
   await page.waitForTimeout(1600);
-  await page.locator('#picturesBack').click();
+  await page.locator('#picturesDone').click();
   await expect(page.locator('#picturesPage')).toBeHidden();
   /* the phone reloads the app while the gallery is open (never in the middle of a Back: Chrome drops that reload) */
   const settled = () => page.waitForFunction(() => !Nav.pending && !window.history.state?.dead);
@@ -379,7 +379,7 @@ test('phone and computer: fits, nothing past the edge, 44px targets', async ({ p
     const set = await page.locator('#proofSet').boundingBox();
     expect(set.x).toBeGreaterThanOrEqual(dlg.x);
     expect(set.x + set.width).toBeLessThanOrEqual(dlg.x + dlg.width + 1);
-    for (const sel of ['#proofLine', '#proofTest', '#picturesBack', '#picturesDone']) {
+    for (const sel of ['#proofLine', '#proofTest', '#picturesDone']) {
       if (await page.locator(sel).isVisible())
         expect((await page.locator(sel).boundingBox()).height).toBeGreaterThanOrEqual(44);
     }

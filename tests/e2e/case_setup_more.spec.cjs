@@ -114,6 +114,9 @@ test('Sending plan: one tap from the cases, Back is the main screen; its switche
   await go(page).click();
   await expect(page.locator('#caseSheet')).toContainText('Top Donors'); // the usual question
   await page.locator('#csFoot').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#caseSheet')).toBeHidden();
+  // its own step is off the history first: a Back in the same few milliseconds would only take that one
+  await expect.poll(() => page.evaluate(() => !Nav.pending && !history.state?.dead)).toBe(true);
   await page.goBack();
   await nothingOpen(page);
   await expect.poll(() => page.evaluate(() => Nav.path())).toBe('');

@@ -1209,6 +1209,72 @@
   text-align: center;
 }
 
+/* ---- the way out: a phone and a tablet have it at the thumb, a computer keeps ‹ in the header ---- */
+.UI2 .su .su-way,
+.UI2 .su .su-hd .su-bk b {
+  display: none;
+}
+@media (max-width: 899.98px) {
+  .UI2 .su .su-hd {
+    height: calc(50px + env(safe-area-inset-top, 0px));
+    padding-left: 18px !important;
+  }
+  .UI2 .su .su-ft {
+    padding-bottom: 4px;
+  }
+  .UI2 .su .su-way {
+    position: relative;
+    flex: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 592px;
+    height: calc(48px + env(safe-area-inset-bottom, 0px));
+    margin: 0 auto;
+  }
+  .UI2 .su[data-at='tools'] .su-way {
+    max-width: none;
+    background: #17222a;
+  }
+  .UI2 .su .su-way .su-bk {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 124px;
+    height: 46px;
+    border-radius: 23px;
+    font-size: 16px;
+  }
+  .UI2 .su .su-way .su-bk b {
+    font-weight: 600;
+  }
+  /* 70% across: where the thumb rests. Main page stands left of it, at the other side, never where Back is */
+  .UI2 .su .su-way #suBack {
+    left: calc(70% - 62px);
+  }
+  .UI2 .su .su-way #suMain {
+    left: calc(28% - 62px);
+  }
+  .UI2 .su[data-kb] .su-way {
+    display: none;
+  }
+}
+@media (max-width: 339.98px) {
+  .UI2 .su .su-way .su-bk {
+    width: 100px;
+    font-size: 15px;
+  }
+  .UI2 .su .su-way #suBack {
+    left: calc(70% - 50px);
+  }
+  .UI2 .su .su-way #suMain {
+    left: calc(26% - 50px);
+  }
+}
+
 /* ---- short and small phones ---- */
 @media (max-width: 599.98px) and (max-height: 700px) {
   .UI2 .su .su-md {
@@ -1222,11 +1288,23 @@
     min-height: 38px !important;
   }
   .UI2 .su[data-at='tools'] .su-md {
-    padding-block: 10px;
+    padding-block: 8px;
   }
   .UI2 .su .su-ti {
-    height: 54px;
-    gap: 2px;
+    height: 48px;
+    gap: 0;
+  }
+  .UI2 .su .su-sh {
+    padding-top: 10px;
+  }
+  .UI2 .su[data-at='tools'] .su-ft {
+    padding-top: 10px;
+  }
+  .UI2 .su .su-hd {
+    height: calc(46px + env(safe-area-inset-top, 0px));
+  }
+  .UI2 .su .su-way {
+    height: calc(46px + env(safe-area-inset-bottom, 0px));
   }
 }
 /* a short screen: the words that are changed come first */

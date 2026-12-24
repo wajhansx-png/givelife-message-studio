@@ -1072,3 +1072,27 @@
     font-size: 14px !important;
   }
 }
+/* a phone: Back stands in the middle of the bar, left of the blue button (owner, 2026-12-24: "near to thumb"), always at
+   the same place; in the list of receipts it is right of the search */
+@media (max-width: 599.98px) and (orientation: portrait) {
+  .UI2 .rc-page:not(.rc-hist) .rc-bar > .rc-round {
+    order: 2;
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-bar > .rc-go {
+    order: 3;
+  }
+  .UI2 .rc-page:not(.rc-hist):not([data-tel='1']) .rc-bar > .rc-go {
+    flex: none;
+    width: calc(52% - 29px);
+  }
+  .UI2 .rc-page:not(.rc-hist) .rc-bar > .rc-way {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .UI2 .rc-hist .rc-bar > .rc-back {
+    order: 2;
+    flex: none;
+    width: 84px;
+  }
+}

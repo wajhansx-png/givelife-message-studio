@@ -707,7 +707,11 @@
   });
   /* Reopening the app returns to the Report if it was open. */
   try {
-    if (localStorage.getItem('givelife-report-open') === '1') setTimeout(open, 600);
+    if (localStorage.getItem('givelife-report-open') === '1') {
+      const back = setTimeout(open, 600);
+      // never on top of a page that was opened meanwhile
+      addEventListener('pointerdown', () => clearTimeout(back), { capture: true, once: true });
+    }
   } catch (e) {}
   $('reportClose').onclick = () => {
     remember(false);

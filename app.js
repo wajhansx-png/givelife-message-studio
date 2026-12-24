@@ -88,12 +88,39 @@ const Nav = {
           from: Nav.valid(from) ? from : '',
           ...(back === undefined ? {} : { back }),
           sheets: liveSheets(), // a sheet still open under this page stays open when Back returns to it
+          ...Nav.place(replace ? 0 : 1, path),
         },
         '',
         path ? '#/' + path : location.pathname + location.search,
       );
       dispatchEvent(new Event('studio-navigate'));
     } catch (e) {}
+  },
+  /* `i` counts the steps, `root` is where the main page is under them: "Main page" goes back there in one go, so the
+     phone's Back never opens an old page again. */
+  place(step, path) {
+    const st = window.history.state || {},
+      at = st.i || 0,
+      root = st.root ?? (Nav.path() ? undefined : at);
+    return { i: at + step, root: root ?? (path ? undefined : at + step) };
+  },
+  home() {
+    const st = window.history.state || {},
+      steps = (st.i || 0) - (st.root ?? st.i ?? 0);
+    if (Nav.path() || steps < 1) return;
+    if (Nav.pending) return void (Nav.pending.next = Nav.home);
+    const pending = { target: '', next: null };
+    const finish = () => {
+      if (Nav.pending !== pending) return;
+      clearTimeout(pending.timer);
+      removeEventListener('popstate', finish);
+      Nav.pending = null;
+      pending.next?.();
+    };
+    Nav.pending = pending;
+    addEventListener('popstate', finish);
+    pending.timer = setTimeout(finish, 1000);
+    window.history.go(-steps);
   },
   // Consume entries created by this controller. Deep links have no owned
   // parent entry, so replace them instead of navigating outside the app.
@@ -3420,6 +3447,7 @@ const Sheets = (() => {
           sheets: tokens(),
           dead: 0,
           depth: (window.history.state?.sheet ? window.history.state.depth || 0 : 0) + 1,
+          ...Nav.place(1, Nav.path()),
         },
         '',
         location.href,

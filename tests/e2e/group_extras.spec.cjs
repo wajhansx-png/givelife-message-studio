@@ -696,15 +696,15 @@ test('Reader: More is simple - Case message, then 1st / 2nd / 3rd (the order the
   await page.mouse.move(g.x + g.width / 2, mid.y + 2, { steps: 8 });
   await page.mouse.up();
   await expect.poll(ranks).toEqual(['poster:1st', 'pdf:2nd', 'video:3rd']);
-  expect(
+  const saved = async () =>
     (
       await (
         await fetch(`http://127.0.0.1:${port}/group-extras`, {
           headers: { Authorization: 'Bearer ' + KEY },
         })
       ).json()
-    ).order,
-  ).toEqual(['poster', 'pdf', 'video']);
+    ).order;
+  await expect.poll(saved).toEqual(['poster', 'pdf', 'video']); // the screen is a moment ahead of the save
   await page.reload();
   await page.locator('#messageFocus .focus-rail-more > summary').click();
   await expect(page.locator('#ui2ReaderExtras')).toBeVisible();

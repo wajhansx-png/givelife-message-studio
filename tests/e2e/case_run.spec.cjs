@@ -231,6 +231,31 @@ test('start one row, switch rows on and off on their own, pause all, resume and 
   await expect(sw('group')).toHaveAttribute('aria-checked', 'true');
   await expect.poll(async () => (await api(port, '/auto-controls')).controls.group.on).toBe(true);
 
+  /* a tap while the one before is still on its way is never lost: the last tap counts */
+  const sends = async () => (await api(port, '/auto-controls')).controls.group.on;
+  const taps = async (n, on, asked) => {
+    answers = 0;
+    for (let i = 0; i < n; i++) await sw('group').click();
+    await expect(sw('group')).toHaveAttribute('aria-checked', String(on));
+    await expect.poll(() => answers).toBe(asked);
+    await expect.poll(sends).toBe(on);
+    await page.waitForTimeout(300);
+    await expect(sw('group')).toHaveAttribute('aria-checked', String(on));
+  };
+  let answers = 0;
+  await page.route('**/case-run', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const answer = await route.fetch(); // the server did it; its answer is slow
+    await new Promise((r) => setTimeout(r, 700));
+    answers += 1;
+    return route.fulfill({ response: answer });
+  });
+  await taps(2, true, 2); // OFF, then at once ON
+  await taps(3, false, 1); // OFF, ON, OFF
+  await taps(2, false, 2); // ON, then a quick OFF really stops it
+  await taps(1, true, 1);
+  await page.unroute('**/case-run');
+
   /* a row that was never approved asks first, says why when nobody is waiting, and snaps back */
   await sw('top').click();
   await expect(sheet).toContainText('No one is waiting in Top Donors.');

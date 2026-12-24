@@ -48,11 +48,12 @@ for (const width of [320, 390, 1280])
     await expect(page.locator('#focusFormatted')).toContainText('Second wording');
   });
 
+// each width its own message: the versions of the one before are still being written
 for (const width of [320, 390, 1280])
   test(`the reader's bottom row has Generate (writes 5 new versions) that fits at ${width}px`, async ({
     page,
   }) => {
-    await api(port, '/focus-bank', { kind: 'group', action: 'save', text: BASE });
+    await api(port, '/focus-bank', { kind: 'group', action: 'save', text: `${BASE} (${width})` });
     await page.setViewportSize({ width, height: width < 900 ? 800 : 900 });
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
     await page.goto('/new#/preview');

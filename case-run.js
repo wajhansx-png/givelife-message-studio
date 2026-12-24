@@ -480,11 +480,18 @@
     }
   }
   /* A switch never trusts itself: it asks the server and then repaints from the server's answer, so a refused or
-     failed tap always snaps back to what is really happening. Each row has its own busy flag. */
+     failed tap always snaps back to what is really happening. Each row has its own busy flag. A tap while the one before
+     is still on its way is never lost (ON, then a quick OFF must stop it): the last one is done right after it. */
+  const rowNext = new Map();
   async function toggleRow(r, want) {
-    if (rowBusy.has(r.key)) return;
-    rowBusy.add(r.key);
     const sw = document.querySelector(`.cr-row[data-key="${r.key}"] .cr-sw`);
+    if (rowBusy.has(r.key)) {
+      const next = sw?.getAttribute('aria-checked') !== 'true'; // the other way than it stands now
+      rowNext.set(r.key, next);
+      sw?.setAttribute('aria-checked', String(next));
+      return;
+    }
+    rowBusy.add(r.key);
     if (sw) sw.setAttribute('aria-checked', want ? 'true' : 'false'); // answer the tap at once
     try {
       const live = data.status === 'running' || data.status === 'paused';
@@ -515,6 +522,10 @@
       if (r.key === 'important' && /Important donors/i.test(e.message)) rowSheet(r.key, 'people');
     } finally {
       rowBusy.delete(r.key);
+      const next = rowNext.get(r.key);
+      rowNext.delete(r.key);
+      const now = data.rows.find((x) => x.key === r.key);
+      if (next !== undefined && next !== want && !asking && now) toggleRow(now, next);
     }
   }
   function rowSummary(s, key) {

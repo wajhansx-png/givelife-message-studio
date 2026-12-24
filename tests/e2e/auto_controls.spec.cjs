@@ -47,6 +47,7 @@ test('Group Auto switches the existing Auto engine on and off', async ({ page })
 test('DM Important Donors: owner picks the count, it sends at once, shows live numbers, edits live, blocks overlap, stops', async ({
   page,
 }) => {
+  test.setTimeout(60000); // about 21 s: Stop first finishes the person whose case already went
   await openReport(page);
   const important = card(page, 'important');
   await important.getByRole('button', { name: 'Edit Settings' }).click();

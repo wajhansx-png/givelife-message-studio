@@ -1037,7 +1037,7 @@
       }
       return;
     }
-    let text = '';
+    let text;
     try {
       text = await navigator.clipboard.readText();
     } catch {

@@ -1722,7 +1722,7 @@ function ui2Observe(run, options) {
   function inline(node) {
     let out = '';
     for (const n of node.childNodes) {
-      if (n.nodeType === 3) out += n.nodeValue.replace(/ /g, ' ');
+      if (n.nodeType === 3) out += n.nodeValue.replace(/\u00a0/g, ' ');
       else if (n.nodeName === 'BR') out += '\n';
       else if (/^(B|STRONG)$/.test(n.nodeName)) out += wrap(inline(n), '*');
       else if (/^(I|EM)$/.test(n.nodeName)) out += wrap(inline(n), '_');
@@ -2543,16 +2543,9 @@ document.addEventListener('click', (e) => {
     let posterKind = 'image';
     const profile = () => (isDm() ? 'dm' : 'group');
     const mine = () => setupAll[profile()] || { text_on: 'video', poster: true };
-    async function saveSetup(field, value) {
-      msg.textContent = '';
+    async function keep(change) {
       try {
-        // the text choice is one for groups and DMs together; the PDF / video / poster ticks stay per place
-        const r = await post(
-            '/group-extras',
-            field === 'text_on'
-              ? { action: 'text_on', value }
-              : { action: 'setup', profile: profile(), field, value },
-          ),
+        const r = await post('/group-extras', change),
           d = await r.json().catch(() => ({}));
         if (!r.ok) throw Error(d.error || 'Could not save that.');
         take(d);
@@ -2561,6 +2554,15 @@ document.addEventListener('click', (e) => {
         msg.textContent = e.message;
         load();
       }
+    }
+    async function saveSetup(field, value) {
+      msg.textContent = '';
+      // the text choice is one for groups and DMs together; the PDF / video / poster ticks stay per place
+      await keep(
+        field === 'text_on'
+          ? { action: 'text_on', value }
+          : { action: 'setup', profile: profile(), field, value },
+      );
     }
     for (const [v, label] of [
       ['video', 'Video'],
@@ -2803,16 +2805,7 @@ document.addEventListener('click', (e) => {
         dispatchEvent(new CustomEvent('dm-extra-request', { detail: { kind, on } }));
         return;
       }
-      try {
-        const r = await post('/group-extras', { action: 'toggle', kind, on }),
-          d = await r.json().catch(() => ({}));
-        if (!r.ok) throw Error(d.error || 'Could not save that.');
-        take(d);
-        dispatchEvent(new CustomEvent('group-extras-changed'));
-      } catch (e) {
-        msg.textContent = e.message;
-        load();
-      }
+      await keep({ action: 'toggle', kind, on });
     }
     addEventListener('dm-extras-changed', (e) => {
       dmOn = { pdf: !!e.detail.pdf, video: !!e.detail.video };

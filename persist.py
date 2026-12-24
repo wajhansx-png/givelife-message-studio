@@ -105,7 +105,12 @@ class Memory:
 
 
 class Remembers:
+    """What both databases do the same way."""
+
     memory = None
+
+    def __init__(self):
+        self._pending, self._wlock, self._retrying = {}, threading.RLock(), False
 
     def remember(self):
         """Only for the app server, the one writer (see Memory). The launcher and the tools ask the database."""
@@ -118,6 +123,61 @@ class Remembers:
     def _same(self, key, text):
         """The database has exactly this already: nothing to send."""
         return self.memory.look(key) == (True, text)
+
+    def put_retry(self, key, value, every=15):
+        """put(), but a failed write is kept (latest value per key wins) and retried in
+        the background until the database accepts it. Still raises so callers can report it."""
+        with self._wlock:
+            try:
+                self.put(key, value)
+            except Exception:
+                self._pending[key] = value
+                if not self._retrying:
+                    self._retrying = True
+                    threading.Thread(
+                        target=self._retry_loop, args=(every,), daemon=True, name="db-retry"
+                    ).start()
+                raise
+            self._pending.pop(key, None)  # a newer successful write supersedes older ones
+
+    @property
+    def pending_writes(self):
+        return len(self._pending)
+
+    def _retry_loop(self, every):
+        try:
+            while True:
+                time.sleep(every)
+                for key in list(self._pending):
+                    with self._wlock:
+                        if key not in self._pending:
+                            continue
+                        try:
+                            self.put(key, self._pending[key])
+                        except Exception:
+                            break
+                        self._pending.pop(key, None)
+                with self._wlock:
+                    if not self._pending:
+                        self._retrying = False
+                        return
+        finally:
+            self._retrying = False  # if this thread ever dies, the next failed write starts one
+
+    def restore(self, data, root):
+        self.initialize()
+        for file, key in [
+            ("drafts.json", "drafts"),
+            ("state.md", "campaign"),
+            ("variant-state.json", "variants"),
+        ]:
+            seed = (
+                (root / file).read_text(encoding="utf-8")
+                if (root / file).exists()
+                else '{"index":0}'
+            )
+            self.seed(key, seed)
+            (data / file).write_text(str(self.get(key) or seed), encoding="utf-8")
 
 
 def jsonb_text(value):
@@ -138,7 +198,7 @@ class CloudStore(Remembers):
         self.uri = uri
         self._pool = queue.LifoQueue(maxsize=6)
         self._slots = threading.BoundedSemaphore(6)
-        self._pending, self._wlock, self._retrying = {}, threading.RLock(), False
+        super().__init__()
 
     @contextmanager
     def connection(self):
@@ -271,63 +331,6 @@ class CloudStore(Remembers):
                 (key, owner),
             )
 
-    def put_retry(self, key, value, every=15):
-        """put(), but a failed write is kept (latest value per key wins) and retried in
-        the background until the database accepts it. Still raises so callers can report it."""
-        with self._wlock:
-            try:
-                self.put(key, value)
-            except Exception:
-                self._pending[key] = value
-                if not self._retrying:
-                    self._retrying = True
-                    threading.Thread(
-                        target=self._retry_loop, args=(every,), daemon=True, name="db-retry"
-                    ).start()
-                raise
-            self._pending.pop(key, None)  # a newer successful write supersedes older ones
-
-    @property
-    def pending_writes(self):
-        return len(self._pending)
-
-    def _retry_loop(self, every):
-        try:
-            while True:
-                time.sleep(every)
-                for key in list(self._pending):
-                    with self._wlock:
-                        if key not in self._pending:
-                            continue
-                        try:
-                            self.put(key, self._pending[key])
-                        except Exception:
-                            break
-                        self._pending.pop(key, None)
-                with self._wlock:
-                    if not self._pending:
-                        self._retrying = False
-                        return
-        finally:
-            self._retrying = (
-                False  # if this thread ever dies, the next failed write starts a new one
-            )
-
-    def restore(self, data, root):
-        self.initialize()
-        for file, key in [
-            ("drafts.json", "drafts"),
-            ("state.md", "campaign"),
-            ("variant-state.json", "variants"),
-        ]:
-            seed = (
-                (root / file).read_text(encoding="utf-8")
-                if (root / file).exists()
-                else '{"index":0}'
-            )
-            self.seed(key, seed)
-            (data / file).write_text(self.get(key), encoding="utf-8")
-
 
 class SqliteStore(Remembers):
     """Zero-dependency, thread-safe, crash-resilient store when cloud Postgres/Neon is absent.
@@ -337,7 +340,7 @@ class SqliteStore(Remembers):
         self.db_path = str(db_path)
         self.cipher = ValueCipher()
         self._lock = threading.RLock()
-        self._pending = {}
+        super().__init__()
 
     @contextmanager
     def _conn(self):
@@ -526,56 +529,6 @@ class SqliteStore(Remembers):
                 "UPDATE givelife_studio_state SET updated_at=0 WHERE key=? AND value LIKE ?",
                 (key, f'%"owner": "{owner}"%'),
             )
-
-    def put_retry(self, key, value, every=15):
-        """put(), but a failed write (disk briefly full or locked) is kept and retried in the background."""
-        with self._lock:
-            try:
-                self.put(key, value)
-            except Exception:
-                self._pending[key] = value
-                if not getattr(self, "_retrying", False):
-                    self._retrying = True
-                    threading.Thread(
-                        target=self._retry_loop, args=(every,), daemon=True, name="db-retry"
-                    ).start()
-                raise
-            self._pending.pop(key, None)
-
-    @property
-    def pending_writes(self):
-        return len(self._pending)
-
-    def _retry_loop(self, every):
-        try:
-            while True:
-                time.sleep(every)
-                with self._lock:
-                    for key in list(self._pending):
-                        try:
-                            self.put(key, self._pending[key])
-                        except Exception:
-                            break
-                        self._pending.pop(key, None)
-                    if not self._pending:
-                        return
-        finally:
-            self._retrying = False
-
-    def restore(self, data, root):
-        self.initialize()
-        for file, key in [
-            ("drafts.json", "drafts"),
-            ("state.md", "campaign"),
-            ("variant-state.json", "variants"),
-        ]:
-            seed = (
-                (root / file).read_text(encoding="utf-8")
-                if (root / file).exists()
-                else '{"index":0}'
-            )
-            self.seed(key, seed)
-            (data / file).write_text(str(self.get(key) or seed), encoding="utf-8")
 
 
 def configured_store():

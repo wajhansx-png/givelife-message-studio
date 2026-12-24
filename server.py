@@ -82,6 +82,7 @@ from state_shapes import history as valid_history, mapping, memories
 from team_rules import PKT
 
 APP = sys.modules[__name__]  # this server, for the parts that work with it
+DAY = 86400  # seconds
 DM_DAILY_CAP = 0  # 0 = no daily DM limit (old 40 ceiling removed)
 DM_MIN_GAP = 0  # 0 = no server-side minimum; the gap the owner picks for a batch is what is used
 
@@ -1939,7 +1940,9 @@ def start_send_job(
         with_picture = False
     if not keys or any(k not in GROUPS and k != "test" for k in keys):
         raise ValueError("Unknown group.")
-    if request_id and not re.fullmatch(r"[A-Za-z0-9_-]{8,100}", str(request_id)):
+    if request_id and not (
+        isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{8,100}", request_id)
+    ):
         raise ValueError("Invalid send request id.")
     with LOCK:
         existing = REQUEST_JOBS.get(request_id) if request_id else None
@@ -3182,34 +3185,31 @@ OWNER_PHONE = os.environ.get("OWNER_PHONE", "923205069925")
 TEST_DM_PHONE = os.environ.get("TEST_DM_PHONE", "923097458815")  # Test DMs go to this number
 
 
+def gateway_post(path, data, wait=None):
+    """One POST to the WhatsApp gateway, for the line in use. Returns its answer."""
+    request = urllib.request.Request(
+        GOWA_URL + path,
+        data=json.dumps(data).encode(),
+        headers={"X-Device-Id": device(), "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=wait or SEND_WAIT) as response:
+        return mapping(json.load(response))
+
+
 @serialized_send
 def send_custom_text(jid, text):
     """Send already-prepared custom text without changing its wording."""
     check_hold()
     check_stop()
-    req = urllib.request.Request(
-        GOWA_URL + "/send/message",
-        data=json.dumps({"phone": jid, "message": text}).encode(),
-        headers={"X-Device-Id": device(), "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=SEND_WAIT) as response:
-        return mapping(json.load(response))
+    return gateway_post("/send/message", {"phone": jid, "message": text})
 
 
 @serialized_send
 def send_text(jid, text):
-    text = str(text)
     check_hold()
     check_stop()
-    req = urllib.request.Request(
-        GOWA_URL + "/send/message",
-        data=json.dumps({"phone": jid, "message": text}).encode(),
-        headers={"X-Device-Id": device(), "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=SEND_WAIT) as r:
-        return mapping(json.load(r))
+    return gateway_post("/send/message", {"phone": jid, "message": str(text)})
 
 
 TEST_GROUP_JID = "120363431210327603@g.us"
@@ -3238,19 +3238,10 @@ def send_thanks_test(message, media):
                     )
                 )
             if message.strip():
-                req = urllib.request.Request(
-                    GOWA_URL + "/send/message",
-                    data=json.dumps(
-                        {
-                            "phone": TEST_GROUP_JID,
-                            "message": personalize_thanks(message, "Test Bhai"),
-                        }
-                    ).encode(),
-                    headers={"X-Device-Id": device(), "Content-Type": "application/json"},
-                    method="POST",
+                words = personalize_thanks(message, "Test Bhai")
+                results.append(
+                    gateway_post("/send/message", {"phone": TEST_GROUP_JID, "message": words})
                 )
-                with urllib.request.urlopen(req, timeout=SEND_WAIT) as response:
-                    results.append(mapping(json.load(response)))
         except Exception:
             raise ValueError(
                 "The test was not confirmed. Check the test group on WhatsApp."
@@ -3658,6 +3649,17 @@ def poster_preview(tag):
     return _PREVIEW[tag]
 
 
+IMAGE_STARTS = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")  # JPEG, PNG, WebP
+
+
+def upload_bytes(data_url):
+    """The bytes of a file sent as text (a data: address)."""
+    try:
+        return base64.b64decode(data_url.split(",", 1)[-1])
+    except ValueError:
+        raise ValueError("The file did not arrive whole. Choose it again.") from None
+
+
 def save_upload(data_url, use, preview=None):
     if use == "bulk":
         ident = batch_media.save(STORE, data_url)
@@ -3672,7 +3674,7 @@ def save_upload(data_url, use, preview=None):
         use = "poster"
     pre = ""
     key = "poster"
-    raw = base64.b64decode(data_url.split(",", 1)[-1])
+    raw = upload_bytes(data_url)
     if data_url.startswith("data:video/"):
         if len(raw) > 15_000_000:
             raise ValueError("Video is too big (max 15 MB, the WhatsApp limit).")
@@ -3700,6 +3702,8 @@ def save_upload(data_url, use, preview=None):
         clear_dm_poster()
         save_poster_preview(raw, preview)
         return "poster"
+    if not raw.startswith(IMAGE_STARTS):
+        raise ValueError("Choose a picture (JPEG, PNG or WebP) or an MP4 video.")
     aid = uuid.uuid4().hex[:12]
     (ATT / (aid + ".jpg")).write_bytes(raw)
     return aid
@@ -3722,14 +3726,7 @@ def image_path(image):
 def send_with_image(jid, caption, img):
     check_hold()
     if img is None:
-        req = urllib.request.Request(
-            GOWA_URL + "/send/message",
-            data=json.dumps({"phone": jid, "message": caption}).encode(),
-            headers={"X-Device-Id": device(), "Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=SEND_WAIT) as r:
-            return mapping(json.load(r))
+        return gateway_post("/send/message", {"phone": jid, "message": caption})
     cap = DATA / ("caption-" + uuid.uuid4().hex + ".txt")
     atomic_write(cap, caption)
     r = post_media(jid, cap, img)
@@ -3891,19 +3888,20 @@ def dm_campaign(people, gap, image, vary, message, start_after, rest_every, rest
 def start_campaign(body):
     if DONORS and DONORS.jobs.active:
         raise ValueError("A donor batch is already running. Stop it first or wait.")
-    people = [p for p in body.get("people", []) if isinstance(p, dict)][:300]
+    people = body.get("people")
+    people = [p for p in people if isinstance(p, dict)][:300] if isinstance(people, list) else []
     if not people:
         raise ValueError("No phone numbers found.")
-    gap = max(45.0, float(body.get("gap_seconds", 90)))
+    gap = min(DAY, max(45.0, float(body.get("gap_seconds") or 90)))
     args = (
         people,
         gap,
         body.get("image", "poster"),
         bool(body.get("vary", True)),
         str(body.get("message", "") or ""),
-        max(0.0, float(body.get("start_after_seconds", 0))),
+        min(DAY, max(0.0, float(body.get("start_after_seconds") or 0))),
         int(body.get("rest_every", 10)),
-        float(body.get("rest_minutes", 10)),
+        min(1440.0, float(body.get("rest_minutes", 10))),
     )
     # Claim the run before the worker starts: two quick requests must never both pass the check
     # and start two lists that send to the same people.
@@ -3980,14 +3978,19 @@ def send_papers(phone):
 
 
 def save_papers(data_url):
-    raw = base64.b64decode(data_url.split(",", 1)[-1])
-    n = len(list(PAPERS.glob("*.jpg")))
-    (PAPERS / f"paper-{n}.jpg").write_bytes(raw)
+    """Add one paper; the newest six are kept, and they are the six a donor gets."""
+    raw = upload_bytes(data_url)
+    if len(raw) > 8_000_000 or not raw.startswith(IMAGE_STARTS):
+        raise ValueError("Choose a picture (JPEG, PNG or WebP, max 8 MB).")
+    files = sorted(PAPERS.glob("*.jpg"))
+    kept = [*(f.read_bytes() for f in files), raw][-6:]
+    for old in files[len(kept) :]:
+        old.unlink()
+    for i, data in enumerate(kept):
+        (PAPERS / f"paper-{i}.jpg").write_bytes(data)
     if STORE:
-        saved = STORE.get("papers_b64", []) or []
-        saved.append(base64.b64encode(raw).decode())
-        STORE.put("papers_b64", saved[-6:])
-    return n + 1
+        STORE.put("papers_b64", [base64.b64encode(data).decode() for data in kept])
+    return len(kept)
 
 
 def note_dm(phone):
@@ -3996,7 +3999,7 @@ def note_dm(phone):
         r = [
             x
             for x in (STORE.get("recent_dms", []) or [])
-            if time.time() - x[1] < 7 * 86400 and x[0] != phone
+            if time.time() - x[1] < 7 * DAY and x[0] != phone
         ]
         r.append(item)
         STORE.put("recent_dms", r[-300:])
@@ -4007,7 +4010,7 @@ def note_dm(phone):
 
 def recent_dms():
     r = (STORE.get("recent_dms", []) if STORE else RECENT_LOCAL) or []
-    return [(p, t) for p, t in r if time.time() - t < 7 * 86400][-60:]
+    return [(p, t) for p, t in r if time.time() - t < 7 * DAY][-60:]
 
 
 PENDING_OPTOUTS = set()
@@ -4192,7 +4195,7 @@ def _batch_people(pairs, tier, count):
         rec = STORE.get("dm_recipient_" + d) if STORE else None
         again = False
         if rec:
-            if tier == "repeat" and time.time() - float(rec.get("time", 0)) > 3 * 86400:
+            if tier == "repeat" and time.time() - float(rec.get("time", 0)) > 3 * DAY:
                 again = True
             else:
                 continue
@@ -5035,15 +5038,9 @@ def delete_last_group(target=None):
         revision = getattr(OWNER_GUARD, "revision", None)
         if revision is not None and revision != OWNER_REVISION:
             raise ValueError("Superseded by a newer instruction.")
-        req = urllib.request.Request(
-            gateway + "/message/" + urllib.parse.quote(str(ident), safe="") + "/revoke",
-            data=json.dumps({"phone": jid}).encode(),
-            headers={"X-Device-Id": device(), "Content-Type": "application/json"},
-            method="POST",
-        )
+        message = urllib.parse.quote(str(ident), safe="")
         try:
-            with urllib.request.urlopen(req, timeout=20) as response:
-                result = mapping(json.load(response))
+            result = gateway_post(f"/message/{message}/revoke", {"phone": jid}, 20)
         except Exception:
             raise ValueError(
                 "WhatsApp did not confirm deletion. Check the group on your phone."
@@ -8297,7 +8294,9 @@ class Handler(BaseHTTPRequestHandler):
                 body.get("new_people"),
             )
         elif action == "pace":
-            words = ENGINE.set_pace(body.get("main"), body.get("freelance"))
+            words = ENGINE.set_pace(
+                whole(body.get("main") or 0, wrong), whole(body.get("freelance") or 0, wrong)
+            )
         else:
             raise ValueError("Unknown setting")
         return {"reply": words, "summary": ENGINE.summary()}

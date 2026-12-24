@@ -225,8 +225,6 @@
       );
       wrap.prepend(opt);
     }
-    {
-    }
     /* Real browser full screen (browser bar hidden); where a phone browser can't, the list still fills the page. */
     btn.onclick = () => {
       const entering = !page.classList.contains('donor-expanded');
@@ -3539,36 +3537,10 @@
         .join('');
     else preview.textContent = text;
   }
-  async function api(path, body) {
-    const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 60000);
-    try {
-      const r = await fetch(path, {
-        ...(body === undefined
-          ? {}
-          : {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-            }),
-        signal: controller.signal,
-      });
-      /* While the app is being updated the server answers with a web page, not data: say so plainly. */
-      const d = await r.json().catch(() => {
-        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
-      });
-      if (!r.ok) throw Error(d.error || 'The request could not complete.');
-      return d;
-    } catch (e) {
-      if (e.name === 'AbortError')
-        throw Error(
-          'Request timed out. The result is not confirmed. Check delivery or saved messages before retrying.',
-        );
-      throw e;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  const api = (path, body) =>
+    window.GLAsk(path, body, {
+      late: 'Request timed out. The result is not confirmed. Check delivery or saved messages before retrying.',
+    });
   let dismissedJob = '';
   try {
     dismissedJob = sessionStorage.getItem('givelife-dismissed-batch') || '';

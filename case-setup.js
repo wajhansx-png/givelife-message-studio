@@ -978,7 +978,7 @@
     const from = document.createRange();
     from.setStart(line, 0);
     from.setEnd(node, p ? p.offset : r.startOffset);
-    const dot = /^•  /.test(line.textContent) && line.querySelector('.wa-list') ? 3 : 0;
+    const dot = /^• {2}/.test(line.textContent) && line.querySelector('.wa-list') ? 3 : 0;
     return [Number(line.dataset.ln), Math.max(0, from.toString().length - dot)];
   }
   async function saveText() {

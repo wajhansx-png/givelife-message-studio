@@ -109,7 +109,11 @@ const Nav = {
       steps = (st.i || 0) - (st.root ?? st.i ?? 0);
     if (Nav.path() || steps < 1) return;
     if (Nav.pending) return void (Nav.pending.next = Nav.home);
-    const pending = { target: '', next: null };
+    Nav.goBack(steps, '');
+  },
+  // Steps back in the browser's history; what comes next waits until the browser is there (at most a second).
+  goBack(steps, target) {
+    const pending = { target, next: null };
     const finish = () => {
       if (Nav.pending !== pending) return;
       clearTimeout(pending.timer);
@@ -943,7 +947,7 @@ function readPreview(k) {
       d.classList.contains('blank') && !d.textContent.trim() ? '' : ser(d).replace(/\n$/, ''),
     )
     .join('\n')
-    .replace(/ /g, ' ');
+    .replace(/\u00a0/g, ' ');
 }
 function setEditing(on, x, y) {
   if (on && !draftsReady) {
@@ -3403,7 +3407,6 @@ addEventListener(
   true,
 );
 addEventListener('hashchange', (e) => picking() && e.stopImmediatePropagation(), true);
-window.GLPicking = picking;
 /* The phone's Back closes the sheet on top, one step at a time (owner, 2026-12-16: "getting back from a page should be
    easy, not multiple steps"). Pages with their own address (Settings, Chat, Donors, Case, Notes, the Donors forms) are
    handled by renderNav. Every other full sheet (Report, Reply, New case, Pictures, Prepare case, the More list, the
@@ -3456,18 +3459,7 @@ const Sheets = (() => {
   function drop(token) {
     if (leaving || window.history.state?.dead !== token) return;
     if (Nav.pending) return void setTimeout(() => drop(token), 60);
-    const pending = { target: Nav.path(), next: null };
-    const finish = () => {
-      if (Nav.pending !== pending) return;
-      clearTimeout(pending.timer);
-      removeEventListener('popstate', finish);
-      Nav.pending = null;
-      pending.next?.();
-    };
-    Nav.pending = pending;
-    addEventListener('popstate', finish);
-    pending.timer = setTimeout(finish, 1000);
-    window.history.back();
+    Nav.goBack(1, Nav.path());
   }
   new MutationObserver((list) => {
     for (const m of list) if (guarded(m.target) && m.target.open) push(m.target);

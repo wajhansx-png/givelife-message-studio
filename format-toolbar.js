@@ -103,7 +103,7 @@
     if (!r.changed) return false;
     ta.focus({ preventScroll: true });
     ta.setSelectionRange(r.from, r.to);
-    let done = false;
+    let done;
     try {
       done = !!document.execCommand && document.execCommand('insertText', false, r.text);
     } catch (e) {
@@ -298,7 +298,7 @@
     const put = (text) => {
       ta.focus({ preventScroll: true });
       ta.setSelectionRange(a, z);
-      let ok = false;
+      let ok;
       try {
         ok = !!document.execCommand && document.execCommand('insertText', false, text);
       } catch (e) {

@@ -62,32 +62,7 @@
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
 
-  async function api(body, path = '/receipts', wait = 60000) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), wait);
-    try {
-      const r = await fetch(path, {
-        ...(body
-          ? {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-            }
-          : {}),
-        signal: ctl.signal,
-      });
-      const d = await r.json().catch(() => {
-        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
-      });
-      if (!r.ok) throw Error(d.error || 'The request could not complete.');
-      return d;
-    } catch (e) {
-      if (e.name === 'AbortError') throw Error('No answer. Check your connection and try again.');
-      throw e;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  const api = (body, path = '/receipts', wait) => window.GLAsk(path, body, { wait });
 
   /* ---------- the page ---------- */
   const page = make('dialog', 'rc-page');

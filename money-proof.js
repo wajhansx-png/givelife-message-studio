@@ -25,32 +25,7 @@
   };
   const choose = (t, c) => window.GLChoose(t, c);
   const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-US');
-  async function api(path, body) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 60000);
-    try {
-      const r = await fetch(path, {
-        ...(body === undefined
-          ? {}
-          : {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-            }),
-        signal: ctl.signal,
-      });
-      const d = await r.json().catch(() => {
-        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
-      });
-      if (!r.ok) throw Error(d.error || 'The request could not complete.');
-      return d;
-    } catch (e) {
-      if (e.name === 'AbortError') throw Error('No answer. Check your connection and try again.');
-      throw e;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  const api = window.GLAsk;
 
   /* ---------- the row ---------- */
   const wrap = make('div', 'proof-wrap');
@@ -715,169 +690,171 @@
     return (view?.ours || []).some((o) => o.toLowerCase().replace(/[^a-z]/g, '') === key);
   };
 
-  function review(file, n, total, pre) {
-    return new Promise(async (resolve) => {
-      const state = { boxes: [], recv: '', answer: null, orig: null, done: false };
-      const finish = (v) => {
+  async function review(file, n, total, pre) {
+    const state = { boxes: [], recv: '', answer: null, orig: null, done: false };
+    let finish;
+    const answer = new Promise((resolve) => {
+      finish = (v) => {
         if (state.done) return;
         state.done = true;
         rev.close();
         resolve(v);
       };
-      $('proofRevTitle').textContent =
-        total > 1 ? 'Screenshot ' + n + ' of ' + total : 'Check the screenshot';
-      $('proofRevAmount').value = '';
-      $('proofRevRecv').hidden = true;
-      $('proofRevNote').textContent = '';
-      $('proofRevReading').hidden = false;
-      $('proofRevReading').textContent = 'Reading…';
-      for (const id of ['proofRevYes', 'proofRevNo']) $(id).setAttribute('aria-pressed', 'false');
-      const ok = () => {
-        const amt = Number($('proofRevAmount').value.replace(/[^\d]/g, ''));
-        const recvOk = !state.recv || state.answer === 'yes';
-        $('proofRevAdd').disabled = !(amt > 0 && recvOk && state.orig);
-        $('proofRevUndo').disabled = !state.boxes.length;
-      };
-      const draw = (temp) => {
-        if (!state.orig) return;
-        const x = cv.getContext('2d');
-        x.drawImage(state.orig, 0, 0);
-        for (const b of state.boxes) hideBox(x, b);
-        if (temp) {
-          x.strokeStyle = '#0a84ff';
-          x.lineWidth = Math.max(3, cv.width / 300);
-          x.strokeRect(temp.x, temp.y, temp.w, temp.h);
-        }
-      };
-      $('proofRevAmount').oninput = ok;
-      $('proofRevYes').onclick = () => {
-        state.answer = 'yes';
-        $('proofRevYes').setAttribute('aria-pressed', 'true');
-        $('proofRevNo').setAttribute('aria-pressed', 'false');
-        $('proofRevNote').textContent = 'Saved as our account. It will not be asked again.';
-        ok();
-      };
-      $('proofRevNo').onclick = () => {
-        state.answer = 'no';
-        $('proofRevNo').setAttribute('aria-pressed', 'true');
-        $('proofRevYes').setAttribute('aria-pressed', 'false');
-        $('proofRevNote').textContent =
-          'Not our account: this screenshot will not be added. Tap Skip.';
-        ok();
-      };
-      $('proofRevUndo').onclick = () => {
-        state.boxes.pop();
-        draw();
-        ok();
-      };
-      $('proofRevSkip').onclick = () => finish(null);
-      rev.oncancel = (e) => {
-        e.preventDefault();
-        finish(null);
-      };
-      $('proofRevAdd').onclick = () => {
-        if ($('proofRevAdd').disabled) return;
-        finish({
-          data: cv.toDataURL('image/jpeg', 0.85),
-          amount: $('proofRevAmount').value,
-          tid: state.tid || '',
-          receiver: state.recv,
-          ours: state.recv && state.answer === 'yes',
-        });
-      };
-      // drag on the picture: hide more
-      let start = null;
-      const at = (e) => {
-        const r = cv.getBoundingClientRect();
-        return {
-          x: ((e.clientX - r.left) * cv.width) / r.width,
-          y: ((e.clientY - r.top) * cv.height) / r.height,
-        };
-      };
-      const rect = (a, b) => ({
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        w: Math.abs(a.x - b.x),
-        h: Math.abs(a.y - b.y),
-      });
-      cv.onpointerdown = (e) => {
-        if (!state.orig) return;
-        start = at(e);
-        cv.setPointerCapture?.(e.pointerId);
-      };
-      cv.onpointermove = (e) => start && draw(rect(start, at(e)));
-      cv.onpointerup = (e) => {
-        if (!start) return;
-        const b = rect(start, at(e));
-        start = null;
-        if (b.w > 8 && b.h > 8) state.boxes.push(b);
-        draw();
-        ok();
-      };
-      ok();
-      rev.showModal();
-      // the picture, at most 1600 px (already read when several were chosen at once)
-      let read = null;
-      if (pre) {
-        state.orig = pre.orig;
-        cv.width = pre.orig.width;
-        cv.height = pre.orig.height;
-        read = pre.read;
-        draw();
-      } else {
-        try {
-          state.orig = await loadPicture(file);
-          cv.width = state.orig.width;
-          cv.height = state.orig.height;
-          cv.classList.add('is-reading');
-          draw();
-        } catch (e) {
-          $('proofRevReading').hidden = true;
-          $('proofRevNote').textContent =
-            'This picture could not be opened. Tap Skip and choose another.';
-          return;
-        }
-        read = await readPicture(state.orig, (text) => ($('proofRevReading').textContent = text));
-      }
-      if (state.done) return;
-      cv.classList.remove('is-reading');
-      $('proofRevReading').hidden = true;
-      if (read) {
-        state.boxes.push(...read.hide);
-        state.tid = read.tid;
-        if (read.amount) $('proofRevAmount').value = String(read.amount);
-        if (
-          read.receiver &&
-          !(view?.ours || []).some(
-            (o) =>
-              o.toLowerCase().replace(/[^a-z]/g, '') ===
-              read.receiver.toLowerCase().replace(/[^a-z]/g, ''),
-          )
-        ) {
-          state.recv = read.receiver;
-          $('proofRevName').textContent = read.receiver;
-          $('proofRevRecv').hidden = false;
-        }
-      }
-      draw();
-      const notes = [];
-      if (!read)
-        notes.push(
-          'Could not read it. Drag over the sender’s name and number to hide them, and type the amount.',
-        );
-      else {
-        notes.push(
-          read.hide.length
-            ? 'Sender hidden ✓ Drag to hide more.'
-            : 'Sender not found: drag over their name and number to hide them.',
-        );
-        if (!read.amount) notes.push('Type the amount.');
-        else if (!read.sure) notes.push('Check the amount.');
-      }
-      $('proofRevNote').textContent = notes.join(' ');
-      ok();
-      if (!read?.amount) $('proofRevAmount').focus();
     });
+    $('proofRevTitle').textContent =
+      total > 1 ? 'Screenshot ' + n + ' of ' + total : 'Check the screenshot';
+    $('proofRevAmount').value = '';
+    $('proofRevRecv').hidden = true;
+    $('proofRevNote').textContent = '';
+    $('proofRevReading').hidden = false;
+    $('proofRevReading').textContent = 'Reading…';
+    for (const id of ['proofRevYes', 'proofRevNo']) $(id).setAttribute('aria-pressed', 'false');
+    const ok = () => {
+      const amt = Number($('proofRevAmount').value.replace(/[^\d]/g, ''));
+      const recvOk = !state.recv || state.answer === 'yes';
+      $('proofRevAdd').disabled = !(amt > 0 && recvOk && state.orig);
+      $('proofRevUndo').disabled = !state.boxes.length;
+    };
+    const draw = (temp) => {
+      if (!state.orig) return;
+      const x = cv.getContext('2d');
+      x.drawImage(state.orig, 0, 0);
+      for (const b of state.boxes) hideBox(x, b);
+      if (temp) {
+        x.strokeStyle = '#0a84ff';
+        x.lineWidth = Math.max(3, cv.width / 300);
+        x.strokeRect(temp.x, temp.y, temp.w, temp.h);
+      }
+    };
+    $('proofRevAmount').oninput = ok;
+    $('proofRevYes').onclick = () => {
+      state.answer = 'yes';
+      $('proofRevYes').setAttribute('aria-pressed', 'true');
+      $('proofRevNo').setAttribute('aria-pressed', 'false');
+      $('proofRevNote').textContent = 'Saved as our account. It will not be asked again.';
+      ok();
+    };
+    $('proofRevNo').onclick = () => {
+      state.answer = 'no';
+      $('proofRevNo').setAttribute('aria-pressed', 'true');
+      $('proofRevYes').setAttribute('aria-pressed', 'false');
+      $('proofRevNote').textContent =
+        'Not our account: this screenshot will not be added. Tap Skip.';
+      ok();
+    };
+    $('proofRevUndo').onclick = () => {
+      state.boxes.pop();
+      draw();
+      ok();
+    };
+    $('proofRevSkip').onclick = () => finish(null);
+    rev.oncancel = (e) => {
+      e.preventDefault();
+      finish(null);
+    };
+    $('proofRevAdd').onclick = () => {
+      if ($('proofRevAdd').disabled) return;
+      finish({
+        data: cv.toDataURL('image/jpeg', 0.85),
+        amount: $('proofRevAmount').value,
+        tid: state.tid || '',
+        receiver: state.recv,
+        ours: state.recv && state.answer === 'yes',
+      });
+    };
+    // drag on the picture: hide more
+    let start = null;
+    const at = (e) => {
+      const r = cv.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) * cv.width) / r.width,
+        y: ((e.clientY - r.top) * cv.height) / r.height,
+      };
+    };
+    const rect = (a, b) => ({
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      w: Math.abs(a.x - b.x),
+      h: Math.abs(a.y - b.y),
+    });
+    cv.onpointerdown = (e) => {
+      if (!state.orig) return;
+      start = at(e);
+      cv.setPointerCapture?.(e.pointerId);
+    };
+    cv.onpointermove = (e) => start && draw(rect(start, at(e)));
+    cv.onpointerup = (e) => {
+      if (!start) return;
+      const b = rect(start, at(e));
+      start = null;
+      if (b.w > 8 && b.h > 8) state.boxes.push(b);
+      draw();
+      ok();
+    };
+    ok();
+    rev.showModal();
+    // the picture, at most 1600 px (already read when several were chosen at once)
+    let read = null;
+    if (pre) {
+      state.orig = pre.orig;
+      cv.width = pre.orig.width;
+      cv.height = pre.orig.height;
+      read = pre.read;
+      draw();
+    } else {
+      try {
+        state.orig = await loadPicture(file);
+        cv.width = state.orig.width;
+        cv.height = state.orig.height;
+        cv.classList.add('is-reading');
+        draw();
+      } catch (e) {
+        $('proofRevReading').hidden = true;
+        $('proofRevNote').textContent =
+          'This picture could not be opened. Tap Skip and choose another.';
+        return answer;
+      }
+      read = await readPicture(state.orig, (text) => ($('proofRevReading').textContent = text));
+    }
+    if (state.done) return answer;
+    cv.classList.remove('is-reading');
+    $('proofRevReading').hidden = true;
+    if (read) {
+      state.boxes.push(...read.hide);
+      state.tid = read.tid;
+      if (read.amount) $('proofRevAmount').value = String(read.amount);
+      if (
+        read.receiver &&
+        !(view?.ours || []).some(
+          (o) =>
+            o.toLowerCase().replace(/[^a-z]/g, '') ===
+            read.receiver.toLowerCase().replace(/[^a-z]/g, ''),
+        )
+      ) {
+        state.recv = read.receiver;
+        $('proofRevName').textContent = read.receiver;
+        $('proofRevRecv').hidden = false;
+      }
+    }
+    draw();
+    const notes = [];
+    if (!read)
+      notes.push(
+        'Could not read it. Drag over the sender’s name and number to hide them, and type the amount.',
+      );
+    else {
+      notes.push(
+        read.hide.length
+          ? 'Sender hidden ✓ Drag to hide more.'
+          : 'Sender not found: drag over their name and number to hide them.',
+      );
+      if (!read.amount) notes.push('Type the amount.');
+      else if (!read.sure) notes.push('Check the amount.');
+    }
+    $('proofRevNote').textContent = notes.join(' ');
+    ok();
+    if (!read?.amount) $('proofRevAmount').focus();
+    return answer;
   }
 
   /* Every chosen screenshot gets a tile at once (Waiting, Reading 40%, Sending 60%, Saving…). One screenshot: the

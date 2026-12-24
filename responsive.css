@@ -26406,3 +26406,30 @@ html
     font-size: 11.5px;
   }
 }
+/* phone: a note (a timer is set, an error) has its own line above Test · Timer · Send to GiveLife, it never squeezes them */
+@media (max-width: 599.98px) {
+  html
+    body.ui2:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    .group-send {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+  }
+  html
+    body.ui2:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    .group-send
+    > .group-two {
+    min-width: 0 !important;
+  }
+  html
+    body.ui2:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app.ui2-message-home
+    .group-send
+    > #groupStatus:not(:empty) {
+    flex: 0 0 100% !important;
+    order: -1 !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+  }
+}

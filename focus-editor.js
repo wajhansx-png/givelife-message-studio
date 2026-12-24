@@ -1024,6 +1024,7 @@
       return void note('Press and hold in the box, then tap Paste. Then tap Done.');
     }
     if (text === $('focusText').value.trim()) return void pasteSays('Already here ✓');
+    if (window.GLPasteOk && !(await window.GLPasteOk(text))) return;
     const before = $('focusText').value;
     pasteBtn.disabled = true;
     pasteBtn.textContent = 'Pasting…';

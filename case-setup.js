@@ -112,6 +112,17 @@
     '<footer class="su-ft" id="suFoot"><div class="su-rw" id="suRow" aria-live="polite"></div><button type="button" class="su-go" id="suGo"></button></footer>' +
     '<input type="file" id="suPhoto" accept="image/*,video/mp4" aria-label="Poster" hidden><input type="file" id="suFile" accept="video/mp4,application/pdf" aria-label="Video or PDF" hidden>';
   document.body.append(page);
+  /* ‹ 2/4 ›: every text the message had (New text, English, Paste …, the versions made on the main screen) */
+  const ver = make('div', 'su-vr');
+  ver.id = 'suVer';
+  ver.hidden = true;
+  ver.setAttribute('role', 'group');
+  ver.setAttribute('aria-label', 'Versions');
+  ver.append(
+    btn('su-fl', () => flip(-1), icon('back', 22, 2.2)),
+    make('span'),
+    btn('su-fl', () => flip(1), icon('next', 22, 2.2)),
+  );
   $('suBack').append(icon('back', 24, 2));
   $('suName').append(icon('down', 16, 2.2));
   $('suMoney').append(icon('pen', 15));
@@ -120,6 +131,7 @@
   let seq = 0,
     seen = 0;
   async function ask(body, more = {}) {
+    if (saving && body && body.how !== 'pick') await saving; // the text that ‹ › put on screen goes first
     const n = ++seq;
     let r;
     try {
@@ -142,7 +154,8 @@
       throw Error(d.error || 'That did not work. Nothing was changed. Try again.');
     if (d.texts && n > seen) {
       seen = n; // an older answer that comes late never replaces a newer one
-      v = d;
+      v = flipped.size ? { ...d, texts: { ...d.texts } } : d;
+      flipped.forEach(onScreen);
       fresh = true;
       store(KEEP, d);
     }
@@ -194,6 +207,7 @@
     const f = files();
     return f.text_on === 'video' && !!f.video?.has && !!f.video?.on;
   };
+  const texts = (k = tab) => (mode !== 'new' && v?.versions?.[k]) || [];
   const pictured = () => !!shot || (mode !== 'new' && v?.checks?.poster === 'ok');
   const over = () => mode === 'case' && !!v && !(v.case.left > 0);
   const oldPoster = () => (mode === 'case' && !shot ? window.CaseRun.posterNote?.() : null);
@@ -262,14 +276,14 @@
     back();
   }
   /* a phone: the message comes from the side it is on (1 = after, -1 = before, 0 = the same message) */
-  const slide = (way) =>
+  const slide = (way, far = 40) =>
     WIDE.matches ||
     matchMedia('(prefers-reduced-motion: reduce)').matches ||
     $('suMid')
       .querySelector('.su-bub')
       ?.animate(
         [
-          { opacity: 0.2, transform: `translateX(${way * 40}px)` },
+          { opacity: 0.2, transform: `translateX(${way * far}px)` },
           { opacity: 1, transform: 'none' },
         ],
         { duration: 200, easing: 'ease-out' },
@@ -327,12 +341,20 @@
     String(t || '')
       .replace(/\r\n?/g, '\n')
       .trim();
+  /* Paste over a message: the text before stays reachable with ‹. A copy that is clearly no case message is asked about. */
+  async function inPlace(text) {
+    const kind = tab;
+    if (clean(raw(kind)) === text) return void says('paste', '✓ Same text');
+    if (!(await window.GLPasteOk(text, kind === 'volunteers'))) return;
+    if (await change(kind, text, 'Pasted', { how: 'new' })) void says('paste', '✓ Pasted');
+  }
   /* The copied message: on screen at once, exactly as copied; the answer fills in the rest. */
   async function use(text, more = {}, word = 'Name and money filled in for you') {
     text = clean(text);
     if (!text) return;
-    if (mode === 'case' && raw(tab)) return void change(tab, text, 'Pasted');
+    if (mode === 'case' && raw(tab)) return void inPlace(text);
     const isNew = mode === 'new';
+    if (!isNew && !(await window.GLPasteOk(text))) return;
     draft = { text, ...more };
     if (at !== 'home') {
       at = 'home';
@@ -346,7 +368,7 @@
       const d = await ask(
         isNew
           ? { action: 'new', text, name: more.name, left: more.left, again: more.again }
-          : { action: 'message', kind: 'group', text },
+          : { action: 'message', kind: 'group', text, how: 'new' },
       );
       busy = '';
       if (d.need) return question(d, (extra) => use(text, { ...more, ...extra }, word));
@@ -397,7 +419,7 @@
       paint();
       await ask({ action: 'open', id: d.same.id });
       another();
-      const out = await ask({ action: 'message', kind: 'group', text });
+      const out = await ask({ action: 'message', kind: 'group', text, how: 'new' });
       draft = null;
       busy = '';
       mode = 'case';
@@ -589,7 +611,7 @@
       if (JSON.stringify(v.texts) !== was)
         return fail('A message changed just now. Read it once, then tap Done.');
     }
-    if (v.ready) return leave();
+    if (v.ready && !saving) return leave();
     busy = '✓ Saved';
     goPaint();
     try {
@@ -638,11 +660,16 @@
   const wordsOf = (kind) => (kind === 'donor' ? raw('donor') : raw(kind));
   /* a message changed: saved at once, with Undo for a few seconds */
   async function change(kind, text, word, extra = {}) {
-    const before = { kind, text: raw(kind), donor: raw('donor'), word };
-    if (clean(text) === clean(before.text)) return true;
     if (!busy) {
       busy = 'Saving…';
       paint();
+    }
+    await saving; // a text that ‹ › put on screen
+    const before = { kind, text: raw(kind), donor: raw('donor'), word };
+    if (clean(text) === clean(before.text)) {
+      busy = '';
+      paint();
+      return true;
     }
     try {
       const d = await ask({ action: 'message', kind, text, ...extra });
@@ -671,7 +698,60 @@
     if (!u || busy) return;
     undo = null;
     clearTimeout(undoT);
-    await change(u.kind, u.text, '', u.kind === 'group' ? { donor: u.donor } : {});
+    await change(u.kind, u.text, '', {
+      how: 'undo',
+      ...(u.kind === 'group' ? { donor: u.donor } : {}),
+    });
+  }
+  /* ‹ ›: the text before or after this one is on screen at once and is the message from then on. It is saved behind it:
+     many fast taps are one or two saves, and only the last one counts. */
+  const flipped = new Map(); // kind -> {kind, text, shown}: on screen, not on the server yet
+  let saving = null;
+  const onScreen = (t) => {
+    v.texts[t.kind] = t.text;
+    if (t.kind === 'donor') v.texts.donor_shown = t.shown;
+  };
+  function flip(way) {
+    const all = texts();
+    if (busy || at !== 'tools' || all.length < 2) return;
+    const i = (Math.max(0, all.indexOf(raw(tab))) + way + all.length) % all.length;
+    const was = { ...v.texts };
+    flipped.set(tab, { kind: tab, text: all[i], shown: v.versions.donor_shown[i] });
+    onScreen(flipped.get(tab));
+    clearTimeout(undoT);
+    undo = note = null;
+    if (working) drop(); // "✓ Done" belongs to the text before
+    paint();
+    slide(way, 18);
+    saving ??= keepFlip(was).finally(() => (saving = null));
+  }
+  async function keepFlip(was) {
+    while (flipped.size) {
+      const [t] = flipped.values();
+      const body = { action: 'message', kind: t.kind, text: t.text, how: 'pick' };
+      try {
+        was = (await ask(body, { keepalive: true })).texts;
+      } catch (e) {
+        flipped.clear();
+        v = { ...v, texts: { ...was } };
+        return fail(e.message);
+      }
+      if (flipped.get(t.kind) === t) flipped.delete(t.kind);
+    }
+    paint();
+    void spread();
+    return undefined;
+  }
+  /* a word on the tool that was tapped, for a moment */
+  async function says(k, word) {
+    const mine = ++job;
+    working = k;
+    workWord = word;
+    paint();
+    await wait(1600);
+    if (mine !== job) return;
+    drop();
+    paint();
   }
   /* what went wrong, without the checker's own notes in brackets */
   const plain = (t) => t.replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, '').trim();
@@ -683,12 +763,14 @@
     const kind = tab;
     if (k === 'edit') return void edit(kind);
     if (k === 'paste') return void paste();
-    const text = wordsOf(kind);
     working = k;
     workWord = k === 'test' ? 'Sending…' : 'Writing…';
     const mine = begin(workWord);
     paint();
     try {
+      await saving; // a text that ‹ › put on screen
+      if (mine !== job) return;
+      const text = wordsOf(kind);
       if (k === 'test') {
         await test(kind, text, mine);
         if (mine !== job) return;
@@ -702,7 +784,7 @@
                 style: k,
                 kind: dm,
                 current: text,
-                avoid: read.slice(-6),
+                avoid: [...new Set([...texts(kind), ...read])].slice(-6),
               });
         if (mine !== job) return; // Back was tapped: the message stays as it is
         if (wordsOf(kind) !== text)
@@ -712,7 +794,8 @@
           if (!d.text) throw Error('Nothing was written. Your message is unchanged.');
           slow = false;
           busy = 'Saving…';
-          if (!(await change(kind, d.text, TOOLS.find((t) => t[0] === k)[2]))) return;
+          const name = TOOLS.find((t) => t[0] === k)[2];
+          if (!(await change(kind, d.text, name, { how: 'new', same: true }))) return;
           workWord = '✓ Done';
         }
       }
@@ -721,7 +804,9 @@
       paint();
       await wait(1600);
     } catch (e) {
-      if (mine === job) fail(plain(e.message));
+      if (mine !== job) return;
+      if (k === 'test' && /poster/i.test(e.message)) noPoster();
+      else fail(plain(e.message));
     } finally {
       if (mine === job) {
         drop();
@@ -729,8 +814,14 @@
       }
     }
   }
+  const noPoster = () =>
+    fail('Add a poster first', 'Add poster', () => {
+      onto(tab, 'home');
+      choose();
+    });
   /* 3 tests, as before: the group message to the Test group, the donor message to the owner's own WhatsApp */
   async function test(kind, text, mine) {
+    if (!pictured()) throw Error('Add a poster first');
     if (kind === 'donor' && v.donor_made) await ask({ action: 'message', kind, text });
     for (let i = 0; i < 3; i++) {
       if (mine === job) workWord = `Sending ${i + 1} of 3`; // Back leaves it: all 3 still go
@@ -1758,7 +1849,8 @@
     return ['check', 'Done', done];
   }
   function next() {
-    if (note?.run) return [note.act === 'Undo' ? 'undo' : 'again', note.act, note.run];
+    if (note?.run)
+      return [{ Undo: 'undo', 'Add poster': 'pic' }[note.act] || 'again', note.act, note.run];
     switch (at) {
       case 'edit':
         return ['check', 'Save', saveText];
@@ -1814,7 +1906,9 @@
     const plain = !!(load || doing || flash);
     put(b, [ic, text, plain, at0, innerWidth >= 1600].join('|'), () => {
       const i = !plain && ic && icon(ic, WIDE.matches ? (innerWidth >= 1600 ? 24 : 20) : 21, 2);
-      const words = make('span', '', text);
+      const words = make('span');
+      const [, first, rest] = /^(Next: )?(.*)$/.exec(text);
+      words.append(first ? make('i', 'su-nx', first) : '', rest); // a very small phone shows only the name
       return ic === 'next' ? [words, i] : [i, words, !plain && at0 && keys()];
     });
   }
@@ -1829,9 +1923,23 @@
   };
 
   /* ---- the tools of the message on screen: a sheet on a phone, a row at the button's place on a computer ---- */
+  function verPaint(open) {
+    const all = open ? texts() : [];
+    const on = all.length > 1;
+    if (ver.hidden === on) ver.hidden = !on;
+    if (!on) return;
+    const now = `${Math.max(0, all.indexOf(raw(tab))) + 1}/${all.length}`;
+    const [before, count, after] = ver.children;
+    if (count.textContent !== now) count.textContent = now;
+    before.disabled = after.disabled = !!busy;
+    before.setAttribute('aria-label', `Previous version. Now ${now.replace('/', ' of ')}`);
+    after.setAttribute('aria-label', `Next version. Now ${now.replace('/', ' of ')}`);
+  }
   function toolsPaint() {
     const box = $('suTools');
     const open = at === 'tools';
+    if (!WIDE.matches && ver.parentNode !== $('suFoot')) $('suGo').before(ver);
+    verPaint(open);
     if (box.hidden === open) box.hidden = !open;
     $('suTop').hidden = !open || WIDE.matches;
     $('suFoot').hidden = open && WIDE.matches; // a phone keeps the blue button, at its place: Next
@@ -1852,6 +1960,7 @@
       } else row.push(make('b', '', TITLE[tab]));
       if (share && !note && !u) row.push(shareRow());
       if (!last) row.push(btn('su-tx su-dn', shutTools, 'Done'));
+      if (WIDE.matches) row.push(ver);
       return row;
     };
     const said = JSON.stringify([
@@ -1875,7 +1984,7 @@
         );
         t.dataset.k = k;
         if (HINT[k]) t.title = HINT[k];
-        t.disabled = !!working && !on;
+        t.disabled = !!working && !on && !workWord.startsWith('✓');
         t.setAttribute('aria-busy', String(on && !workWord.startsWith('✓')));
         tiles.append(t);
       }
@@ -1888,7 +1997,7 @@
           make('b', '', 'Next'),
         );
         t.title = 'Next: ' + then[1];
-        t.disabled = !!working;
+        t.disabled = !!working && !workWord.startsWith('✓');
         tiles.append(t);
       } else if (!WIDE.matches && tab === 'volunteers') tiles.append(make('p', 'su-nt', NOTE)); // the place of the other tools: nothing jumps
       if (!WIDE.matches) return tiles;
@@ -2035,6 +2144,9 @@
   addEventListener(
     'keydown',
     (e) => {
+      const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (way && at === 'tools' && WIDE.matches && onTop() && !e.altKey && !e.ctrlKey && !e.metaKey)
+        return void flip(way);
       if (e.key !== 'Escape' || !onTop()) return;
       e.preventDefault(); // Chrome closes a dialog on a second Esc even when its cancel was stopped
       e.stopPropagation();

@@ -3214,6 +3214,7 @@ document.addEventListener(
       label();
     };
     count();
+    addEventListener('message-base-saved', (e) => e.detail?.kind === 'group' && count()); // changed in Case setup
     addEventListener('hashchange', () => (label(), count())); // back from another page: Send still matches the version on screen
     // a send to the GiveLife group finished ("Sent just now"): the green dots follow at once
     const lastMain = document.querySelector('.group-send [data-last-group="main"]');

@@ -82,10 +82,10 @@ class TestButtonTests(unittest.TestCase):
     setUp = fixture.SendTests.setUp
     tearDown = fixture.SendTests.tearDown
 
-    def press(self, port):
+    def press(self, port, **more):
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/test",
-            data=json.dumps({"message": app.get_message("group")["text"]}).encode(),
+            data=json.dumps({"message": app.get_message("group")["text"], **more}).encode(),
             headers={
                 "Content-Type": "application/json",
                 "Authorization": "Bearer test-only-studio-access-key",
@@ -115,7 +115,21 @@ class TestButtonTests(unittest.TestCase):
                 sent.clear()
                 for _ in range(4):
                     self.assertEqual(self.press(http.server_port)["code"], "SUCCESS")
-            self.assertEqual(len(set(sent)), 4)
+                self.assertEqual(len(set(sent)), 4)
+                # another text is on screen: it is the first, then the next versions
+                ways = app.focus_bank().get("group")["items"]
+                new = app.get_message("group")["text"].replace("can paralyse", "could paralyse")
+                app.focus_bank().save("group", new, keep=True)
+                sent.clear()
+                for _ in range(3):
+                    self.assertEqual(self.press(http.server_port)["code"], "SUCCESS")
+                self.assertEqual(sent[0], new)
+                self.assertEqual(len(set(sent)), 3)
+                # a version picked with ‹ › is always sent itself
+                sent.clear()
+                for _ in range(2):
+                    self.press(http.server_port, version=ways[2])
+                self.assertEqual(sent, [ways[2]] * 2)
         finally:
             http.shutdown()
             http.server_close()

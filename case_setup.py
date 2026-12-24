@@ -385,6 +385,68 @@ def _set_donor(app, hub, text):
     app.save_draft("dm", hub.messages.get()["items"][0]["text"])
 
 
+# --- every text a message had: ‹ 2/4 › on its tools ------------------------------------------------------------------
+MOST = 20  # texts kept per message
+
+
+def _plain(text):
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _shelf(hub):
+    return "case_texts:" + str(hub.cases._load()["current"])
+
+
+def _kept(app, hub):
+    """The texts that this case's messages had on this page: {"group": [...], "donor": [...]}, oldest first."""
+    kept = app.STORE.get(_shelf(hub)) if app.STORE else None
+    return kept if isinstance(kept, dict) else {}
+
+
+def _texts(app, hub, kind, now, kept):
+    """Every text of this message with today's amount, `now` among them: first what was kept on this page, then the
+    versions that are saved with it (Generate, or written by the app itself)."""
+    now_shown = caption_facts.current(app, now)
+    out = {}
+    if kind == "group":
+        more = app.focus_bank().versions_of("group", now)
+    else:
+        saved = [r["text"] for r in hub.messages.get()["items"] if isinstance(r.get("text"), str)]
+        more = (
+            saved
+            if saved and _plain(caption_facts.current(app, saved[0])) == _plain(now_shown)
+            else []
+        )
+    for text in [*(kept.get(kind) or []), now, *more]:
+        text = caption_facts.current(app, text)
+        out.setdefault(_plain(text), text)
+    out[_plain(now_shown)] = now_shown
+    texts = [t for key, t in out.items() if key]
+    while len(texts) > MOST:
+        texts.remove(next(t for t in texts if t != now_shown))
+    return texts
+
+
+def _changed(app, texts, how, was, text):
+    """The list after a change. "new" (New text, English, Paste ...): added at the end. "edit": it takes the place of the
+    text that was changed. "undo": the text that is left goes away. "pick" (‹ ›): the list stays as it is."""
+    was, text = (caption_facts.current(app, t) for t in (was, text))
+    old, new = _plain(was), _plain(text)
+    if old == new:
+        return texts
+    known = any(_plain(t) == new for t in texts)
+    if how in ("new", "pick"):
+        return texts if known else [*texts, text]
+    if how == "undo" and known:
+        return [t for t in texts if _plain(t) != old]
+    return [text if _plain(t) == old else t for t in texts if _plain(t) != new]
+
+
+def _keep(app, hub, kind, texts):
+    if app.STORE:
+        app.STORE.put(_shelf(hub), {**_kept(app, hub), kind: texts[-MOST:]})
+
+
 # --- what the page shows --------------------------------------------------------------------------------------------
 _MOBILE = re.compile(r"(?<!\d)(?:\+?92|0)(3\d{2})[\s-]?(\d{7})(?!\d)")
 
@@ -422,6 +484,9 @@ def view(app):
     donor, made = _donor(app, hub, raw)
     donor = caption_facts.current(app, donor) if donor else ""
     checks = hub.caserun.checks()
+    kept = _kept(app, hub)
+    groups = _texts(app, hub, "group", raw, kept) if group else []
+    donors = _texts(app, hub, "donor", donor, kept) if donor else []
     import group_extras
 
     return {
@@ -437,6 +502,13 @@ def view(app):
             "donor_shown": dm_composer.personalize(donor, "Ali", "Brother") if donor else "",
             "volunteers": str(hub.volunteers.message() or "").strip() or VOLUNTEERS,
             "question": hub.follow_up_text(),
+        },
+        "versions": {  # ‹ 2/4 ›: only when there is another one
+            "group": groups if len(groups) > 1 else [],
+            "donor": donors if len(donors) > 1 else [],
+            "donor_shown": [dm_composer.personalize(t, "Ali", "Brother") for t in donors]
+            if len(donors) > 1
+            else [],
         },
         "donor_made": made,
         "donor_problem": _why_not(donor),
@@ -525,11 +597,11 @@ def new(app, body):
     return view(app)
 
 
-def _save_group(app, text):
+def _save_group(app, text, keep=None):
     bank = app.focus_bank()
     # the bank still holds the last case's text: the open case's own text goes in first
     bank.get("group")
-    bank.save("group", text)
+    bank.save("group", text, keep=keep)
 
 
 def _from_group(app, hub, text, left, saved):
@@ -566,8 +638,10 @@ def follow(app, old):
 
 
 def message(app, body):
-    """One message changed. The donor message follows the group message while it is still the owner's group words."""
+    """One message changed. The donor message follows the group message while it is still the owner's group words.
+    `how`: what happened to the text (see `_changed`); `same`: it is the same message in other words."""
     hub, kind = app.donors(), body.get("kind")
+    how = body.get("how") if body.get("how") in ("new", "undo", "pick") else "edit"
     if kind == "volunteers":
         hub.volunteers.set_message(_text(body.get("text"), "Write the message first."))
         return view(app)
@@ -581,7 +655,10 @@ def message(app, body):
             if not dm_composer.complete(fixed):
                 raise ValueError(_why_not(fixed))
             text = fixed
+        was = _donor(app, hub, str(app.get_message("group")["text"] or ""))[0]
+        texts = _texts(app, hub, "donor", was, _kept(app, hub)) if was else []
         _set_donor(app, hub, text)
+        _keep(app, hub, "donor", _changed(app, texts, how, was, text))
         return view(app)
     if kind != "group":
         raise ValueError("Choose the group, donor or volunteer message.")
@@ -590,7 +667,10 @@ def message(app, body):
     donor, made = _donor(app, hub, old)
     follows = made or not donor or _follows(donor, old, left, saved)
     custom = hub.messages.get().get("mode") == "custom"
-    _save_group(app, text)
+    app.focus_bank().get("group")  # the open case's own text and versions
+    texts = _texts(app, hub, "group", old, _kept(app, hub)) if written(old) else []
+    _save_group(app, text, keep="back" if how in ("undo", "pick") else body.get("same") is True)
+    _keep(app, hub, "group", _changed(app, texts, how, old, text) if texts else [text])
     if isinstance(body.get("donor"), str) and body["donor"].strip():  # Undo: both as they were
         _set_donor(app, hub, body["donor"])
     elif follows:
@@ -600,7 +680,7 @@ def message(app, body):
     _fill_volunteers(hub)
     said = read_money(text)
     out = view(app)
-    if said and said != left:
+    if said and said != left and how in ("new", "edit"):
         out["said"] = said  # the message states another amount: the page asks which one is right
     return out
 

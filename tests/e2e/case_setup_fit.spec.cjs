@@ -164,9 +164,30 @@ for (const [w, h] of [
     await page.locator('.su-bub[data-kind="group"] .su-msg').click();
     await expect(page.locator('#suTools')).toBeVisible();
     await check('tools');
-    // a phone: no picture there, and Next is where the blue button always is; nothing jumps from message to message
     const sheet = () => page.locator('#suTools').boundingBox();
     const box = await sheet();
+    // a new text: ‹ 2/2 › comes in beside the blue button, which keeps its right end; nothing else moves
+    await page.route('**/message-style', (route) => {
+      const { current } = route.request().postDataJSON();
+      return route.fulfill({ json: { text: current.replace('is an imam', 'leads the prayer') } });
+    });
+    await page.locator('#suTools [data-k="new"]').click();
+    await expect(page.locator('#suVer span')).toHaveText('2/2');
+    await expect(page.locator('#suTools [data-k="new"]')).toHaveText('New text');
+    await check('tools, 2 texts');
+    expect(await sheet()).toEqual(box);
+    if (!wide) {
+      const b = await go.boundingBox();
+      expect([b.x + b.width, b.y, b.height]).toEqual([
+        place.x + place.width,
+        place.y,
+        place.height,
+      ]);
+      expect(b.width).toBeGreaterThan(100);
+    }
+    await page.locator('.su-sht:visible').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('#suVer')).toBeHidden();
+    // a phone: no picture there, and Next is where the blue button always is; nothing jumps from message to message
     if (!wide) await expect(page.locator('.su-po')).toBeHidden();
     for (const t of ['Donor message', 'Volunteer message']) {
       if (!wide) expect(await go.boundingBox()).toEqual(place);
@@ -219,12 +240,24 @@ for (const [w, h] of [
       text: story('Ihtehsam', 49000, LONG),
       again: true,
     });
+    for (const kind of ['group', 'donor']) {
+      // with ‹ 2/2 › on both
+      const text = (await api(port, '/case-setup')).texts[kind].replace(
+        'is an imam',
+        'leads the prayer',
+      );
+      await api(port, '/case-setup', { action: 'message', kind, text, how: 'new', same: true });
+      if (kind === 'group') continue;
+      const again = text.replace('leads the prayer', 'is an imam');
+      await api(port, '/case-setup', { action: 'message', kind, text: again, how: 'new' });
+    }
     await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
     await page.goto('/new');
     await page.waitForFunction(() => window.CaseSetup && window.CaseRun.id());
     await page.evaluate(() => window.CaseSetup.open({ tools: 'group' }));
     for (const t of ['Group message', 'Donor message', 'Volunteer message']) {
       await expect(page.locator('#suTop')).toContainText(t);
+      if (t !== 'Volunteer message') await expect(page.locator('#suVer')).toBeVisible();
       await expect.poll(() => faults(page), { message: t, timeout: 1500 }).toEqual([]);
       const last = await page.locator('.su-bub .wa-ln:not(.wa-gap)').last().boundingBox();
       const sheet = await page.locator('#suTools').boundingBox();

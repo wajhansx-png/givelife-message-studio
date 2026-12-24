@@ -76,6 +76,16 @@ class GroupRotationTests(unittest.TestCase):
         self.wait(second)
         self.assertEqual(self.sent[0]["text"], app.STORE.get("focus_wording")["group"]["items"][1])
 
+    def test_send_in_chat_posts_the_text_that_view_message_shows(self):
+        shown = app.get_message("group")["text"]
+        app.focus_bank().reserve_groups(shown, 3)  # the round stands at the fourth saved version
+        app.workflow().begin("Make a message for givelife with poster", "group", shown)
+        app.workflow().commit("group", shown)
+        view, _, send = app.next_chat_actions()
+        self.assertEqual(app.execute_chat_action(view["id"])["reply"], shown)
+        self.wait(app.execute_chat_action(send["id"])["job_id"])
+        self.assertEqual([row["text"] for row in self.sent], [shown])
+
     def test_direct_group_send_uses_same_rotation(self):
         jid = app.GROUPS["main"][1]
         with patch.object(

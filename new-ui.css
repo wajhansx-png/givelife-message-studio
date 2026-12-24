@@ -5267,14 +5267,18 @@
   overflow: hidden;
 }
 .UI2 dialog.ios-actions .ios-actions-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
   margin: 0;
   padding: 12px 16px;
   overflow: hidden;
-  color: #98989f;
-  font-size: 13px;
+  color: #aeaeb4;
+  font-size: 14px;
+  line-height: 19px;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .UI2 dialog.ios-actions button {
   display: block;

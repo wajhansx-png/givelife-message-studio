@@ -617,9 +617,9 @@ class SendingWorkflow(unittest.TestCase):
         b._put(data)
         with patch.object(b, "_spawn"), self.assertRaisesRegex(VersionsPaused, "not ready"):
             b.reserve_groups("x", 1, auto=True)
-        self.assertEqual(
-            len(b.reserve_groups("x", 1, auto=False)), 1
-        )  # the owner's own send still works
+        with patch.object(b, "_spawn"):  # a real writer would end somewhere in the lines below
+            mine = b.reserve_groups("x", 1, auto=False)
+        self.assertEqual(len(mine), 1)  # the owner's own send still works
         data = b._load()
         data["group"].update(state="Partial", auto_failed=True)
         b._put(data)

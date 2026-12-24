@@ -90,6 +90,13 @@ def transform_banks(app, fn):
         row["source"] = fn(row["source"])
         for key in ("items", "manual", "avoid"):
             row[key] = list(dict.fromkeys(fn(t) for t in row.get(key, []) if isinstance(t, str)))
+        for part in (
+            row,
+            *row.get("shelf", []),
+        ):  # Case setup: the versions of the texts before, too
+            for key in ("texts", "pool", "manual"):
+                if key in part:
+                    part[key] = list(dict.fromkeys(fn(t) for t in part[key]))
         row.update(
             revision=uuid.uuid4().hex,
             state="Ready"
@@ -113,6 +120,7 @@ def transform_banks(app, fn):
         for field in ("origin", "base"):
             if isinstance(bank.get(field), str):
                 bank[field] = fn(bank[field])
+        bank["kept"] = [[fn(t) for t in texts] for texts in bank.get("kept") or []]
         generation = bank.get("generation")
         if isinstance(generation, dict) and generation.get("state") == "Generating":
             generation.update(

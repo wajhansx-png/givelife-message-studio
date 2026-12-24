@@ -66,6 +66,7 @@ class Cases:
                 else {}
             ),
             "bank": a.STORE.get("donor_messages") if a.STORE else None,
+            "wording": a.STORE.get("focus_wording") if a.STORE else None,
             "poster_b64": (a.STORE.get("poster_b64") if a.STORE else None)
             or (
                 base64.b64encode((a.DATA / "poster.jpg").read_bytes()).decode()
@@ -173,6 +174,11 @@ class Cases:
                 ("papers_b64", papers[:6]),
             ):
                 a.STORE.put(key, value)
+        wording = snap.get("wording") if snap else None
+        if a.STORE and isinstance(wording, dict) and wording:
+            # its group message comes back with the versions that were saved for it
+            with a.LOCK, a.focus_bank().lock:
+                a.STORE.put("focus_wording", wording)
         if a.STORE:
             # Every case owns its PDF and video too; a new case starts with none.
             extras = media.get("group_extras") if isinstance(media, dict) else None

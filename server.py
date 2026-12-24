@@ -1236,6 +1236,23 @@ def get_message(kind):
         return {"kind": kind, "text": read_drafts()[kind]}
 
 
+def on_screen(body):
+    """The group text the owner saw when tapping Send or Test: a saved version (‹ ›), else the message itself."""
+    version = body.get("version")
+    return version if isinstance(version, str) and version else get_message("group")["text"]
+
+
+def to_test(body):
+    """Test: the text on screen. Pressed again for the same text it goes on with the next saved versions (None), so all
+    of them can be looked at in the Test group; a version picked with ‹ › is always sent itself."""
+    shown, now = on_screen(body), time.time()
+    if not STORE or body.get("version"):
+        return shown
+    last = STORE.get("group_test") or {}
+    STORE.put("group_test", {"text": shown, "at": now})
+    return None if last.get("text") == shown and now - last.get("at", 0) < 600 else shown
+
+
 def next_message():
     bank = focus_bank().get("group") if STORE else {}
     if bank.get("revision"):
@@ -2200,6 +2217,7 @@ def execute_chat_action(ident):
             manual=True,
             request_id="chat-action-" + ident,
             with_picture=action["poster"],
+            first=caption,  # the text that "View message" shows
         )
         work.started(ident, ident_job)
         if key != "test":
@@ -7275,9 +7293,13 @@ class Handler(BaseHTTPRequestHandler):
                 row = {**row, "sent": sent_versions(row, GROUPS["main"][1])}
             return self.reply(row)
         if self.path == "/donor-messages":
+            bank = donors().messages.get()
+            bank.pop(
+                "kept", None
+            )  # the texts of before are for Case setup only: keep this answer small
             return self.reply(
                 {
-                    **donors().messages.get(),
+                    **bank,
                     "follow_up": donors().follow_up_text(),
                     "follow_tick": donors().follow_tick(),
                 }
@@ -8389,7 +8411,7 @@ class Handler(BaseHTTPRequestHandler):
                     True,
                     body.get("request_id"),
                     with_picture=options.get("poster", True) if options else True,
-                    first=body.get("version") if isinstance(body.get("version"), str) else None,
+                    first=on_screen(body),
                 )
                 self.reply({"job_id": ident})
             except ValueError as e:
@@ -8569,10 +8591,9 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         # a DM test sends the DM text itself; a Group test sends the version on screen (or the next)
                         if body.get("kind") != "dm":
-                            version = body.get("version")
-                            caption = focus_bank().reserve_groups(
-                                caption, 1, first=version if isinstance(version, str) else None
-                            )[0]
+                            caption = focus_bank().reserve_groups(caption, 1, first=to_test(body))[
+                                0
+                            ]
                     except ValueError as e:
                         # A test only checks delivery; it must not wait for the ten-version bank to finish generating.
                         if not any(

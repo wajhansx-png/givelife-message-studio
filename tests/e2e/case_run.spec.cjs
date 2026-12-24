@@ -264,13 +264,18 @@ test('start one row, switch rows on and off on their own, pause all, resume and 
   await taps(1, true, 1);
   // a slow phone: the page looks at the server meanwhile, and the switch still shows the last tap
   slow = 3600;
+  const all = answers + 2;
   await sw('group').click();
   for (let i = 0; i < 40; i++) {
     expect(await sw('group').getAttribute('aria-checked')).toBe('false');
     await page.waitForTimeout(100);
   }
   slow = 0;
-  await taps(1, true, 2);
+  await sw('group').click();
+  await expect(sw('group')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => answers).toBe(all);
+  await expect.poll(sends).toBe(true);
+  await expect(sw('group')).toHaveAttribute('aria-checked', 'true');
   await page.unrouteAll({ behavior: 'wait' });
 
   /* a row that was never approved asks first, says why when nobody is waiting, and snaps back */

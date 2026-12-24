@@ -130,8 +130,30 @@
 
   /* ---------------------------------------------------------------- server */
   let seq = 0,
-    seen = 0;
-  async function ask(body, more = {}) {
+    seen = 0,
+    changes = 0; // counts at the start and the end of every change
+  const posting = new Set();
+  function ask(body, more = {}) {
+    if (!body) return glance();
+    changes += 1;
+    const p = call(body, more).finally(() => {
+      changes += 1;
+      posting.delete(p);
+    });
+    posting.add(p);
+    return p;
+  }
+  /* a look while something is being changed can still say the old thing (the case before, its poster): it is thrown away
+     and asked again after the change */
+  async function glance() {
+    for (;;) {
+      await Promise.allSettled([...posting]);
+      const since = changes;
+      const d = await call(null, {}, () => since === changes);
+      if (since === changes) return d;
+    }
+  }
+  async function call(body, more, good = () => true) {
     if (saving && body && body.how !== 'pick') await saving; // the text that ‹ › put on screen goes first
     const n = ++seq;
     let r;
@@ -153,7 +175,7 @@
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.error)
       throw Error(d.error || 'That did not work. Nothing was changed. Try again.');
-    if (d.texts && n > seen) {
+    if (d.texts && n > seen && good()) {
       seen = n; // an older answer that comes late never replaces a newer one
       v = flipped.size ? { ...d, texts: { ...d.texts } } : d;
       flipped.forEach(onScreen);

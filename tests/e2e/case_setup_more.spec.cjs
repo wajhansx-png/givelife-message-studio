@@ -217,6 +217,35 @@ test('closed while a slow phone still makes the new case: every screen has it a 
   await expect(page.locator('#groupPreview')).toContainText("Tooba's only hope");
 });
 
+test('a look that is older than the new case never brings the old case and its poster back', async ({
+  page,
+}) => {
+  await ready('Rania');
+  await open(page, { fresh: true });
+  await page.evaluate((t) => navigator.clipboard.writeText(t), story('Zohan', 32000));
+  let looks = 0;
+  await page.route('**/case-setup', async (route) => {
+    const post = route.request().method() === 'POST';
+    if (post) await new Promise((r) => setTimeout(r, 900)); // still on its way
+    const answer = await route.fetch();
+    if (!post) looks += 1;
+    if (!post) await new Promise((r) => setTimeout(r, 300));
+    return route.fulfill({ response: answer });
+  });
+  await page.evaluate(() => dispatchEvent(new Event('poster-changed'))); // one look begins before the change
+  await go(page).click();
+  await expect(go(page)).toHaveText('Reading…');
+  await page.evaluate(() => dispatchEvent(new Event('group-extras-changed')));
+  await page.waitForTimeout(450);
+  await page.evaluate(() => dispatchEvent(new Event('group-extras-changed'))); // and one in the middle of it
+  await expect(go(page)).toHaveText('Add poster');
+  await expect(page.locator('#suName')).toContainText('Zohan');
+  await expect.poll(() => looks).toBeGreaterThan(0);
+  await page.waitForTimeout(700);
+  await expect(go(page)).toHaveText('Add poster');
+  await expect(page.locator('.su-bub .su-msg')).toContainText("Zohan's only hope");
+});
+
 test('the microphone: a phone that repeats the sentence writes it once', async ({ page }) => {
   await page.addInitScript(() => {
     window.webkitSpeechRecognition = window.SpeechRecognition = class {

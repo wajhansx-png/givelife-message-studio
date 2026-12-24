@@ -8487,3 +8487,463 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-amt {
 html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
   background: #1c1c1e !important;
 }
+
+/* Timer & groups: one box (#tmSheet, app.js "Timer & groups"): who · when · send now.
+   Phone and tablet: a sheet from the bottom, pulled down to close. Computer: right above the send buttons (place()). */
+.UI2 dialog.tm {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px !important;
+  max-height: calc(100dvh - 8px) !important;
+  margin: 0 auto;
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  background: #111b21 !important;
+  color: #e9edef !important;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+.UI2 dialog.tm::backdrop {
+  background: rgba(0, 0, 0, 0.6) !important;
+}
+.UI2 dialog.tm[open] {
+  animation: tm-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes tm-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.UI2 .tm :is(button, small, b, span) {
+  font-family: inherit;
+}
+.UI2 .tm button {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none;
+  transform: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.UI2 .tm button:focus-visible {
+  outline: 2px solid #6cb0ff;
+  outline-offset: 2px;
+}
+.UI2 .tm [hidden] {
+  display: none;
+}
+.UI2 .tm .tm-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 27px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+}
+.UI2 .tm .tm-grip i {
+  width: 40px;
+  height: 5px !important;
+  border-radius: 9px !important;
+  background: #3b4a54 !important;
+}
+.UI2 .tm .tm-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px !important;
+  border-radius: 14px !important;
+  background: #1f2c34 !important;
+}
+.UI2 .tm .tm-seg button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 50px !important;
+  min-height: 0 !important;
+  padding: 0 2px !important;
+  border-radius: 11px !important;
+  background: none !important;
+  color: #aebac1 !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  line-height: 1.2;
+  transition: background 0.2s;
+}
+.UI2 .tm .tm-seg button[aria-pressed='true'] {
+  background: #3b4a54 !important;
+  color: #fff !important;
+}
+.UI2 .tm .tm-seg small {
+  display: block;
+  max-width: 100% !important;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: #9fb0ba !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 15px;
+  white-space: nowrap;
+}
+.UI2 .tm .tm-seg button[aria-pressed='true'] small {
+  color: #d5dde1 !important;
+}
+.UI2 .tm .tm-seg .tm-at,
+.UI2 .tm .tm-seg .is-set small {
+  display: none;
+}
+.UI2 .tm .tm-seg .is-set .tm-at {
+  display: block;
+  color: #3ddc84 !important;
+  font-weight: 650 !important;
+}
+.UI2 .tm .tm-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px !important;
+  padding: 0 0 0 4px !important;
+}
+.UI2 .tm #tmSay {
+  flex: 1;
+  min-width: 0;
+  color: #aebac1 !important;
+  font-size: 15px !important;
+  line-height: 1.2;
+}
+.UI2 .tm #tmSay b {
+  color: #e9edef !important;
+  font-weight: 600 !important;
+}
+.UI2 .tm #tmSay.is-on {
+  color: #3ddc84 !important;
+  font-weight: 650 !important;
+  white-space: nowrap;
+}
+.UI2 .tm #tmSay.is-note {
+  color: #ffd27a !important;
+  font-size: 14px !important;
+}
+.UI2 .tm .tm-line button {
+  flex: none;
+  height: 44px !important;
+  min-height: 0 !important;
+  padding: 0 4px !important;
+  background: none !important;
+  color: #6cb0ff !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 .tm .tm-line button.is-red {
+  color: #ff7a82 !important;
+  font-weight: 650 !important;
+}
+.UI2 .tm .tm-times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.UI2 .tm .tm-t {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 62px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid transparent !important;
+  border-radius: 15px !important;
+  background: #1f2c34 !important;
+  color: #fff !important;
+  line-height: 1.2;
+  transition:
+    background 0.2s,
+    transform 0.1s;
+}
+.UI2 .tm .tm-t b {
+  font-size: 18px !important;
+  font-weight: 650 !important;
+}
+.UI2 .tm .tm-t small {
+  margin: 2px 0 0;
+  color: #a9b8c1 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.UI2 .tm .tm-t.is-kept {
+  border-color: #2f8f69 !important;
+}
+.UI2 .tm .tm-t.is-shut b {
+  color: #93a1a9 !important;
+}
+.UI2 .tm .tm-t.is-shut small {
+  color: #93a1a9 !important;
+  text-decoration: line-through;
+}
+.UI2 .tm .tm-t[aria-pressed='true'] {
+  background: #00805f !important;
+}
+.UI2 .tm .tm-t[aria-pressed='true'] b::before {
+  content: '✓ ';
+}
+.UI2 .tm .tm-t[aria-pressed='true'] small {
+  color: #fff !important;
+}
+.UI2 .tm :is(.tm-t, .tm-send):active {
+  transform: scale(0.97);
+}
+.UI2 .tm .tm-list {
+  display: grid;
+  border-radius: 14px !important;
+  background: #1f2c34 !important;
+  overflow: hidden;
+}
+.UI2 .tm .tm-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px !important;
+  min-height: 0 !important;
+  padding: 0 14px !important;
+  border-bottom: 1px solid #2c3b44 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: #e9edef !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  text-align: left;
+}
+.UI2 .tm .tm-list button:last-child {
+  border-bottom: 0 !important;
+}
+.UI2 .tm .tm-list button > span {
+  flex: 1;
+}
+.UI2 .tm .tm-list small {
+  color: #9fb0ba !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.UI2 .tm .tm-list [aria-pressed='true'] > span::after {
+  content: ' ✓';
+  color: #3ddc84 !important;
+  font-weight: 700 !important;
+}
+.UI2 .tm .tm-list button:active {
+  background: #2c3b44 !important;
+}
+.UI2 .tm #freeAuto > i {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px !important;
+  border-radius: 14px !important;
+  background: #4a5a64 !important;
+  transition: background 0.2s;
+}
+.UI2 .tm #freeAuto > i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  transition: transform 0.2s;
+}
+.UI2 .tm #freeAuto[aria-checked='true'] > i {
+  background: #00a37a !important;
+}
+.UI2 .tm #freeAuto[aria-checked='true'] > i::after {
+  transform: translateX(18px);
+}
+.UI2 .tm #freeAuto::before,
+.UI2 .tm #freeAuto::after,
+.UI2 .tm #freeAuto > span::after {
+  content: none;
+}
+.UI2 .tm .tm-send {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px !important;
+  min-height: 0 !important;
+  margin: 14px 0 0;
+  padding: 0 12px !important;
+  border-radius: 27px !important;
+  background: #0066e0 !important;
+  color: #fff !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+  overflow: hidden;
+  transition:
+    background 0.2s,
+    transform 0.1s;
+}
+.UI2 .tm .tm-send > :is(svg, .gb-name) {
+  position: relative;
+  flex: none;
+}
+.UI2 .tm .tm-send .gb-name {
+  white-space: nowrap;
+}
+.UI2 .tm .tm-send .gb-progress {
+  display: block;
+  margin: 1px 0 0;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.UI2 .tm .tm-send .gb-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(255, 255, 255, 0.2) !important;
+  transition: width 1.2s linear;
+}
+.UI2 .tm .tm-send[data-progress='done'] {
+  background: #00805f !important;
+}
+.UI2 .tm .tm-send[data-progress='failed'] {
+  background: #b3261e !important;
+}
+@media (max-width: 359.98px) {
+  .UI2 .tm #tmPick > span {
+    display: none;
+  }
+  .UI2 .tm #tmSay {
+    font-size: 14px !important;
+  }
+  .UI2 .tm .tm-line {
+    gap: 8px;
+  }
+  .UI2 .tm .tm-t b {
+    font-size: 16px !important;
+  }
+  .UI2 .tm .tm-send {
+    gap: 8px;
+    padding: 0 8px !important;
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 319.98px) {
+  .UI2 dialog.tm {
+    padding-inline: 10px !important;
+  }
+  .UI2 .tm #tmSay.is-on > span {
+    display: none;
+  }
+  .UI2 .tm #tmSay.is-on {
+    white-space: normal;
+  }
+  .UI2 .tm :is(.tm-seg button, .tm-line button, .tm-t b, .tm-send) {
+    font-size: 15px !important;
+  }
+  .UI2 .tm .tm-seg small {
+    font-size: 11px !important;
+  }
+  .UI2 .tm .tm-send > svg {
+    display: none;
+  }
+}
+/* a phone on its side: one line of times, and it may scroll */
+@media (max-width: 899.98px) and (max-height: 430px) {
+  .UI2 dialog.tm {
+    max-width: 640px !important;
+    touch-action: pan-y;
+  }
+  .UI2 .tm .tm-times {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .UI2 .tm .tm-grip {
+    touch-action: none;
+  }
+}
+@media (min-width: 900px) {
+  .UI2 dialog.tm {
+    inset: auto auto var(--tm-b, 120px) var(--tm-x, 0);
+    width: var(--tm-w, 690px);
+    max-width: none !important;
+    max-height: calc(100dvh - var(--tm-b, 120px) - 12px) !important;
+    margin: 0;
+    padding: 16px !important;
+    border: 1px solid #2f3340 !important;
+    border-radius: 20px !important;
+    background: #1b1d26 !important;
+    touch-action: auto;
+  }
+  .UI2 dialog.tm::backdrop {
+    background: rgba(0, 0, 0, 0.35) !important;
+  }
+  .UI2 dialog.tm[open] {
+    animation-name: tm-in;
+    animation-duration: 0.16s;
+  }
+  @keyframes tm-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .UI2 .tm .tm-grip {
+    display: none;
+  }
+  .UI2 .tm :is(.tm-seg, .tm-t, .tm-list) {
+    background: #262935 !important;
+  }
+  .UI2 .tm .tm-seg button {
+    flex-direction: row;
+    gap: 8px;
+    height: 44px !important;
+  }
+  .UI2 .tm .tm-seg button[aria-pressed='true'] {
+    background: #434858 !important;
+  }
+  .UI2 .tm .tm-seg small {
+    margin: 0;
+    font-size: 13px !important;
+  }
+  .UI2 .tm .tm-times {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .UI2 .tm .tm-t:hover:not([aria-pressed='true']) {
+    background: #30343f !important;
+  }
+  .UI2 .tm .tm-list {
+    grid-template-columns: 1fr 1fr;
+  }
+  .UI2 .tm .tm-list button {
+    border-color: #343846 !important;
+  }
+  .UI2 .tm .tm-list button:hover {
+    background: #30343f !important;
+  }
+  .UI2 .tm .tm-list #freeAuto {
+    grid-column: 1 / -1;
+  }
+  .UI2 .tm .tm-send {
+    height: 50px !important;
+  }
+  .UI2 .tm .tm-send:hover:not([data-progress]) {
+    background: #0a72ee !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .UI2 dialog.tm[open] {
+    animation: none;
+  }
+}

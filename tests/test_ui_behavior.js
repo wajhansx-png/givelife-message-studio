@@ -199,7 +199,10 @@ async function main() {
     watchGroupJob: () => watches++,
   });
   node('group').value = 'Original *formatted* caption';
-  vm.runInContext('let timer=null;' + extractFunction(source, 'sendGroup'), ctx);
+  vm.runInContext(
+    'let timer=null;' + extractFunction(source, 'groupNote') + extractFunction(source, 'sendGroup'),
+    ctx,
+  );
   const first = ctx.sendGroup('main');
   await new Promise((resolve) => setImmediate(resolve));
   const duplicate = ctx.sendGroup('main');

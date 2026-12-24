@@ -901,6 +901,12 @@ def timer_picks():
 def set_timer_pick(scope, delay=None):
     picks = timer_picks()
     if delay:
+        # The newest choice counts for its groups; a group it does not name keeps the time it had.
+        whole = picks.pop("all", None) if scope in ("main", "free") else None
+        if whole:
+            picks["free" if scope == "main" else "main"] = whole
+        for old in list(picks) if scope == "all" else FREELANCE if scope == "free" else ():
+            picks.pop(old, None)
         picks[scope] = int(delay)
     else:
         picks.pop(scope, None)
@@ -2028,13 +2034,29 @@ def _group_attempt(job, jid, outgoing):
         }
 
 
-def sending_opens(at=None):
-    """Use the saved Case sending hours for automated outreach across the studio."""
-    from case_run import HOURS, SETTINGS, sending_opens as next_open
+def sending_hours():
+    """The name of the saved sending hours, or None when none were chosen."""
+    from case_run import HOURS, SETTINGS
 
     settings = STORE.get(SETTINGS) if STORE else None
     hours = settings.get("hours") if isinstance(settings, dict) else None
-    return next_open(hours, time.time() if at is None else at) if hours in HOURS else None
+    return hours if hours in HOURS else None
+
+
+def sending_opens(at=None):
+    """Use the saved Case sending hours for automated outreach across the studio."""
+    from case_run import sending_opens as next_open
+
+    hours = sending_hours()
+    return next_open(hours, time.time() if at is None else at) if hours else None
+
+
+def sending_windows():
+    """[[start, end], …] in minutes after midnight, Pakistan time; None = any time."""
+    from case_run import HOURS
+
+    hours = sending_hours()
+    return [list(w) for w in HOURS[hours]] if hours else None
 
 
 def run_job(job_id, keys, caption, queue=False):
@@ -4594,14 +4616,45 @@ def group_timer_waiting(key):
 
 
 def group_timer_gap(key):
-    """Minutes the owner picked on this group's Timer button (its own, "all" or "free"): Auto never posts sooner."""
+    """Minutes the owner picked in the Timer for this group: Auto never posts sooner. Its own time counts before
+    the one of the set it belongs to (Freelance, All 6)."""
     picks = timer_picks()
-    found = [
-        int(picks[k])
-        for k in (key, "all") + (("free",) if key in FREELANCE else ())
-        if picks.get(k)
-    ]
-    return max(found) if found else 0
+    for k in (key,) + (("free",) if key in FREELANCE else ()) + ("all",):
+        if picks.get(k):
+            return int(picks[k])
+    return 0
+
+
+def group_timers(sched):
+    """What waits in the Timer, per button: {"main"|"free"|"all"|group: id, due_at, delay, targets}."""
+    with sched.lock:
+        waiting = [
+            t
+            for t in sched.tasks
+            if t["state"] == "pending" and t.get("scope") and t["action"] == "send"
+        ]
+    return {
+        t["scope"]: {
+            "id": t["id"],
+            "due_at": t["due"],
+            "delay": t.get("delay"),
+            "targets": list(t["targets"]),
+        }
+        for t in sorted(waiting, key=lambda t: t["due"])
+    }
+
+
+def free_from_timers(sched, keys):
+    """A new Timer send takes its groups out of the ones that wait: a group is never sent the message by two timers.
+    A timer with no group left is cancelled; the others keep their time and their other groups. Call it with the lock."""
+    for task in [t for t in sched.tasks if t.get("scope") and t["state"] == "pending"]:
+        rest = [g for g in task["targets"] if g not in keys]
+        if not rest:
+            sched.cancel_task(task)
+        elif len(rest) < len(task["targets"]):
+            task["targets"] = rest
+            if task["scope"] == "all" and (rest == ["main"] or "main" not in rest):
+                task["scope"] = "main" if rest == ["main"] else "free"
 
 
 ENGINE = autopilot.Engine(
@@ -6563,12 +6616,9 @@ def live_snapshot():
                 else "Resume Auto"
             )
             status["scheduled"] = {"due_at": t["due"], "label": label}
-        status["group_timers"] = {
-            t["scope"]: {"id": t["id"], "due_at": t["due"], "delay": t.get("delay")}
-            for t in upcoming
-            if t.get("scope") and t["action"] == "send"
-        }
+        status["group_timers"] = group_timers(_TIMED)
     status["timer_picks"] = timer_picks()
+    status["send_hours"] = sending_windows()
     with LOCK:
         current = {"left": read_left(), "drafts": read_drafts()}
     return {
@@ -8419,7 +8469,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/schedule-group" and isinstance(body.get("forget"), str):
             # Deselect a picked time that has already sent (nothing pending to cancel)
             set_timer_pick(body["forget"])
-            self.reply({"forgotten": True})
+            self.reply({"forgotten": True, "picks": timer_picks()})
         elif self.path == "/schedule-group" and body.get("cancel"):
             sched = timed_scheduler()
             with sched.lock:
@@ -8437,7 +8487,7 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 sched.cancel_task(task)
             set_timer_pick(task.get("scope"))
-            self.reply({"cancelled": True})
+            self.reply({"cancelled": True, "timers": group_timers(sched), "picks": timer_picks()})
         elif self.path == "/schedule-group":
             if not isinstance(body.get("group"), str):
                 return self.reply({"error": "Group must be text."}, status=400)
@@ -8479,11 +8529,6 @@ class Handler(BaseHTTPRequestHandler):
                 }
                 sched = timed_scheduler()
                 with sched.lock:
-                    # One timer per group button: a new time replaces the pending one.
-                    for old_task in [
-                        x for x in sched.tasks if x.get("scope") == key and x["state"] == "pending"
-                    ]:
-                        sched.cancel_task(old_task)
                     if (
                         sum(
                             x["state"] in ("pending", "running", "dispatching") for x in sched.tasks
@@ -8491,6 +8536,8 @@ class Handler(BaseHTTPRequestHandler):
                         >= 100
                     ):
                         raise ValueError("Too many pending schedules. Cancel one first.")
+                    # One timer per group: the newest one counts.
+                    free_from_timers(sched, keys)
                     sched.tasks.append(task)
                     sched.save()
                 set_timer_pick(key, delay)
@@ -8511,6 +8558,8 @@ class Handler(BaseHTTPRequestHandler):
                         "scheduled": True,
                         "task_id": task["id"],
                         "due_at": due,
+                        "timers": group_timers(sched),
+                        "picks": timer_picks(),
                         "message": "Scheduled: send to "
                         + name
                         + " in "

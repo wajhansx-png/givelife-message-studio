@@ -64,9 +64,11 @@ for (const [width, height] of [
     await expect(page.locator('.group-send .test-row')).toBeVisible();
     await expect(page.locator('#btnFree')).toBeHidden();
     await page.locator('#ui2GroupPicker').click();
-    await expect(page.locator('#btnFree')).toBeVisible();
-    await expect(page.locator('#sendAll')).toBeVisible();
-    for (const sel of ['#btnFree', '#sendAll']) {
+    for (const [who, sel] of [
+      ['free', '#btnFree'],
+      ['all', '#sendAll'],
+    ]) {
+      await page.locator(`#tmSheet [data-who="${who}"]`).click();
       const b = await page.locator(sel).boundingBox();
       expect(b.height, sel).toBeGreaterThanOrEqual(40);
     }

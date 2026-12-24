@@ -101,7 +101,21 @@ for (const width of widths) {
       const timingRows = await page
         .locator('.thanks-timing select')
         .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-      expect(new Set(timingRows).size).toBe(width <= 369 ? 2 : 1);
+      expect(new Set(timingRows).size).toBe(width < 600 ? 2 : 1);
+      // the value is readable: a phone showed "Gap:", "Batcl", "Rest:" only
+      const cut = await page.locator('.thanks-timing select').evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const s = getComputedStyle(el);
+            const pen = document.createElement('canvas').getContext('2d');
+            pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+            const words = pen.measureText(el.selectedOptions[0].text).width;
+            const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+            return words + 18 > room; // 18px: the browser's arrow
+          })
+          .map((el) => el.selectedOptions[0].text),
+      );
+      expect(cut).toEqual([]);
       // No blurred or semi-transparent backdrop that lets a purple dock show beneath the popup.
       // Computer: solid beside the left menu, which stays in view (side_menu.spec.cjs).
       if (width >= 900)

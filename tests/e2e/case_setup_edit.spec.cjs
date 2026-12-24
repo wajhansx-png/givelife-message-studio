@@ -692,3 +692,31 @@ test.describe('computer', () => {
     expect(await group()).toBe(text + ' Help');
   });
 });
+
+test('Copy and Edit are icons in the message box', async ({ page }) => {
+  const text = story('Ihtehsam', 49000);
+  await start(page, text);
+  const copy = page.getByRole('button', { name: 'Copy the group message' });
+  const pen = page.getByRole('button', { name: 'Edit the group message' });
+  const words = await page.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(
+      [...document.querySelectorAll('.su-bub .su-msg .wa-ln:not(.wa-gap)')].at(-1),
+    );
+    const by = document.querySelector('.su-bub .su-by').getBoundingClientRect();
+    return { by: by.left, last: r.getBoundingClientRect().right };
+  });
+  for (const b of [copy, pen]) {
+    const r = await b.boundingBox();
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
+    expect(r.x + 8).toBeGreaterThanOrEqual(words.by); // never over the words
+  }
+  await copy.tap();
+  await expect(page.locator('.su-cp')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text); // with its * and _
+  await expect(page.locator('.su-cp')).toHaveCount(0);
+  await expect(page.locator('#suTools')).toBeVisible();
+  await pen.tap();
+  await expect(ed(page)).toBeVisible();
+  await expect(page.locator('#suTitle')).toHaveText('Group message');
+});

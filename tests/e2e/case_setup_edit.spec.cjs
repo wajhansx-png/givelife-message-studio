@@ -613,6 +613,34 @@ test.describe('computer', () => {
     expect(await group()).toMatch(/\n\*His father is an imam\. Help\*$/);
   });
 
+  test('a button right after a click works on the line that was clicked', async ({ page }) => {
+    const text = 'Rs. 49,000 left\n\nHis father is an imam.\n\nPlease help.';
+    await start(page, text);
+    await edit(page);
+    await expect(ed(page)).toBeFocused(); // the cursor is in the first line
+    // the browser says that the cursor moved a moment later: here the button comes before that
+    const fast = (words, k) =>
+      page.evaluate(
+        ([words, k]) => {
+          const l = [...document.querySelectorAll('#suText > div')].find((d) =>
+            d.textContent.includes(words),
+          );
+          getSelection().collapse(l.firstChild, 3);
+          document.querySelector(`#suRow .su-fb[data-k="${k}"]`).click();
+        },
+        [words, k],
+      );
+    await fast('imam', 'b');
+    await expect(line(page, 'imam').locator('strong')).toHaveText('His father is an imam.');
+    await expect(line(page, '49,000').locator('strong')).toHaveCount(0);
+    await fast('Please', 'cut');
+    await expect(line(page, 'Please')).toHaveCount(0);
+    await expect(line(page, 'imam')).toHaveCount(1);
+    await save(page).click();
+    await expect(page.locator('#suTools')).toBeVisible();
+    expect(await group()).toBe('Rs. 49,000 left\n\n*His father is an imam.*');
+  });
+
   test('the mouse: marking words to copy them opens nothing, and dragging words loses nothing', async ({
     page,
   }) => {

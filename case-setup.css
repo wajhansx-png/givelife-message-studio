@@ -553,12 +553,12 @@
   background: #33434d;
 }
 
-/* ---- the tools of a message ---- */
+/* ---- the tools of a message: only its words above them, and the blue button at its place under them (Next) ---- */
 .UI2 .su .su-sh {
   flex: none;
   box-sizing: border-box;
   width: 100%;
-  padding: 10px 12px max(16px, calc(9px + env(safe-area-inset-bottom, 0px)));
+  padding: 6px 12px 0;
   border-radius: 24px 24px 0 0;
   background: #17222a;
   animation: suUp 0.22s ease-out;
@@ -568,14 +568,6 @@
     transform: translateY(40px);
     opacity: 0.4;
   }
-}
-.UI2 .su .su-gr {
-  display: block;
-  width: 38px;
-  height: 5px;
-  margin: 0 auto 8px;
-  border-radius: 3px;
-  background: #4a5a64;
 }
 .UI2 .su .su-sht {
   display: flex;
@@ -608,7 +600,13 @@
 .UI2 .su .su-tl {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
+}
+.UI2 .su .su-tl .su-nt {
+  grid-column: 1 / -1;
+  align-self: center;
+  padding: 0 6px;
 }
 .UI2 .su .su-ti {
   display: flex;
@@ -645,12 +643,16 @@
 .UI2 .su[data-at='tools'] .su-md {
   padding: 14px 22px;
 }
-.UI2 .su[data-at='tools'] .su-md > .su-bub {
-  outline: 2px solid #5fd3b0;
-  outline-offset: 3px;
-}
-.UI2 .su[data-at='tools'] .su-md > :is(.su-un, .su-wn, .su-nt) {
+.UI2 .su[data-at='tools'] .su-md > :is(.su-un, .su-nt, .su-wn[data-on='poster']),
+.UI2 .su[data-at='tools'] .su-md > .su-bub > .su-po,
+.UI2 .su[data-at='tools'] .su-rw {
   display: none;
+}
+.UI2 .su[data-at='tools'] .su-ft {
+  max-width: none;
+  padding-top: 12px;
+  padding-inline: max(16px, calc((100% - 560px) / 2));
+  background: #17222a;
 }
 /* the donor message by itself, read once before the first donor DM */
 .UI2 .su[data-at='look'] .su-md > .su-un {
@@ -1092,14 +1094,32 @@
     padding-block: 10px;
   }
   .UI2 .su .su-ti {
-    height: 62px;
-    gap: 4px;
-  }
-  .UI2 .su .su-gr {
-    margin-bottom: 2px;
+    height: 60px;
+    gap: 3px;
   }
   .UI2 .su .su-sht {
-    margin-bottom: 2px;
+    margin-bottom: 0;
+  }
+}
+/* a short screen: the words that are changed come first */
+@media (max-width: 899.98px) and (max-height: 599.98px) {
+  .UI2 .su .su-sh {
+    padding-top: 0;
+  }
+  .UI2 .su .su-ti {
+    height: 50px;
+    gap: 1px;
+  }
+  .UI2 .su[data-at='tools'] .su-ft {
+    padding-top: 10px;
+  }
+}
+@media (min-width: 560px) and (max-width: 899.98px) and (max-height: 520px) {
+  .UI2 .su .su-tl {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .UI2 .su .su-tl .su-nt {
+    grid-column: 3 / -1;
   }
 }
 @media (max-width: 379.98px) {
@@ -1399,9 +1419,6 @@
     background: none;
     animation-duration: 0.16s;
   }
-  .UI2 .su .su-gr {
-    display: none;
-  }
   .UI2 .su .su-sht {
     grid-column: 1 / -1;
     min-height: 26px;
@@ -1428,8 +1445,13 @@
   }
   .UI2 .su .su-tl {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(8, minmax(0, 104px));
+    grid-template-columns: repeat(9, minmax(0, 104px));
     justify-content: center;
+  }
+  .UI2 .su .su-ti.su-tn,
+  .UI2 .su .su-ti.su-tn:hover:not(:disabled) {
+    background: #0066e0 !important;
+    color: #fff !important;
   }
   .UI2 .su .su-ti {
     height: 54px;
@@ -1626,7 +1648,7 @@
     font-size: 15px;
   }
   .UI2 .su .su-tl {
-    grid-template-columns: repeat(8, minmax(0, 132px));
+    grid-template-columns: repeat(9, minmax(0, 132px));
     gap: 12px;
   }
   .UI2 .su .su-ti {

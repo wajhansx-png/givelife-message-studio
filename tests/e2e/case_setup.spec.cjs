@@ -18,6 +18,18 @@ const setup = () => api(port, '/case-setup');
 const events = async () => (await api(port, '/__test/events')).events;
 const go = (page) => page.locator('#suGo');
 const copy = (page, text) => page.evaluate((t) => navigator.clipboard.writeText(t), text);
+/* where the blue button is, once the page stands still */
+async function spot(page) {
+  let was = null;
+  await expect
+    .poll(async () => {
+      const last = JSON.stringify(was);
+      was = await go(page).boundingBox();
+      return JSON.stringify(was) === last;
+    })
+    .toBe(true);
+  return was;
+}
 const photo = (page) =>
   page.setInputFiles('#suPhoto', { name: 'poster.jpg', mimeType: 'image/jpeg', buffer: JPG });
 
@@ -329,6 +341,85 @@ test('Back is always one step, and a changed text is never lost', async ({ page 
   await expect(page.locator('#suPage')).toBeHidden();
 });
 
+test('a message with its tools: no picture, and Next goes through the messages to Done', async ({
+  page,
+}) => {
+  await ready('Rehan', 20000);
+  await open(page);
+  await page.locator('#ui2SetupCase').click();
+  await expect(page.locator('.su-po img')).toBeVisible(); // the first page has the poster
+  const place = await spot(page);
+  await page.goBack();
+  // the message of the main screen: only its words, its tools and Next
+  await page.locator('#groupPreview').click();
+  const tools = page.locator('#suTools');
+  const title = tools.locator('.su-sht');
+  const msg = page.locator('.su-bub .su-msg');
+  await expect(title).toContainText('Group message');
+  await expect(msg).toContainText("Rehan's only hope");
+  await expect(page.locator('.su-po')).toBeHidden();
+  await expect(go(page)).toHaveText('Next: Donors');
+  expect(await spot(page)).toEqual(place); // the blue button never moves
+  // while a text is written Next waits; "✓ Done" stays with the message it was for
+  const was = (await setup()).texts.group;
+  await page.route('**/message-style', async (route) => {
+    await new Promise((r) => setTimeout(r, 600));
+    return route.fulfill({ json: { text: was.replace('He cannot pay', 'He has NOTHING to pay') } });
+  });
+  await tools.locator('[data-k="en_more"]').click();
+  await expect(tools.locator('[data-k="en_more"]')).toHaveText('Writing…');
+  await expect(go(page)).toBeDisabled();
+  await expect(go(page)).toHaveText('Next: Donors');
+  await expect(tools.locator('[data-k="en_more"]')).toHaveText('✓ Done');
+  await go(page).click();
+  await expect(title).toContainText('Donor message');
+  await expect(tools.locator('[data-k="en_more"]')).toHaveText('Trigger');
+  await expect(msg).toContainText('Ali Bhai');
+  await expect(go(page)).toHaveText('Next: Volunteers');
+  // Back is the message before
+  await page.goBack();
+  await expect(go(page)).toHaveText('Next: Donors');
+  await expect(msg).toContainText('He has NOTHING to pay');
+  await go(page).click();
+  await expect(title).toContainText('Donor message');
+  await go(page).click();
+  await expect(title).toHaveText('Volunteer message'); // the last one: only the blue button says Done
+  await expect(tools).toContainText('They get the case first, then this.');
+  await expect(go(page)).toHaveText('Done');
+  expect(await spot(page)).toEqual(place);
+  await go(page).click();
+  await expect(page.locator('#suPage')).toBeHidden();
+  await expect(page.locator('#groupPreview')).toBeVisible();
+  expect((await setup()).ready).toBe(true);
+});
+
+test('Done closes the tools from any message; without a poster Next ends at the poster', async ({
+  page,
+}) => {
+  await ready('Usman', 20000, { poster: false });
+  await open(page, {});
+  const tools = page.locator('#suTools');
+  await page.locator('.su-bub .su-msg').click();
+  await go(page).click();
+  await expect(tools).toContainText('Donor message');
+  await tools.locator('.su-dn').click();
+  await expect(tools).toBeHidden();
+  await expect(page.locator('#suRow [aria-pressed="true"]')).toHaveText('Donors'); // the message that was looked at stays
+  await expect(go(page)).toHaveText('Add poster');
+  await page.locator('.su-bub .su-msg').click();
+  await go(page).click();
+  await expect(go(page)).toHaveText('Next: Poster');
+  await go(page).click();
+  await expect(tools).toBeHidden();
+  await expect(page.locator('.su-po')).toBeVisible();
+  await expect(go(page)).toHaveText('Add poster');
+  await page.goBack();
+  await expect(tools).toContainText('Volunteer message');
+  await tools.getByRole('button', { name: 'Edit' }).click();
+  await page.goBack(); // from the edit screen back to the same message
+  await expect(tools).toContainText('Volunteer message');
+});
+
 test('the clipboard is not allowed: a box to paste in, and it goes on by itself', async ({
   page,
 }) => {
@@ -384,6 +475,10 @@ test('no payment number in the message: one tap adds the owner’s own', async (
   await open(page, {});
   const warn = page.locator('.su-wn');
   await expect(warn).toContainText('No payment number in it');
+  await expect(warn).toBeVisible();
+  await page.locator('.su-msg').first().click(); // it is about this message: also there while its tools are open
+  await expect(page.locator('#suTools')).toBeVisible();
+  await expect(warn).toBeVisible();
   await warn.click();
   await expect(warn).toHaveCount(0);
   await expect(page.locator('.su-msg').first()).toContainText('EASYPAISA');
@@ -469,6 +564,25 @@ test.describe('computer', () => {
     await expect(page.locator('#suTools')).toBeHidden();
     await expect(go(page)).toHaveText('Done');
     await page.keyboard.press('Escape');
+    await expect(page.locator('#suPage')).toBeHidden();
+  });
+
+  test('Next stands beside the tools: the next message, one step back with Esc', async ({
+    page,
+  }) => {
+    await ready('Kamran', 20000);
+    await open(page, { tools: 'group' });
+    const tools = page.locator('#suTools');
+    await expect(tools).toContainText('Group message');
+    await expect(page.locator('.su-col .su-po')).toBeVisible(); // here the poster has its own place
+    await tools.locator('.su-tn').click();
+    await expect(tools).toContainText('Donor message');
+    await tools.locator('.su-tn').click();
+    await expect(tools).toContainText('Volunteer message');
+    await expect(tools.locator('.su-tn')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(tools).toContainText('Donor message');
+    await tools.locator('.su-dn').click();
     await expect(page.locator('#suPage')).toBeHidden();
   });
 });

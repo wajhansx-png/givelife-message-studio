@@ -400,7 +400,7 @@
   /* and back: the longest style goes outside, so WhatsApp can read the signs */
   function sew(ls) {
     let out = '';
-    for (let a = 0; a < ls.length; ) {
+    for (let a = 0; a < ls.length;) {
       let kind = 0;
       let z = a;
       for (const k of [1, 2, 3]) {
@@ -565,6 +565,7 @@
     }
     const step = (from, to) => {
       if (!from.length) return;
+      moved();
       to.push(now);
       now = from.pop();
       draw(now.t);
@@ -715,6 +716,7 @@
       return all.every((l) => l[kind[k]]);
     };
     function mark(k) {
+      moved();
       const jobs = picked();
       const all = seen(jobs);
       if (!all.length) {
@@ -734,6 +736,7 @@
     }
     /* the lit line goes, with one of the two empty lines around it */
     function cut() {
+      moved();
       const w = now.w;
       if (!w) return;
       const all = rows();
@@ -754,6 +757,7 @@
     }
     /* signs that would be seen: the words between two of them get the style that was meant, and the signs go */
     function mend() {
+      moved();
       const w = focused() ? now.w : null;
       for (const d of rows()) {
         const ls = letters(d);
@@ -883,6 +887,8 @@
         if (ev === 'cut') document.execCommand('delete');
       });
     el.addEventListener('dragstart', (e) => e.preventDefault());
+    /* where the cursor is now: the browser says it a moment after a tap, so every button asks first (a fast Bold or
+       Remove line would work on the line before) */
     const moved = () => {
       if (!el.isConnected) return void document.removeEventListener('selectionchange', moved);
       const w = where();

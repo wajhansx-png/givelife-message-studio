@@ -108,8 +108,8 @@
     '<button type="button" class="su-nm" id="suName"><span></span></button><button type="button" class="su-rs" id="suMoney"><span></span></button>' +
     '<button type="button" class="su-ed" id="suList"></button></header>' +
     '<div class="su-md" id="suMid"></div>' +
-    '<footer class="su-ft" id="suFoot"><div class="su-rw" id="suRow" aria-live="polite"></div><button type="button" class="su-go" id="suGo"></button></footer>' +
     '<section class="su-sh" id="suTools" aria-label="Change the message" hidden></section>' +
+    '<footer class="su-ft" id="suFoot"><div class="su-rw" id="suRow" aria-live="polite"></div><button type="button" class="su-go" id="suGo"></button></footer>' +
     '<input type="file" id="suPhoto" accept="image/*,video/mp4" aria-label="Poster" hidden><input type="file" id="suFile" accept="video/mp4,application/pdf" aria-label="Video or PDF" hidden>';
   document.body.append(page);
   $('suBack').append(icon('back', 24, 2));
@@ -231,6 +231,8 @@
     step();
   }
   function step() {
+    const was = at;
+    if (was === 'tools') drop();
     note = null;
     told = at === 'home' ? told : '';
     stopTalk();
@@ -242,7 +244,36 @@
     if (!last) return void page.close();
     ({ at, mode, tab, listing } = last);
     paint();
+    if (was === 'tools') slide(at === 'tools' ? -1 : 0);
   }
+  /* Next in the tools: the message after this one, or the first page for the poster */
+  function onto(kind, where = 'tools') {
+    drop(); // "✓ Done" of a tool belongs to the message that is left
+    trail.push({ at, mode, tab, listing });
+    tab = kind;
+    to(where, false);
+    slide(1);
+  }
+  /* Done in the tools: they close, however many messages were looked at; the last one stays on screen */
+  function shutTools() {
+    if (busy && !slow) return;
+    while (trail.at(-1)?.at === 'tools') trail.pop();
+    if (trail.length) trail.at(-1).tab = tab;
+    back();
+  }
+  /* a phone: the message comes from the side it is on (1 = after, -1 = before, 0 = the same message) */
+  const slide = (way) =>
+    WIDE.matches ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    $('suMid')
+      .querySelector('.su-bub')
+      ?.animate(
+        [
+          { opacity: 0.2, transform: `translateX(${way * 40}px)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 200, easing: 'ease-out' },
+      );
   /* a changed text is never lost by a tap on Back */
   const retyped = () => at === 'edit' && !!editing && clean(editing.box.text()) !== editing.base;
   async function leaveText() {
@@ -602,6 +633,7 @@
     tab = kind;
     if (at === 'tools') return void paint();
     to('tools');
+    slide(0);
   }
   const wordsOf = (kind) => (kind === 'donor' ? raw('donor') : raw(kind));
   /* a message changed: saved at once, with Undo for a few seconds */
@@ -1165,6 +1197,7 @@
   }
   const warnRow = (w) => {
     const b = btn('su-wn', () => !busy && w.run(), make('span', '', w.text), make('b', '', w.act));
+    b.dataset.on = w.on;
     return b;
   };
   async function pay() {
@@ -1715,6 +1748,15 @@
     btn('su-alt', () => leaveTo('plan'), make('span', '', 'Sending plan'), icon('next', 16, 2.2));
 
   /* ---- the blue button: always the next thing ---- */
+  const following = () => TABS.slice(TABS.findIndex(([k]) => k === tab) + 1).find(([k]) => raw(k));
+  /* while the tools are open: the messages in turn, the poster if there is none, Done */
+  function onward() {
+    const then = following();
+    if (then) return ['next', 'Next: ' + then[1], () => onto(then[0])];
+    if (!over() && (!pictured() || oldPoster()))
+      return ['next', 'Next: Poster', () => onto('group', 'home')];
+    return ['check', 'Done', done];
+  }
   function next() {
     if (note?.run) return [note.act === 'Undo' ? 'undo' : 'again', note.act, note.run];
     switch (at) {
@@ -1738,6 +1780,8 @@
           () => performance.now() - asked > 600 && (looked(true), page.close()),
           !raw('donor'),
         ];
+      case 'tools':
+        return onward();
       default:
     }
     if (!ready()) return ['', 'Loading…', null, true];
@@ -1760,17 +1804,19 @@
     const b = $('suGo');
     const [ic, word, run, off] = next();
     const at0 = word === 'Paste message' && WIDE.matches;
-    const text = up ? `${up.word} · ${up.pct}%` : busy || flash || word;
-    b.onclick = up || busy || !run ? null : run;
-    b.disabled = !!off && !busy && !up;
-    b.setAttribute('aria-busy', String(!!(up || (busy && !busy.startsWith('✓')))));
-    b.style.setProperty('--p', up ? up.pct + '%' : '0%');
-    const plain = !!(up || busy || flash);
-    put(b, [ic, text, plain, at0, innerWidth >= 1600].join('|'), () => [
-      !plain && ic && icon(ic, WIDE.matches ? (innerWidth >= 1600 ? 24 : 20) : 21, 2),
-      make('span', '', text),
-      !plain && at0 && keys(),
-    ]);
+    const load = at === 'tools' && run !== done ? null : up; // a photo on its way does not stop Next
+    const doing = at === 'tools' && working ? '' : busy; // the tool itself says what it is doing
+    const text = load ? `${load.word} · ${load.pct}%` : doing || flash || word;
+    b.onclick = load || busy || !run ? null : run;
+    b.disabled = (!!off || !!busy) && !doing && !load;
+    b.setAttribute('aria-busy', String(!!(load || (doing && !doing.startsWith('✓')))));
+    b.style.setProperty('--p', load ? load.pct + '%' : '0%');
+    const plain = !!(load || doing || flash);
+    put(b, [ic, text, plain, at0, innerWidth >= 1600].join('|'), () => {
+      const i = !plain && ic && icon(ic, WIDE.matches ? (innerWidth >= 1600 ? 24 : 20) : 21, 2);
+      const words = make('span', '', text);
+      return ic === 'next' ? [words, i] : [i, words, !plain && at0 && keys()];
+    });
   }
   const keys = () => {
     const k = make('span', 'su-keys');
@@ -1787,8 +1833,9 @@
     const box = $('suTools');
     const open = at === 'tools';
     if (box.hidden === open) box.hidden = !open;
-    $('suFoot').hidden = open;
+    $('suFoot').hidden = open && WIDE.matches; // a phone keeps the blue button, at its place: Next
     if (!open) return;
+    const last = !WIDE.matches && next()[2] === done; // the blue button says Done then
     const list = tab === 'volunteers' ? TOOLS.slice(0, 2) : TOOLS;
     const u = undo && undo.kind === tab && !busy;
     const share = WIDE.matches && tab === 'donor'; // a phone has it under the message
@@ -1803,6 +1850,7 @@
         note?.text,
         share && v?.texts.question,
         WIDE.matches,
+        last,
       ]),
       () => {
         const head = make('div', 'su-sht');
@@ -1813,8 +1861,7 @@
           head.append(two, btn('su-tx', undoIt, 'Undo'));
         } else head.append(make('b', '', TITLE[tab]));
         if (share && !note && !u) head.append(shareRow());
-        const shut = btn('su-tx su-dn', back, 'Done');
-        head.append(shut);
+        if (!last) head.append(btn('su-tx su-dn', shutTools, 'Done'));
         const tiles = make('div', 'su-tl');
         for (const [k, ic, word] of list) {
           const on = working === k;
@@ -1830,7 +1877,19 @@
           t.setAttribute('aria-busy', String(on && !workWord.startsWith('✓')));
           tiles.append(t);
         }
-        return [make('i', 'su-gr'), head, tiles];
+        const then = WIDE.matches && following();
+        if (then) {
+          const t = btn(
+            'su-ti su-tn',
+            () => !busy && onto(then[0]),
+            icon('next', 23, 2),
+            make('b', '', 'Next'),
+          );
+          t.title = 'Next: ' + then[1];
+          t.disabled = !!working;
+          tiles.append(t);
+        } else if (!WIDE.matches && tab === 'volunteers') tiles.append(make('p', 'su-nt', NOTE)); // the place of the other tools: nothing jumps
+        return [head, tiles];
       },
     );
   }
@@ -1877,7 +1936,6 @@
     const mid = $('suMid');
     mid.classList.remove('su-long');
     const pad = getComputedStyle(mid);
-    const tools = at === 'tools';
     const room =
       mid.clientHeight - parseFloat(pad.paddingTop) - (parseFloat(pad.paddingBottom) || AIR);
     if (WIDE.matches && at !== 'look') {
@@ -1894,15 +1952,16 @@
     }
     const bub = mid.querySelector('.su-bub');
     if (!bub?.querySelector('.su-msg')) return;
-    const place = bub.querySelector('.su-po');
+    const place = at === 'tools' ? null : bub.querySelector('.su-po'); // the tools change the words: no picture there
     const kinds = place && at === 'home' ? ['group', 'donor'] : [tab];
     put(ruler, JSON.stringify(kinds.map(textOf)), () => kinds.map(message));
     ruler.style.width = bub.clientWidth + 'px';
     const warn = mid.querySelector('.su-wn')?.offsetHeight || 0;
-    const free = room - (at !== 'home' || !place ? 0 : warn + (innerHeight <= 700 ? 38 : 44));
+    const row = place && at === 'home' ? (innerHeight <= 700 ? 38 : 44) : 0; // Video or PDF
+    const free = room - row - (at === 'look' ? 0 : warn);
     const big = innerWidth >= 600;
-    const best = tools ? 120 : big ? 300 : 204;
-    const most = tools ? 120 : big ? 420 : 280;
+    const best = big ? 300 : 204;
+    const most = big ? 420 : 280;
     const plans = place
       ? [
           ...SIZES.filter((s) => s >= 12.3).map((s) => [s, best]),
@@ -1912,17 +1971,11 @@
           [11.5, 84],
           [11, 84],
           [11, 44],
-          ...(tools
-            ? [
-                [11.5, 0],
-                [11, 0],
-              ]
-            : []), // a short phone: the words that are changed come first
         ]
       : SIZES.map((s) => [s, 0]);
     const show = (s, p) => {
       bub.style.setProperty('--su-f', s + 'px');
-      if (place) place.style.height = (p < 40 ? 0 : Math.floor(Math.min(most, p))) + 'px';
+      if (place) place.style.height = Math.floor(Math.min(most, p)) + 'px';
     };
     for (const [s, p] of plans) {
       ruler.style.setProperty('--su-f', s + 'px');
@@ -1951,7 +2004,7 @@
       !busy &&
       (e.target === $('suMid') || e.target.matches('.su-cols, .su-col'))
     )
-      back();
+      shutTools();
   });
   /* the phone's Back (app.js Sheets): one step; on the first screen it closes */
   page.addEventListener('cancel', (e) => {

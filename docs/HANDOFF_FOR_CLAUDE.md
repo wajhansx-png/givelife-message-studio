@@ -27,7 +27,7 @@ Live site: https://129-225-68-143.sslip.io (Oracle). Repo: `wajhansx-png/givelif
 ## 3. Workflow rules (from the owner, always)
 
 1. **graphify first** (RULE #1 in `CLAUDE.md`): `graphify query "<question>"` / `graphify explain` before reading code; `graphify update .` after editing code. New session: `pip install -q graphifyy && graphify update .`.
-2. Work on the dev branch. Ship = PR → all 8 online CI checks green → squash-merge → reset the dev branch to `origin/main` → verify live by comparing a served file (CRLF stripped) with main (`new-ui.css` is served with prefixes expanded, so grep a unique marker). Before committing: `git checkout -q data/studio_state.sqlite`.
+2. Work on the dev branch. Ship = PR → all 8 online CI checks green → squash-merge → reset the dev branch to `origin/main` → verify live by comparing a served file (CRLF stripped) with main (`new-ui.css` is served with prefixes expanded, so grep a unique marker).
 3. Run prettier on js/cjs/css and `ruff format` on python before pushing. A Stop hook demands that unpushed work goes to the dev branch. Never force-push over another session's commits (merge instead). Do not open a PR unless asked.
 4. Use background commands + a monitor for long test runs. Never put private details in outside requests.
 
@@ -44,7 +44,7 @@ Live site: https://129-225-68-143.sslip.io (Oracle). Repo: `wajhansx-png/givelif
 **Build message (New)**: 3 steps (Who needs help? · What is wrong? · Pick the first line), live WhatsApp preview, language + Group/Donor choice, amount/donor counts/verse/payment lines never typed by hand.
 
 **Message generation hardened from the root** (the owner's complaint: rewrites dropped medical facts, added "gift", invented facts, broke bullets/payment/Reply Done):
-- `quality.py` (`fact_words`, `lost_facts`, `keep_rule`, `taste_problems`), `dm_variants.py` (`validate`, `fact_problem`, `repair`, `hook_line`, `_PAYMENT`, `_SAME_FACT`), `focus_bank.py` (`reject_reason`, `verified_items`), `message_styles.py`, `style_fix.py` (`fix(text, left, saved, kind)`; never joins bullets, keeps already-styled lines, keeps payment block).
+- `quality.py` (`fact_words`, `lost_facts`, `keep_rule`), `dm_variants.py` (`validate`, `fact_problem`, `repair`, `hook_line`, `_PAYMENT`, `_SAME_FACT`), `focus_bank.py` (`reject_reason`, `verified_items`), `message_styles.py`, `style_fix.py` (`fix(text, left, saved, kind)`; never joins bullets, keeps already-styled lines, keeps payment block).
 - Rules every writer follows: case facts (disease names, tests, treatment, body parts, months, amounts) survive; payment/signature/Reply Done/Quran verse lines never change; no never-words, no "gift", no invented facts, no fancy words; Roman Urdu not allowed in an English line; Urdu+English keeps a donor greeting and makes the hook Urdu.
 - Stress tests: `tests/test_injections.py`, `tests/test_injections_all.py` (17 message kinds x tools x 16 injected errors, 3000 random corruptions per run), plus `tests/test_focus_bank.py`, `tests/test_message_styles.py`, `tests/test_build_message.py`.
 - Browser tests (Playwright): `case_setup.spec.cjs`, `case_setup_more.spec.cjs`, `case_setup_fit.spec.cjs`, `case_run.spec.cjs`, `paste.spec.cjs`, `reader_actions.spec.cjs`. Last full run: 52 Case + 18 others pass; online CI 8/8 green; PR #372 merged and live.

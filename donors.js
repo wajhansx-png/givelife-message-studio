@@ -225,8 +225,6 @@
       );
       wrap.prepend(opt);
     }
-    {
-    }
     /* Real browser full screen (browser bar hidden); where a phone browser can't, the list still fills the page. */
     btn.onclick = () => {
       const entering = !page.classList.contains('donor-expanded');
@@ -996,7 +994,7 @@
   setHead.id = 'posterSetHead';
   const setBox = make('div', 'poster-set');
   setBox.id = 'posterSet';
-  setBox.setAttribute('role', 'list');
+  setBox.setAttribute('role', 'group');
   setBox.setAttribute('aria-labelledby', 'posterSetHead');
   const setFoot = make(
     'p',
@@ -1048,7 +1046,6 @@
   const isPicture = (f) => /^image\//.test(f.type) || (!f.type && PIC_EXT.test(f.name || ''));
   const pendingTile = (file, n) => {
     const t = make('div', 'poster-tile pt-pending');
-    t.setAttribute('role', 'listitem');
     const label = make('span', 'pt-state');
     const bar = make('span', 'pt-bar');
     const fill = make('i');
@@ -1168,7 +1165,6 @@
   const posterTile = (id, src, n, next) => {
     const t = make('div', 'poster-tile');
     t.dataset.id = id;
-    t.setAttribute('role', 'listitem');
     if (next) t.classList.add('is-next');
     const b = make('button', 'poster-tile-main');
     b.type = 'button';
@@ -3539,36 +3535,10 @@
         .join('');
     else preview.textContent = text;
   }
-  async function api(path, body) {
-    const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 60000);
-    try {
-      const r = await fetch(path, {
-        ...(body === undefined
-          ? {}
-          : {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body),
-            }),
-        signal: controller.signal,
-      });
-      /* While the app is being updated the server answers with a web page, not data: say so plainly. */
-      const d = await r.json().catch(() => {
-        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
-      });
-      if (!r.ok) throw Error(d.error || 'The request could not complete.');
-      return d;
-    } catch (e) {
-      if (e.name === 'AbortError')
-        throw Error(
-          'Request timed out. The result is not confirmed. Check delivery or saved messages before retrying.',
-        );
-      throw e;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+  const api = (path, body) =>
+    window.GLAsk(path, body, {
+      late: 'Request timed out. The result is not confirmed. Check delivery or saved messages before retrying.',
+    });
   let dismissedJob = '';
   try {
     dismissedJob = sessionStorage.getItem('givelife-dismissed-batch') || '';

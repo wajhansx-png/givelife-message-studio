@@ -13,6 +13,4 @@ mobile-screenshots/
 playwright-report/
 .test-data/
 graphify-out/
-
-
-graphify-out/
+data/

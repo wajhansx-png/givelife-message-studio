@@ -16,8 +16,7 @@ SLOW_AFTER_MINUTES = (
     90  # no money for this long = "donations are slow" (the app's existing L3 level)
 )
 
-# Focus Guide 06: always 5 DMs per batch, 7 minutes between each message.
-DM_BATCH = 5
+# Focus Guide 06: 7 minutes between each message.
 DM_GAP_SECONDS = 7 * 60
 
 # Group message prompts.

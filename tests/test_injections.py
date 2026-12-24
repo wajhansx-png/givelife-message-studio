@@ -14,6 +14,39 @@ import message_styles  # noqa: E402
 import quality  # noqa: E402
 import style_fix  # noqa: E402
 
+# The owner's taste (owner's own Aon message, 2026-12-01): what every group message the app writes must look like.
+_EMOJI_LEAD = re.compile(r"^[\s\U0001F000-\U0001FAFF☀-➿️]*")
+
+
+def taste_problems(text):
+    """[] when a group message has the owner's layout, else plain reasons: a bold first line (an emoji before it is
+    fine), an italic story, the 🔴 Rs. N LEFT line, a help line (Just N people donating Rs. ... ), the payment number,
+    Reply Done, and none of the owner's never words."""
+    lines = [ln.strip() for ln in str(text or "").replace("\r\n", "\n").split("\n") if ln.strip()]
+    out = []
+    if not lines:
+        return ["The message is empty."]
+    words = [re.sub(r"[*_~]", " ", ln) for ln in lines]  # _Just 45 ...: a marker never hides a word
+    first = _EMOJI_LEAD.sub("", lines[0])
+    if not (first.startswith("*") and first.rstrip(" .!🚨💔").endswith("*")):
+        out.append("The first line is not bold.")
+    if not any(_EMOJI_LEAD.sub("", ln).startswith("_") for ln in lines[1:]):
+        out.append("The story is not in italics.")
+    if not any(re.search(r"🔴\s*\*?Rs\.\s*[\d,]+\s*LEFT", ln) for ln in lines):
+        out.append("The amount line (🔴 Rs. N LEFT) is missing.")
+    if not any(
+        re.search(r"(?i)\bjust\s+\d+\s+(?:kind\s+)?(?:people|person)\b.*rs\.", ln) for ln in words
+    ):
+        out.append("The help line (Just N people donating Rs. ...) is missing.")
+    if not any(re.search(r"\b03\d{9}\b", ln) for ln in lines):
+        out.append("The payment number is missing.")
+    if not any(re.search(r"(?i)reply\s+done\b", ln) for ln in words):
+        out.append("The Reply Done line is missing.")
+    if quality.NEVER.search(text) or quality.BANNED.search(text):
+        out.append("It uses a word the owner never uses.")
+    return out
+
+
 AON = """🚨 *Aon has a life-threatening brain condition.*
 
 _Aon has *hydrocephalus*. The spaces in his brain are swollen. His August scan showed they grew since June, and the brain around them is *dangerously thin💔*._
@@ -217,10 +250,10 @@ class OwnersTaste(unittest.TestCase):
     number, Reply Done, no never words."""
 
     def test_the_owners_own_message_is_the_taste(self):
-        self.assertEqual(quality.taste_problems(AON), [])
+        self.assertEqual(taste_problems(AON), [])
 
     def test_the_bad_output_is_not(self):
-        self.assertIn("The Reply Done line is missing.", quality.taste_problems(BAD))
+        self.assertIn("The Reply Done line is missing.", taste_problems(BAD))
 
     def test_a_message_written_from_details_has_the_owners_layout(self):
         ctx = {
@@ -237,13 +270,13 @@ class OwnersTaste(unittest.TestCase):
             "verse": next(iter(message_styles.VERSES)),
         }
         text = message_styles.assemble("en", parts, ctx)
-        self.assertEqual(quality.taste_problems(text), [])
+        self.assertEqual(taste_problems(text), [])
         self.assertTrue(text.endswith("Reply *Done* after donating."))
 
     def test_style_fix_brings_a_plain_message_to_the_owners_layout(self):
         plain = re.sub(r"[*_]", "", AON).replace("🔴 ", "")
         out = style_fix.fix(plain, left=90000)["text"]
-        self.assertEqual(quality.taste_problems(out), [])
+        self.assertEqual(taste_problems(out), [])
 
 
 if __name__ == "__main__":

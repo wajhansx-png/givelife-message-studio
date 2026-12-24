@@ -286,17 +286,11 @@ html body :is(.donor-poster-toggle, label.dm-poster, .donor-bottom label) {
   html body .donor-page .donor-bottom {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
-  html body .donor-page .donor-bottom > * {
-    min-width: 0 !important;
-  }
   html body .donor-page .donor-bottom button {
     padding-inline: 4px !important;
     font-size: 12px !important;
     line-height: 1.1;
     white-space: normal;
-  }
-  html body .brandbar {
-    gap: 2px !important;
   }
   html body .brandbar .seg button {
     padding: 0 9px !important;
@@ -374,9 +368,6 @@ html body #messageFocus :is(small, .last-sent, .send-title span) {
     align-items: baseline;
     justify-content: space-between;
     gap: 8px;
-  }
-  html body #messageFocus .group-send h2 {
-    font-size: 15px !important;
   }
 }
 #messageFocus#messageFocus :is(small, small.last-sent, .last-sent, .send-title span) {
@@ -532,7 +523,6 @@ html body .donor-page .donor-head #donorMessagesTab::before {
   }
   html body .donor-page .donor-bottom > #donorMainBottom {
     order: 1;
-    flex-grow: 0.9 !important;
   }
   html body .donor-page .donor-bottom > #donorToggle {
     order: 2;
@@ -767,15 +757,11 @@ html
     justify-content: flex-start !important;
     padding-top: 8px !important;
   }
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-detail {
-    max-height: calc(100dvh - 250px);
-  }
 }
 /* Phones: card fills the screen, compact one-row thumb bar: Edit · Copy · ↻ · Next */
 @media (max-width: 899px) {
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-heading {
     grid-template-columns: auto 1fr;
-    row-gap: 2px !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-heading > .bank-current {
     justify-self: start;
@@ -790,7 +776,6 @@ html
     grid-row: 2;
     justify-self: start;
     background: none;
-    padding: 0 2px;
     min-height: 0;
   }
 
@@ -799,9 +784,6 @@ html
     padding: 16px 18px 20px !important;
     font-size: 16px !important;
     line-height: 1.5 !important;
-  }
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-detail textarea {
-    min-height: 0;
   }
 
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-actions > button {
@@ -823,7 +805,6 @@ html
     line-height: 1;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination {
-    flex: 1.6 1 0 !important;
     min-width: 0;
   }
   html
@@ -833,7 +814,6 @@ html
     .bank-pagination
     > [data-bank-nav='next'] {
     flex: 1 1 auto !important;
-    min-width: 0 !important;
   }
 }
 /* Editing is unmistakable: tinted ring and a small label, so read and edit modes never look alike */
@@ -900,12 +880,6 @@ html body dialog#donorsPage[data-panel='messages'] #donorMessages {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
-}
-@media (max-width: 899px) {
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-detail {
-    flex: 1 1 auto !important;
-    max-height: none;
-  }
 }
 
 /* ==== Donors page controls that fit every phone width ==== */
@@ -1082,7 +1056,6 @@ html body #donorsPage .donor-head > .donor-total {
 /* ==== Donor notices: a toast above the bottom action bar, not a banner in the page flow ====
    Where the eyes and the mouse already are after pressing DM, Stop or Save; nothing below it jumps. */
 html body #donorsPage #donorNotice:not(:empty) {
-  border-left: 4px solid var(--ok) !important;
   animation: cmfToast 0.22s var(--ease) both;
 }
 html body #donorsPage #donorNotice[data-error='true']:not(:empty) {
@@ -1194,12 +1167,6 @@ html body #messageFocus :is(#focusFormatted, #focusText) {
     system-ui,
     sans-serif !important;
   letter-spacing: 0 !important;
-}
-
-@media (max-width: 700px) {
-  html body #messageFocus :is(#focusFormatted, #focusText) {
-    padding: 12px !important;
-  }
 } /* 16px stops iOS zooming into the editor */
 /* WhatsApp look: the message is a green bubble on the dark chat wallpaper, so the eye lands on it. */
 html body #messageFocus .focus-paper {
@@ -1218,7 +1185,6 @@ html body #messageFocus :is(#focusFormatted, #focusText) {
 @media (min-width: 701px) {
   html body #messageFocus :is(#focusFormatted, #focusText) {
     margin: 48px auto 24px !important;
-    width: calc(100% - 48px) !important;
   }
 }
 
@@ -1552,8 +1518,6 @@ html body #donorsPage #donorNotice .donor-notice-close {
 }
 @media (max-width: 600px) {
   html body #donorsPage #donorNotice .donor-notice-close {
-    width: 44px !important;
-    min-height: 44px !important;
     flex-basis: 44px !important;
   }
 }
@@ -1627,10 +1591,7 @@ html body #donorsPage .donor-dm-badge[hidden] {
 }
 @media (max-width: 900px) {
   html body #donorsPage .donor-dm-badge {
-    top: auto;
     bottom: 150px;
-    right: 12px;
-    transform: none;
     padding: 8px 12px;
   }
 }
@@ -1683,18 +1644,12 @@ html body #donorsPage:is([data-panel='messages'], [data-panel='volunteers']) .do
     width: auto !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination {
-    display: flex !important;
-    gap: 10px !important;
-    align-items: center !important;
     order: -1;
-    flex: 0 0 100% !important;
-    justify-content: center !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages [data-bank-nav='next'] {
     background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
     color: #fff !important;
     border: 0 !important;
-    min-width: 150px !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages [data-bank-nav='previous'] {
     display: inline-flex !important;
@@ -1803,12 +1758,6 @@ html body .brandbar .report-open {
   cursor: pointer;
   white-space: nowrap;
 }
-@media (max-width: 600px) {
-  html body .brandbar .report-open {
-    padding: 0 10px;
-    font-size: 13px;
-  }
-}
 
 /* ===== Smooth motion everywhere (respects reduced-motion) ===== */
 @media (prefers-reduced-motion: no-preference) {
@@ -1853,7 +1802,6 @@ html body .brandbar .report-open {
   }
   html body #donorsPage [role='tab'],
   html body button,
-  html body .delay-pill,
   html body summary {
     transition:
       background-color 0.18s ease,
@@ -1866,7 +1814,6 @@ html body .brandbar .report-open {
     transform: scale(0.97);
   }
   html body .compact-nav-panel,
-  html body .group-drop:not([hidden]),
   html body #liveMore:not([hidden]) {
     animation: glFadeUp 0.18s ease;
   }
@@ -1955,25 +1902,13 @@ html body .replies-dialog .rep-remove {
 @media (max-width: 700px) {
   /* DM Messages: tidy 4-column button grid; page navigation on its own row at the bottom. */
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-actions {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    padding: 8px !important;
-    height: auto !important;
     max-height: none !important;
-    overflow: visible !important;
     position: static !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-actions > button {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 46px !important;
-    padding: 0 4px !important;
-    font-size: 14px !important;
     white-space: nowrap !important;
     overflow: hidden;
     text-overflow: ellipsis;
-    grid-column: auto !important;
     flex: none !important;
   }
   html
@@ -1988,21 +1923,8 @@ html body .replies-dialog .rep-remove {
     font-size: 14px !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination {
-    grid-column: 1/-1 !important;
     order: 10;
     grid-template-columns: 1fr auto 1fr !important;
-    gap: 8px !important;
-    align-items: center !important;
-    width: 100% !important;
-  }
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination > button {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 100% !important;
-    min-height: 48px !important;
-    font-size: 15px !important;
-    padding: 0 6px !important;
   }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination > span {
     font-size: 13px !important;
@@ -2010,8 +1932,6 @@ html body .replies-dialog .rep-remove {
   }
   /* Donor tabs: all six fit on one row. */
   html body #donorsPage .donor-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     overflow: visible !important;
     gap: 4px !important;
   }
@@ -2057,10 +1977,6 @@ html body .replies-dialog .rep-remove {
   }
 }
 @media (max-width: 700px) {
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination {
-    display: flex !important;
-  }
-
   html body #donorsPage .donor-head {
     flex-wrap: wrap !important;
     row-gap: 8px !important;
@@ -2211,20 +2127,6 @@ html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination > b
 }
 html body #donorsPage[data-panel='messages'] #donorMessages [data-bank-nav='next'] {
   min-width: 130px !important;
-}
-@media (max-width: 700px) {
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-pagination > button {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-  }
-  html
-    body
-    #donorsPage[data-panel='messages']
-    #donorMessages
-    .bank-actions
-    > :is(.bank-base, .bank-test) {
-    grid-column: span 2 !important;
-  }
 }
 /* Live bar: one clean pill (no box inside a box), smaller; Auto glows green when ON. */
 html body #live {
@@ -2712,7 +2614,6 @@ html body #donorsPage .dp-show[hidden] {
   }
   html body #donorProgress > span {
     grid-column: 1/3 !important;
-    font-size: 12px !important;
   }
   html body #donorProgress > .dp-hide {
     grid-column: 3;
@@ -2723,22 +2624,17 @@ html body #donorsPage .dp-show[hidden] {
   }
 
   html body #donorProgress > button:not(.dp-hide) {
-    grid-row: 3;
     min-height: 38px !important;
     font-size: 13px !important;
   }
 }
 @media (max-width: 700px) {
   html body #donorProgress > .dp-facts {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 6px !important;
     overflow: visible !important;
     flex-wrap: wrap !important;
   }
 
   html body #donorProgress > button:not(.dp-hide) {
-    grid-column: auto !important;
     width: 100% !important;
     margin: 0 !important;
   }
@@ -2850,7 +2746,6 @@ html body #donorResumeStatus:not([hidden]) {
 }
 html body #donorResumeStatus > span {
   line-height: 1.35 !important;
-  padding-right: 40px;
 }
 html body #donorResumeStatus .donor-resume-actions {
   flex-wrap: nowrap !important;
@@ -2980,80 +2875,6 @@ html body:not(#_):not(#__) .group-send .gb-go {
   font-weight: 700;
   white-space: nowrap;
 }
-html body:not(#_):not(#__) .group-send #btnFreePick {
-  flex: none;
-  width: 44px;
-  min-height: 58px;
-  border: 0 !important;
-  border-radius: 14px;
-  background: #23252e !important;
-  box-shadow: none !important;
-  color: #fff !important;
-  font-size: 14px;
-}
-html body:not(#_):not(#__) .group-send #btnFreePick[aria-expanded='true'] {
-  background: #2f3340 !important;
-}
-html body:not(#_):not(#__) .group-send .group-drop {
-  position: static !important;
-  flex: 1 0 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px;
-  background: #14151c !important;
-  border: 1px solid #3a3c48 !important;
-  border-radius: 14px;
-  box-shadow: none !important;
-}
-html body:not(#_):not(#__) .group-send .group-drop[hidden] {
-  display: none;
-}
-html body:not(#_):not(#__) .group-send .group-drop button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0 !important;
-  border-radius: 10px;
-  background: none !important;
-  box-shadow: none !important;
-  color: var(--ink) !important;
-  font-size: 14px;
-  font-weight: 650;
-  text-align: left;
-}
-html body:not(#_):not(#__) .group-send .group-drop button:hover {
-  background: #ffffff10 !important;
-}
-
-html body:not(#_):not(#__) .group-send .grp-card .delay-row {
-  display: flex !important;
-  align-items: center;
-  gap: 6px !important;
-  padding: 0 !important;
-  flex-wrap: nowrap !important;
-}
-
-html body:not(#_):not(#__) .group-send .grp-card .delay-pill {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 2px !important;
-  border-radius: 18px !important;
-  border: 1px solid #33353f !important;
-  background: transparent !important;
-  color: #aeb3c2 !important;
-  font-size: 13px !important;
-  font-weight: 650 !important;
-  white-space: nowrap;
-  box-shadow: none !important;
-}
-html body:not(#_):not(#__) .group-send .grp-card .delay-pill:hover {
-  color: var(--ink) !important;
-  border-color: #6e7180 !important;
-}
 
 html body:not(#_):not(#__) .group-send #sendAll {
   display: flex !important;
@@ -3107,9 +2928,6 @@ html body:not(#_):not(#__) .group-send .gb-name {
 }
 html body:not(#_):not(#__) .group-send .test-row {
   align-items: center;
-}
-html body:not(#_):not(#__) .group-send .test-row :is(.tr-name, .tr-go) {
-  white-space: nowrap;
 }
 
 html body:not(#_):not(#__) .group-send .test-row .last-sent {
@@ -3201,9 +3019,6 @@ html body:not(#_):not(#__) .group-send #groupStatus.is-timer {
   color: var(--ink) !important;
 }
 /* Fewer buttons: one coloured Send per destination; timers fold behind a small ⏱ button. */
-html body:not(#_):not(#__) .group-send .grp-card .delay-row[hidden] {
-  display: none !important;
-}
 html body:not(#_):not(#__) .group-send .grp-card + .grp-card {
   padding-top: 0 !important;
   border-top: 0 !important;
@@ -3225,22 +3040,6 @@ html body:not(#_):not(#__) .group-send :is(.test-row .tr-go, .gb-go) {
 }
 html body:not(#_):not(#__) .group-send :is(.gb-name .last-sent, .test-row .last-sent) {
   color: #ffffffc7 !important;
-}
-html body:not(#_):not(#__) .group-send .gb-timer {
-  flex: none;
-  width: 52px;
-  min-height: 58px;
-  padding: 0;
-  border: 1px solid #ffffff17 !important;
-  border-radius: 14px;
-  background: #272a34 !important;
-  box-shadow: none !important;
-  color: var(--ink) !important;
-  font-size: 17px;
-  font-weight: 700;
-}
-html body:not(#_):not(#__) .group-send .gb-timer:hover {
-  background: #2e3240 !important;
 }
 
 /* Equal buttons: Test group, GiveLife, All freelance and All 6 share one width and height.
@@ -3299,32 +3098,6 @@ html body:not(#_):not(#__) .group-send .send-row .row-tools > button {
 }
 html body:not(#_):not(#__) .group-send .send-row .row-tools > button:hover,
 html body:not(#_):not(#__) .group-send .send-row .row-tools > button[aria-expanded='true'] {
-  background: #ffffff40 !important;
-}
-
-html body:not(#_):not(#__) .group-send .send-row > .group-drop {
-  flex: 1 0 100%;
-}
-
-html
-  body:not(#_):not(#__)
-  .group-send
-  .send-row:has(.gb-timer.is-pending)[data-tools='1']
-  .gb-name {
-  margin-right: 80px;
-}
-
-html body:not(#_):not(#__) .group-send .send-row .row-tools > #btnFreePick {
-  background: #ffffff26 !important;
-  border: 0 !important;
-  color: #fff !important;
-}
-html
-  body:not(#_):not(#__)
-  .group-send
-  .send-row
-  .row-tools
-  > #btnFreePick:is(:hover, [aria-expanded='true']) {
   background: #ffffff40 !important;
 }
 
@@ -3475,12 +3248,6 @@ html body:not(#_):not(#__) .group-send [data-progress='failed'] .gb-bar::after {
   }
   html body:not(#_):not(#__) #donorsPage #donorMessages .bank-preview .bank-line {
     font-size: inherit !important;
-    line-height: inherit !important;
-    min-height: 19px !important;
-  }
-  html body:not(#_):not(#__) #donorsPage #donorMessages .bank-preview .bank-line.blank {
-    min-height: 19px !important;
-    height: 19px !important;
   }
 }
 /* The folded "DMs sending" pill never floats over the Messages screen buttons. */
@@ -3563,36 +3330,14 @@ html body:not(#_):not(#__) .group-send .send-row .gb-name {
   overflow: visible;
   overflow-wrap: normal;
 }
-html body:not(#_):not(#__) .group-send .send-row .row-tools > .gb-timer.is-pending {
-  min-width: 72px;
-  width: auto !important;
-  white-space: nowrap;
-}
 html body:not(#_):not(#__) .group-send .grp-card .group-drop-wrap {
   flex: 0 0 auto;
-}
-html body:not(#_):not(#__) .group-send .grp-card .delay-pill {
-  min-height: 44px !important;
-}
-html body:not(#_):not(#__) .group-send .grp-card .delay-pill.is-pending {
-  flex: 0 0 76px !important;
-  min-width: 76px !important;
 }
 html body:not(#_):not(#__) .group-send #groupStatus {
   overflow-wrap: anywhere;
 }
 html body:not(#_):not(#__) .group-send #groupStatus:empty {
   display: none;
-}
-html body:not(#_):not(#__) .group-send .send-row > .group-drop {
-  grid-column: 1/-1;
-  min-width: 0;
-  box-sizing: border-box;
-}
-html body:not(#_):not(#__) .group-send .group-drop {
-  max-height: 300px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 /* One button colour across the message and donor screens (the app tint, flat: no gradient); only Back keeps its own colour. */
@@ -3730,7 +3475,6 @@ html body:not(#_):not(#__) .report-list .rp-n {
   background: linear-gradient(135deg, #2563eb, #7c3aed);
   color: #fff;
   font-weight: 800;
-  margin-bottom: 4px;
 }
 
 html body:not(#_):not(#__) .report-list .rp-v {
@@ -4299,7 +4043,6 @@ html body #donorsPage.donor-expanded::backdrop {
   }
   html body #messageFocus :is(#focusFormatted, #focusText) {
     width: calc(100% - 28px) !important;
-    max-width: 600px !important;
   }
 }
 /* Slim action buttons. */
@@ -5008,10 +4751,6 @@ html body #donorsPage .donor-table-wrap > #donorExpand {
     min-height: 40px;
     font-size: 11px;
   }
-  html body #donorsPage[data-panel='messages'] #donorMessages .bank-message.bank-detail {
-    min-height: 140px;
-    height: 32dvh;
-  }
   html body #donorsPage[data-panel='messages'] #donorMessages .bank-picker {
     max-height: 90px;
   }
@@ -5371,7 +5110,6 @@ html body #donorsPage[data-panel='messages'] .donor-bottom {
     font-size: 16px !important;
   }
   html body:not(#_) #donorsPage#donorsPage .donor-head > .donor-total {
-    display: inline-flex !important;
     flex: 0 1 auto !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -5425,7 +5163,6 @@ html body #donorsPage[data-panel='messages'] .donor-bottom {
 
   html body:not(#_) #donorsPage#donorsPage .donor-table-wrap {
     flex: 1 1 0 !important;
-    margin-top: 32px !important;
     padding: 0 !important;
     min-height: 0 !important;
   }
@@ -5535,9 +5272,6 @@ html body #donorsPage[data-panel='messages'] .donor-bottom {
   }
 }
 @media (max-width: 360px) {
-  html body:not(#_) #donorsPage#donorsPage .donor-head > .donor-total {
-    display: none !important;
-  }
   html body:not(#_) #donorsPage#donorsPage .donor-row {
     grid-template-columns: 44px minmax(0, 1fr) 44px 74px 44px !important;
     gap: 3px !important;
@@ -5654,7 +5388,6 @@ html body #donorsPage .donor-bottom > #donorResumeStatus:not([hidden]) {
     padding-block: 2px !important;
   }
   html body:not(#_) #donorsPage#donorsPage .donor-table-wrap {
-    margin-top: 0 !important;
     min-height: 80px !important;
   }
   html body:not(#_) #donorsPage#donorsPage .donor-table-wrap > #donorExpand {
@@ -5665,7 +5398,6 @@ html body #donorsPage .donor-bottom > #donorResumeStatus:not([hidden]) {
     bottom: 0;
     z-index: 20;
     background: var(--bg);
-    overflow-y: auto;
   }
 }
 
@@ -6830,12 +6562,6 @@ html body:not(#_) #donorBatchPicker #batchStart:disabled {
   opacity: 0.45;
 }
 @media (max-height: 700px) {
-  html body:not(#_) #donorBatchPicker {
-    padding: 10px 14px !important;
-  }
-  html body:not(#_) #donorBatchPicker form {
-    gap: 6px !important;
-  }
   html body:not(#_) #donorBatchPicker #batchCount {
     min-height: 40px !important;
   }
@@ -7279,7 +7005,6 @@ html body:not(#_):not(#__) #donorsPage#donorsPage .donor-head .donor-title #dono
   }
   html body:not(#_) #donorsPage#donorsPage[data-panel] .donor-row .donor-identity > .donor-name {
     font-size: 13.5px !important;
-    -webkit-line-clamp: 3 !important;
   }
 }
 @media (max-width: 700px) {
@@ -7352,31 +7077,6 @@ html body:not(#_):not(#__):not(#___) #messageFocus .focus-rail button {
   overflow-wrap: anywhere !important;
   line-height: 1.15 !important;
   padding: 4px 6px !important;
-}
-
-/* Neutralize bottom blur glows and colored box shadows on buttons and bottom nav items */
-:is(
-  button,
-  .send-row,
-  .grp-card,
-  .gb-card,
-  .group-send button,
-  .send-donors,
-  .send-important,
-  .ui2-gbtn,
-  .ui2-tab,
-  .nav-item,
-  .main-nav button,
-  .autosw,
-  #live,
-  .prim,
-  .main,
-  .primary,
-  .go,
-  #batchStart
-) {
-  box-shadow: none !important;
-  filter: none !important;
 }
 
 /* Follow-up, PDF and Video checkboxes are one row: each item is its own label (the group is the absolute/static box). */

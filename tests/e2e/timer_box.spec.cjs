@@ -46,6 +46,8 @@ for (const [w, h] of [
       headers,
       data: { group: 'free', delay_minutes: 60, message: 'Please help today. 03097458815' },
     });
+    // the widest clock, whatever the time of the day is while this runs
+    await page.addInitScript(() => (Date.prototype.toLocaleTimeString = () => '10:58 PM'));
     await open(page, w, h);
     const look = async (name) => {
       await page.waitForTimeout(300);

@@ -110,3 +110,22 @@ test('the same request id sent twice by the server route messages the person onc
   expect([a.code, b.code].filter((c) => c === 'SUCCESS').length).toBeGreaterThanOrEqual(1);
   expect((await dmSends()).length).toBe(before + 1);
 });
+
+test('a group send that nobody can confirm says so on its button', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  let asked = 0;
+  await page.route('**/send-status/**', (route) =>
+    ++asked === 1
+      ? route.fulfill({ json: { done: false, keys: ['main'], results: [], total: 1 } })
+      : route.fulfill({ status: 500, json: { error: 'no answer' } }),
+  );
+  await page.goto('/new');
+  await expect(page.locator('#groupPreview')).not.toHaveText('');
+  await page.evaluate(() => watchGroupJob('job-1', ''));
+  expect(errors).toEqual([]);
+  expect(asked).toBe(4); // the status is read again, the send never
+  await expect(page.locator('.gb-progress').first()).toHaveText('✗ Not confirmed');
+});

@@ -1,7 +1,7 @@
 """Persistent draft task and server-issued next actions; never model-issued sends."""
 
 from persist import atomic_write
-import hashlib, json, re, threading, time, uuid
+import functools, hashlib, json, re, threading, time, uuid
 from state_shapes import mapping
 import manual_commands
 
@@ -117,6 +117,7 @@ def update_amount(text, old, left):
 _GIFT = r"(?:2[ ,]?000|1[ ,]?500|1[ ,]?000)"
 
 
+@functools.lru_cache(maxsize=512)  # a screen asks this for the same saved texts a hundred times
 def refresh_donor_counts(text, left):
     """Refresh giving options while preserving the selected gift and message formatting. A comma after the gift
     ("Rs. 2,000, or") and bold / italic marks around the count or the gift do not stop it."""

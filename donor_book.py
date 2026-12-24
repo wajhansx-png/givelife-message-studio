@@ -67,6 +67,25 @@ def parse_contact(text, name=""):
     return label or "Donor", phone
 
 
+def new_record(name, phone, source, now):
+    return {
+        "id": uuid.uuid4().hex,
+        "name": name,
+        "phone": phone,
+        "important": False,
+        "donated": False,
+        "amount": 0,
+        "normal_amount": 0,
+        "notes": "",
+        "source": source,
+        "created_at": now,
+        "updated_at": now,
+        "deleted": False,
+        "last_sent_at": None,
+        "delivery": "Not contacted",
+    }
+
+
 class DonorBook:
     KEY = "donor_book"
     FILE = "donor-book.json"
@@ -489,22 +508,7 @@ class DonorBook:
                     "reply": "This donor is already in your list.",
                 }
             now = time.time()
-            r = {
-                "id": uuid.uuid4().hex,
-                "name": name,
-                "phone": phone,
-                "important": False,
-                "donated": False,
-                "amount": 0,
-                "normal_amount": 0,
-                "notes": "",
-                "source": source,
-                "created_at": now,
-                "updated_at": now,
-                "deleted": False,
-                "last_sent_at": None,
-                "delivery": "Not contacted",
-            }
+            r = new_record(name, phone, source, now)
             if volunteer:
                 r["volunteer"] = True
             data["records"].append(r)
@@ -1013,24 +1017,7 @@ class DonorBook:
                 if phone in known:
                     continue
                 known.add(phone)
-                data["records"].append(
-                    {
-                        "id": uuid.uuid4().hex,
-                        "name": name,
-                        "phone": phone,
-                        "important": False,
-                        "donated": False,
-                        "amount": 0,
-                        "normal_amount": 0,
-                        "notes": "",
-                        "source": source,
-                        "created_at": now,
-                        "updated_at": now,
-                        "deleted": False,
-                        "last_sent_at": None,
-                        "delivery": "Not contacted",
-                    }
-                )
+                data["records"].append(new_record(name, phone, source, now))
                 added += 1
             self._save(data)
         return {
@@ -1150,7 +1137,9 @@ class DonorBook:
 def dm_text_key(text):
     import hashlib
 
-    return hashlib.sha1(" ".join(str(text).split()).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(
+        " ".join(str(text).split()).encode("utf-8"), usedforsecurity=False
+    ).hexdigest()[:16]
 
 
 def send_request(text):

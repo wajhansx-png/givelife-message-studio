@@ -26,7 +26,7 @@ class TestSendExtras(unittest.TestCase):
     def run_test_button(self, options=None, poster_ok=True):
         group_extras.add(app.STORE, "pdf", url(PDF, "application/pdf"), "r.pdf")
         group_extras.add(app.STORE, "video", url(MP4, "video/mp4"), "v.mp4")
-        group_extras.set_text_on(app.STORE, "poster")
+        group_extras.set_setup(app.STORE, "group", "text_on", "poster")
         files = []
         first = []
 
@@ -108,7 +108,7 @@ class TestDmFiles(unittest.TestCase):
     def run_dm_test(self, **ticks):
         group_extras.add(app.STORE, "pdf", url(PDF, "application/pdf"), "r.pdf")
         group_extras.add(app.STORE, "video", url(MP4, "video/mp4"), "v.mp4")
-        group_extras.set_text_on(app.STORE, "poster")
+        group_extras.set_setup(app.STORE, "group", "text_on", "poster")
         for kind, on in ticks.items():
             group_extras.set_setup(app.STORE, "dm", kind, on)
         order = []

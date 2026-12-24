@@ -1,7 +1,11 @@
 """Response hardening and redacted runtime diagnostics; never logs request bodies or secrets."""
 
+import base64
+import functools
+import hashlib
 import json
 import logging
+import re
 import threading
 import traceback
 import uuid
@@ -12,7 +16,29 @@ _lock = threading.Lock()
 _last = None
 
 
-def security_headers(origins=(), https=False):
+READER = (
+    "https://cdn.jsdelivr.net"  # the payment-screenshot reader (money-proof.js) comes from here
+)
+_INLINE = re.compile(rb"<script>(.*?)</script>", re.S)
+
+
+@functools.lru_cache(maxsize=16)
+def page_policy(page):
+    """What a page may load and run. Only our own files, its own small start-up scripts (by fingerprint) and the
+    screenshot reader: a script that slipped into a name or a message has no way to run or to send anything out."""
+    own = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(code).digest()).decode() + "'"
+        for code in _INLINE.findall(page)
+    )
+    return (
+        f"default-src 'self'; script-src 'self' 'wasm-unsafe-eval' {READER} {own}; worker-src 'self' blob:; "
+        f"connect-src 'self' data: blob: {READER}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    )
+
+
+def security_headers(origins=(), https=False, page=b""):
+    """The safety headers of every answer. `page`: the HTML that is sent, for its own policy."""
     trusted = []
     for origin in origins:
         p = urlsplit(origin)
@@ -27,7 +53,9 @@ def security_headers(origins=(), https=False):
         ):
             trusted.append(p.scheme + "://" + p.netloc)
     headers = {
-        "Content-Security-Policy": "frame-ancestors 'self'" + "".join(" " + o for o in trusted),
+        "Content-Security-Policy": (page_policy(page) if page else "")
+        + "frame-ancestors 'self'"
+        + "".join(" " + o for o in trusted),
         "Referrer-Policy": "no-referrer",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     }

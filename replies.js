@@ -114,7 +114,6 @@
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', place);
   else place();
-  window.AutoReplies = { open };
 })();
 
 /* Report: four numbered facts about what is happening right now, one short line each. */

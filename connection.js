@@ -84,7 +84,9 @@
             throw Error(
               r.status === 401
                 ? 'That key was not accepted. Check it and try again.'
-                : 'Cloud service is unavailable. Please try again shortly.',
+                : r.status === 429
+                  ? 'Too many wrong keys. Wait 10 minutes, then try again.'
+                  : 'Cloud service is unavailable. Please try again shortly.',
             );
           key = input.value.trim();
           localStorage.setItem('givelife-cloud-key', key);
@@ -343,6 +345,35 @@
       r = await request(url, options);
     }
     return r;
+  };
+  /* Ask the app for data (or change something, with a body) and get its answer, or an Error in plain words. */
+  window.GLAsk = async (path, body, { wait = 60000, late } = {}) => {
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), wait);
+    try {
+      const r = await fetch(path, {
+        ...(body == null
+          ? {}
+          : {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
+        signal: controller.signal,
+      });
+      // while the app is being updated a web page answers, not data
+      const d = await r.json().catch(() => {
+        throw Error('The app is restarting after an update. Wait a minute, then tap again.');
+      });
+      if (!r.ok) throw Error(d.error || 'The request could not complete.');
+      return d;
+    } catch (e) {
+      if (e.name === 'AbortError')
+        throw Error(late || 'No answer. Check your connection and try again.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
   };
   if (key) checkStatus();
 })();

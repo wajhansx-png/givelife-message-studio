@@ -202,7 +202,7 @@ class Sending(unittest.TestCase):
             self.addCleanup(p.stop)
         import group_extras
 
-        group_extras.set_text_on(app.STORE, "poster")
+        group_extras.set_setup(app.STORE, "group", "text_on", "poster")
 
     def test_the_proof_goes_just_before_the_post_once(self):
         a = mp.add(app.STORE, jpg(1), 5000)

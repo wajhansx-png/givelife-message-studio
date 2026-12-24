@@ -3,8 +3,7 @@
 import datetime as dt
 import hashlib, json, re, threading, time, uuid
 import manual_commands
-
-PKT = dt.timezone(dt.timedelta(hours=5))
+from team_rules import PKT
 
 
 def requested(text):
@@ -31,6 +30,19 @@ def due_time(text, now=None, anchor=False):
     now = time.time() if now is None else now
     low = re.sub(r'"[^"\n]*"|“[^”\n]*”', " ", str(text)).casefold()
     current = dt.datetime.fromtimestamp(now, PKT)
+
+    def clock_at(hour, minute):
+        when = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if anchor:
+            return when.timestamp()
+        if re.search(r"\b(?:tomorrow|kal)\b", low):
+            when += dt.timedelta(days=1)
+        elif when.timestamp() <= now and not re.search(r"\b(?:today|aaj)\b", low):
+            when += dt.timedelta(days=1)
+        if when.timestamp() <= now:
+            raise ValueError("That time has passed. Choose a future time.")
+        return when.timestamp()
+
     relative = re.search(
         r"\b(?:in|after)\s+(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|mnts?|hours?|hrs?)\b",
         low,
@@ -84,16 +96,7 @@ def due_time(text, now=None, anchor=False):
             raise ValueError(
                 "Is that 9 baje subah (morning) or shaam/raat (evening/night)? Nothing was changed."
             )
-        when = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
-        if anchor:
-            return when.timestamp()
-        if re.search(r"\b(?:tomorrow|kal)\b", low):
-            when += dt.timedelta(days=1)
-        elif when.timestamp() <= now and not re.search(r"\b(?:today|aaj)\b", low):
-            when += dt.timedelta(days=1)
-        if when.timestamp() <= now:
-            raise ValueError("That time has passed. Choose a future time.")
-        return when.timestamp()
+        return clock_at(hour, minute)
     found = [m for m in re.finditer(CLOCK, low)]
     normal = {(int(m[1] or m[4]), int(m[2] or m[5] or 0), m[3]) for m in found}
     if not normal:
@@ -105,17 +108,7 @@ def due_time(text, now=None, anchor=False):
         raise ValueError("That clock time is invalid. Use 9pm or 21:00 (PKT).")
     if ampm:
         hour = hour % 12 + (12 if ampm == "pm" else 0)
-
-    when = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if anchor:
-        return when.timestamp()
-    if re.search(r"\b(?:tomorrow|kal)\b", low):
-        when += dt.timedelta(days=1)
-    elif when.timestamp() <= now and not re.search(r"\b(?:today|aaj)\b", low):
-        when += dt.timedelta(days=1)
-    if when.timestamp() <= now:
-        raise ValueError("That time has passed. Choose a future time.")
-    return when.timestamp()
+    return clock_at(hour, minute)
 
 
 ORDINALS = {
@@ -328,6 +321,9 @@ def parse(text, now=None):
     }
 
 
+MAX_TASKS = 100  # waiting at the same time
+
+
 class Scheduler:
     def __init__(
         self, path, store, dispatch, receipt, ready, cancel_job=lambda ident: None, clock=time.time
@@ -516,7 +512,10 @@ class Scheduler:
                     "You already have this exact task, so I did not add a second copy: "
                     + self.describe(twin)
                 )
-            if sum(x["state"] in ("pending", "running", "dispatching") for x in self.tasks) >= 100:
+            if (
+                sum(x["state"] in ("pending", "running", "dispatching") for x in self.tasks)
+                >= MAX_TASKS
+            ):
                 raise ValueError("You have 100 active schedules. Cancel one first.")
             task = {
                 **plan,

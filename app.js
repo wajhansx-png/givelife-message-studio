@@ -109,7 +109,11 @@ const Nav = {
       steps = (st.i || 0) - (st.root ?? st.i ?? 0);
     if (Nav.path() || steps < 1) return;
     if (Nav.pending) return void (Nav.pending.next = Nav.home);
-    const pending = { target: '', next: null };
+    Nav.goBack(steps, '');
+  },
+  // Steps back in the browser's history; what comes next waits until the browser is there (at most a second).
+  goBack(steps, target) {
+    const pending = { target, next: null };
     const finish = () => {
       if (Nav.pending !== pending) return;
       clearTimeout(pending.timer);
@@ -943,7 +947,7 @@ function readPreview(k) {
       d.classList.contains('blank') && !d.textContent.trim() ? '' : ser(d).replace(/\n$/, ''),
     )
     .join('\n')
-    .replace(/ /g, ' ');
+    .replace(/\u00a0/g, ' ');
 }
 function setEditing(on, x, y) {
   if (on && !draftsReady) {
@@ -1369,10 +1373,10 @@ async function watchGroupJob(id, caption) {
   watchingJobs.add(id);
   displayJob = id;
   busy(true);
+  let btn = null;
   try {
     let done = false,
-      failures = 0,
-      btn = null;
+      failures = 0;
     const clock = {},
       until = Date.now() + 12 * 60 * 1000;
     while (!done && Date.now() < until) {
@@ -1998,22 +2002,17 @@ function paintGroupTimes(data) {
       .filter(
         (t) => typeof t === 'number' && Number.isFinite(t) && t > 0 && t <= Date.now() / 1000 + 60,
       );
-    /* the Today panel shows today only (Pakistan time): an older send is "Not sent today" */
-    const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
-    const todayOnly = el.closest?.('#ui2Today'),
-      latest = valid.length ? Math.max(...valid) : 0;
-    const inBox = el.closest?.('#tmSheet');
+    const latest = valid.length ? Math.max(...valid) : 0,
+      inBox = el.closest?.('#tmSheet');
     el.textContent = !groupSentTimes
       ? 'Checking…'
       : inBox && latest
         ? keys.length > 1
           ? 'Last ' + sentAge(latest)
           : sentAge(latest)
-        : todayOnly && latest && day(latest) !== day(Date.now() / 1000)
-          ? 'Not sent today'
-          : !valid.length
-            ? 'Not sent yet'
-            : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(Math.max(...valid));
+        : !valid.length
+          ? 'Not sent yet'
+          : (keys.length > 1 ? 'Latest: ' : 'Sent ') + sentAge(latest);
     el.title =
       keys.length > 1
         ? keys
@@ -2554,7 +2553,6 @@ if ($('runChatEval'))
   };
 
 /* ---- autopilot ---- */
-let aiAvailable = false;
 function paintAuto(on) {
   autoKnown = true;
   autoOn = !!on;
@@ -2799,7 +2797,6 @@ async function pollAuto() {
       paintTimers(d.status?.group_timers || {});
     }
     pollError = '';
-    aiAvailable = !!d.ai;
     liveSnapshot = d.status || null;
     paintAuto(d.on);
     paintFreeAuto(d.summary);
@@ -3405,7 +3402,6 @@ addEventListener(
   true,
 );
 addEventListener('hashchange', (e) => picking() && e.stopImmediatePropagation(), true);
-window.GLPicking = picking;
 /* The phone's Back closes the sheet on top, one step at a time (owner, 2026-12-16: "getting back from a page should be
    easy, not multiple steps"). Pages with their own address (Settings, Chat, Donors, Case, Notes, the Donors forms) are
    handled by renderNav. Every other full sheet (Report, Reply, New case, Pictures, Prepare case, the More list, the
@@ -3458,18 +3454,7 @@ const Sheets = (() => {
   function drop(token) {
     if (leaving || window.history.state?.dead !== token) return;
     if (Nav.pending) return void setTimeout(() => drop(token), 60);
-    const pending = { target: Nav.path(), next: null };
-    const finish = () => {
-      if (Nav.pending !== pending) return;
-      clearTimeout(pending.timer);
-      removeEventListener('popstate', finish);
-      Nav.pending = null;
-      pending.next?.();
-    };
-    Nav.pending = pending;
-    addEventListener('popstate', finish);
-    pending.timer = setTimeout(finish, 1000);
-    window.history.back();
+    Nav.goBack(1, Nav.path());
   }
   new MutationObserver((list) => {
     for (const m of list) if (guarded(m.target) && m.target.open) push(m.target);

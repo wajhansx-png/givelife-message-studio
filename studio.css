@@ -163,7 +163,6 @@ h3 {
 }
 
 .live {
-  border-width: 1px 1px 1px 5px;
   padding: 10px 12px 10px 16px;
 }
 .livebar small {
@@ -252,9 +251,6 @@ h3 {
   border: 1px solid var(--line2);
   font-size: 12px;
   min-height: 40px;
-}
-.msgcard .tools {
-  margin-bottom: 8px;
 }
 .ctx {
   font-size: 12px;
@@ -496,11 +492,7 @@ body .connect-dialog h2 {
   }
 
   .donor-shell {
-    max-width: 1180px;
     padding: 16px 20px 12px;
-  }
-  .donor-toolbar {
-    gap: 12px;
   }
   .donor-row,
   .donor-columns {
@@ -510,9 +502,6 @@ body .connect-dialog h2 {
   .donor-table {
     scroll-padding-block: 32px 16px;
   }
-  .donor-search {
-    max-width: 360px;
-  }
 }
 @media (max-width: 1100px) and (min-width: 900px) {
   .brand .bname {
@@ -521,13 +510,9 @@ body .connect-dialog h2 {
   .app {
     padding-inline: 16px;
   }
-  .action-rail {
-    padding: 14px;
-  }
   body .layout,
   body.nomsg .layout {
     grid-template-columns: minmax(0, 1fr) 268px;
-    gap: 12px;
   }
 }
 @media (max-width: 899px) {
@@ -552,14 +537,11 @@ body .connect-dialog h2 {
 
   .brandbar .connect-badge {
     flex: 0 0 40px;
-    font-size: 0 !important;
   }
   .live {
-    gap: 8px;
     border-left-width: 4px;
   }
   .livebar {
-    min-height: 48px;
     gap: 8px;
   }
   .livebar strong {
@@ -589,7 +571,6 @@ body .connect-dialog h2 {
   }
 
   .last-sent {
-    font-size: 10px;
     line-height: 1.35;
   }
   .chat-open {
@@ -611,12 +592,8 @@ body .connect-dialog h2 {
     margin: 0 8px 8px;
   }
   .msgcard .tools {
-    margin: 0;
     border: 0;
     min-height: 48px;
-  }
-  .hist {
-    background: var(--bg);
   }
   .hist header {
     background: var(--surface);
@@ -628,10 +605,8 @@ body .connect-dialog h2 {
     font-size: 15px;
   }
   .hist .e.bot {
-    max-width: 100%;
     background: var(--surface);
     border-color: var(--line);
-    line-height: 1.55;
   }
   .hist .e.you {
     max-width: 90%;
@@ -663,42 +638,14 @@ body .connect-dialog h2 {
   .donor-row .donor-dm {
     min-width: 44px;
   }
-  .donor-gap#donorPace {
-    min-height: 48px;
-    font-size: 11px;
-  }
-  .donor-progress {
-    min-height: 36px;
-    font-size: 11px;
-    padding: 7px 8px;
-  }
   .donor-progress button {
     min-height: 40px;
-  }
-  .bank-preview {
-    font-size: 13px;
-  }
-
-  .set .row .t small {
-    font-size: 12px;
   }
   .set .body {
     padding-inline: 16px;
   }
 }
 @media (max-width: 360px) {
-  .brandbar .gear {
-    width: 36px;
-    flex-basis: 36px;
-  }
-  .brandbar .connect-badge {
-    width: 36px;
-    min-width: 36px;
-    flex-basis: 36px;
-  }
-  .donor-row {
-    column-gap: 2px;
-  }
   .donor-add {
     padding-inline: 8px;
   }
@@ -707,17 +654,6 @@ body .connect-dialog h2 {
   }
 }
 @media (max-height: 650px) and (max-width: 899px) {
-  .app {
-    gap: 6px;
-    padding-top: 5px;
-  }
-  .live {
-    min-height: 60px;
-    padding-block: 4px;
-  }
-  .nomsg .action-rail {
-    padding: 10px;
-  }
   .nomsg .prim button,
   .chips button {
     min-height: 44px;
@@ -904,10 +840,6 @@ body .connect-dialog h2 {
   .send-title {
     padding-bottom: 2px;
   }
-  .live {
-    min-height: 62px;
-    padding-block: 6px;
-  }
   .brandbar {
     min-height: 44px;
   }
@@ -918,7 +850,6 @@ body .connect-dialog h2 {
   .msgcard .tools {
     min-height: 46px;
     padding: 5px 12px;
-    margin-bottom: 4px;
   }
   .chat {
     padding: 10px 14px;
@@ -933,9 +864,6 @@ body .connect-dialog h2 {
   }
   .foot {
     min-height: 18px;
-  }
-  .livebar strong {
-    font-size: 16px;
   }
 }
 @media (max-width: 899px) {
@@ -964,7 +892,6 @@ body .connect-dialog h2 {
   }
   .msgcard .tools {
     padding: 4px 6px;
-    gap: 4px;
   }
   .msgcard .ctx span {
     display: none;
@@ -1128,7 +1055,6 @@ button {
   font-weight: 600;
 }
 .live {
-  border-color: var(--line);
   border-left-color: var(--faint);
   min-height: 52px;
   gap: 8px;
@@ -1149,7 +1075,6 @@ button {
 }
 .live .autosw {
   min-width: 78px;
-  border-color: var(--line2);
 }
 .pulse {
   animation: none !important;
@@ -1361,9 +1286,6 @@ dialog header {
   gap: 8px;
   padding-top: 12px;
 }
-.donor-head {
-  padding-bottom: 10px;
-}
 .donor-total {
   font-variant-numeric: tabular-nums;
 }
@@ -1386,9 +1308,6 @@ dialog header {
 .donor-bottom {
   border-top: 1px solid var(--line);
   padding-top: 8px;
-}
-.send-important {
-  border-color: var(--g);
 }
 .bank-message {
   background: var(--surface);
@@ -1505,10 +1424,6 @@ dialog header {
     padding: 20px max(20px, calc((100% - var(--reading-width)) / 2));
   }
   .talk .log .e.bot {
-    background: var(--surface);
-    border-radius: 14px;
-  }
-  .talk .log .e.bot {
     width: fit-content;
   }
   .talk .log .e.you {
@@ -1601,16 +1516,8 @@ dialog header {
   .donor-shell {
     padding-inline: 8px;
   }
-  .donor-add {
-    min-height: 44px;
-    font-size: 12px;
-  }
   .donor-search {
     font-size: 16px;
-    min-height: 44px;
-  }
-  .donor-tabs {
-    gap: 4px;
   }
   .donor-row {
     grid-template-columns: 24px minmax(48px, 1fr) 44px 82px 44px 32px;
@@ -1701,25 +1608,8 @@ dialog header {
   .donor-total {
     padding-inline: 5px;
   }
-  .donor-count {
-    font-size: 11px;
-    margin-left: 2px;
-  }
-  .donor-tabs button {
-    font-size: 10px;
-  }
-  .donor-name {
-    font-size: 11px;
-  }
 }
 @media (max-height: 550px) and (max-width: 899px) {
-  .hist .composer {
-    margin-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-  .hist .next-actions {
-    max-height: 48px;
-    padding-bottom: 4px;
-  }
   .hist .log {
     padding-block: 10px;
   }
@@ -1732,7 +1622,6 @@ dialog header {
   .donor-star,
   .donor-more summary {
     height: 44px;
-    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1744,8 +1633,6 @@ dialog header {
 @media (min-width: 900px) and (max-height: 800px) {
   .action-rail {
     padding-block: 10px;
-    gap: 0;
-    justify-content: safe center;
   }
   .group-send {
     gap: 0;
@@ -1756,34 +1643,6 @@ dialog header {
   .prim {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
-  }
-  .action-rail .prim button {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    padding: 8px 4px;
-    gap: 4px;
-  }
-
-  .chips {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .chips button {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    padding: 6px 4px;
-    gap: 4px;
-  }
-  .chips .all {
-    grid-column: 1/-1;
-    min-height: 46px;
-    margin-top: 0;
-  }
-  .group-label {
-    max-width: 100%;
   }
 }
 @media (min-width: 900px) and (max-height: 650px) {
@@ -1840,22 +1699,12 @@ dialog header {
     flex-wrap: nowrap;
   }
   .donor-head h1 {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    white-space: nowrap;
-    flex: 1;
     min-width: 0;
   }
   .donor-count {
-    font-size: 11px;
     margin: 0;
   }
   .donor-head .donor-total {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    line-height: 1.2;
     flex: none;
   }
   .donor-total small {
@@ -1911,10 +1760,6 @@ dialog header {
   .donor-page[data-panel='messages'] .donor-notice:empty {
     display: none;
   }
-  .bank-heading {
-    padding-block: 2px 6px;
-    min-height: 48px;
-  }
   .bank-detail header {
     min-height: 44px;
     padding: 4px 10px;
@@ -1941,7 +1786,6 @@ dialog header {
   }
   .bank-heading {
     padding: 0 0 6px;
-    gap: 6px;
   }
 
   .bank-current {
@@ -1956,17 +1800,8 @@ dialog header {
   }
 }
 @media (max-width: 360px) {
-  .donor-head {
-    gap: 4px;
-  }
   .donor-head .donor-total {
     padding-inline: 5px;
-  }
-  .donor-total strong {
-    font-size: 12px;
-  }
-  .donor-total small {
-    font-size: 8px;
   }
   .donor-head .donor-add {
     padding-inline: 8px;
@@ -2382,12 +2217,6 @@ textarea {
     border-color: transparent;
   }
 }
-@media (min-width: 900px) and (max-height: 800px) {
-  .chips button {
-    background: var(--surface2);
-    border-color: var(--line);
-  }
-}
 /* A send in progress shows a moving light instead of a frozen button. */
 button[aria-busy='true'] {
   position: relative;
@@ -2571,11 +2400,6 @@ dialog header {
 .donor-row {
   border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
 }
-@media (pointer: fine) {
-  .donor-row:hover {
-    background: color-mix(in srgb, var(--g) 5%, var(--surface));
-  }
-}
 .donor-star {
   transition:
     color var(--mid) var(--ease),
@@ -2583,9 +2407,6 @@ dialog header {
 }
 .donor-star[aria-pressed='true'] {
   text-shadow: 0 0 12px color-mix(in srgb, var(--important) 45%, transparent);
-}
-.donor-tabs button {
-  border-color: var(--line);
 }
 .donor-tabs [aria-selected='true'] {
   border-color: var(--g) !important;
@@ -3163,17 +2984,11 @@ dialog:not([open])::backdrop {
     flex-basis: 32%;
     font-size: 13px;
   }
-  .donor-head h1 {
-    font-size: 16px;
-  }
   .donor-msgs {
     padding: 0 9px;
   }
   .donor-add {
     padding: 0 10px;
-  }
-  .donor-count {
-    display: none;
   }
   .donor-bottom .donor-back-bottom {
     padding: 0 10px;
@@ -3237,7 +3052,6 @@ dialog:not([open])::backdrop {
   .donor-tabs button {
     flex-direction: row;
     gap: 5px;
-    min-height: 44px;
     padding: 4px 2px;
     font-size: 12px;
   }
@@ -3293,9 +3107,6 @@ dialog:not([open])::backdrop {
   break-inside: avoid;
 }
 @media (min-width: 900px) {
-  .talk .log {
-    justify-content: center;
-  }
   .talk .log .e.you {
     align-self: center;
     max-width: min(100%, 860px);
@@ -3331,25 +3142,8 @@ dialog:not([open])::backdrop {
   .group-label {
     line-height: 1.3;
   }
-  .last-sent {
-    opacity: 0.95;
-  }
 }
 @media (min-width: 900px) and (max-height: 800px) {
-  .action-rail .prim button {
-    min-height: 58px;
-    font-size: 14px;
-  }
-  .chips button {
-    min-height: 58px;
-    font-size: 14px;
-  }
-  .group-label {
-    font-size: 14px;
-  }
-  .last-sent {
-    font-size: 12px;
-  }
   .send-title h2 {
     font-size: 15px;
   }
@@ -3508,13 +3302,6 @@ body::after {
   animation-duration: 2.4s;
 }
 /* The main send button breathes. */
-@media (pointer: fine) {
-  .prim .main {
-    animation:
-      wake 0.6s var(--ease-out) 0.3s both,
-      glow 4.5s ease-in-out 1.2s infinite;
-  }
-}
 @keyframes glow {
   0%,
   100% {
@@ -3585,7 +3372,6 @@ body::after {
   }
   .chips button {
     background: var(--surface2);
-    border: 1px solid var(--line);
   }
   .chips .all {
     grid-column: 1/-1;
@@ -3598,7 +3384,6 @@ body::after {
     font-weight: 650;
   }
   .last-sent {
-    font-size: 12.5px;
     white-space: normal;
     text-align: center;
   }
@@ -3609,14 +3394,8 @@ body::after {
     min-height: 62px;
     font-size: 15px;
   }
-  .action-rail .prim .main {
-    min-height: 68px;
-  }
   .group-label {
     font-size: 15px;
-  }
-  .last-sent {
-    font-size: 12px;
   }
   .chips .all {
     min-height: 54px;
@@ -3639,10 +3418,6 @@ body::after {
   }
 }
 @media (min-width: 900px) and (max-height: 650px) {
-  .action-rail {
-    padding: 8px 14px;
-    gap: 6px;
-  }
   .action-rail .prim,
   .chips {
     gap: 6px;
@@ -3660,9 +3435,6 @@ body::after {
   }
   .send-title h2 {
     font-size: 13px;
-  }
-  .last-sent {
-    font-size: 11px;
   }
 }
 /* Bigger answer box: no feedback row, tighter chrome, more height for the reply. */
@@ -3885,9 +3657,6 @@ body::after {
   .hist .composer .clip {
     width: 34px;
     height: 44px;
-  }
-  .hist .log {
-    padding-bottom: 8px;
   }
 }
 /* Less scrolling: tighter rhythm inside long answers, everywhere. */
@@ -4143,9 +3912,6 @@ body::after {
   }
   .e.enter {
     animation: fade-up 160ms ease-out;
-  }
-  dialog[open]::backdrop {
-    animation: fade-in 140ms ease-out;
   }
 }
 /* DM in bulk: step 1 shows the numbered list, step 2 the gap and every send time. */
@@ -4495,9 +4261,6 @@ body::after {
     padding-top: 10px;
     gap: 8px;
   }
-  .donor-row {
-    contain-intrinsic-size: auto 56px;
-  }
   .chips {
     gap: 10px;
   }
@@ -4675,13 +4438,6 @@ summary:active,
   transform: scale(0.97);
   transition-duration: 0.05s;
 }
-button,
-summary,
-input,
-select,
-textarea {
-  transition-duration: 0.12s;
-}
 dialog[open] {
   animation-duration: 0.16s;
 }
@@ -4788,7 +4544,6 @@ textarea:focus-visible,
   .donor-row {
     height: 40px;
     min-height: 40px;
-    contain-intrinsic-size: auto 40px;
   }
   .donor-columns {
     height: 28px;
@@ -4816,23 +4571,6 @@ textarea:focus-visible,
   .donor-progress {
     min-height: 30px;
     padding: 3px 10px;
-  }
-}
-@media (max-width: 899px) and (min-height: 780px) {
-  .donor-row {
-    height: 52px;
-    min-height: 52px;
-  }
-  .donor-row .donor-dm,
-  .donor-row .donor-status,
-  .donor-row .donor-amount {
-    height: 42px;
-    min-height: 42px;
-  }
-  .donor-star,
-  .donor-more summary {
-    height: 42px;
-    min-height: 42px;
   }
 }
 .donor-page .donor-tabs button[aria-selected='true'] {
@@ -5099,7 +4837,6 @@ small,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
   }
 }
 @media (max-width: 899px) {
@@ -5129,9 +4866,6 @@ small,
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
-    padding: 8px 12px;
-    min-height: 60px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -5142,7 +4876,6 @@ small,
     flex: 1;
   }
   html body .brandbar .brand {
-    margin-right: 10px;
     padding-right: 14px;
     border-right: 1px solid var(--line);
   }
@@ -5153,17 +4886,11 @@ small,
     border: 1px solid var(--line);
   }
   html body .brandbar .seg button {
-    min-height: 34px;
-    padding: 0 16px;
     border: 0 !important;
     border-radius: 9px;
     background: transparent;
     color: var(--mut);
     font-weight: 650;
-  }
-  html body .brandbar .seg button[aria-pressed='true'] {
-    background: var(--g);
-    color: var(--on-accent);
   }
   html body .brandbar .desktop-preview,
   html body .brandbar .leftchip,
@@ -5178,8 +4905,6 @@ small,
   }
   html body .brandbar .connect-badge {
     width: 40px;
-    padding: 0;
-    justify-content: center;
   }
   html body .brandbar .donor-launch {
     margin-left: 0;
@@ -5390,7 +5115,6 @@ dialog::backdrop {
 }
 /* Tabs: muted list, active trigger = bg-background + border (light shadow-sm) */
 .donor-page .donor-tabs {
-  border-color: transparent !important;
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
@@ -5521,9 +5245,6 @@ html body .brandbar .seg button[aria-pressed='true'] {
     var(--lift),
     0 10px 20px -10px #00000066 !important;
 }
-:root:not([data-theme='dark']) .e.bot {
-  background-image: none !important;
-}
 .donor-page .donor-tabs button[aria-selected='true'],
 .seg button[aria-pressed='true'] {
   box-shadow: var(--lift-hi) !important;
@@ -5643,7 +5364,6 @@ button.autosw,
   border-radius: 999px !important;
 }
 .donor-launch {
-  border-color: transparent !important;
   border-radius: 14px !important;
   box-shadow: var(--lift) !important;
   background: var(--fill) !important;
@@ -5749,7 +5469,6 @@ button.livebar,
     top: 6px;
     right: 8px;
     z-index: 1;
-    min-height: 0;
     margin: 0;
     padding: 0;
   }
@@ -5880,7 +5599,6 @@ button.livebar,
 .e.bot {
   border-color: transparent !important;
   border-radius: 20px !important;
-  background-image: none !important;
 }
 /* Controls: flat fills, no gradients, no glow */
 button,
@@ -6440,14 +6158,9 @@ html body .live .autosw .knob {
   flex: none;
 }
 @media (max-width: 430px) {
-  html body .donor-page .donor-tabs {
-    gap: 4px;
-  }
   html body .donor-page .donor-tabs button {
     flex-direction: column;
     gap: 2px;
-    padding: 4px 2px;
-    min-width: 0;
     line-height: 1.15;
   }
   html body .donor-page .donor-tabs button .tab-count {
@@ -6601,10 +6314,6 @@ html body :is(.talk, .hist) .e.bot .amt {
 }
 /* the donors page screen at 320px: nothing sticks out of the right edge */
 @media (max-width: 359px) {
-  html body .donor-page .donor-bottom {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
   html body .donor-page .donor-bottom #donorMainBottom {
     min-width: 0;
     flex: 1 1 96px;
@@ -6733,9 +6442,6 @@ button:disabled,
   }
   html body .donor-page .donor-row .donor-status:not(:disabled):hover,
   html body .donor-page .donor-row .donor-dm:not(:disabled):hover {
-    background: color-mix(in srgb, var(--ink) 12%, transparent) !important;
-  }
-  html body .donor-page .donor-row .donor-more > summary:hover {
     background: color-mix(in srgb, var(--ink) 12%, transparent) !important;
   }
   /* inputs */
@@ -6903,7 +6609,6 @@ html body :is(button, summary, [role='tab'], a):focus-visible {
   }
   .vol-foot .vol-back {
     flex: 0 0 104px;
-    min-width: 0;
   }
   .vol-foot .tool:not(.vol-back) {
     flex: 0 0 auto;
@@ -6945,14 +6650,8 @@ html body .donor-page .donor-tabs:has([data-tab='volunteers']) {
 
 /* one line of tabs on every phone, down to 320px */
 @media (max-width: 359px) {
-  html body .donor-page .donor-tabs {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 3px;
-  }
   html body .donor-page .donor-tabs button {
     font-size: 10.5px;
-    padding: 4px 1px;
     flex-direction: column;
   }
   html body .donor-page .donor-tabs button .tab-count {
@@ -7021,14 +6720,10 @@ html body .donor-page .donor-tabs:has([data-tab='volunteers']) {
 /* ===== 19. Phone donor tabs: long names wrap onto two short lines instead of running into the next tab ===== */
 @media (max-width: 560px) {
   html body .donor-page .donor-tabs button {
-    min-width: 0;
     overflow: hidden;
   }
   html body .donor-page .donor-tabs button .tab-name,
   html body .donor-page .donor-tabs button .tab-word {
-    overflow-wrap: anywhere;
-    text-align: center;
-    line-height: 1.1;
     font-size: 11.5px;
   }
 }
@@ -7295,9 +6990,6 @@ html body #previewBackBottom {
 }
 /* On narrow phones the case/balance must be readable, not an arrow-only picker. */
 @media (max-width: 420px) {
-  html body .brandbar {
-    flex-wrap: wrap;
-  }
   html body .brandbar .case-pick {
     order: 10;
     flex: 1 0 100% !important;

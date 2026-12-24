@@ -978,7 +978,7 @@
     const from = document.createRange();
     from.setStart(line, 0);
     from.setEnd(node, p ? p.offset : r.startOffset);
-    const dot = /^•  /.test(line.textContent) && line.querySelector('.wa-list') ? 3 : 0;
+    const dot = /^• {2}/.test(line.textContent) && line.querySelector('.wa-list') ? 3 : 0;
     return [Number(line.dataset.ln), Math.max(0, from.toString().length - dot)];
   }
   async function saveText() {
@@ -1005,12 +1005,10 @@
   }
 
   /* ---------------------------------------------------------------- change something: the money */
-  let lines = null; // the lines of the message that change: {left, html}
   let linesT = 0;
   function money() {
     if (busy || draft) return;
     sum = v?.case.left > 0 ? String(v.case.left) : '';
-    lines = null;
     to('money');
     void loadLines();
     const f = $('suSum');

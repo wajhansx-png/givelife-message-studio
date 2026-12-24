@@ -146,8 +146,13 @@ test('message and send requests time out with an actionable uncertainty message'
       ),
   };
   vm.createContext(ctx);
-  vm.runInContext(extractFunction(source, 'api'), ctx);
-  const request = ctx.api('/donor-send', { id: 'a' });
+  ctx.window = ctx;
+  const connection = fs.readFileSync('connection.js', 'utf8');
+  const part = (text, from, to) =>
+    text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+  vm.runInContext(part(connection, 'window.GLAsk = ', '  if (key) checkStatus();'), ctx);
+  vm.runInContext(part(source, 'const api = ', '\n    });') + '\n});', ctx);
+  const request = vm.runInContext("api('/donor-send', { id: 'a' })", ctx);
   assert.equal(typeof timeout, 'function', 'a stalled request must have a timeout');
   timeout();
   await assert.rejects(request, /not confirmed|check.*before.*retry/i);

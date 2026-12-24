@@ -17,6 +17,7 @@ import time
 import uuid
 
 import batch_media
+from team_rules import PKT
 
 MONTHS = "receipt_months"  # ["2026-12", ...] the months that have receipts
 MONTH = "receipts_"  # + "2026-12": {id: receipt}
@@ -28,7 +29,6 @@ MAX_AMOUNT = 10_000_000
 SHOWN = 200
 BOOT = uuid.uuid4().hex
 LOCK = threading.RLock()
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 _ID = re.compile("[a-f0-9]{32}")
 _NUMBER = re.compile(r"GL-\d{6}")
 FREE = ("draft", "shared")  # not sent by WhatsApp yet

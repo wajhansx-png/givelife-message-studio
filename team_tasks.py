@@ -13,8 +13,8 @@ Rules that keep it honest:
 from persist import atomic_write
 import datetime, hashlib, re, threading, time, uuid
 from donor_book import normalize_phone
+from team_rules import PKT
 
-PKT = datetime.timezone(datetime.timedelta(hours=5))
 OPEN = ("Waiting", "Asked", "Late", "Reported", "Unscheduled")
 DONE_CORE = r"(?:done|finished|completed?|posted|sent|submitted|uploaded|shared|ready|ho\s*gaya|ho\s*gya|hogaya|ho\s*gai|kar\s*diya|kar\s*di|kardiya|kr\s*diya)"
 DONE_WORDS = re.compile(r"(?i)\b" + DONE_CORE + r"\b")
@@ -275,7 +275,9 @@ def said_done(text):
 
 
 def pick(options, seed):
-    return options[int(hashlib.md5(str(seed).encode()).hexdigest(), 16) % len(options)]
+    return options[
+        int(hashlib.md5(str(seed).encode(), usedforsecurity=False).hexdigest(), 16) % len(options)
+    ]
 
 
 class TeamTasks:

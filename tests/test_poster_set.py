@@ -151,7 +151,7 @@ class Sending(unittest.TestCase):
         ):
             p.start()
             self.addCleanup(p.stop)
-        group_extras.set_text_on(app.STORE, "poster")
+        group_extras.set_setup(app.STORE, "group", "text_on", "poster")
 
     def test_group_posts_take_turns_and_dms_keep_poster_1(self):
         a = poster_set.add(app.STORE, jpg(1), "a.jpg")
@@ -183,7 +183,7 @@ class Sending(unittest.TestCase):
         group_extras.add(
             app.STORE, "video", "data:video/mp4;base64," + base64.b64encode(MP4).decode(), "v.mp4"
         )
-        group_extras.set_text_on(app.STORE, "video")
+        group_extras.set_setup(app.STORE, "group", "text_on", "video")
         group_extras.add(app.STORE, "poster", jpg(7), "after.jpg")
         video, after = (
             group_extras.saved(app.STORE, "video"),

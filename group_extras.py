@@ -119,10 +119,6 @@ def text_on(store, profile="group"):
     )  # Giki: poster with caption
 
 
-def set_text_on(store, value, profile="group"):
-    return set_setup(store, profile, "text_on", value)
-
-
 def setup(store, profile):
     """{text_on, poster, video, pdf} for groups, DMs or the Giki page. Groups keep the switches next to the files."""
     if profile not in PROFILES:
@@ -210,14 +206,6 @@ def lead(store, profile="group"):
     if profile == "group" and not rows["video"]["on"]:
         return None
     return rows["video"]["id"]
-
-
-def after_poster(store, profile="group"):
-    """The after poster's attachment id when it is saved and ticked for this place, else None."""
-    rows = _rows(store)
-    if "poster" in rows and setup(store, profile)["poster"]:
-        return rows["poster"]["id"]
-    return None
 
 
 def after_items(store, profile):

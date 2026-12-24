@@ -8523,10 +8523,13 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
 .UI2 .tm .tm-send[data-progress='failed'] {
   background: #b3261e !important;
 }
-@media (max-width: 359.98px) {
+/* "Sends at 10:58 PM" needs the room of the word "one" */
+@media (max-width: 379.98px) {
   .UI2 .tm #tmPick > span {
     display: none;
   }
+}
+@media (max-width: 359.98px) {
   .UI2 .tm #tmSay {
     font-size: 14px !important;
   }

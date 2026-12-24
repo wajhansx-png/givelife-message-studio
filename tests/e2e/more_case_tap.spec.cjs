@@ -27,6 +27,7 @@ for (const [name, at] of [
     await page.touchscreen.tap(box.x + box.width * at, box.y + box.height / 2);
     await expect(page.locator('#suTitle')).toHaveText('Cases');
     await expect(page.locator('#ui2Sheet')).toBeHidden();
+    await expect(page.locator('.su-cs').first()).toBeVisible(); // the list comes a moment after its title
     const top = await page.evaluate(() => {
       const r = document.querySelector('.su-cs').getBoundingClientRect();
       return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#suPage');

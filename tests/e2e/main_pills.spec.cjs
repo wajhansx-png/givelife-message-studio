@@ -241,7 +241,7 @@ for (const [w, h] of [
     }
   });
 
-test('phone: a timer of 1h 30 or 2h is set, and its note never squeezes Send to GiveLife', async ({
+test('phone: a timer of 5h or 7h is set, and its note never squeezes Send to GiveLife', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 386, height: 641 });
@@ -254,8 +254,8 @@ test('phone: a timer of 1h 30 or 2h is set, and its note never squeezes Send to 
   await page.locator('#ui2GroupPicker').click();
   const pill = (t) => page.locator('#timerFree .delay-pill', { hasText: new RegExp(`^${t}$`) });
   for (const [t, minutes] of [
-    ['1h 30', 90],
-    ['2h', 120],
+    ['5h', 300],
+    ['7h', 420],
   ]) {
     const asked = page.waitForRequest('**/schedule-group');
     await pill(t).click();
@@ -269,6 +269,31 @@ test('phone: a timer of 1h 30 or 2h is set, and its note never squeezes Send to 
     expect(now).toEqual(before);
     expect(note.y + note.height).toBeLessThanOrEqual(now.y);
   }
-  await pill('2h').click(); // off again
-  await expect(pill('2h')).toHaveAttribute('aria-pressed', 'false');
+  await pill('7h').click(); // off again
+  await expect(pill('7h')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('phone: a timer set with a time that is no longer a choice keeps its button until it is cancelled', async ({
+  page,
+  request,
+}) => {
+  const old = { group: 'free', delay_minutes: 90, message: 'Please help today. 03097458815' };
+  const set = await request.post('/schedule-group', {
+    headers: { Authorization: 'Bearer ' + KEY },
+    data: old,
+  });
+  expect(set.ok()).toBe(true);
+  await page.setViewportSize({ width: 386, height: 641 });
+  await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+  await page.goto('/new');
+  await page.locator('#ui2GroupPicker').click();
+  const all = page.locator('#timerFree .delay-pill');
+  await expect(all).toHaveText(['1h 30', '45m', '1h', '2h', '3h', '5h', '7h']);
+  await expect(all.first()).toHaveAttribute('aria-pressed', 'true');
+  const cut = (e) => e.scrollWidth > e.clientWidth + 1;
+  expect(await all.first().evaluate(cut)).toBe(false);
+  await expect(page.locator('#timerMain .delay-pill')).toHaveCount(6);
+  await all.first().click(); // cancelled: only the new choices are left
+  await expect(all).toHaveText(['45m', '1h', '2h', '3h', '5h', '7h']);
+  await expect(page.locator('#groupStatus')).toContainText('Timer cancelled');
 });

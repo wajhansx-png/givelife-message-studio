@@ -1518,6 +1518,19 @@ function keepPicks(picks) {
     localStorage.setItem('givelife-last-delay', JSON.stringify(picks));
   } catch (e) {}
 }
+/* A time picked before the choices changed (30m, 1h 30) keeps its button until it is cancelled or another one is picked */
+function keepOldPill(scope, row) {
+  const picked = groupTimers[scope]?.delay || lastDelay()[scope];
+  const [old] = row.querySelectorAll('[data-kept]');
+  if (old && Number(old.dataset.delay) === picked) return;
+  old?.remove();
+  if (!picked || row.querySelector(`[data-delay="${picked}"]`)) return;
+  const b = row.querySelector('.delay-pill').cloneNode();
+  b.dataset.kept = '1';
+  b.dataset.delay = picked;
+  b.onclick = pillTap;
+  row.prepend(b);
+}
 function paintTimers(timers) {
   if (timers && typeof timers === 'object') groupTimers = timers;
   // A timer whose time has passed has sent (or is sending): show it as plain again, not as pending.
@@ -1527,6 +1540,7 @@ function paintTimers(timers) {
     const t = groupTimers[b.dataset.timer];
     b.classList.toggle('is-pending', !!t);
     b.textContent = t ? clockText(t.due_at) : '⏱';
+    keepOldPill(b.dataset.timer, $(b.getAttribute('aria-controls')));
   });
   document.querySelectorAll('.delay-pill').forEach((b) => {
     const t = groupTimers[b.dataset.delayScope],
@@ -1626,17 +1640,16 @@ function showTimerRow(b, open) {
 document
   .querySelectorAll('.gb-timer')
   .forEach((b) => (b.onclick = () => showTimerRow(b, b.getAttribute('aria-expanded') !== 'true')));
-document.querySelectorAll('.delay-pill').forEach(
-  (p) =>
-    (p.onclick = async () => {
-      await timerTap(p.dataset.delayScope, Number(p.dataset.delay));
-      if (p.closest('#ui2LaterPanel')) return;
-      showTimerRow(
-        document.querySelector('.gb-timer[data-timer="' + p.dataset.delayScope + '"]'),
-        false,
-      );
-    }),
-);
+async function pillTap(e) {
+  const p = e.currentTarget;
+  await timerTap(p.dataset.delayScope, Number(p.dataset.delay));
+  if (p.closest('#ui2LaterPanel') || !p.isConnected) return;
+  showTimerRow(
+    document.querySelector('.gb-timer[data-timer="' + p.dataset.delayScope + '"]'),
+    false,
+  );
+}
+document.querySelectorAll('.delay-pill').forEach((p) => (p.onclick = pillTap));
 paintTimers();
 /* ---- group dropdowns ---- */
 function closeGroupDrops() {

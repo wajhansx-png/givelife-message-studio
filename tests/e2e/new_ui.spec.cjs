@@ -1293,7 +1293,7 @@ for (const width of [320, 360, 390, 430])
     expect(lines).toBeGreaterThanOrEqual(2);
     for (let i = 0; i < lines; i++) {
       const pills = panel.locator('.ui2-later-line').nth(i).locator('.delay-pill');
-      await expect(pills).toHaveText(['15m', '30m', '45m', '1h', '1h 30', '2h']);
+      await expect(pills).toHaveText(['45m', '1h', '2h', '3h', '5h', '7h']);
       const boxes = await pills.evaluateAll((l) =>
         l.map((n) => {
           const r = n.getBoundingClientRect();

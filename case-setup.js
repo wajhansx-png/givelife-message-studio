@@ -648,7 +648,7 @@
     ['style', 'wand', 'Style fix'],
   ];
   const HINT = {
-    new: 'New text: the same message in new words',
+    new: 'New text: 5 new ones in the group message, or the donor message in new words',
     test: 'Test: ' + 'sends 3 tests, to the Test group or (donor message) to your own WhatsApp',
     en: 'English: the message in easy English',
     ur_en: 'Urdu + English: Urdu first line, easy English after',
@@ -747,6 +747,60 @@
     void spread();
     return undefined;
   }
+  /* New text for the group: 5 new ones, written in the background and shown as they come. The first one is on screen
+     (Undo) unless the owner went on meanwhile; the last 5 make room; the page can be closed while they are written. */
+  const five = () => (mode !== 'new' && v?.making) || null;
+  let fresh5 = null; // {was, had}: the text at the tap and the texts there were
+  let askT = 0;
+  async function newFive() {
+    if (busy || five() || fresh5) return;
+    fresh5 = { was: '', had: new Set() }; // a second tap waits
+    paint();
+    try {
+      await saving; // a text that ‹ › put on screen
+      fresh5 = { was: raw('group'), had: new Set([raw('group'), ...texts('group')]) };
+      await ask({ action: 'more' });
+      paint();
+      follow5();
+    } catch (e) {
+      fresh5 = null;
+      fail(plain(e.message));
+    }
+  }
+  /* while they are written: look again every 1.5 seconds */
+  function follow5() {
+    clearTimeout(askT);
+    askT = page.open && five() ? setTimeout(look5, 1500) : 0;
+  }
+  async function look5() {
+    let d = null;
+    try {
+      if (!busy && !saving) d = await ask();
+    } catch (e) {} // no internet for a moment: they are written all the same
+    if (!page.open) return;
+    if (d && fresh5 && !flipped.size) await first5();
+    paint();
+    if (d && !five() && window.CaseRun) spread();
+    follow5();
+  }
+  async function first5() {
+    const { was, had } = fresh5;
+    const got = texts('group').filter((t) => !had.has(t));
+    if (raw('group') !== was) return void (fresh5 = null); // he went on: nothing changes under his eyes
+    if (got.length && !busy && at === 'tools' && tab === 'group') {
+      fresh5 = null;
+      await change('group', got[0], 'New text', { how: 'pick' });
+    } else if (!five()) {
+      fresh5 = null;
+      if (!got.length)
+        fail(plain(v.making_error || 'Nothing new was written.') + ' Your message is unchanged.');
+    }
+  }
+  const newWord = () => {
+    const m = five();
+    if (tab !== 'group' || (!m && !fresh5)) return '';
+    return m?.done ? `${m.done} of ${m.of}…` : 'Writing 5…';
+  };
   /* a word on the tool that was tapped, for a moment */
   async function says(k, word) {
     const mine = ++job;
@@ -768,6 +822,7 @@
     const kind = tab;
     if (k === 'edit') return void edit(kind);
     if (k === 'paste') return void paste();
+    if (k === 'new' && kind === 'group') return void newFive();
     working = k;
     workWord = k === 'test' ? 'Sending…' : 'Writing…';
     const mine = begin(workWord);
@@ -2020,7 +2075,9 @@
       last,
     ]);
     if (!WIDE.matches) put($('suTop'), said, head);
-    put(box, JSON.stringify([tab, working, workWord, WIDE.matches && said]), () => {
+    if (five() && !askT) follow5();
+    const writes = working === 'new' ? '' : newWord();
+    put(box, JSON.stringify([tab, working, workWord, writes, WIDE.matches && said]), () => {
       const tiles = make('div', 'su-tl');
       for (const [k, ic, word] of list) {
         const on = working === k;
@@ -2028,12 +2085,13 @@
           'su-ti',
           () => tool(k),
           P[ic] ? icon(ic, 23, 1.7) : make('em', '', ic),
-          make('b', '', on ? workWord : word),
+          make('b', '', on ? workWord : (k === 'new' && writes) || word),
         );
         t.dataset.k = k;
         if (HINT[k]) t.title = HINT[k];
-        t.disabled = !!working && !on && !workWord.startsWith('✓');
-        t.setAttribute('aria-busy', String(on && !workWord.startsWith('✓')));
+        const more = k === 'new' && !!writes;
+        t.disabled = !more && !!working && !on && !workWord.startsWith('✓');
+        t.setAttribute('aria-busy', String(more || (on && !workWord.startsWith('✓'))));
         tiles.append(t);
       }
       const then = WIDE.matches && following();
@@ -2251,6 +2309,9 @@
     looked(false); // Back from "Donors get this": nothing is sent
     drop();
     stopTalk();
+    clearTimeout(askT);
+    askT = 0;
+    fresh5 = null;
     at = 'home';
     trail = [];
     draft = undo = held = note = editing = null;

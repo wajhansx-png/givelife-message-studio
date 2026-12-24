@@ -67,7 +67,8 @@ DEEP = [
 def run_batch(b, kind, revision=None):
     """Run one batch the way _spawn does: marked as running first, so get() never starts a second,
     competing background run that races this one (a slow CI machine would then see its writes)."""
-    key = (kind, revision or b._load()[kind]["revision"])
+    row = b._load()[kind]
+    key = (kind, (row.get("batch") or {}).get("id") or revision or row["revision"])
     b.running.add(key)
     b._generate(kind, b.get(kind), key)
 
@@ -636,9 +637,9 @@ class SendingWorkflow(unittest.TestCase):
             b.generate("group")
         seen, real = [], b.record
 
-        def spy(kind, revision, values):
+        def spy(kind, revision, values, *more):
             seen.append(len(values.get("items", [])))
-            return real(kind, revision, values)
+            return real(kind, revision, values, *more)
 
         with (
             patch("dm_variants.assistant.client", return_value="fake"),
@@ -652,6 +653,95 @@ class SendingWorkflow(unittest.TestCase):
             run_batch(b, "group", row["revision"])
         self.assertEqual(seen[:3], [2, 4, 5])  # 2/5, 4/5, 5/5: shown as they arrive, not at the end
         self.assertEqual(b.get("group")["state"], "Ready")
+
+    def write(self, b, sets, after=None):
+        """One batch with these answers of the AI; `after(n)` runs when the n-th answer was saved."""
+
+        def rounds(*_a, **_k):
+            for n, texts in enumerate(sets):
+                yield texts
+                if after:
+                    after(n)
+
+        with (
+            patch("dm_variants.assistant.client", return_value="fake"),
+            patch.object(b, "_rounds", side_effect=rounds),
+            patch("quality.review", side_effect=lambda c, s, passed, *a, **k: [None] * len(passed)),
+            patch.object(b, "_spawn"),
+        ):
+            run_batch(b, "group")
+
+    def test_new_text_writes_five_that_take_the_place_of_the_last_five(self):
+        b = self.ready(5)
+        old, seen = b._load()["group"]["items"], []
+        with patch.object(b, "_spawn"):
+            b.generate("group", fresh=True)
+        self.assertEqual(b.progress("group", SRC)["making"], {"done": 0, "of": 5})
+        self.assertEqual(b._load()["group"]["items"], old)  # nothing goes before a new one is there
+        self.write(
+            b,
+            [old[:1] + DEEP[5:7], DEEP[7:10]],  # one that was there before is not a new one
+            lambda n: seen.append(
+                (b.progress("group", SRC)["making"], b.versions_of("group", SRC))
+            ),
+        )
+        self.assertEqual(seen[0], ({"done": 2, "of": 5}, DEEP[5:7]))
+        row = b._load()["group"]
+        self.assertEqual((row["items"], row["state"]), (DEEP[5:10], "Ready"))
+        self.assertTrue(set(old) <= set(row["avoid"]))
+        self.assertIsNone(b.progress("group", SRC)["making"])
+
+    def test_the_writing_goes_on_while_the_owner_looks_at_the_first_ones(self):
+        b = self.ready(5)
+        with patch.object(b, "_spawn"):
+            b.generate("group", fresh=True)
+
+        def look(n):
+            if n == 0:  # the first new one is the message from now on
+                b.save("group", DEEP[5], keep="back")
+                self.assertEqual(b.progress("group", DEEP[5])["making"], {"done": 2, "of": 5})
+
+        self.write(b, [DEEP[5:7], DEEP[7:9], DEEP[9:10]], look)
+        row = b._load()["group"]
+        self.assertEqual((row["source"], row["state"]), (DEEP[5], "Ready"))
+        self.assertEqual(row["items"], DEEP[6:10])  # with the one on screen: 5
+        # a pasted message is another one: nothing that is still being written lands in it
+        with patch.object(b, "_spawn"):
+            b.generate("group", fresh=True)
+        self.write(b, [DEEP[:2], DEEP[2:5]], lambda n: n or b.save("group", SRC + " x", keep=False))
+        row = b._load()["group"]
+        self.assertEqual((row["items"], row["state"]), ([], "Not generated"))
+
+    def test_a_set_that_fell_short_is_filled_up_to_five(self):
+        b = self.ready(5)
+        with patch.object(b, "_spawn"):
+            b.generate("group", fresh=True)
+        self.write(b, [DEEP[5:8]])
+        row = b._load()["group"]
+        self.assertEqual((len(row["items"]), row["state"], row["short"]), (3, "Partial", 2))
+        row["auto_failed_at"] = 0
+        b._put({**b._load(), "group": row})
+        with (
+            patch("dm_variants.assistant.client", return_value="fake"),
+            patch.object(b, "_spawn"),
+        ):
+            b.heal()
+        self.write(b, [DEEP[8:10]])
+        row = b._load()["group"]
+        self.assertEqual((row["items"], row["state"]), (DEEP[5:10], "Ready"))
+
+    def test_a_message_without_versions_gets_five_after_five_posts(self):
+        b = self.ready(0)
+        with (
+            patch("dm_variants.assistant.client", return_value="fake"),
+            patch.object(b, "generate") as gen,
+        ):
+            b.reserve_groups("x", 6)  # all groups at once is one post
+            for _ in range(3):
+                b.reserve_groups("x", 1, auto=True)
+            gen.assert_not_called()
+            b.reserve_groups("x", 1, auto=True)
+            gen.assert_called_once_with("group", auto=True)
 
     def test_a_failed_batch_retries_by_itself_unless_the_ai_is_unusable(self):
         import time

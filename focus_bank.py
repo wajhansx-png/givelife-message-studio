@@ -172,6 +172,14 @@ class FocusBank:
         here = {"texts": [], "pool": [], "manual": []} if at is None else sets.pop(at)
         items = verified_items(text, here["pool"], here["manual"])
         items = [v for v in items if wording_key(v) != mine]
+        batch, going = old.get("batch") or {}, {}
+        if at == 0 and old.get("state") == "Generating" and batch.get("id"):
+            # ‹ › while the 5 are being written: the writing goes on
+            goal = batch["goal"] + len(items) - len(old.get("items", []))
+            going = {"state": "Generating", "batch": {**batch, "goal": goal}}
+        elif at == 0 and old.get("short"):  # a set that is not whole yet: heal() writes the rest
+            keys = ("retry", "short", "auto_failed_at", "auto_fails", "error")
+            going = {k: old[k] for k in keys if k in old}
         return {
             **here,
             "shelf": [s for s in sets if s["pool"]][:5],
@@ -179,6 +187,7 @@ class FocusBank:
             "state": "Ready" if items else "Not generated",
             "avoid": old.get("avoid", []),
             "lead": True,
+            **going,
         }
 
     def versions_of(self, kind, text):
@@ -186,6 +195,23 @@ class FocusBank:
         with self.lock:
             row = self._load().get(kind) or {}
         return list(row.get("items") or []) if row.get("source") == text else []
+
+    def progress(self, kind, text):
+        """The set that is being written for this text: {"done": 2, "of": 5}, or None. `error`: why the last one failed.
+        `gone`: wordings that a newer set replaced (a page no longer lists them)."""
+        with self.lock:
+            row = self._load().get(kind) or {}
+        if row.get("source") != text:
+            return {"making": None, "error": "", "gone": []}
+        making = None
+        if row.get("state") == "Generating" and row.get("batch"):
+            done = len(row.get("items") or []) - (int(row["batch"].get("goal") or 0) - BATCH)
+            making = {"done": max(0, min(BATCH, done)), "of": BATCH}
+        return {
+            "making": making,
+            "error": "" if making else str(row.get("error") or ""),
+            "gone": list(row.get("avoid") or []),
+        }
 
     def owner_style(self, exclude="", limit=3):
         """The owner's own recent messages, newest first, as style examples for new versions."""
@@ -219,14 +245,15 @@ class FocusBank:
 
     def _spawn(self, kind, row):
         with self.app.LOCK, self.lock:
-            key = (kind, row.get("revision"))
+            key = (kind, (row.get("batch") or {}).get("id") or row.get("revision"))
             if row.get("state") != "Generating" or not row.get("batch") or key in self.running:
                 return
             self.running.add(key)
         threading.Thread(target=self._generate, args=(kind, row, key), daemon=True).start()
 
-    def generate(self, kind, auto=False):
-        """Write the next BATCH versions. Only the owner's click or the sending top-up starts this."""
+    def generate(self, kind, auto=False, fresh=False):
+        """Write the next BATCH versions. Only the owner's click or the sending top-up starts this.
+        `fresh` (New text, Case setup): they take the place of the last set as soon as the first one is there."""
         with self.app.LOCK, self.lock:
             data = self._load()
             row = data.get(kind)
@@ -235,16 +262,27 @@ class FocusBank:
             if row.get("state") == "Generating":
                 return self.get(kind)  # one batch at a time, never doubled
             items = clean_items(row["source"], row.get("items", []), row.get("manual"))
-            if len(items) >= MAX_VERSIONS:
+            if len(items) >= MAX_VERSIONS and not fresh:
                 raise ValueError(f"{len(items)} versions are saved already. That is the limit.")
+            short = (
+                int(row.get("short") or 0) if auto else 0
+            )  # the last set is not whole: write the rest of it
             row.update(
                 items=items,
                 state="Generating",
                 error="",
-                batch={"goal": len(items) + BATCH, "auto": bool(auto), "at": time.time()},
+                batch={
+                    "id": uuid.uuid4().hex,
+                    "goal": len(items) + (short or BATCH),
+                    "auto": bool(auto) and not short,
+                    "fresh": bool(fresh),
+                    "fill": bool(short),
+                    "at": time.time(),
+                },
                 auto_failed=False if not auto else row.get("auto_failed", False),
                 auto_fails=0 if not auto else row.get("auto_fails", 0),
                 retry=False,
+                short=0,
             )
             self._put(data)
         self.start(kind)
@@ -255,12 +293,18 @@ class FocusBank:
         prior = row.get("items", [])
         goal = int((row.get("batch") or {}).get("goal") or len(prior) + BATCH)
         auto = bool((row.get("batch") or {}).get("auto"))
+        fresh = bool((row.get("batch") or {}).get("fresh"))
+        batch = (row.get("batch") or {}).get("id")
+        fill = bool((row.get("batch") or {}).get("fill"))
+        swap = fresh  # the last set still has to make room
+        avoid = list(row.get("avoid", []) or [])
         items = [
             t
             for i, t in enumerate(prior)
             if t in row.get("manual", []) or not reject_reason(source, t, prior[:i])
         ]
-        kept = len(items)  # versions that were there before this batch
+        # versions that were there before this batch (after a restart in the middle its first ones are there already)
+        kept = min(len(items), max(0, goal - BATCH))
         last_error = ""
         started = time.time()
         samples = []  # rejected near-copies, shown to the AI so it does not repeat them
@@ -285,7 +329,7 @@ class FocusBank:
                     break  # extra rounds only make up for rate-limit waits
                 if len(items) >= goal or time.time() - started > MAX_RUN_SECONDS:
                     break
-                if not self.current(kind, row["revision"]):
+                if not self.current(kind, row["revision"], batch):
                     with self.lock:
                         self.running.discard(key)
                     return
@@ -294,7 +338,7 @@ class FocusBank:
                     for candidates in self._rounds(
                         api,
                         source,
-                        row.get("avoid", []) + items,
+                        avoid + items,
                         goal - len(items),
                         last_note,
                         attempt,
@@ -307,6 +351,8 @@ class FocusBank:
                             text = dm_variants.repair(source, text) if text else text
                             text = quality.keep_caps(source, text)
                             reason = reject_reason(source, text, items + passed)
+                            if not reason and wording_key(text) in {wording_key(t) for t in avoid}:
+                                reason = "repeated wording"
                             if reason:
                                 if (
                                     re.search(r"repeated wording|not deeply|too similar", reason)
@@ -334,11 +380,31 @@ class FocusBank:
                             items.append(text)
                             if len(items) >= goal:
                                 break
+                        extra = {}
+                        if swap and len(items) > kept:
+                            # the first new one is there: the last set goes (the owner's own manual messages stay)
+                            manual = [t for t in items[:kept] if t in (row.get("manual") or [])]
+                            gone = [t for t in items[:kept] if t not in manual]
+                            if source in (row.get("pool") or []):
+                                gone.append(source)  # it was one of the last set itself
+                            avoid = (avoid + gone)[-30:]
+                            items, goal = manual + items[kept:], goal - kept + len(manual)
+                            swap, kept = False, len(manual)
+                            now = {**row["batch"], "goal": goal, "fresh": False, "fill": True}
+                            extra = {"avoid": avoid, "batch": now}
                         # Keep every accepted version at once: the screen shows 1/5, 2/5, ...
                         if not self.record(
                             kind,
                             row["revision"],
-                            {"items": items, "progress": len(items), "note": last_error[:160]},
+                            {
+                                **extra,
+                                "items": items,
+                                "progress": len(items),
+                                "note": last_error[:160],
+                            },
+                            batch,
+                            items[kept:],
+                            goal - len(items),
                         ):
                             with self.lock:
                                 self.running.discard(key)
@@ -367,8 +433,9 @@ class FocusBank:
                 # new ones never bring them back.
                 manual = row.get("manual", []) or []
                 dropped = [t for t in items[:kept] if t not in manual]
-                items = [t for t in items[:kept] if t in manual] + items[kept:]
-                extra["avoid"] = (list(row.get("avoid", []) or []) + dropped)[-30:]
+                stay = [t for t in items[:kept] if t in manual]
+                items, kept = stay + items[kept:], len(stay)
+                extra["avoid"] = (avoid + dropped)[-30:]
             result = {
                 **extra,
                 "items": items,
@@ -380,6 +447,7 @@ class FocusBank:
                 "retry": False,
                 "auto_failed": False,
                 "auto_fails": 0,
+                "short": 0,
             }
         except Exception as exc:
             with self.lock:
@@ -394,6 +462,7 @@ class FocusBank:
                 "retry": not (
                     "not connected" in str(exc) or dm_variants.ai_fatal(str(exc))
                 ),  # keeps trying by itself
+                "short": max(0, goal - len(items)) if fill or (fresh and not swap) else 0,
                 "auto_failed": auto,
                 "auto_fails": fails + 1,
                 "auto_failed_at": time.time(),
@@ -406,7 +475,7 @@ class FocusBank:
                 "state=" + result["state"],
                 flush=True,
             )
-            self.record(kind, row["revision"], result)
+            self.record(kind, row["revision"], result, batch, items[kept:])
         finally:
             with self.lock:
                 self.running.discard(key)
@@ -455,16 +524,36 @@ class FocusBank:
         if not got and errors:
             raise errors[0]
 
-    def current(self, kind, revision):
-        with self.lock:
-            return self._load().get(kind, {}).get("revision") == revision
+    @staticmethod
+    def _mine(row, revision, batch):
+        """This writing still belongs to the message: nothing changed, or only which of its texts is on screen."""
+        return row.get("revision") == revision or bool(
+            batch and (row.get("batch") or {}).get("id") == batch
+        )
 
-    def record(self, kind, revision, values):
+    def current(self, kind, revision, batch=None):
+        with self.lock:
+            return self._mine(self._load().get(kind, {}), revision, batch)
+
+    def record(self, kind, revision, values, batch=None, new=(), left=0):
         with self.lock:
             data = self._load()
-            if data.get(kind, {}).get("revision") != revision:
+            row = data.get(kind, {})
+            if not self._mine(row, revision, batch):
                 return False
-            data[kind].update(copy.deepcopy(values))
+            if row.get("revision") != revision:
+                # another text of this message is on screen now (‹ ›): the new ones join it, the rest stays
+                gone, key = set(values.get("avoid", [])), wording_key(row["source"])
+                pool = [*row.get("pool", []), *row.get("items", []), *new]
+                pool = [t for t in dict.fromkeys(pool) if t not in gone]
+                fits = verified_items(row["source"], pool, row.get("manual"))
+                items = [t for t in fits if wording_key(t) != key]
+                values = {**values, "items": items, "pool": pool}
+                if values.get("state") == "Ready" and not items:
+                    values["state"] = "Not generated"
+                if "state" not in values:  # still writing
+                    values["batch"] = {**row["batch"], "goal": len(items) + left}
+            row.update(copy.deepcopy(values))
             self._put(data)
             return True
 
@@ -694,10 +783,24 @@ class FocusBank:
                 last = wording_key(value)
                 recent = (recent + [last])[-20:]
                 cursor = (cursor + 1) % len(pool)
+            alone = (
+                saved.get("alone") or {}
+            )  # posts of a message that has no versions (to all groups = 1)
+            posts = 0 if written else 1 + (alone.get("posts", 0) if alone.get("key") == base else 0)
             self.app.STORE.put(
                 "focus_group_rotation",
-                {"revision": revision, "next_index": cursor, "last_key": last, "recent": recent},
+                {
+                    "revision": revision,
+                    "next_index": cursor,
+                    "last_key": last,
+                    "recent": recent,
+                    "alone": {"key": base, "posts": posts},
+                },
             )
+            if (
+                posts >= BATCH
+            ):  # it went out 5 times and has no versions yet: the next 5 are written
+                self._top_up("group", row, 1, 0)
             self._top_up("group", row, len(written), self._unused(written, recent, len(pool)))
             return selected
 

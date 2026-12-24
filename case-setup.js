@@ -23,6 +23,7 @@
   };
   const P = {
     back: '<path d="M15 5l-7 7 7 7"/>',
+    main: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
     pen: '<path d="M4 20l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19 4 20z"/>',
@@ -111,6 +112,7 @@
     '<div class="su-md" id="suMid"></div>' +
     '<section class="su-sh" id="suTools" aria-label="Change the message" hidden></section>' +
     '<footer class="su-ft" id="suFoot"><div class="su-rw" id="suRow" aria-live="polite"></div><button type="button" class="su-go" id="suGo"></button></footer>' +
+    '<nav class="su-way" id="suWay" aria-label="Go back"></nav>' +
     '<input type="file" id="suPhoto" accept="image/*,video/mp4" aria-label="Poster" hidden><input type="file" id="suFile" accept="video/mp4,application/pdf" aria-label="Video or PDF" hidden>';
   document.body.append(page);
   /* ‹ 2/4 ›: every text the message had (New text, English, Paste …, the versions made on the main screen) */
@@ -124,7 +126,12 @@
     make('span'),
     btn('su-fl', () => flip(1), icon('next', 22, 2.2)),
   );
-  $('suBack').append(icon('back', 24, 2));
+  $('suBack').append(icon('back', 24, 2), make('b', '', 'Back'));
+  /* a phone: Back is at the thumb, under the blue button; more than one step in, Main page stands beside it */
+  const main = btn('su-bk', () => void toMain(), icon('main', 21, 2), make('b', '', 'Main page'));
+  main.id = 'suMain';
+  main.hidden = true;
+  $('suWay').append(main);
   $('suName').append(icon('down', 16, 2.2));
   $('suMoney').append(icon('pen', 15));
 
@@ -322,7 +329,7 @@
       ['Save', 'save'],
       ['Throw it away', 'drop', true],
     ]);
-    if (pick === 'save') return void saveText();
+    if (pick === 'save') return saveText();
     if (pick === 'drop') {
       forget();
       step();
@@ -1177,6 +1184,7 @@
     page.dataset.new = mode === 'new' ? '1' : '';
     page.dataset.full = ready() && filled() ? '1' : '';
     page.dataset.dim = busy && at === 'tools' && !busy.startsWith('Send') ? tab : '';
+    wayPaint();
     headPaint();
     const view = VIEWS[at === 'tools' ? 'home' : at];
     if (shownAt !== at + tab) $('suMid').scrollTop = 0;
@@ -1228,6 +1236,14 @@
     donor: '“Brother” becomes each donor’s own name',
     question: 'Sent by itself right after the message. {name} becomes the donor’s name',
   };
+  function wayPaint() {
+    const b = $('suBack');
+    const home = WIDE.matches ? page.querySelector('.su-hd') : $('suWay');
+    if (b.parentNode !== home) home[WIDE.matches ? 'prepend' : 'append'](b);
+    // another page is under this one (the Case page, Donors): Back goes there
+    const under = [...document.querySelectorAll('dialog[open]')].some((d) => d !== page);
+    main.hidden = WIDE.matches || at === 'look' || !(trail.length || under);
+  }
   function headPaint() {
     const title = INNER[at]?.() || (mode === 'new' ? 'New case' : '');
     $('suTitle').textContent = title;
@@ -2254,6 +2270,12 @@
     if (e.isTrusted) back();
   });
   page.onBack = back;
+  /* Main page: straight out, however deep. A changed text is asked about first; a text that was not saved stays here. */
+  async function toMain() {
+    if (busy && at !== 'home' && !slow) return; // a save takes a moment
+    if (retyped()) await leaveText();
+    if (page.open && !retyped()) window.ui2Main?.();
+  }
   /* another button of the computer's side bar: leaves whole, unless a changed text would be lost */
   const leaveWhole = (key = '') => {
     if (retyped()) {

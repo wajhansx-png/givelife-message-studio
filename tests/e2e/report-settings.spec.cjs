@@ -278,7 +278,11 @@ for (const [width, height] of [
     const back = page.locator('#reportClose');
     await expect(back).toHaveText('Back');
     const bounds = await back.boundingBox();
-    expect(bounds.width).toBe(72);
+    if (width < 600) {
+      // a phone: where the thumb rests, the same place as on the other pages
+      expect(bounds.width).toBe(124);
+      expect(Math.abs((bounds.x + 62) / width - 0.7)).toBeLessThan(0.05);
+    } else expect(bounds.width).toBe(72);
     expect(bounds.height).toBe(44);
     expect(bounds.y).toBeGreaterThan(height - 100);
     await back.click();

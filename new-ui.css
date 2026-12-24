@@ -8947,3 +8947,225 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
     animation: none;
   }
 }
+
+/* ---- a phone or tablet: every sheet has a grabber and closes with a pull down (`pulls` in new-ui.js) ---- */
+.UI2 dialog[data-pull] {
+  overscroll-behavior: contain;
+}
+.UI2 dialog > .ui2-pull {
+  display: none;
+}
+.UI2 dialog[data-pull] > .ui2-pull {
+  display: block;
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 19px);
+  z-index: 3;
+  width: 38px;
+  height: 5px;
+  margin: 0 !important;
+  border-radius: 3px;
+  background: #6d7a83;
+  pointer-events: none;
+}
+@media (max-width: 899.98px) {
+  /* ⋯ More of the message page: the same grabber */
+  .UI2 #messageFocus .focus-rail-more > div::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: calc(50% - 19px);
+    width: 38px !important;
+    height: 5px;
+    min-height: 0 !important;
+    border-radius: 3px;
+    background: #6d7a83;
+  }
+}
+@media (max-width: 599.98px) {
+  /* a small window hung in the middle of the screen: now it stands at the bottom, its buttons near the thumb */
+  .UI2 dialog[data-pull='low'] {
+    position: fixed !important;
+    inset: auto 0 max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 auto !important;
+  }
+}
+/* Main page, left of Done, on a screen that lies on another one */
+.UI2 .ui2-main-row {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+.UI2 .ui2-main-row > .pic-done {
+  flex: 1;
+}
+.UI2 dialog .ui2-main {
+  display: flex;
+  flex: none !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #2c2c2e !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 .ui2-main-row > .ui2-main {
+  margin-top: 10px;
+}
+.UI2 dialog .ui2-main[hidden] {
+  display: none !important;
+}
+@media (max-width: 899.98px) {
+  /* Pictures: one way out, the big Done at the thumb */
+  .UI2 dialog.pictures-page .pic-back {
+    visibility: hidden;
+  }
+}
+/* Notes on a phone: its one row (Main page, Back, full screen) stands at the bottom, Back where the thumb rests; the words
+   start at the very top. A computer keeps the row on top. */
+.UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes #notesMain {
+  display: none !important;
+}
+@media (max-width: 899.98px) {
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-shell
+    > :not(.notes-head) {
+    order: 1;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head {
+    order: 2;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 100px calc(30% - 50px);
+    align-items: center;
+    justify-items: center;
+    gap: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 0 max(2px, env(safe-area-inset-bottom, 0px)) !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > * {
+    grid-row: 2;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > #notesSync {
+    display: none;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > #notesSync[data-error='true'] {
+    display: block;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    padding: 6px 12px 2px;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > :is(#notesBack, #notesMain):not([hidden]) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100px !important;
+    min-width: 0 !important;
+    height: 46px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 23px !important;
+    background: transparent !important;
+    color: #d6d8de !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    opacity: 1;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > #notesBack {
+    grid-column: 2;
+    --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E");
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > #notesBack i {
+    display: none;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > #notesMain:not([hidden]) {
+    grid-column: 1;
+    width: 124px !important;
+    max-width: 100%;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > #notesMain
+    svg {
+    flex: none;
+    width: 21px;
+    height: 21px;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > #notesFullscreen {
+    grid-column: 3;
+    justify-self: end;
+    margin-right: 8px !important;
+    line-height: 0 !important;
+  }
+}
+@media (max-width: 899.98px) {
+  /* the text tools (while words are marked) stand on that row, never over Back */
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes #notesTools {
+    bottom: calc(46px + max(2px, env(safe-area-inset-bottom, 0px))) !important;
+    padding-bottom: 6px !important;
+  }
+}
+@media (max-width: 339.98px) {
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head {
+    grid-template-columns: minmax(0, 1fr) 84px 52px;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-head
+    > :is(#notesBack, #notesMain):not([hidden]) {
+    width: 84px !important;
+    font-size: 15px !important;
+  }
+}
+/* Giki on a phone: + Add at the edge, Back where the thumb rests */
+@media (max-width: 599.98px) {
+  .UI2 #donorsPage #donorVolunteers > .vol-foot > .vol-add-panel {
+    order: 9 !important;
+  }
+}
+
+/* Report on a phone: Back at the same place as on the other pages */
+@media (max-width: 599.98px) {
+  .UI2 dialog.report-dialog .report-footer #reportClose#reportClose#reportClose {
+    width: 124px !important;
+    max-width: none !important;
+    margin: 0 calc(30% - 62px) 0 auto !important;
+  }
+}
+@media (max-width: 899.98px) {
+  /* Notes: its row stands at the very bottom, the full-screen icon level with the words beside it */
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes {
+    max-height: none !important;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes #notesFullscreen {
+    align-content: center;
+  }
+}

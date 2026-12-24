@@ -556,6 +556,11 @@ function ui2Observe(run, options) {
   }
 
   /* Phone and tablet bottom bar. */
+  function toMessage() {
+    if (document.body.dataset.view === 'dm')
+      document.querySelector('[data-view-button="group"]')?.click();
+    if (typeof Nav !== 'undefined') Nav.go('');
+  }
   function tabs() {
     const foot = document.querySelector('.app > .foot');
     if (!foot || $('ui2Tabs')) return;
@@ -602,16 +607,7 @@ function ui2Observe(run, options) {
       ['notes', ICONS.notes, 'Notes', press(() => $('donorNotesShortcut'))],
       /* computer: the case name = the list of cases (Case setup); the sending plan is one tap from there */
       ['case', ICONS.case, 'Case', () => window.CaseSetup?.open({ cases: true })],
-      [
-        'message',
-        ICONS.message,
-        'Message',
-        () => {
-          if (document.body.dataset.view === 'dm')
-            document.querySelector('[data-view-button="group"]')?.click();
-          if (typeof Nav !== 'undefined') Nav.go('');
-        },
-      ],
+      ['message', ICONS.message, 'Message', toMessage],
       /* Computer only (the phone shows Giki 1 and Giki 2 as two small buttons above the bar) */
       ['giki', ICONS.giki, 'Giki 1', () => (location.href = '/giki')],
       ['giki2', ICONS.giki, 'Giki 2', () => (location.href = '/giki2')],
@@ -726,7 +722,7 @@ function ui2Observe(run, options) {
     prepare: '/',
     amount: '/', // the pencil is on the main screen
   };
-  async function sideSwitch(key, fn) {
+  async function sideSwitch(key, fn, all = ui2Wide.matches) {
     if (/^\/giki2?\b/.test(location.pathname)) {
       if (key === 'case' || key === 'prepare') sessionStorage.setItem('givelife-after', key); // case-setup.js
       if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
@@ -734,7 +730,7 @@ function ui2Observe(run, options) {
     }
     if (window.CaseSetup?.isOpen() && window.CaseSetup.side(key)) return; // its own name, money or case row
     const turn = ++switching; // a newer click wins: the older one never opens its page on top of it
-    const open = ui2Wide.matches ? openDialogs() : [];
+    const open = all ? openDialogs() : [];
     if (!open.length) return fn();
     const pages = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' };
     const here = key === 'case' ? '' : pages[key]; // the case name opens the list of cases, from everywhere
@@ -790,6 +786,8 @@ function ui2Observe(run, options) {
     return [...f.querySelectorAll('button')].find((b) => inside(b.getBoundingClientRect())) || null;
   }
   window.ui2SideSwitch = sideSwitch;
+  /* "Main page" (owner, 2026-12-24): from any depth straight to the main screen, everything on top closes its own way */
+  window.ui2Main = () => sideSwitch('message', () => (toMessage(), Nav.home()), true);
   addEventListener(
     'click',
     (e) => {
@@ -992,54 +990,129 @@ function ui2Observe(run, options) {
     };
     addEventListener('group-timers', paint);
     paint();
-    pullDown(sheet);
     // opened straight on the message page (#/preview, a refresh there): the card sits inside it, outside .app, for now
     (two.closest('.app') || document.querySelector('.app'))?.classList.add('ui2-message-home');
   }
-  /* Phone: the box follows a pull down and closes past a third of it (or on a flick); a short pull springs back. */
-  function pullDown(sheet) {
-    let from = null,
-      dy = 0,
-      vy = 0,
-      last = 0;
-    const move = (e) => {
-      if (!from || e.pointerId !== from.id) return;
-      const d = e.clientY - from.y;
-      if (!from.on) {
-        if (d < 8 || d < Math.abs(e.clientX - from.x)) return;
-        from.on = true;
-        sheet.style.transition = 'none';
+  /* Phone and tablet: every sheet closes with a pull down (owner, 2026-12-24). A sheet = an open window that does not
+     start at the very top of the screen; a whole page is left with its Back. It follows the finger and closes past a third
+     of it (or on a flick), a short pull springs back. Closing is the phone's Back: a sheet that has to ask first asks.
+     Not a pull: a list that is scrolled down, a box to type in, a ≡ row, a second finger, words being marked. */
+  function pulls() {
+    const phone = matchMedia('(max-width: 899.98px)');
+    const page = (d) =>
+      d.matches('#rcPage, #rcHist, #picturesPage') || !!d.querySelector('#cloudLogin');
+    const mark = (d) => {
+      d.removeAttribute('data-pull');
+      const top = d.offsetTop; // its place, not where its slide-in is now
+      if (!phone.matches || top <= 4 || page(d)) return;
+      d.dataset.pull = innerHeight - top - d.offsetHeight > 24 ? 'low' : ''; // it hung in the middle: down to the thumb
+      if (!d.querySelector('.ui2-sheet-grip, .tm-grip, .ui2-pull')) {
+        const grip = mk('i', 'ui2-pull', '');
+        grip.setAttribute('aria-hidden', 'true');
+        d.prepend(grip);
       }
-      vy = (d - dy) / Math.max(1, e.timeStamp - last);
-      last = e.timeStamp;
-      dy = Math.max(0, d);
-      sheet.style.transform = 'translateY(' + dy + 'px)';
+    };
+    new MutationObserver((list) => {
+      for (const { target: d } of list)
+        if (d.tagName === 'DIALOG' && d.open && d.matches(':modal') && !d.dataset.pulled) mark(d);
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    let from = null;
+    const put = (d, how, y) => {
+      d.style.setProperty('transition', how, 'important');
+      d.style.setProperty('transform', y ? `translateY(${y})` : 'none', 'important');
+    };
+    const clear = (d) => {
+      for (const k of ['transition', 'transform']) d.style.removeProperty(k);
+      delete d.dataset.pulled;
     };
     const end = (e) => {
-      if (!from || e.pointerId !== from.id) return;
-      const was = from,
-        gone = e.type === 'pointerup' && (dy > sheet.offsetHeight / 3 || (vy > 0.6 && dy > 24));
+      const was = from;
       from = null;
-      if (!was.on) return;
-      const eat = (ev) => ev.stopPropagation(); // the pull is not a tap on the button it started on
-      sheet.addEventListener('click', eat, { capture: true, once: true });
-      setTimeout(() => sheet.removeEventListener('click', eat, true), 80);
-      sheet.style.transition = 'transform 0.2s ease-out';
-      sheet.style.transform = gone ? 'translateY(100%)' : '';
+      if (!was?.on) return;
+      const d = was.d;
+      const gone =
+        e.type === 'touchend' && (was.dy > d.offsetHeight / 3 || (was.vy > 0.6 && was.dy > 24));
+      put(d, 'transform 0.2s ease-out', gone ? '110%' : '0px');
       setTimeout(() => {
-        if (gone) sheet.close();
-        sheet.style.transition = sheet.style.transform = '';
+        if (gone && d.tagName !== 'DIALOG') d.parentElement.open = false;
+        else if (gone && d.open) {
+          const ask = new Event('cancel', { cancelable: true });
+          d.dispatchEvent(ask);
+          if (!ask.defaultPrevented) d.close();
+          else if (d.open) d.onBack?.();
+        }
+        clear(d);
       }, 200);
     };
-    sheet.addEventListener('pointerdown', (e) => {
-      if (innerWidth >= 900 || e.pointerType === 'mouse' || sheet.scrollTop > 0) return;
-      from = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
-      dy = vy = 0;
-      last = e.timeStamp;
-    });
-    addEventListener('pointermove', move);
-    addEventListener('pointerup', end);
-    addEventListener('pointercancel', end);
+    const move = (e) => {
+      if (!from) return;
+      const t = e.touches[0];
+      const dy = t.clientY - from.y;
+      if (!from.on) {
+        const dx = Math.abs(t.clientX - from.x);
+        if (Math.max(Math.abs(dy), dx) < 4) return;
+        const marks = e.timeStamp - from.t > 450 && getSelection().type === 'Range'; // a long press marks words
+        if (e.touches.length > 1 || dy <= dx || !e.cancelable || marks) return void (from = null);
+        from.on = true;
+        from.d.dataset.pulled = '1';
+      }
+      if (e.cancelable) e.preventDefault(); // the page under it must not move or reload
+      from.vy = (dy - from.dy) / Math.max(1, e.timeStamp - from.last);
+      from.last = e.timeStamp;
+      from.dy = Math.max(0, dy);
+      put(from.d, 'none', from.dy + 'px');
+    };
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        if (from?.on) return;
+        from = null;
+        const list = phone.matches && e.target.closest?.('.focus-rail-more[open] > div'); // ⋯ More of the message page
+        const d = list || e.target.closest?.('dialog[data-pull][open]');
+        const t = e.touches[0];
+        if (!d || e.touches.length > 1 || d.dataset.pulled) return;
+        if (t.clientY < d.getBoundingClientRect().top) return; // the dark part beside it
+        for (let n = e.target; n; n = n === d ? null : n.parentElement) {
+          if (n.scrollTop > 0 || n.matches('input, textarea, select, [contenteditable="true"]'))
+            return;
+          if (n !== d && getComputedStyle(n).touchAction === 'none') return;
+        }
+        from = { d, x: t.clientX, y: t.clientY, t: e.timeStamp, last: e.timeStamp, dy: 0, vy: 0 };
+      },
+      { capture: true, passive: true },
+    );
+    document.addEventListener('touchmove', move, { capture: true, passive: false });
+    document.addEventListener('touchend', end, true);
+    document.addEventListener('touchcancel', end, true);
+  }
+  pulls();
+  /* Main page: the sheet screens that lie on another page (Pictures on Poster on Settings …) have it left of Done */
+  function mainButtons() {
+    const all = [];
+    for (const id of ['picturesDone', 'posterClose']) {
+      const done = $(id);
+      if (!done || done.dataset.main) continue;
+      done.dataset.main = '1';
+      const b = mk(
+        'button',
+        'ui2-main',
+        '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span>Main page</span>',
+      );
+      b.type = 'button';
+      b.hidden = true;
+      b.addEventListener('click', () => window.ui2Main());
+      if (id === 'picturesDone') {
+        const row = mk('div', 'ui2-main-row', '');
+        done.before(row);
+        row.append(b, done);
+      } else done.before(b);
+      all.push(b);
+    }
+    if (!all.length) return;
+    new MutationObserver(() => {
+      const deep = !ui2Wide.matches && document.querySelectorAll('dialog[open]').length > 1;
+      for (const b of all) if (b.hidden === deep) b.hidden = !deep;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   }
 
   /* Computer: today's message with its style choices and keyboard letters; chat becomes a slim bar. */
@@ -1229,6 +1302,7 @@ function ui2Observe(run, options) {
     topChat();
     tabs();
     sendList();
+    mainButtons();
     desk();
     chatChips();
     markChip();

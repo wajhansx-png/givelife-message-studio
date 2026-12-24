@@ -25,7 +25,8 @@
   page.innerHTML = String.raw`
    <section class="notes-shell">
     <header class="notes-head">
-     <button class="notes-back" type="button" id="notesBack" aria-label="Back to Donors">← Back</button>
+     <button class="notes-main" type="button" id="notesMain" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span>Main page</span></button>
+     <button class="notes-back" type="button" id="notesBack" aria-label="Back to Donors"><i>← </i>Back</button>
      <div class="notes-headline"><h1>My Notes</h1></div>
      <span class="notes-sync" id="notesSync" role="status" aria-live="polite"></span>
      <button type="button" class="notes-lock" id="notesLock" hidden>Lock</button>
@@ -447,6 +448,7 @@
     const parent = Nav.path().replace(/(^|\/)notes$/, '');
     notesRoute = parent ? parent + '/notes' : 'notes'; // opened from the main screen: its own `notes` route
     el('notesBack').setAttribute('aria-label', parent ? 'Back to Donors' : 'Back');
+    el('notesMain').hidden = !parent; // from Donors, Back is Donors
     Nav.go(notesRoute);
     if (!restoring)
       window.history.replaceState(
@@ -698,6 +700,7 @@
       Nav.returnTo(notesRoute === 'notes' ? '' : notesRoute.replace(/\/notes$/, ''));
     }
   };
+  el('notesMain').onclick = () => window.ui2Main?.(); // saves first, as Back does
   el('notesLock').onclick = async () => {
     if (dirty) {
       await save();

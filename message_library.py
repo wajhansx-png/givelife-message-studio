@@ -6,6 +6,8 @@ Only a small ranked selection enters a prompt. This is retrieval, not model trai
 
 import hashlib
 import json
+import logging
+import queue
 import threading
 import time
 from pathlib import Path
@@ -19,12 +21,44 @@ _FACTORY_LOCK = threading.RLock()
 class MessageLibrary:
     PAGE_SIZE = 128
     INDEX = "message_library_index"
+    PAUSES = (1, 5, 30)  # seconds before a text is filed again after a database error
 
     def __init__(self, folder, store=None):
         self.folder = Path(folder) / "generated-messages" if folder is not None else None
         self.store = store
         self.lock = threading.RLock()
         self.known = {}
+        self.waiting = None
+
+    def behind(self):
+        """The live server: a new text is filed by one thread behind the scenes (up to five trips to a far database),
+        so nobody waits for the archive while a message is saved. The message itself is saved by its own writer, and
+        what a restart cuts off is filed again from the saved messages at the next start (`seed_existing`)."""
+        self.waiting = queue.Queue()
+        threading.Thread(target=self._file, daemon=True, name="message-archive").start()
+        return self
+
+    def _file(self):
+        while True:
+            kind, text, ident, row = self.waiting.get()
+            for pause in (*self.PAUSES, None):
+                try:
+                    self._record(kind, text, ident, **row)
+                    break
+                except Exception as e:
+                    if pause is None:
+                        logging.getLogger("givelife.archive").warning(
+                            "not filed error_type=%s", type(e).__name__
+                        )
+                    else:
+                        time.sleep(pause)
+            self.waiting.task_done()
+
+    def settle(self, seconds=1):
+        """Before the texts are read as examples: those on their way get a moment to arrive."""
+        end = time.monotonic() + seconds
+        while self.waiting and self.waiting.unfinished_tasks and time.monotonic() < end:
+            time.sleep(0.01)
 
     def _read(self, key, default=None):
         value = self.store.get(key) if self.store else None
@@ -44,6 +78,14 @@ class MessageLibrary:
         if kind not in ("dm", "group", "message") or not isinstance(text, str) or not text.strip():
             return None
         ident = hashlib.sha256((kind + "\0" + text).encode()).hexdigest()
+        row = {"source": source, "quality": quality, "context": context}
+        if self.waiting:
+            self.waiting.put((kind, text, ident, row))
+        else:
+            self._record(kind, text, ident, **row)
+        return ident
+
+    def _record(self, kind, text, ident, source, quality, context):
         key = "message_library_" + ident
         with self.lock:
             old = self.known.get(key) or self._read(key)
@@ -52,7 +94,7 @@ class MessageLibrary:
                 self.known[key] = old
                 if len(self.known) > 1024:
                     self.known.pop(next(iter(self.known)))
-                return ident
+                return
             index = self._read(self.INDEX, {"count": 0})
             page_number = (
                 old.get("page", index["count"] // self.PAGE_SIZE)
@@ -90,9 +132,9 @@ class MessageLibrary:
             self.known[key] = row
             if len(self.known) > 1024:
                 self.known.pop(next(iter(self.known)))
-        return ident
 
     def recent(self, limit=100):
+        self.settle()
         with self.lock:
             count = self._read(self.INDEX, {"count": 0})["count"]
             ids = []
@@ -172,6 +214,8 @@ def library_for(app):
         expected = Path(folder) / "generated-messages" if folder is not None else None
         if current is None or current.store is not app.STORE or current.folder != expected:
             current = MessageLibrary(folder, app.STORE)
+            if getattr(app, "ARCHIVE_BEHIND", False):
+                current.behind()
             current.seed_existing(app)
             app._MESSAGE_LIBRARY = current
         return current

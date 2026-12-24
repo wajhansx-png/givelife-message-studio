@@ -211,7 +211,8 @@ class Store(SqliteStore):
         self.initialize()
 
 
-server.STORE = Store()
+server.STORE = Store().remember()  # as on the live server
+server.ARCHIVE_BEHIND = True  # as on the live server
 server.STORE.put(
     "case_run_settings", {"hours": "any", "alerts": False}
 )  # fake WhatsApp: any hour is fine

@@ -232,6 +232,7 @@
   }
   let actionBusy = false;
   let ready = false; // the saved message has arrived: Generate and Test wait for it
+  let arrived = Promise.resolve(); // ends when the saved message has arrived (or could not be read)
   for (const button of dmPanel?.querySelectorAll('#sendDm,[data-test="dm"]') || []) {
     const original = button.onclick;
     button.onclick = async (e) => {
@@ -274,7 +275,10 @@
     loading = 0,
     timer,
     saveChain = Promise.resolve();
+  let writes = 0; // saves that began or ended: a read that one of them overtook may bring the old message
   async function api(body) {
+    const before = body ? 0 : writes;
+    if (body) writes++;
     const r = await fetch(
       '/focus-bank' + (body ? '' : '?kind=' + kind),
       body
@@ -284,7 +288,7 @@
             body: JSON.stringify({ kind, ...body }),
           }
         : {},
-    );
+    ).finally(() => body && writes++);
     let d;
     try {
       d = await r.json();
@@ -293,6 +297,7 @@
       throw Object.assign(Error('The server is restarting. Checking again…'), { restarting: true });
     }
     if (!r.ok) throw Error(d.error || 'Could not save. Your text is still here.');
+    if (!body && before !== writes) return api(); // ask again
     return d;
   }
   function syncSavedDrafts(data) {
@@ -576,6 +581,8 @@
   }
   async function open() {
     const epoch = ++loading;
+    let settle;
+    arrived = new Promise((done) => (settle = done));
     ready = false;
     genButton();
     screen.hidden = false;
@@ -622,6 +629,8 @@
       watch();
     } catch (e) {
       status(e.message);
+    } finally {
+      settle();
     }
   }
   function sync() {
@@ -870,6 +879,18 @@
       status(message + ' Press Save base or Generate to keep it, or Edit to change it.');
     }
   }
+  /* A tap while the message is still on its way (slow internet) waits for it. Before, the message that came in closed
+     the box this tap had opened, or put the old text back over the pasted one. */
+  const here = async (b) => {
+    if (ready) return true;
+    lock(true);
+    b.disabled = true;
+    await arrived;
+    b.disabled = false;
+    lock(false);
+    if (!ready && !screen.hidden) note('Your message did not load. Please try again.', true);
+    return ready && !screen.hidden;
+  };
   async function writeStyle(lang, trig, b) {
     if (busy()) return;
     const startKind = kind,
@@ -930,7 +951,7 @@
   };
   fixBtn.onmousedown = (e) => e.preventDefault();
   fixBtn.onclick = async () => {
-    if (busy()) return;
+    if (busy() || !(await here(fixBtn))) return;
     const startKind = kind,
       t = $('focusText'),
       startText = t.value;
@@ -1018,6 +1039,7 @@
     text = String(text || '')
       .replace(/\r\n/g, '\n')
       .trim();
+    if (!(await here(pasteBtn))) return;
     if (!text) {
       if (!editing) $('focusEdit').click(); // the real Edit, so every screen opens its box the same way
       $('focusText').select();
@@ -1042,7 +1064,8 @@
   };
   styleButtons().forEach((b) => {
     b.onmousedown = (e) => e.preventDefault();
-    b.onclick = () => {
+    b.onclick = async () => {
+      if (busy() || !(await here(b))) return;
       const text = $('focusText').value;
       // each button works on its own: a language button writes that language plain; Trigger makes the message
       // that is on screen stronger in ITS language, and only when it is pressed

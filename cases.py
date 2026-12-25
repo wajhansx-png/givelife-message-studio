@@ -152,28 +152,31 @@ class Cases:
         kind = media.get("poster_kind", "image") if isinstance(media, dict) else "image"
         if not isinstance(papers, list):
             papers = []
-        for old in (a.DATA / "poster.jpg", a.DATA / "poster.mp4", a.DATA / "poster-kind.txt"):
-            old.unlink(missing_ok=True)
-        paper_dir = a.DATA / "papers"
-        paper_dir.mkdir(exist_ok=True)
-        for old in paper_dir.glob("*.jpg"):
-            old.unlink(missing_ok=True)
-        if picture:
-            (a.DATA / "poster.jpg").write_bytes(base64.b64decode(picture))
-        if video:
-            (a.DATA / "poster.mp4").write_bytes(base64.b64decode(video))
-        atomic_write(a.DATA / "poster-kind.txt", "video" if kind == "video" and video else "image")
-        for i, encoded in enumerate(papers[:6]):
-            if isinstance(encoded, str):
-                (paper_dir / f"paper-{i}.jpg").write_bytes(base64.b64decode(encoded))
-        if a.STORE:
-            for key, value in (
-                ("poster_b64", picture or ""),
-                ("poster_video_b64", video or ""),
-                ("poster_kind", kind if video or picture else "image"),
-                ("papers_b64", papers[:6]),
-            ):
-                a.STORE.put(key, value)
+        with a.POSTER_LOCK:  # the files and their copy in the database change together
+            for old in (a.DATA / "poster.jpg", a.DATA / "poster.mp4", a.DATA / "poster-kind.txt"):
+                old.unlink(missing_ok=True)
+            paper_dir = a.DATA / "papers"
+            paper_dir.mkdir(exist_ok=True)
+            for old in paper_dir.glob("*.jpg"):
+                old.unlink(missing_ok=True)
+            if picture:
+                (a.DATA / "poster.jpg").write_bytes(base64.b64decode(picture))
+            if video:
+                (a.DATA / "poster.mp4").write_bytes(base64.b64decode(video))
+            atomic_write(
+                a.DATA / "poster-kind.txt", "video" if kind == "video" and video else "image"
+            )
+            for i, encoded in enumerate(papers[:6]):
+                if isinstance(encoded, str):
+                    (paper_dir / f"paper-{i}.jpg").write_bytes(base64.b64decode(encoded))
+            if a.STORE:
+                for key, value in (
+                    ("poster_b64", picture or ""),
+                    ("poster_video_b64", video or ""),
+                    ("poster_kind", kind if video or picture else "image"),
+                    ("papers_b64", papers[:6]),
+                ):
+                    a.STORE.put(key, value)
         wording = snap.get("wording") if snap else None
         if a.STORE and isinstance(wording, dict) and wording:
             # its group message comes back with the versions that were saved for it

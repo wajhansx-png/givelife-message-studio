@@ -175,6 +175,9 @@ JOBS = {}
 JOB_CANCEL = {}
 REQUEST_JOBS = {}
 LOCK = threading.RLock()
+# The poster is a file and a copy in the database: both change together, so a look in between never brings back the
+# poster of the case before. Only file and database work happens while it is held.
+POSTER_LOCK = threading.RLock()
 SEND_LOCK = threading.RLock()
 ACTIVE = None
 WIRE_LOCK = threading.RLock()
@@ -1423,14 +1426,16 @@ def poster_media(use="group"):
         if picture.exists():
             return picture
         if STORE:
-            encoded = STORE.get(key + "_b64")
-            if encoded:
-                try:
-                    write_atomic(picture, base64.b64decode(encoded, validate=True))
-                    write_atomic(kind, b"image")
+            with POSTER_LOCK:
+                encoded = STORE.get(key + "_b64")
+                if encoded and not picture.exists():
+                    try:
+                        write_atomic(picture, base64.b64decode(encoded, validate=True))
+                        write_atomic(kind, b"image")
+                    except (ValueError, OSError, base64.binascii.Error):
+                        continue
+                if picture.exists():
                     return picture
-                except (ValueError, OSError, base64.binascii.Error):
-                    pass
     return DATA / "poster.jpg"
 
 
@@ -3694,11 +3699,12 @@ def save_upload(data_url, use, preview=None):
             raise ValueError(
                 "Choose a JPEG poster. The upload control converts your picture automatically."
             )
-        if STORE:
-            STORE.put(key + "_b64", base64.b64encode(raw).decode())
-            STORE.put(key + "_kind", "image")
-        write_atomic(DATA / (pre + "poster.jpg"), raw)
-        write_atomic(DATA / (pre + "poster-kind.txt"), b"image")
+        with POSTER_LOCK:
+            if STORE:
+                STORE.put(key + "_b64", base64.b64encode(raw).decode())
+                STORE.put(key + "_kind", "image")
+            write_atomic(DATA / (pre + "poster.jpg"), raw)
+            write_atomic(DATA / (pre + "poster-kind.txt"), b"image")
         clear_dm_poster()
         save_poster_preview(raw, preview)
         return "poster"

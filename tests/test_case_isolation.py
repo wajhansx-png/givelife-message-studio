@@ -2,6 +2,8 @@
 Uses the existing fake WhatsApp fixture; no donor receives messages.
 """
 
+import base64
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -258,6 +260,32 @@ class CaseIsolation(unittest.TestCase):
         )  # the stored copy is gone; the file copy is not
         cases.restore(first)
         self.assertIn(first, [x["id"] for x in cases.view()["cases"]])
+
+    def test_a_screen_that_asks_for_the_poster_during_the_switch_never_brings_the_old_one_back(
+        self,
+    ):
+        """The file goes first, the copy in the database a moment later: a look in between wrote the poster of the child
+        before into the new case, and it stayed there."""
+        app, old = self.app, b"\xff\xd8\xffposter of the child before"
+
+        class Store(dict):
+            def put(self, key, value):
+                if key == "poster_b64":  # another screen asks right now
+                    looks.append(threading.Thread(target=app.poster_media))
+                    looks[-1].start()
+                    looks[-1].join(0.3)
+                self[key] = value
+
+        looks = []
+        store = Store(poster_b64=base64.b64encode(old).decode(), poster_kind="image")
+        (app.DATA / "poster.jpg").write_bytes(old)
+        with patch.object(app, "STORE", store):
+            app.donors().cases._apply(None, 42000, "Affan family")
+            for t in looks:
+                t.join(5)
+            self.assertEqual(len(looks), 1)
+            self.assertEqual(app.poster_file_kind(), "none")
+            self.assertFalse((app.DATA / "poster.jpg").exists())
 
 
 if __name__ == "__main__":

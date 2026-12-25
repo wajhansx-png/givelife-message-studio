@@ -79,11 +79,17 @@
   /* Two pages with one editor: My Notes and Our data (groups we are in, numbers …). Each has its own text, its own
      save and its own place; the text of the one that is not on screen waits in `html`. */
   const books = {
-    notes: { page: 'notes', html: '', revision: 0, dirty: false, scroll: 'givelife-notes-scroll' },
+    notes: {
+      page: 'notes',
+      html: '',
+      revision: null,
+      dirty: false,
+      scroll: 'givelife-notes-scroll',
+    },
     data: {
       page: 'data',
       html: '',
-      revision: 0,
+      revision: null, // nothing came from the server yet
       dirty: false,
       scroll: 'givelife-notes-scroll-data',
     },
@@ -443,14 +449,23 @@
       'is-empty',
       !editor.textContent.trim() && !editor.querySelector('li,h1,h2,h3'),
     );
-  /* what the server has; words that are not saved yet stay */
+  /* what the server has. Words that are not saved yet stay, also words typed before the first answer (they stand above
+     the saved text), and an answer that says nothing new leaves the cursor alone */
   function take(r) {
     books.data.here = !!r.data;
     for (const b of Object.values(books)) {
       const its = b.page === 'data' ? r.data : r;
-      if (!its || (b.dirty && loaded)) continue;
+      if (!its) continue;
+      const revision = its.revision || 0,
+        first = b.revision === null;
+      if (!first && (b.dirty || revision <= b.revision)) continue;
+      b.revision = revision;
+      if (first && b.dirty && editor.textContent.trim()) {
+        editor.insertAdjacentHTML('beforeend', its.html || '');
+        markEmpty();
+        continue;
+      }
       b.html = its.html || '';
-      b.revision = its.revision || 0;
       b.dirty = false;
       if (b === book) showBook(b);
     }
@@ -490,8 +505,9 @@
       }
       take(r);
       screen(false);
-      setStatus(unsaved() ? 'Unsaved changes' : 'Saved');
-      restoreScroll();
+      setStatus(unsaved() ? 'Saving…' : 'Saved');
+      if (unsaved()) save();
+      else restoreScroll();
     } catch (e) {
       setStatus(e.message, true);
       retry.hidden = false;
@@ -577,7 +593,8 @@
       take(r);
       screen(false);
       restoreScroll();
-      setStatus('Saved');
+      setStatus(unsaved() ? 'Saving…' : 'Saved');
+      if (unsaved()) save();
       scheduleSize();
       if (!mobileNotes.matches) editor.focus({ preventScroll: true });
     } catch (err) {

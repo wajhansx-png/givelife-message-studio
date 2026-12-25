@@ -39,3 +39,122 @@ test('Enter starts the next paragraph in the default colour; earlier colour is k
   expect(html).toMatch(/<p>plain<\/p>/);
   expect(html).not.toMatch(/<font[^>]*>plain/);
 });
+
+/* Notes | Our data (owner, 2026-12-25): the same page twice, each with its own words */
+const editor = (page) => page.locator('#notesEditor');
+const tab = (page, name) => page.locator('#notesTabs').getByRole('button', { name });
+const type = async (page, text) => {
+  await editor(page).click();
+  await page.keyboard.type(text);
+};
+const saved = (page) =>
+  page.evaluate(async () => {
+    const r = await (await fetch('/notes')).json();
+    return [r.html, r.data?.html];
+  });
+
+for (const [w, h] of [
+  [386, 700],
+  [1280, 800],
+])
+  test(`Our data has its own words at ${w}px: quick switching, a reload and Undo never mix them`, async ({
+    page,
+  }) => {
+    await unlock(page, w, h);
+    await expect(page.locator('#notesSync')).toHaveText('Saved');
+    await expect(tab(page, 'Notes')).toHaveAttribute('aria-pressed', 'true');
+    await type(page, 'Call the hospital');
+    await tab(page, 'Our data').click(); // at once: the save of Notes is not done yet
+    await expect(editor(page)).toHaveText('');
+    await expect(editor(page)).toHaveClass(/is-empty/);
+    await page.keyboard.press('Control+z'); // an old step of the other page changes nothing here
+    await expect(editor(page)).toHaveText('');
+    await type(page, 'Group: Lahore Helpers');
+    await expect(editor(page)).not.toHaveClass(/is-empty/);
+    await tab(page, 'Notes').click();
+    await expect(editor(page)).toHaveText('Call the hospital');
+    await tab(page, 'Our data').click();
+    await expect(editor(page)).toHaveText('Group: Lahore Helpers');
+    await expect
+      .poll(() => saved(page))
+      .toEqual([
+        expect.stringContaining('Call the hospital'),
+        expect.stringContaining('Group: Lahore Helpers'),
+      ]);
+    const [notes, data] = await saved(page);
+    expect(notes).not.toContain('Lahore');
+    expect(data).not.toContain('hospital');
+    await page.reload(); // the page that was open last comes back
+    await expect(tab(page, 'Our data')).toHaveAttribute('aria-pressed', 'true');
+    await expect(editor(page)).toHaveText('Group: Lahore Helpers');
+    await tab(page, 'Notes').click();
+    await expect(editor(page)).toHaveText('Call the hospital');
+  });
+
+test('a save that fails keeps the words of both pages, and Retry saves both', async ({ page }) => {
+  await unlock(page, 386, 700);
+  await expect(page.locator('#notesSync')).toHaveText('Saved');
+  let down = true;
+  await page.route('**/notes', (route) =>
+    down && route.request().method() === 'POST'
+      ? route.fulfill({ status: 503, json: { error: 'Notes could not be saved.' } })
+      : route.continue(),
+  );
+  await type(page, 'First page');
+  await tab(page, 'Our data').click();
+  await type(page, 'Second page');
+  await expect(page.locator('#notesSync')).toHaveText('Notes could not be saved.');
+  await page.locator('#notesBack').click(); // never leaves with words that are not saved
+  await expect(editor(page)).toHaveText('Second page');
+  down = false;
+  await page.locator('#notesBack').click();
+  await expect(page.locator('#foundationNotes')).toBeHidden();
+  expect(await saved(page)).toEqual([
+    expect.stringContaining('First page'),
+    expect.stringContaining('Second page'),
+  ]);
+});
+
+test('the switch and the row beside it fit on every phone, from Donors too', async ({ page }) => {
+  await unlock(page, 386, 700); // from Donors: Main page is in the row as well
+  await expect(page.locator('#notesTabs')).toBeVisible();
+  for (const [w, h] of [
+    [280, 653],
+    [320, 568],
+    [345, 700],
+    [360, 640],
+    [386, 641],
+    [430, 932],
+    [768, 1024],
+    [900, 700],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    const bad = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.notes-head button')].filter(
+        (b) => b.getBoundingClientRect().width > 1 && getComputedStyle(b).display !== 'none',
+      );
+      const out = [];
+      for (const b of all) {
+        const r = b.getBoundingClientRect();
+        if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)
+          out.push(b.id + ' off the screen');
+        if (b.scrollWidth > b.clientWidth + 1) out.push(b.id + ' cut');
+        for (const x of all) {
+          const o = x.getBoundingClientRect();
+          if (
+            x !== b &&
+            r.left < o.right - 1 &&
+            o.left < r.right - 1 &&
+            r.top < o.bottom - 1 &&
+            o.top < r.bottom - 1
+          )
+            out.push(b.id + ' on ' + x.id);
+        }
+      }
+      return out;
+    });
+    expect(bad, `${w}x${h}`).toEqual([]);
+  }
+});

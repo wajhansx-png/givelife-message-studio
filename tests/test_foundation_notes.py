@@ -93,6 +93,20 @@ class NotesTests(unittest.TestCase):
             N.save(self.store, "X" * 250001, 1)
         self.assertIn("Original note", N.load(self.store)["html"])
 
+    def test_our_data_is_its_own_page(self):
+        N.save(self.store, "<p>My note</p>", 0)
+        self.assertEqual(N.load_all(self.store)["data"]["html"], "")
+        N.save(self.store, "<p>Group: Helpers</p><script>x()</script>", 0, "data")
+        both = N.load_all(self.store)
+        self.assertEqual((both["html"], both["revision"]), ("<p>My note</p>", 1))
+        self.assertEqual(both["data"]["html"], "<p>Group: Helpers</p>")
+        with self.assertRaisesRegex(ValueError, "another window"):
+            N.save(self.store, "old", 0, "data")
+        for wrong in ("donors", "", None, ["data"], {"a": 1}):
+            with self.assertRaisesRegex(ValueError, "Unknown notes page"):
+                N.save(self.store, "x", 0, wrong)
+        self.assertEqual(set(self.store.records), set(N.PAGES.values()))
+
 
 if __name__ == "__main__":
     unittest.main()

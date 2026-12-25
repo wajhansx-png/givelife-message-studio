@@ -169,6 +169,28 @@ test('a PDF goes with it in one tap; the share question is written here', async 
   await nothingOpen(page);
 });
 
+test('Poster and files is one tap from every message, and Done comes back to it', async ({
+  page,
+}) => {
+  await ready('Rabia');
+  await open(page, {});
+  await page.locator('.su-bub .su-msg').click();
+  for (const [title, after] of [
+    ['Group message', 'Donors'],
+    ['Donor message', 'Volunteers'],
+    ['Volunteer message', ''],
+  ]) {
+    await expect(page.locator('#suTop')).toContainText(title);
+    await page.locator('#suWay .su-fi').click();
+    await expect(page.locator('#posterDialog h2')).toHaveText('Poster and files');
+    await expect(page.locator('.poster-extra[data-kind="pdf"]')).toBeVisible();
+    await page.locator('#posterClose').click();
+    await expect(page.locator('#posterDialog')).toBeHidden();
+    await expect(page.locator('#suTop')).toContainText(title);
+    if (after) await go(page).click();
+  }
+});
+
 test('the volunteer message: Edit and Paste, nothing else', async ({ page }) => {
   await ready('Qasim');
   await open(page, {});

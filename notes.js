@@ -25,7 +25,8 @@
   page.innerHTML = String.raw`
    <section class="notes-shell">
     <header class="notes-head">
-     <button class="notes-main" type="button" id="notesMain" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span>Main page</span></button>
+     <div class="notes-tabs" id="notesTabs" role="group" aria-label="Page" hidden><button type="button" id="notesTabNotes" data-book="notes" aria-pressed="true">Notes</button><button type="button" id="notesTabData" data-book="data" aria-pressed="false">Our data</button></div>
+     <button class="notes-main" type="button" id="notesMain" aria-label="Main page" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span>Main page</span></button>
      <button class="notes-back" type="button" id="notesBack" aria-label="Back to Donors"><i>← </i>Back</button>
      <div class="notes-headline"><h1>My Notes</h1></div>
      <span class="notes-sync" id="notesSync" role="status" aria-live="polite"></span>
@@ -75,10 +76,25 @@
     sync = el('notesSync'),
     retry = el('notesRetry');
   /* Text size (18px, 17px on phones) is plain CSS: no controls, nothing to remember. */
-  let revision = 0,
-    loaded = false,
-    dirty = false,
-    saving = false,
+  /* Two pages with one editor: My Notes and Our data (groups we are in, numbers …). Each has its own text, its own
+     save and its own place; the text of the one that is not on screen waits in `html`. */
+  const books = {
+    notes: { page: 'notes', html: '', revision: 0, dirty: false, scroll: 'givelife-notes-scroll' },
+    data: {
+      page: 'data',
+      html: '',
+      revision: 0,
+      dirty: false,
+      scroll: 'givelife-notes-scroll-data',
+    },
+  };
+  const TAB_KEY = 'givelife-notes-tab';
+  const HINTS = { notes: '', data: 'Groups we are in, numbers, links…' };
+  let book = books.notes;
+  const textOf = (b) => (b === book ? editor.innerHTML : b.html);
+  const unsaved = () => books.notes.dirty || books.data.dirty;
+  let loaded = false,
+    saving = null, // the save on its way
     saveTimer = null;
   // Writing mode is fully quiet. Hover the top 125px (desktop), tap the top
   // edge (touch), or press Alt+T (keyboard) to reveal actions. Editor focus
@@ -374,13 +390,13 @@
     el('notesLocked').hidden = !locked;
     el('notesWorkspace').hidden = locked;
     el('notesLock').hidden = locked;
+    el('notesTabs').hidden = locked || !books.data.here;
     page.dataset.mode = locked ? 'locked' : 'writing';
     page.dataset.controls = 'closed';
     setTools('closed');
   }
   /* Come back to the same place: the scroll position is remembered (also after the tab is closed), and any
      unsaved typing is saved the moment you switch away or close the page. */
-  const SCROLL_KEY = 'givelife-notes-scroll';
   const scroller = () => {
     for (let n = editor; n && n !== page; n = n.parentElement) {
       const o = getComputedStyle(n).overflowY;
@@ -389,31 +405,78 @@
     return editor;
   };
   let scrollTimer = 0;
+  const keepScroll = () => {
+    clearTimeout(scrollTimer);
+    try {
+      localStorage.setItem(book.scroll, String(Math.round(scroller().scrollTop)));
+    } catch (e) {}
+  };
   page.addEventListener(
     'scroll',
     () => {
       if (!loaded) return;
       clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => {
-        try {
-          localStorage.setItem(SCROLL_KEY, String(Math.round(scroller().scrollTop)));
-        } catch (e) {}
-      }, 200);
+      scrollTimer = setTimeout(keepScroll, 200);
     },
     true,
   );
   function restoreScroll() {
     let y = 0;
     try {
-      y = Number(localStorage.getItem(SCROLL_KEY)) || 0;
+      y = Number(localStorage.getItem(book.scroll)) || 0;
     } catch (e) {}
     if (y) requestAnimationFrame(() => requestAnimationFrame(() => (scroller().scrollTop = y)));
   }
+  /* the text and the tab of one page on screen */
+  function showBook(b) {
+    book = b;
+    editor.innerHTML = b.html;
+    normalizeBlocks();
+    editor.dataset.placeholder = HINTS[b.page];
+    editor.setAttribute('aria-label', b.page === 'data' ? 'Our data' : 'Your foundation notes');
+    for (const t of el('notesTabs').children)
+      t.setAttribute('aria-pressed', String(t.dataset.book === b.page));
+    markEmpty();
+  }
+  const markEmpty = () =>
+    editor.classList.toggle(
+      'is-empty',
+      !editor.textContent.trim() && !editor.querySelector('li,h1,h2,h3'),
+    );
+  /* what the server has; words that are not saved yet stay */
+  function take(r) {
+    books.data.here = !!r.data;
+    for (const b of Object.values(books)) {
+      const its = b.page === 'data' ? r.data : r;
+      if (!its || (b.dirty && loaded)) continue;
+      b.html = its.html || '';
+      b.revision = its.revision || 0;
+      b.dirty = false;
+      if (b === book) showBook(b);
+    }
+    if (!books.data.here && book !== books.notes) showBook(books.notes);
+    loaded = true;
+  }
+  function turnTo(name) {
+    const to = books[name];
+    if (!loaded || !to || to === book) return;
+    keepScroll();
+    book.html = editor.innerHTML;
+    showBook(to);
+    try {
+      localStorage.setItem(TAB_KEY, name);
+    } catch (e) {}
+    scroller().scrollTop = 0;
+    restoreScroll();
+    if (unsaved()) save();
+    if (!mobileNotes.matches) editor.focus({ preventScroll: true });
+  }
+  for (const t of el('notesTabs').children) t.onclick = () => turnTo(t.dataset.book);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && dirty) save();
+    if (document.hidden && unsaved()) save();
   });
   addEventListener('pagehide', () => {
-    if (dirty) save();
+    if (unsaved()) save();
   });
   async function load() {
     setStatus('Loading…');
@@ -425,15 +488,9 @@
         setStatus('Locked');
         return;
       }
-      if (!dirty || !loaded) {
-        editor.innerHTML = r.html || '';
-        normalizeBlocks();
-        revision = r.revision || 0;
-        dirty = false;
-        loaded = true;
-      }
+      take(r);
       screen(false);
-      setStatus(dirty ? 'Unsaved changes' : 'Saved');
+      setStatus(unsaved() ? 'Unsaved changes' : 'Saved');
       restoreScroll();
     } catch (e) {
       setStatus(e.message, true);
@@ -465,32 +522,47 @@
     else if (!mobileNotes.matches) editor.focus({ preventScroll: true });
   }
   const rememberDirty = () => {
-    dirty = true;
+    book.dirty = true;
+    markEmpty();
     retry.hidden = true;
     setStatus('Saving…');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 800);
   };
-  async function save() {
+  /* both pages, one after the other; a second call waits for the save on its way */
+  function save() {
     clearTimeout(saveTimer);
-    if (saving || !dirty || !loaded) return;
-    saving = true;
-    const html = editor.innerHTML,
-      base = revision;
-    try {
-      const r = await request({ action: 'save', html, revision: base });
-      revision = r.revision;
-      dirty = editor.innerHTML !== html;
-      retry.hidden = true;
-      setStatus(dirty ? 'Saving…' : 'Saved');
-    } catch (e) {
-      dirty = true;
-      setStatus(e.message, true);
-      retry.hidden = false;
-    } finally {
-      saving = false;
-      if (dirty && retry.hidden) saveTimer = setTimeout(save, 350);
+    if (saving || !unsaved() || !loaded) return saving || Promise.resolve();
+    saving = saveAll().finally(() => {
+      saving = null;
+      if (unsaved() && retry.hidden) saveTimer = setTimeout(save, 350);
+    });
+    return saving;
+  }
+  async function saveAll() {
+    let failed = '';
+    for (const b of [book, ...Object.values(books).filter((x) => x !== book)]) {
+      if (!b.dirty) continue;
+      const html = textOf(b);
+      try {
+        const r = await request({ action: 'save', page: b.page, html, revision: b.revision });
+        b.revision = r.revision;
+        b.dirty = textOf(b) !== html;
+      } catch (e) {
+        failed = e.message;
+      }
     }
+    retry.hidden = !failed;
+    setStatus(failed || (unsaved() ? 'Saving…' : 'Saved'), !!failed);
+  }
+  /* before leaving: also the words typed while a save was on its way */
+  async function settle() {
+    for (let i = 0; i < 4 && unsaved(); i++) {
+      await save();
+      if (!retry.hidden) break;
+    }
+    clearTimeout(saveTimer);
+    return !unsaved();
   }
   el('notesUnlockForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -501,12 +573,10 @@
     try {
       const r = await request({ action: 'unlock', password: pin });
       el('notesPassword').value = '';
-      revision = r.revision || 0;
-      editor.innerHTML = r.html || '';
-      normalizeBlocks();
-      dirty = false;
-      loaded = true;
+      loaded = false;
+      take(r);
       screen(false);
+      restoreScroll();
       setStatus('Saved');
       scheduleSize();
       if (!mobileNotes.matches) editor.focus({ preventScroll: true });
@@ -676,11 +746,10 @@
     save();
   };
   async function back(allowed = () => true) {
-    if (dirty) {
-      clearTimeout(saveTimer);
-      await save();
+    if (unsaved()) {
+      const safe = await settle();
       if (!allowed()) return false;
-      if (dirty) {
+      if (!safe) {
         setStatus('Save failed. Use Retry save before leaving.', true);
         retry.hidden = false;
         return;
@@ -702,13 +771,7 @@
   };
   el('notesMain').onclick = () => window.ui2Main?.(); // saves first, as Back does
   el('notesLock').onclick = async () => {
-    if (dirty) {
-      await save();
-      if (dirty) {
-        setStatus('Save changes before locking.', true);
-        return;
-      }
-    }
+    if (unsaved() && !(await settle())) return void setStatus('Save changes before locking.', true);
     try {
       await request({ action: 'lock' });
       loaded = false;
@@ -723,11 +786,14 @@
     el('notesBack').click();
   });
   window.addEventListener('beforeunload', (e) => {
-    if (dirty) {
+    if (unsaved()) {
       e.preventDefault();
       e.returnValue = '';
     }
   });
+  try {
+    book = books[localStorage.getItem(TAB_KEY)] || book; // the page that was open last
+  } catch (e) {}
   window.FoundationNotes = {
     show: open,
     hide: back,

@@ -817,3 +817,42 @@ html body #foundationNotes[data-mode='writing'] .notes-toolbar button[aria-press
     transition: none;
   }
 }
+/* an empty page says what it is for; the words are not part of the text */
+.foundation-notes .notes-editor.is-empty {
+  position: relative;
+}
+.foundation-notes .notes-editor.is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  color: #a3a3a3;
+  opacity: 1;
+  pointer-events: none;
+}
+/* Notes | Our data */
+.notes-tabs {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 24px;
+  background: #333;
+}
+.notes-tabs[hidden] {
+  display: none;
+}
+.notes-tabs button {
+  min-width: 84px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #cfd2d8;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.notes-tabs button[aria-pressed='true'] {
+  background: #5a5d64;
+  color: #fff;
+}

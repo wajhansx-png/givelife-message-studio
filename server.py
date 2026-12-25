@@ -7502,7 +7502,8 @@ class Handler(BaseHTTPRequestHandler):
                 return {"locked": True}
             renewed = notes_store.device_cookie(notes_store.cookie_token(cookie), self.over_https())
             return self.reply(
-                {"locked": False, **notes_store.load(STORE)}, extra_headers={"Set-Cookie": renewed}
+                {"locked": False, **notes_store.load_all(STORE)},
+                extra_headers={"Set-Cookie": renewed},
             )
         except Exception as e:
             ops.record_error(self, e)
@@ -7796,7 +7797,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"error": "Unlock private notes first."}, status=403)
             if action != "save":
                 raise ValueError("Unknown notes action.")
-            return notes_store.save(STORE, body.get("html"), body.get("revision"))
+            return notes_store.save(
+                STORE, body.get("html"), body.get("revision"), body.get("page", "notes")
+            )
         except ValueError as e:
             status = 409 if "another window" in str(e) else 400
             return self.reply({"error": str(e)}, status=status)
@@ -7813,7 +7816,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             token = notes_store.unlock(STORE, password, self.client() or self.client_address[0])
             return self.reply(
-                {"locked": False, **notes_store.load(STORE)},
+                {"locked": False, **notes_store.load_all(STORE)},
                 extra_headers={"Set-Cookie": notes_store.device_cookie(token, self.over_https())},
             )
         except ValueError as e:

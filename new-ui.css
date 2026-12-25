@@ -8874,3 +8874,86 @@ html body:not(#a):not(#b):not(#c):not(#d) dialog.pictures-page .proof-next-pic {
     align-content: center;
   }
 }
+/* Notes | Our data: a phone has it in the free place left of Back (Main page is only its house then); a computer in the
+   middle of the top row */
+.UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-tabs button {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #cfd2d8 !important;
+  font-size: 15px !important;
+}
+.UI2
+  #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+  .notes-tabs
+  button[aria-pressed='true'] {
+  background: #5a5d64 !important;
+  color: #fff !important;
+}
+@media (min-width: 900px) {
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-tabs {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-tabs button {
+    min-width: 104px;
+    height: 36px;
+  }
+}
+@media (max-width: 899.98px) {
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > .notes-tabs {
+    grid-column: 1;
+    justify-self: start;
+    margin-left: 10px;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-tabs:not([hidden])
+    ~ #notesMain:not([hidden]) {
+    width: 44px !important;
+    justify-self: end;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-tabs:not([hidden])
+    ~ #notesMain
+    span {
+    display: none;
+  }
+}
+@media (max-width: 389.98px) {
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-tabs button {
+    min-width: 0;
+    padding: 0 9px !important;
+    font-size: 13px !important;
+  }
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-head > .notes-tabs {
+    margin-left: 6px;
+  }
+}
+@media (max-width: 359.98px) {
+  /* no room for four: the house takes the place of full screen */
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-tabs:not([hidden])
+    ~ #notesMain:not([hidden]) {
+    grid-column: 3;
+    justify-self: center;
+  }
+  .UI2
+    #foundationNotes#foundationNotes#foundationNotes#foundationNotes
+    .notes-tabs:not([hidden])
+    ~ #notesMain:not([hidden])
+    ~ #notesFullscreen {
+    display: none !important;
+  }
+}
+@media (max-width: 299.98px) {
+  .UI2 #foundationNotes#foundationNotes#foundationNotes#foundationNotes .notes-tabs button {
+    padding: 0 7px !important;
+  }
+}

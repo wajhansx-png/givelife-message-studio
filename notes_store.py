@@ -18,6 +18,7 @@ from http.cookies import SimpleCookie
 from guess_limit import GuessLimit
 
 NOTE_KEY = "foundation_notes_v1"
+PAGES = {"notes": NOTE_KEY, "data": "foundation_data_v1"}  # the two tabs: My Notes and Our data
 SESSION_PREFIX = "foundation_notes_device_"
 COOKIE = "GL_NOTES_DEVICE"
 COOKIE_AGE = 400 * 24 * 3600  # Chrome caps persistent cookies; renew on each visit
@@ -188,10 +189,16 @@ def sanitize(source):
     return "".join(parser.parts)
 
 
-def load(store):
+def page_key(page):
+    if not isinstance(page, str) or page not in PAGES:
+        raise ValueError("Unknown notes page.")
+    return PAGES[page]
+
+
+def load(store, page="notes"):
     if store is None:
         raise ValueError("Persistent storage is unavailable.")
-    record = store.get(NOTE_KEY)
+    record = store.get(page_key(page))
     if not isinstance(record, dict):
         return {"html": "", "revision": 0, "updated_at": 0}
     return {
@@ -201,16 +208,22 @@ def load(store):
     }
 
 
-def save(store, source, revision):
+def load_all(store):
+    """My Notes, with the page of the second tab (Our data) in it."""
+    return {**load(store), "data": load(store, "data")}
+
+
+def save(store, source, revision, page="notes"):
+    key = page_key(page)
     if type(revision) is not int or revision < 0:
         raise ValueError("Reload your notes before saving.")
     cleaned = sanitize(source)
     with _lock:
-        current = load(store)
+        current = load(store, page)
         if revision != current["revision"]:
             raise ValueError(
                 "These notes changed in another window. Copy your current text before reloading."
             )
         row = {"html": cleaned, "revision": revision + 1, "updated_at": time.time()}
-        store.put(NOTE_KEY, row)
+        store.put(key, row)
         return row

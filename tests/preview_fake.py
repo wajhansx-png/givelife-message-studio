@@ -502,7 +502,8 @@ def preview_post(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         if body.get("reset_notes"):
             # Reset only test database, never production. Keep browser security sessions.
-            server.STORE.put("foundation_notes_v1", {"html": "", "revision": 0, "updated_at": 0})
+            for key in server.notes_store.PAGES.values():
+                server.STORE.put(key, {"html": "", "revision": 0, "updated_at": 0})
         if "reply" in body:
             server.chat_add("app", str(body["reply"]), turn_id="test-reply-" + str(time.time()))
         if "group" in body:

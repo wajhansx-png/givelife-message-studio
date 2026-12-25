@@ -683,6 +683,9 @@
   font-weight: 650;
   line-height: 23px;
 }
+.UI2 .su .su-fi {
+  display: none;
+}
 .UI2 .su .su-ti:disabled {
   opacity: 0.4 !important;
 }
@@ -1258,6 +1261,34 @@
   .UI2 .su .su-way #suMain {
     left: calc(28% - 62px);
   }
+  /* over the tools: Poster and files at the left, Main page as its house at the right end */
+  .UI2 .su[data-at='tools'] .su-way .su-fi {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(calc(70% - 82px), 220px);
+    height: 46px;
+    border: 0 solid transparent !important;
+    border-top-width: 6px !important; /* the finger may land here, the eye sees a gap to the blue button */
+    border-radius: 24px;
+    background: #22303a padding-box !important;
+    color: #e9edef !important;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .UI2 .su[data-at='tools'] .su-way #suMain {
+    right: 0;
+    left: auto;
+    width: 46px;
+  }
+  .UI2 .su[data-at='tools'] .su-way #suMain b {
+    display: none;
+  }
   .UI2 .su[data-kb] .su-way {
     display: none;
   }
@@ -1272,6 +1303,19 @@
   }
   .UI2 .su .su-way #suMain {
     left: calc(26% - 50px);
+  }
+}
+@media (max-width: 359.98px) {
+  .UI2 .su[data-at='tools'] .su-way #suBack {
+    left: calc(70% - 50px);
+    width: 86px;
+  }
+  .UI2 .su[data-at='tools'] .su-way .su-fi {
+    left: 8px;
+    width: calc(70% - 66px);
+  }
+  .UI2 .su[data-at='tools'] .su-way .su-fi svg {
+    display: none;
   }
 }
 

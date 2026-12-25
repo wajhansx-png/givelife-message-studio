@@ -130,8 +130,17 @@
   /* a phone: Back is at the thumb, under the blue button; more than one step in, Main page stands beside it */
   const main = btn('su-bk', () => void toMain(), icon('main', 21, 2), make('b', '', 'Main page'));
   main.id = 'suMain';
+  main.setAttribute('aria-label', 'Main page'); // over the tools only its house is shown
   main.hidden = true;
-  $('suWay').append(main);
+  /* over the tools of every message: the poster, video and PDF, and their order. It stands in the free place left of
+     Back, so the message keeps its room (a computer has the poster beside the messages) */
+  const toFiles = btn(
+    'su-fi',
+    () => !up && !busy && posterScreen(),
+    icon('pic', 20),
+    make('span', '', 'Poster and files'),
+  );
+  $('suWay').append(toFiles, main);
   $('suName').append(icon('down', 16, 2.2));
   $('suMoney').append(icon('pen', 15));
 

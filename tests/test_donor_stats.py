@@ -258,29 +258,21 @@ class Counting(unittest.TestCase):
         self.assertEqual(c["answered"], 10)
         self.assertEqual((c["replied"], c["reacted"]), (7, 3))
         self.assertEqual(c["left_seen"], 30 - 1 - 10 - 10)
-        self.assertEqual(c["saw"], c["left_seen"] + c["answered"])
+        self.assertEqual(sum(c[k] for k in donor_stats.DID), c["known"])
         self.assertEqual(c["donated"], 3)
-        self.assertEqual(c["answered_no_gift"], 7)
         self.assertEqual(c["stopped"], 1)
-        self.assertEqual(v["rates"]["saw"], round(100 * c["saw"] / 30))
-        for key in ("not_seen", "not_arrived", "left_seen", "answered_no_gift", "stopped"):
+        for key in (*donor_stats.DID, "donated", "stopped"):
             self.assertEqual(len(v["lists"][key]), c[key], key)
 
-    def test_today_waits_until_tomorrow(self):
+    def test_today_counts_here_and_not_yet_in_days(self):
         self.donors["new"] = {"name": "New", "phone": "923009000001"}
         self.cases[0]["marks"]["new"] = {"dm_sent": True}
         self.clock.at = NOON
         self.stats.sent("now", "923009000001", "N")
         v = self.view()
-        self.assertEqual((v["counts"]["messaged"], v["later"], v["early"]), (30, 1, False))
-
-    def test_a_first_day_shows_today_and_says_it_is_early(self):
-        self.cases[0]["marks"] = {"new": {"dm_sent": True}}
-        self.donors["new"] = {"name": "New", "phone": "923009000001"}
-        self.clock.at = NOON
-        self.stats.sent("now", "923009000001", "N")
-        v = self.view()
-        self.assertEqual((v["counts"]["messaged"], v["later"], v["early"]), (1, 0, True))
+        self.assertEqual(v["counts"]["messaged"], 31)
+        self.assertEqual(v["periods"]["3"]["now"]["messaged"], 30)
+        self.assertEqual(v["bars"][-1]["day"], "2026-12-26")
 
     def test_without_a_receipt_nothing_is_guessed(self):
         self.stats.data().pop("last_ack")
@@ -288,9 +280,8 @@ class Counting(unittest.TestCase):
             for key in "drep":
                 row.pop(key, None)
         v = self.view()
-        self.assertEqual((v["counts"]["known"], v["untracked"]), (0, 30))
-        self.assertIsNone(v["rates"]["saw"])
-        self.assertEqual(v["rates"]["donated"], 10)
+        self.assertEqual((v["counts"]["known"], v["counts"]["donated"]), (0, 3))
+        self.assertEqual(v["periods"]["3"]["now"], {"messaged": 30, "answered": None, "donated": 3})
         self.assertFalse(v["seen_works"])
 
     def test_typed_numbers_are_added(self):
@@ -325,17 +316,14 @@ class Counting(unittest.TestCase):
         self.stats.set_total("now", 71000, 25000)
         self.assertEqual(self.view()["money"], {"raised": 46000, "total": 71000, "left": 25000})
 
-    def test_the_last_case_is_the_line_to_beat(self):
+    def test_all_cases_newest_first_with_who_donated(self):
         marks = {}
         for i in range(25):
             self.donors[f"o{i}"] = {"name": f"Old {i}", "phone": f"92301000{i:04d}"}
             marks[f"o{i}"] = {"delivery": "Sent", "donated": i < 2, "amount": 500}
         self.cases.append(case("before", NOON - 40 * DAY, marks))
         v = self.view()
-        self.assertEqual(
-            v["previous"],
-            {"name": "Before", "saw": None, "answered": None, "donated": 8},
-        )
+        self.assertEqual([(c["donated"], c["messaged"]) for c in v["cases"]], [(3, 30), (2, 25)])
         self.assertEqual([c["id"] for c in v["cases"]], ["now", "before"])
         self.assertEqual(v["cases"][1]["raised"], 1000)
 
@@ -343,17 +331,15 @@ class Counting(unittest.TestCase):
         v = self.view()
         bars = {b["day"]: b for b in v["bars"]}
         self.assertEqual(len(v["bars"]), donor_stats.BARS)
-        self.assertEqual((bars["2026-12-26"]["messaged"], bars["2026-12-26"]["answered"]), (29, 10))
-        self.assertEqual(bars["2026-12-25"]["messaged"], 1)
+        self.assertEqual((bars["2026-12-26"]["answered"], bars["2026-12-25"]["answered"]), (10, 0))
         self.assertEqual(v["periods"]["3"]["verdict"], "few")  # nobody before those days
-        self.assertEqual(v["periods"]["3"]["messaged"], 30)
+        self.assertEqual(v["periods"]["3"]["now"]["messaged"], 30)
 
     def test_better_and_worse(self):
         def period(answered, donated, messaged=100):
             return {
                 "messaged": messaged,
                 "known": messaged,
-                "saw": 0,
                 "answered": answered,
                 "donated": donated,
             }
@@ -362,6 +348,8 @@ class Counting(unittest.TestCase):
         self.assertEqual(donor_stats._verdict(period(25, 10), period(30, 10)), "worse")
         self.assertEqual(donor_stats._verdict(period(26, 10), period(25, 10)), "same")
         self.assertEqual(donor_stats._verdict(period(5, 1, 10), period(1, 0)), "few")
+        # more people answered, but only because far more were messaged
+        self.assertEqual(donor_stats._verdict(period(40, 10, 200), period(30, 10)), "worse")
 
     def test_best_hour_needs_two_hours_to_compare(self):
         def people(hour, total, answered):
@@ -371,7 +359,7 @@ class Counting(unittest.TestCase):
         self.assertIsNone(donor_stats._best_hour(people(20, 30, 10)))
         self.assertEqual(
             donor_stats._best_hour(people(20, 20, 9) + people(10, 20, 4)),
-            {"from": 20, "of100": 45},
+            {"from": 20},
         )
 
 
@@ -409,7 +397,9 @@ class OnTheServer(Attacks):
         status, _, _ = self.post(ack(["ABC"], "923005550001", "read", now))
         self.assertEqual(status, 200)
         status, seen = self.view()
-        self.assertEqual((status, seen["counts"]["messaged"], seen["counts"]["saw"]), (200, 1, 1))
+        self.assertEqual(
+            (status, seen["counts"]["messaged"], seen["counts"]["left_seen"]), (200, 1, 1)
+        )
         self.assertEqual(seen["lists"]["left_seen"][0]["name"], "Stats Donor")
         self.assertNotIn("923005550001", json.dumps(seen))  # names only, no numbers on this page
 

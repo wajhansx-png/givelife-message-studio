@@ -21,7 +21,14 @@ ARRIVE_WAIT = 86400  # no delivery tick after a day = did not arrive
 FEW = 20  # fewer messaged than this is too few to compare
 FIELDS = ("messaged", "donated", "replied", "reacted", "left_seen", "not_arrived", "stopped")
 PERIODS = (3, 7)
-BARS = 8  # days drawn, today included
+BARS = 7  # days drawn; today is not one of them, it has not ended
+DID = (
+    "replied",
+    "reacted",
+    "left_seen",
+    "not_seen",
+    "not_arrived",
+)  # each person is in exactly one
 
 
 def _digits(jid):
@@ -325,9 +332,7 @@ def connect(url, secret, get, patch):
 
 
 def _empty():
-    return dict.fromkeys(
-        (*FIELDS, "known", "saw", "answered", "answered_no_gift", "not_seen", "rupees"), 0
-    )
+    return dict.fromkeys((*FIELDS, "known", "answered", "not_seen", "rupees"), 0)
 
 
 def _person(mark, row, now, last_ack):
@@ -352,8 +357,8 @@ def _person(mark, row, now, last_ack):
     }
 
 
-def _state(person):
-    """The one list this person is in, or "" when there is nothing to follow up."""
+def _did(person):
+    """The one thing this person did with the message, or "" when the app cannot know."""
     if not person["tracked"]:
         return ""
     if person["not_arrived"]:
@@ -362,7 +367,7 @@ def _state(person):
         return "not_seen"
     if not person["answered"]:
         return "left_seen"
-    return "" if person["donated"] else "answered_no_gift"
+    return "replied" if person["replied"] else "reacted"
 
 
 def _count(people, hand):
@@ -371,25 +376,16 @@ def _count(people, hand):
         total["messaged"] += 1
         total["donated"] += person["donated"]
         total["stopped"] += person["stopped"]
-        if not person["tracked"]:
-            continue
-        total["known"] += 1
-        for key in ("saw", "answered", "replied", "reacted"):
-            total[key] += person[key]
-        state = _state(person)
-        if state:
-            total[state] += 1
+        if did := _did(person):
+            total["known"] += 1
+            total[did] += 1
     for entry in hand:
-        answered = entry["replied"] + entry["reacted"]
-        saw = answered + entry["left_seen"]
         for key in FIELDS:
             total[key] += entry[key]
         total["rupees"] += entry["rupees"]
         total["known"] += entry["messaged"]
-        total["saw"] += saw
-        total["answered"] += answered
-        total["answered_no_gift"] += max(0, answered - entry["donated"])
-        total["not_seen"] += entry["messaged"] - saw - entry["not_arrived"]
+        total["not_seen"] += entry["messaged"] - sum(entry[k] for k in DID if k != "not_seen")
+    total["answered"] = total["replied"] + total["reacted"]
     return total
 
 
@@ -397,20 +393,15 @@ def _of_100(part, base):
     return round(100 * part / base) if base else None
 
 
-def _rates(counts):
-    return {
-        "saw": _of_100(counts["saw"], counts["known"]),
-        "answered": _of_100(counts["answered"], counts["known"]),
-        "donated": _of_100(counts["donated"], counts["messaged"]),
-    }
-
-
 def _verdict(now, before):
-    """Better, worse or the same, from who answered and who donated."""
+    """Better, worse or the same, from the share who answered and who donated: more messages alone are not better."""
     if now["messaged"] < FEW or before["messaged"] < FEW:
         return "few"
-    a, b = _rates(now), _rates(before)
-    change = sum(a[k] - b[k] for k in ("answered", "donated") if None not in (a[k], b[k]))
+    change = 0
+    for key, base in (("answered", "known"), ("donated", "messaged")):
+        a, b = _of_100(now[key], now[base]), _of_100(before[key], before[base])
+        if a is not None and b is not None:
+            change += a - b
     return "better" if change >= 4 else "worse" if change <= -4 else "same"
 
 
@@ -418,6 +409,16 @@ def _between(people, hand, first, last):
     rows = [p for p in people if p["at"] and first <= day_of(p["at"]) <= last]
     typed = [e for e in hand if first.isoformat() <= e["day"] <= last.isoformat()]
     return _count(rows, typed)
+
+
+def _shown(counts):
+    """A period as the table shows it; None = the app cannot know who answered."""
+    blind = counts["messaged"] and not counts["known"]
+    return {
+        "messaged": counts["messaged"],
+        "answered": None if blind else counts["answered"],
+        "donated": counts["donated"],
+    }
 
 
 def _best_hour(people):
@@ -432,7 +433,7 @@ def _best_hour(people):
     if len(usable) < 2 or not max(usable.values()):
         return None
     best = max(usable, key=lambda h: usable[h])
-    return {"from": best, "of100": usable[best]}
+    return {"from": best}
 
 
 def view(data, cases, donors, opted_out, now):
@@ -467,14 +468,6 @@ def view(data, cases, donors, opted_out, now):
     everyone = {c["id"]: people_of(c, c["current"]) for c in cases}
     people, hand = everyone[current["id"]], hand_of(current)
 
-    # This case: people messaged before today have had time to answer
-    settled = [p for p in people if not p["at"] or day_of(p["at"]) < today]
-    old_hand = [e for e in hand if e["day"] < today.isoformat()]
-    early = not settled and not old_hand
-    base = people if early else settled
-    counts = _count(base, hand if early else old_hand)
-    later = 0 if early else len(people) - len(settled)
-
     custom = {}
     for entry in hand:
         for row in entry.get("custom", []):
@@ -501,24 +494,9 @@ def view(data, cases, donors, opted_out, now):
                 "created_at": case["created_at"],
                 "messaged": whole["messaged"],
                 "raised": money(case, found, typed)[0],
-                "rates": _rates(whole),
-                "known": whole["known"],
+                "donated": whole["donated"],
             }
         )
-    previous = next(
-        (
-            row
-            for row in table
-            if row["created_at"] < current["created_at"] and row["messaged"] >= FEW
-        ),
-        None,
-    )
-    line = None
-    if previous:
-        line = {"name": previous["name"], **previous["rates"]}
-        if previous["known"] < FEW:
-            line["saw"] = line["answered"] = None
-
     periods = {}
     for days in PERIODS:
         first = today - datetime.timedelta(days=days)
@@ -532,44 +510,36 @@ def view(data, cases, donors, opted_out, now):
         )
         periods[str(days)] = {
             "verdict": _verdict(recent, before),
-            "rates": _rates(recent),
-            "before": _rates(before),
-            "messaged": recent["messaged"],
+            "now": _shown(recent),
+            "before": _shown(before),
         }
     bars = []
-    for back in range(BARS - 1, -1, -1):
+    for back in range(BARS, 0, -1):
         day = today - datetime.timedelta(days=back)
         got = _between(people, hand, day, day)
-        bars.append(
-            {"day": day.isoformat(), "messaged": got["messaged"], "answered": got["answered"]}
-        )
+        bars.append({"day": day.isoformat(), "answered": got["answered"]})
 
-    lists = {k: [] for k in ("not_seen", "not_arrived", "left_seen", "answered_no_gift", "stopped")}
-    for person in sorted(base, key=lambda p: (-(p["at"] or 0), p["name"].lower())):
+    lists = {k: [] for k in (*DID, "donated", "stopped")}
+    for person in sorted(people, key=lambda p: (-(p["at"] or 0), p["name"].lower())):
         row = {
             "id": person["id"],
             "name": person["name"],
             "at": person["at"] or None,
             "seen_at": person["seen_at"],
+            "donated": person["donated"],
             "stopped": person["stopped"],
         }
-        if state := _state(person):
-            lists[state].append(row)
-        if person["stopped"]:
-            lists["stopped"].append(row)
+        for key in (_did(person), "donated", "stopped"):
+            if key in DID or (key and person[key]):
+                lists[key].append(row)
 
     raised, total = money(current, people, hand)
     return {
         "today": today.isoformat(),
         "case": {"id": current["id"], "name": current["name"]},
         "money": {"raised": raised, "total": total, "left": current["left"]},
-        "counts": counts,
-        "rates": _rates(counts),
-        "later": later,
-        "early": early and bool(people),
-        "untracked": len([p for p in base if not p["tracked"]]),
+        "counts": _count(people, hand),
         "seen_works": bool(last_ack),
-        "previous": line,
         "custom": [{"name": k, "n": v} for k, v in custom.items()],
         "lists": lists,
         "periods": periods,

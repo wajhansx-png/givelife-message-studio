@@ -73,6 +73,7 @@
 .UI2 .st-top h2 {
   flex: none;
   outline: 0 !important;
+  box-shadow: none !important; /* it takes the focus when the page opens: no ring around the word */
   font-size: 21px !important;
   font-weight: 700 !important;
   color: #fff !important;

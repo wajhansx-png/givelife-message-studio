@@ -36,6 +36,7 @@ test('phone: More opens Stats; the numbers, the days, all cases; Back goes one s
   const errors = await open(page, 390, 760);
   await fromMore(page);
   await expect(page.locator('.st-key')).toContainText('72 messaged');
+  await expect(page.locator('#stTitle')).toHaveCSS('box-shadow', 'none'); // no ring around "Stats"
   await expect(step(page, 'Saw it')).toHaveText('67');
   await expect(step(page, 'Answered')).toHaveText('33');
   await expect(step(page, 'Donated')).toHaveText('10');

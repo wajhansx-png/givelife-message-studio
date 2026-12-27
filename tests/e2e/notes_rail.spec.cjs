@@ -158,3 +158,33 @@ test('the switch and the row beside it fit on every phone, from Donors too', asy
     expect(bad, `${w}x${h}`).toEqual([]);
   }
 });
+
+test('slow internet: words typed before the saved notes arrive stay, above them, and are saved', async ({
+  page,
+}) => {
+  await unlock(page, 1366, 650);
+  await expect(page.locator('#notesSync')).toHaveText('Saved');
+  await type(page, 'Old words');
+  await expect.poll(async () => (await saved(page))[0]).toContain('Old words');
+  let first = true;
+  await page.route('**/notes', async (route) => {
+    if (first) {
+      first = false;
+      await new Promise((r) => setTimeout(r, 1800));
+    }
+    await route.continue();
+  });
+  await page.reload();
+  await type(page, 'Early words');
+  await expect(editor(page)).toHaveText('Early words'); // the old ones are not here yet
+  await page.keyboard.press('ControlOrMeta+A');
+  await expect(editor(page)).toContainText('Old words');
+  expect(await page.evaluate(() => String(getSelection()))).toContain('Early words'); // still marked
+  await expect.poll(async () => (await saved(page))[0]).toContain('Early words');
+  const [notes] = await saved(page);
+  expect(notes.indexOf('Early words')).toBeLessThan(notes.indexOf('Old words'));
+  expect(notes.split('Old words')).toHaveLength(2);
+  await page.reload();
+  await expect(editor(page)).toContainText('Early words');
+  await expect(editor(page)).toContainText('Old words');
+});

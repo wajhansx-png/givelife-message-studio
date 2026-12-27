@@ -3548,6 +3548,7 @@
     .ui2-tab:is(
       [data-tab='notes'],
       [data-tab='report'],
+      [data-tab='stats'],
       [data-tab='settings'],
       [data-tab='giki'],
       [data-tab='giki2'],

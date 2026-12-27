@@ -43,6 +43,7 @@ import dm_composer
 import dm_templates
 import dm_variants
 import donor_integration
+import donor_stats
 import draft_flow
 import draft_workflow
 import giki_line
@@ -562,7 +563,9 @@ def custom_recipient(body):
 def send_custom(body):
     """One send. body["line"] = "giki" sends it from the Giki WhatsApp instead of the main one; nothing else changes."""
     if not body.get("line"):
-        return _send_custom(body)
+        result = _send_custom(body)
+        note_dm(body, result)
+        return result
     with send_route(body):  # its line's WhatsApp; Ahmad test / Zain test: the test group, as a DM
         return _send_custom(body)
 
@@ -4022,7 +4025,19 @@ def recent_dms():
 PENDING_OPTOUTS = set()
 
 
-def optout(phone):
+def opt_back_in(phone):
+    """The owner took "Asked to stop" off again."""
+    for jid in (phone + "@s.whatsapp.net", phone):
+        d = hashlib.sha256(jid.encode()).hexdigest()
+        PENDING_OPTOUTS.discard(d)
+        if d not in CAMPAIGN_CONTACTED:
+            BLOCKED.discard(d)
+        if STORE and STORE.get("optout_" + d):
+            STORE.put("optout_" + d, False)
+
+
+def optout(phone, count=True):
+    """count=False: marked by the owner from Stats, not a reply that came in today."""
     d = hashlib.sha256((phone + "@s.whatsapp.net").encode()).hexdigest()
     PENDING_OPTOUTS.add(d)
     BLOCKED.add(d)
@@ -4030,7 +4045,7 @@ def optout(phone):
         new = not STORE.get("optout_" + d)
         STORE.put("optout_" + d, True)
         PENDING_OPTOUTS.discard(d)
-        if new:
+        if new and count:
             ledger = STORE.get("dm_daily", {}) or {}
             ledger["optouts"] = ledger.get("optouts", 0) + 1
             STORE.put("dm_daily", ledger)
@@ -6645,10 +6660,10 @@ APP_FILES = (
     "case-writer.css case-writer.js comfort.css comfort.js compact-nav.css compact-nav.js connection.js "
     "donor-thanks.css donor-thanks.js donors.css donors.js focus-editor.css focus-editor.js format-toolbar.css "
     "format-toolbar.js format.js giki.css giki.js group-finder.css group-finder.js money-proof.js new-ui.css "
-    "new-ui.js notes.css notes.js receipts.css receipts.js replies.js responsive.css studio.css"
+    "new-ui.js notes.css notes.js receipts.css receipts.js replies.js responsive.css stats.css stats.js studio.css"
 ).split()
 # Written with .UI2 where every rule needs the same strong prefix; expanded when the file is served.
-PREFIXED = {"case-setup.css", "giki.css", "new-ui.css", "receipts.css"}
+PREFIXED = {"case-setup.css", "giki.css", "new-ui.css", "receipts.css", "stats.css"}
 PUBLIC_PAGES = {
     "/": "page_app",
     "/new": "page_app",
@@ -6691,6 +6706,7 @@ NO_ORDER = {
     "/api/case-plan",
     "/case-message",
     "/donor-thanks",
+    "/stats",
 }
 WITH_FILES = {"/upload-image", "/group-extras", "/poster-set", "/money-proof"}
 
@@ -6772,6 +6788,97 @@ def report():
             "on": bool(reply_setup.get(STORE).get("enabled")),
         },
     }
+
+
+# Stats (More > Stats): donor_stats.py counts; here it meets the app.
+DM_KINDS = {"donor_batch", "donor_manual", "donor_registry", "dm_appeal", "owner_text"}
+_STATS = None
+SEEN_HOOK = False  # True once the WhatsApp gateway reports "seen" to this app
+
+
+def stats():
+    global _STATS
+    if _STATS is None or _STATS.store is not STORE:
+        _STATS = donor_stats.DonorStats(STORE)
+    return _STATS
+
+
+def note_dm(body, result):
+    """A donor DM went: Stats follows whether it is seen and answered. This never stops or fails a send."""
+    if body.get("kind") not in DM_KINDS or mapping(result).get("code") != "SUCCESS":
+        return
+    try:
+        jid, is_group = custom_recipient(body)
+        if not is_group:
+            stats().sent(
+                donors().cases._load()["current"],
+                jid.split("@")[0],
+                mapping(result.get("results")).get("message_id"),
+            )
+    except Exception as exc:
+        print("[stats] not recorded: " + type(exc).__name__, flush=True)
+
+
+def opted_out_among(phones):
+    """Which of these numbers asked not to be messaged, read in one trip."""
+    keys = {
+        phone: [
+            "optout_" + hashlib.sha256(jid.encode()).hexdigest()
+            for jid in (phone + "@s.whatsapp.net", phone)
+        ]
+        for phone in phones
+        if phone
+    }
+    every = [k for pair in keys.values() for k in pair]
+    if not STORE:
+        values = {}
+    elif hasattr(STORE, "get_many"):
+        values = STORE.get_many(every)
+    else:
+        values = {k: STORE.get(k) for k in every}
+    return {
+        phone
+        for phone, pair in keys.items()
+        if any(values.get(k) for k in pair) or pair[0][len("optout_") :] in PENDING_OPTOUTS
+    }
+
+
+def stats_view():
+    hub = donors()
+    cases, people = donor_stats.gather(hub.cases, hub.book, read_left(), norm_phone)
+    opted = opted_out_among([d["phone"] for d in people.values()])
+    data = stats().data()
+    with stats().lock:
+        view = donor_stats.view(data, cases, people, opted.__contains__, time.time())
+    view["seen_hook"] = SEEN_HOOK
+    return view
+
+
+def seen_hook():
+    """Keep the WhatsApp gateway reporting delivered, read, reactions and replies to /wa-hook."""
+    global SEEN_HOOK
+    url = "http://127.0.0.1:" + os.environ.get("PORT", "10000") + "/wa-hook"
+    while True:
+        try:
+            path = "/devices/" + urllib.parse.quote(device(), safe="") + "/webhook"
+
+            def patch(body, path=path):
+                request = urllib.request.Request(
+                    GOWA_URL + path,
+                    data=json.dumps(body).encode(),
+                    headers={"X-Device-Id": device(), "Content-Type": "application/json"},
+                    method="PATCH",
+                )
+                with urllib.request.urlopen(request, timeout=12) as response:
+                    response.read()
+
+            SEEN_HOOK = donor_stats.connect(
+                url, stats().secret(), lambda path=path: api_result(path), patch
+            )
+        except Exception as exc:
+            SEEN_HOOK = False
+            print("[stats] seen reports not connected: " + type(exc).__name__, flush=True)
+        time.sleep(600 if SEEN_HOOK else 60)
 
 
 def start_evaluation(cases):
@@ -7280,7 +7387,26 @@ class Handler(BaseHTTPRequestHandler):
                     status=502,
                 )
 
+    def wa_hook(self):
+        """The WhatsApp gateway telling what happened to messages. Only its signature opens this address."""
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if not 0 < length <= 1_000_000:
+            return self.reply({}, status=400)
+        raw = self.rfile.read(length)
+        if not donor_stats.signed(raw, self.headers.get("X-Hub-Signature-256"), stats().secret()):
+            return self.reply({}, status=403)
+        try:
+            stats().event(json.loads(raw))
+        except (ValueError, TypeError, AttributeError, RecursionError):
+            return self.reply({}, status=400)
+        return self.reply({})
+
     def _post(self):
+        if self.path == "/wa-hook":
+            return self.wa_hook()
         if not self.authorized():
             return self.refuse()
         if not self.from_our_page():
@@ -7388,8 +7514,8 @@ class Handler(BaseHTTPRequestHandler):
             html = html.replace('<body class="nomsg"', '<body class="nomsg ui2"', 1)
             html = add_files(
                 html,
-                "new-ui.css receipts.css case-setup.css",
-                "new-ui.js case-run.js case-setup.js money-proof.js receipts.js",
+                "new-ui.css receipts.css case-setup.css stats.css",
+                "new-ui.js case-run.js case-setup.js money-proof.js receipts.js stats.js",
             )
             return self.with_tags(html)
 
@@ -7411,7 +7537,9 @@ class Handler(BaseHTTPRequestHandler):
             html = (ROOT / "index.html").read_text(encoding="utf-8")
             html = html.replace('<body class="nomsg"', '<body class="nomsg ui2 giki"', 1)
             html = html.replace("<head>", f"<head>\n    <script>{settings}{start}</script>", 1)
-            return self.with_tags(add_files(html, "new-ui.css giki.css", "new-ui.js giki.js"))
+            return self.with_tags(
+                add_files(html, "new-ui.css giki.css stats.css", "new-ui.js giki.js stats.js")
+            )
 
         return self.reply_built(page, page_sources(), build, "text/html")
 
@@ -7649,6 +7777,37 @@ class Handler(BaseHTTPRequestHandler):
     @reads("/report")
     def get_report(self):
         return report()
+
+    @reads("/stats", refuse=400)
+    def get_stats(self):
+        return stats_view()
+
+    @does("/stats")
+    def post_stats(self, body):
+        action, ident = body.get("action"), str(body.get("id") or "")
+        cases = donors().cases._load()
+        if action in ("add", "edit"):
+            case = str(body.get("case") or cases["current"])
+            if case not in {c["id"] for c in cases["cases"]}:
+                raise ValueError("Choose the case.")
+            if action == "edit" and not ident:
+                raise ValueError("Those numbers were not found.")
+            stats().add(case, body.get("entry"), ident if action == "edit" else None)
+        elif action == "delete":
+            stats().delete(ident)
+        elif action == "total":
+            stats().set_total(cases["current"], body.get("total"), read_left())
+        elif action == "stop":
+            phone = norm_phone(donors().book.resolve(ident).get("phone") or "")
+            if not phone:
+                raise ValueError("This donor has no number.")
+            if body.get("on") is False:
+                opt_back_in(phone)
+            else:
+                optout(phone, count=False)
+        else:
+            raise ValueError("Unknown action.")
+        return stats_view()
 
     @reads("/chat-next-actions")
     def get_chat_next_actions(self):
@@ -8537,6 +8696,8 @@ if __name__ == "__main__":
     start_worker("auto engine", ENGINE.start)
     spawn(timed_loop, "timed-tasks")
     spawn(shrink_saved_media, "media-shrink")
+    if DEVICE and os.environ.get("GIVELIFE_STATS_HOOK") != "0":
+        spawn(seen_hook, "seen-reports")
     backups.start(STORE, DATA)
     # Front-end-only commits go live in seconds (no build, no restart); anything else waits for the full deploy.
     start_worker("instant front-end updates", lambda: hot_sync.start(ROOT))

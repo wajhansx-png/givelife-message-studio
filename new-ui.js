@@ -589,6 +589,7 @@ function ui2Observe(run, options) {
       report: ico(
         '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><rect class="d" x="7" y="12" width="3" height="5" rx="1"/><rect class="d" x="12" y="6" width="3" height="11" rx="1"/><rect class="d" x="17" y="9" width="3" height="8" rx="1"/>',
       ),
+      stats: ico('<path class="d" d="M3 4h18v3H3z"/><path d="M6 10.500h12v3H6zM9 17h6v3H9z"/>'),
       settings: ico(
         '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle class="d" cx="15" cy="6" r="2.4"/><circle class="d" cx="9" cy="12" r="2.4"/><circle class="d" cx="17" cy="18" r="2.4"/>',
       ),
@@ -630,6 +631,7 @@ function ui2Observe(run, options) {
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
       ['report', ICONS.report, 'Report', press(() => document.querySelector('.report-open'))],
+      ['stats', ICONS.stats, 'Stats', () => window.GLStats?.open()],
       ['settings', ICONS.settings, 'Settings', press(() => $('gear'))],
       ['more', ICONS.more, 'More', () => sheet()],
     ];
@@ -665,6 +667,7 @@ function ui2Observe(run, options) {
       giki ||
       (window.CaseSetup?.isOpen() ? 'setup' : '') ||
       (thanks ? 'thanks' : '') ||
+      (document.getElementById('stPage')?.open ? 'stats' : '') ||
       (report
         ? 'report'
         : path === 'case'
@@ -693,6 +696,7 @@ function ui2Observe(run, options) {
     donors: '#donorsPage',
     chat: '#hist',
     report: 'dialog.report-dialog',
+    stats: '#stPage',
   };
   const sideFoot = () => document.querySelector('.app > .foot');
   function paintSide() {
@@ -838,6 +842,7 @@ function ui2Observe(run, options) {
     settings:
       '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
     report: '<path d="M4 4v16h16"/><path d="M9 16v-4M13.5 16V8M18 16v-6"/>',
+    stats: '<path d="M3 4h18v3H3zM6 10.500h12v3H6zM9 17h6v3H9z"/>',
     reply: '<path d="m9 7-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
     money: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
     change: '<path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/>',
@@ -907,6 +912,11 @@ function ui2Observe(run, options) {
       'ui2-tile ui2-case',
     );
     tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
+    /* Stats (stats.js): how the donor DMs did. On a computer it is in the side bar. Alone in its row, it takes the row. */
+    const stats = tile('stats', 'Stats', '', () => window.GLStats?.open());
+    stats.id = 'ui2StatsTile';
+    stats.dataset.dup = '1';
+    if (grid.children.length % 3 === 1) stats.dataset.wide = '1';
     /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
     grid.classList.toggle('has-receipt', !!window.GLReceipt);
     if (window.GLReceipt) {

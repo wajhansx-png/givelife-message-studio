@@ -489,6 +489,42 @@ def preview_get(self):
     return original_get(self)
 
 
+def stats_demo():
+    """Made-up donors, DMs of the last week and what became of them, for the Stats page."""
+    hub, stats, now = server.donors(), server.stats(), time.time()
+    case = hub.cases._load()["current"]
+    stats.flush()
+    data = stats.data()
+    sends = data["sends"].setdefault(case, {})
+    data["last_ack"] = round(now)
+    # days ago -> how many, and of those: seen, answered, donated
+    plan = {6: (10, 6, 3, 1), 5: (12, 7, 4, 1), 4: (8, 5, 2, 0), 3: (14, 10, 6, 2), 2: (15, 11, 5, 2),
+            1: (13, 9, 4, 1), 0: (6, 2, 1, 0)}  # fmt: skip
+    marks, n = {}, 0
+    for back, (count, seen, answered, donated) in plan.items():
+        for i in range(count):
+            n += 1
+            phone = "0300%07d" % n
+            hub.book.add("Sample Donor %02d" % n, phone)
+            at = round(now - back * 86400 - (0 if back == 0 else 3600))
+            row = sends[server.norm_phone(phone)] = {"t": at, "i": ["demo-%d" % n], "d": at + 5}
+            if i < seen:
+                row["r"] = at + 900
+            if i < answered:
+                row["p" if i % 3 else "e"] = at + 1800
+            marks[server.norm_phone(phone)] = (at, i < donated)
+    records = hub.book._load()
+    for record in records["records"]:
+        found = record.get("phone") and marks.get(server.norm_phone(record["phone"]))
+        if found:
+            record.update(delivery="Sent", dm_sent=True, last_sent_at=found[0])
+            if found[1]:
+                record.update(donated=True, amount=2000)
+    hub.book._save(records)
+    stats._ids = None
+    stats.flush()
+
+
 def preview_post(self):
     if "--test-api" in sys.argv and self.path == "/__test/shutdown":
         if not self.authorized():
@@ -519,6 +555,8 @@ def preview_post(self):
                     .isoformat(),
                 }
             )
+        if body.get("stats_demo"):
+            stats_demo()
         if body.get("team_tick"):
             server.donors().team.tick()
         if body.get("team_demo"):

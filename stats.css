@@ -1,0 +1,816 @@
+/* Stats (stats.js). .UI2 becomes the strong prefix every new-design rule has (server.py).
+   Phone and tablet: title and three tabs on top, one column that scrolls, Back at the thumb. Computer: two columns. */
+.UI2 dialog.st-page {
+  position: fixed;
+  inset: 0 0 0 var(--ui2-side, 0px);
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: 100dvh !important;
+  max-height: none;
+  margin: 0 !important;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden;
+  background: #000 !important;
+  color: #efefef !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+}
+.UI2 dialog.st-page[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.UI2 dialog.st-page::backdrop {
+  background: linear-gradient(
+    90deg,
+    transparent var(--ui2-side, 0px),
+    #000 var(--ui2-side, 0px)
+  ) !important;
+}
+.UI2 :is(.st-page, .st-sheet) [hidden] {
+  display: none !important;
+}
+.UI2 :is(.st-page, .st-sheet) :is(h2, h3, h4, p) {
+  margin: 0 !important;
+  padding: 0;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.UI2 :is(.st-page, .st-sheet) button {
+  box-sizing: border-box;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.UI2 :is(.st-page, .st-sheet) button:active {
+  opacity: 0.6;
+}
+.UI2 :is(.st-page, .st-sheet) button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.UI2 :is(.st-page, .st-sheet) svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.UI2 .st-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 620px;
+  padding: 0 14px 10px;
+}
+.UI2 .st-top h2 {
+  flex: none;
+  outline: 0 !important;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  color: #fff !important;
+}
+.UI2 .st-seg {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #1c1c1e;
+}
+.UI2 .st-seg button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px !important;
+  padding: 0 2px !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: #c9c9ce !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+.UI2 .st-seg button[aria-pressed='true'] {
+  background: #5a5d64 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+.UI2 .st-span {
+  flex: none;
+}
+.UI2 .st-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  max-width: 620px;
+  padding: 0 14px 12px;
+}
+.UI2 .st-body > * {
+  flex: none;
+}
+.UI2 .st-card {
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: #1c1c1e;
+}
+.UI2 .st-empty {
+  padding: 18px 4px !important;
+  text-align: center;
+  color: #b5b5ba !important;
+  font-size: 15px !important;
+}
+.UI2 .st-note {
+  padding: 0 6px !important;
+  color: #b5b5ba !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+.UI2 .st-note:empty {
+  display: none;
+}
+.UI2 .st-note.bad {
+  color: #ff8a80 !important;
+}
+
+/* money */
+.UI2 .st-money-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+}
+.UI2 .st-money-top b {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+}
+.UI2 .st-money-top span {
+  color: #b5b5ba;
+}
+.UI2 .st-money-top em {
+  margin-left: auto;
+  color: #b5b5ba;
+  font-style: normal;
+  font-size: 14px;
+}
+.UI2 :is(.st-page, .st-sheet) button.st-link {
+  display: block;
+  width: auto;
+  min-height: 44px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #4aa3ff !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  text-align: left;
+}
+.UI2 .st-money button.st-link {
+  min-height: 34px !important;
+  margin-bottom: -6px !important;
+}
+
+/* one bar with the last case as a white line on it */
+.UI2 .st-track {
+  position: relative;
+  height: 12px;
+  margin-top: 7px;
+  border-radius: 4px;
+  background: #303033;
+}
+.UI2 .st-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: #338ced;
+}
+.UI2 .st-track.st-green i {
+  background: #00a888;
+}
+.UI2 .st-track u {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #fff;
+  outline: 1px solid #1c1c1e;
+}
+.UI2 .st-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+  color: #b5b5ba;
+  font-size: 13px;
+}
+.UI2 .st-key > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.UI2 .st-key i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #48484c;
+}
+.UI2 .st-key i.blue {
+  background: #338ced;
+}
+.UI2 .st-key u {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+/* the three steps and who was lost after each */
+.UI2 .st-step {
+  padding-top: 4px;
+}
+.UI2 .st-step-head {
+  display: flex;
+  align-items: baseline;
+  font-size: 16px;
+  font-weight: 600;
+}
+.UI2 .st-step-head b {
+  margin-left: auto;
+  font-size: 21px;
+  font-weight: 700;
+  color: #fff;
+}
+.UI2 .st-step-head small {
+  width: 42px;
+  margin-left: 5px;
+  color: #b5b5ba;
+  font-size: 13px;
+  font-weight: 400;
+}
+.UI2 .st-delta {
+  width: 46px;
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.UI2 .st-delta.up {
+  color: #7be892;
+}
+.UI2 .st-delta.down {
+  color: #ff8a80;
+}
+.UI2 .st-split {
+  padding: 5px 2px 0 !important;
+  color: #c9c9ce !important;
+  font-size: 13px !important;
+}
+.UI2 :is(.st-page) :is(button.st-lost, div.st-lost) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px !important;
+  padding: 0 2px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #c9c9ce !important;
+  font-size: 14.5px !important;
+  font-weight: 400 !important;
+  text-align: left;
+}
+.UI2 .st-lost svg {
+  color: #8e8e93;
+}
+.UI2 .st-lost b {
+  margin-left: auto;
+  color: #efefef;
+  font-weight: 600;
+}
+.UI2 .st-lost em {
+  width: 10px;
+  color: #8e8e93;
+  font-style: normal;
+  font-size: 18px;
+  text-align: right;
+}
+.UI2 :is(.st-page) button.st-lost.most,
+.UI2 :is(.st-page) button.st-lost.most :is(svg, b) {
+  color: #ffb35c !important;
+  font-weight: 600 !important;
+}
+.UI2 button.st-lost.most span::after {
+  content: ' · most lost here';
+}
+
+/* days */
+.UI2 .st-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 4px;
+}
+.UI2 .st-verdict > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #3a3a3d;
+  color: #efefef;
+}
+.UI2 .st-verdict > i svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 3;
+}
+.UI2 .st-verdict.better > i,
+.UI2 .st-verdict.best > i {
+  background: #1f5a2c;
+  color: #7be892;
+}
+.UI2 .st-verdict.worse > i {
+  background: #5a211f;
+  color: #ff8a80;
+}
+.UI2 .st-verdict b {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 600;
+}
+.UI2 .st-verdict small {
+  display: block;
+  color: #b5b5ba;
+  font-size: 13px;
+}
+.UI2 .st-days {
+  display: flex;
+}
+.UI2 .st-day {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #c9c9ce;
+}
+.UI2 .st-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 150px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid #55555a;
+}
+.UI2 .st-n {
+  height: 20px;
+  font-size: 11.5px;
+  color: #c9c9ce;
+  white-space: nowrap;
+}
+.UI2 .st-n b {
+  color: #6fb2ff;
+  font-weight: 700;
+}
+.UI2 .st-n b::before {
+  content: ' · ';
+  color: #8e8e93;
+}
+.UI2 .st-day.before .st-n b {
+  color: #c9c9ce;
+}
+.UI2 .st-bar {
+  position: relative;
+  flex: none;
+  width: min(30px, 74%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  background: #48484c;
+}
+.UI2 .st-bar i {
+  position: absolute;
+  inset: auto 0 0 0;
+  border-radius: 4px 4px 0 0;
+  background: #338ced;
+}
+.UI2 .st-day.before .st-bar i {
+  background: #8e8e93;
+}
+.UI2 .st-day.today .st-bar {
+  background: repeating-linear-gradient(135deg, #48484c 0 4px, #2c2c2e 4px 8px);
+}
+.UI2 .st-day.today .st-bar i {
+  background: repeating-linear-gradient(135deg, #338ced 0 4px, #1f5a99 4px 8px);
+}
+.UI2 .st-groups {
+  display: flex;
+  margin-top: 6px;
+  color: #b5b5ba;
+  font-size: 12px;
+  text-align: center;
+}
+.UI2 .st-groups span {
+  flex: 1;
+  min-width: 0;
+  margin: 0 3px;
+  padding-top: 4px;
+  border-top: 3px solid #8e8e93;
+}
+.UI2 .st-groups .st-now {
+  border-color: #338ced;
+  color: #efefef;
+  font-weight: 600;
+}
+.UI2 .st-groups .st-later {
+  border-color: #48484c;
+}
+.UI2 .st-three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.UI2 .st-three > div + div {
+  border-left: 1px solid #38383a;
+}
+.UI2 .st-three b {
+  font-size: 21px;
+  font-weight: 700;
+}
+.UI2 .st-three .st-delta {
+  display: inline-block;
+  width: auto;
+  margin-left: 5px;
+  font-size: 13px;
+}
+.UI2 .st-three small {
+  display: block;
+  color: #b5b5ba;
+  font-size: 13px;
+}
+.UI2 .st-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.UI2 .st-line b {
+  margin-left: auto;
+  font-weight: 600;
+}
+.UI2 .st-line small {
+  color: #b5b5ba;
+  font-size: 13px;
+}
+
+/* all cases */
+.UI2 .st-cases {
+  padding-block: 3px;
+}
+.UI2 .st-case {
+  padding: 8px 0 10px;
+}
+.UI2 .st-case + .st-case {
+  border-top: 1px solid #303033;
+}
+.UI2 .st-case > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 500;
+}
+.UI2 .st-case span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.UI2 .st-case small {
+  flex: none;
+  color: #b5b5ba;
+  font-size: 13px;
+  font-weight: 400;
+}
+.UI2 .st-case b {
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 700;
+}
+.UI2 .st-case > i {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: #76767c;
+}
+.UI2 .st-case.mine > i {
+  background: #338ced;
+}
+
+/* bottom row: + Add numbers, Main page, Back where the thumb rests */
+.UI2 .st-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 620px;
+  padding: 4px 14px 0;
+}
+.UI2 :is(.st-page) button.st-add {
+  flex: none;
+  min-height: 46px !important;
+  padding: 0 14px !important;
+  border-radius: 12px !important;
+  background: #2c2c2e !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.UI2 :is(.st-page) button.st-home {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 46px !important;
+  margin-left: auto !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  background: #2c2c2e !important;
+  color: #fff !important;
+}
+.UI2 :is(.st-page) button.st-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 84px;
+  min-height: 46px !important;
+  margin-left: auto !important;
+  margin-right: 14% !important;
+  padding: 0 8px !important;
+  background: transparent !important;
+  color: #4aa3ff !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+.UI2 :is(.st-page) button.st-home:not([hidden]) + button.st-back {
+  margin-left: 0 !important;
+}
+.UI2 :is(.st-page) .st-back svg {
+  width: 20px;
+  height: 20px;
+}
+.UI2 :is(.st-page) .st-home svg {
+  width: 20px;
+  height: 20px;
+}
+.UI2 .st-top button.st-add-top {
+  display: none;
+}
+
+/* the small sheets: the names behind a number, the total, Add numbers */
+.UI2 dialog.st-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  max-height: 86dvh;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 18px 18px 0 0 !important;
+  overflow: hidden;
+  background: #1c1c1e !important;
+  color: #efefef !important;
+  opacity: 1 !important;
+}
+.UI2 dialog.st-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+.UI2 dialog.st-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.UI2 .st-sheet > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 6px 0 16px;
+  border: 0;
+  background: transparent;
+}
+.UI2 .st-sheet h3 {
+  flex: 1;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: #fff !important;
+}
+.UI2 .st-sheet button.st-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #a8a8ad !important;
+}
+.UI2 .st-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 8px;
+}
+.UI2 .st-sheet > footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: transparent;
+}
+.UI2 :is(.st-sheet, .st-page) button.st-go {
+  display: block;
+  width: 100%;
+  min-height: 50px !important;
+  border-radius: 13px !important;
+  background: #0066e0 !important;
+  color: #fff !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+.UI2 .st-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border-bottom: 1px solid #38383a;
+}
+.UI2 .st-person > div {
+  flex: 1;
+  min-width: 0;
+}
+.UI2 .st-person b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 500;
+}
+.UI2 .st-person small {
+  display: block;
+  color: #a8a8ad;
+  font-size: 13px;
+}
+.UI2 .st-sheet button.st-stop {
+  flex: none;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  background: #2c2c2e !important;
+  color: #ff8a80 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+.UI2 .st-sheet button.st-stop.st-on {
+  color: #c9c9ce !important;
+}
+.UI2 .st-person button.st-link {
+  flex: none;
+  padding: 0 6px !important;
+}
+.UI2 .st-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  border-bottom: 1px solid #38383a;
+  font-size: 16px;
+}
+.UI2 .st-field > span {
+  flex: none;
+  color: #efefef;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 16px;
+}
+.UI2 .st-sheet :is(input, select) {
+  box-sizing: border-box;
+  width: 170px;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #2c2c2e !important;
+  color: #fff !important;
+  color-scheme: dark;
+  font-size: 16px !important;
+  text-align: right;
+}
+.UI2 .st-sheet .st-extra input:first-child {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  text-align: left;
+}
+.UI2 .st-sheet .st-extra input:last-child {
+  width: 84px;
+}
+.UI2 .st-sheet #stTotalInput {
+  width: 100%;
+  min-height: 52px !important;
+  font-size: 22px !important;
+  text-align: center;
+}
+.UI2 .st-old h4 {
+  padding: 16px 0 4px !important;
+  color: #a8a8ad !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+@media (min-width: 900px) {
+  .UI2 dialog.st-page {
+    padding: 16px 0 12px !important;
+  }
+  .UI2 .st-top,
+  .UI2 .st-body {
+    max-width: 1060px;
+    padding-inline: 26px;
+  }
+  .UI2 .st-top #stTabs,
+  .UI2 .st-foot {
+    display: none;
+  }
+  .UI2 .st-top button.st-add-top {
+    display: block;
+    margin-left: auto !important;
+  }
+  .UI2 .st-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+  }
+  .UI2 .st-body > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .UI2 .st-body > .st-card {
+    grid-column: 1 / -1;
+  }
+  .UI2 .st-body > .st-note {
+    grid-column: 1 / -1;
+  }
+  .UI2 :is(.st-page) :is(button.st-lost, div.st-lost) {
+    min-height: 38px !important;
+  }
+  .UI2 button.st-lost:hover {
+    background: #26262a !important;
+  }
+  .UI2 .st-col {
+    height: 130px;
+  }
+  .UI2 .st-seg button {
+    min-height: 34px !important;
+  }
+  .UI2 dialog.st-sheet {
+    inset: 0;
+    margin: auto !important;
+    height: fit-content;
+    max-width: 460px;
+    max-height: 82dvh;
+    border-radius: 16px !important;
+  }
+}

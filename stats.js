@@ -1,7 +1,8 @@
-/* Stats (owner, 2026-12-27, approved picture, "Build"): how the donor DMs of a case did. This case = raised, then
-   Saw it / Answered / Donated out of 100 with the last case as a white line and who was lost at each step; Days = 3 days
-   or a week against the ones before; All cases. The page only shows facts: it never says what to do and never sends.
-   Data: /stats (donor_stats.py). Phone: three tabs, Back at the thumb. Computer: all of it on one screen. */
+/* Stats (owner, 2026-12-27, approved picture; made simpler the same day: "unclear"): what the donors did with the DMs of
+   a case. Only numbers of people, never "out of 100". This case = how many were messaged and the one thing each of them
+   did, so the lines add up; Days = 3 days or a week beside the ones before; All cases. The page only shows facts: it
+   never says what to do and never sends. Data: /stats (donor_stats.py). Phone: three tabs, Back at the thumb.
+   Computer: all of it on one screen. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const wide = matchMedia('(min-width: 900px)');
@@ -24,7 +25,7 @@
     up: 'M12 19V5m-6 6 6-6 6 6',
     down: 'M12 5v14m-6-6 6 6 6-6',
     same: 'M6 9h12M6 15h12',
-    lost: 'M6 4v7a3 3 0 0 0 3 3h9m-4-4 4 4-4 4',
+    pen: 'M4 20h4L19 9l-4-4L4 16v4Z',
     back: 'm14.5 5-7 7 7 7',
     home: 'm4 11 8-7 8 7M6 10v9h12v-9',
     x: 'M7 7l10 10M17 7 7 17',
@@ -88,205 +89,130 @@
 
   /* ---------- pieces ---------- */
   const card = (cls = '') => el('div', 'st-card ' + cls);
-  const track = (percent, mark, cls = '') => {
-    const t = el('div', 'st-track ' + cls);
-    const fill = el('i');
-    fill.style.width = Math.min(100, percent || 0) + '%';
-    t.append(fill);
-    if (mark !== null && mark !== undefined) {
-      const line = el('u');
-      line.style.left = Math.min(100, mark) + '%';
-      t.append(line);
-    }
-    return t;
-  };
-  const change = (now, before) => {
-    const n = el('span', 'st-delta');
-    if (now === null || before === null || before === undefined || now === before) return n;
-    n.textContent = (now > before ? '▲ ' : '▼ ') + Math.abs(now - before);
-    n.classList.add(now > before ? 'up' : 'down');
-    return n;
-  };
   const verdict = (kind, title, sub) => {
     const n = el('div', 'st-verdict ' + kind);
     const mark = el('i');
-    mark.innerHTML = svg(
-      ICON[kind === 'better' ? 'up' : kind === 'worse' ? 'down' : kind === 'best' ? 'up' : 'same'],
-    );
+    mark.innerHTML = svg(ICON[kind === 'better' ? 'up' : kind === 'worse' ? 'down' : 'same']);
     const words = el('div');
     words.append(el('b', '', title), el('small', '', sub));
     n.append(mark, words);
     return n;
   };
 
+  const line = (cls, ...parts) => {
+    const n = el('div', cls);
+    n.append(...parts);
+    return n;
+  };
+  const people = (n) => n + (n === 1 ? ' donor' : ' donors');
+
   function money() {
     const { raised, total, left } = data.money;
+    const known = total && left !== null;
     const c = card('st-money');
-    const top = el('div', 'st-money-top');
-    if (total && left !== null) {
-      top.append(
-        el('b', '', rs(raised)),
-        el('span', '', 'raised'),
-        el('em', '', rs(left) + ' left'),
-      );
-      c.append(top, track((100 * raised) / total, null, 'st-green'));
-      c.append(press('st-link', 'Total ' + rs(total) + ' · Change', openTotal));
-    } else {
-      if (left !== null) {
-        top.append(el('b', '', rs(left)), el('span', '', 'left'));
-        c.append(top);
-      }
-      c.append(press('st-link', 'Add the total needed, to see what is raised', openTotal));
+    if (known) c.append(el('b', '', rs(raised)), el('span', '', 'raised'));
+    if (left !== null) c.append(el(known ? 'em' : 'b', '', rs(left) + (known ? ' left' : '')));
+    if (!known && left !== null) c.append(el('span', '', 'left'));
+    const change = press('st-link', known ? '' : '+ Add total', openTotal);
+    if (known) {
+      change.innerHTML = svg(ICON.pen);
+      change.setAttribute('aria-label', 'Change the total needed');
     }
+    c.append(change);
     return c;
   }
 
-  function funnel() {
-    const c = data.counts,
-      rates = data.rates,
-      before = data.previous || {};
-    const box = card('st-funnel');
-    const key = el('div', 'st-key');
-    const now = el('span');
-    now.append(el('i', 'blue'), el('span', '', `This case, ${c.messaged} messaged`));
-    key.append(now);
-    if (data.previous) {
-      const was = el('span');
-      was.append(el('u'), el('span', '', 'Last case'));
-      was.title = data.previous.name;
-      key.append(was);
-    }
-    box.append(key);
-    const step = (name, field) => {
-      const row = el('div', 'st-step');
-      const head = el('div', 'st-step-head');
-      const value = rates[field];
-      head.append(
-        el('span', '', name),
-        el('b', '', value === null ? '—' : String(value)),
-        el('small', '', value === null ? '' : 'of 100'),
-        change(value, before[field]),
-      );
-      row.append(head, track(value, value === null ? null : before[field]));
-      box.append(row);
-      return row;
-    };
-    // one step is marked: the first one that lost the most people
-    const losses = ['not_seen', 'left_seen', 'answered_no_gift'];
-    const biggest = losses.reduce((a, b) => (c[b] > c[a] ? b : a));
-    const lost = (label, count, list) => {
-      const b = press('st-lost' + (count && list === biggest ? ' most' : ''), '', () =>
-        openPeople(list, label),
-      );
-      b.innerHTML = svg(ICON.lost);
-      b.append(el('span', '', label), el('b', '', String(count)), el('em', '', '›'));
-      box.append(b);
-    };
-    step('Saw it', 'saw');
-    lost('Did not see it', c.not_seen, 'not_seen');
-    if (c.not_arrived) lost('Did not arrive', c.not_arrived, 'not_arrived');
-    const answered = step('Answered', 'answered');
-    answered.append(el('p', 'st-split', `Replied ${c.replied} · Reacted ${c.reacted}`));
-    lost('Left on seen', c.left_seen, 'left_seen');
-    step('Donated', 'donated');
-    lost('Answered, not donated', c.answered_no_gift, 'answered_no_gift');
-    if (c.stopped) lost('Asked to stop', c.stopped, 'stopped');
-    for (const row of data.custom) {
-      const line = el('div', 'st-lost plain');
-      line.innerHTML = svg(ICON.lost);
-      line.append(el('span', '', row.name), el('b', '', String(row.n)), el('em', '', ''));
-      box.append(line);
-    }
-    return box;
-  }
+  /* one line: what they did, how many, and the names behind a tap */
+  const did = (list, label, count, ...middle) => {
+    const b = press('st-did', '', () => openPeople(list, label));
+    b.append(el('span', '', label), ...middle, count, el('em', '', '›'));
+    return b;
+  };
 
-  function notes() {
-    const out = [];
-    const say = (text) => out.push(el('p', 'st-note', text));
-    if (data.later) say(`${data.later} more were messaged today. They count from tomorrow.`);
-    if (data.early) say('All were messaged today. These numbers will still grow.');
-    if (!data.seen_works && !data.seen_hook)
-      say('WhatsApp is not reporting “seen” yet, so Saw it and Answered stay empty.');
-    else if (data.untracked)
-      say(`For ${data.untracked} of them “seen” is not known (sent before Stats).`);
-    else if (!data.seen_works) say('“Seen” shows from the next DM you send.');
-    return out;
+  function messaged() {
+    const c = data.counts;
+    const box = card('st-people');
+    box.append(line('st-big', el('b', '', String(c.messaged)), el('span', '', 'donors messaged')));
+    if (c.messaged === 1) box.querySelector('.st-big span').textContent = 'donor messaged';
+    if (!c.known) {
+      box.append(
+        el(
+          'p',
+          'st-why',
+          data.seen_works || data.seen_hook
+            ? 'These were sent before Stats started, so the app does not know who saw them.'
+            : 'WhatsApp is not reporting “seen” to the app yet, so it does not know who saw them.',
+        ),
+      );
+      if (data.seen_works || data.seen_hook)
+        box.append(
+          el(
+            'p',
+            'st-why strong',
+            'Replied, Reacted, Left on seen and Not seen start with your next donor DM.',
+          ),
+        );
+      return box;
+    }
+    box.append(el('p', 'st-sub', 'What each one did:'));
+    const rows = [
+      ['replied', 'Replied'],
+      ['reacted', 'Reacted'],
+      ['left_seen', 'Left on seen'],
+      ['not_seen', 'Not seen'],
+    ];
+    if (c.not_arrived) rows.push(['not_arrived', 'Did not arrive']);
+    const unknown = c.messaged - c.known;
+    const top = Math.max(1, unknown, ...rows.map(([key]) => c[key]));
+    const bar = (key, n) => {
+      const track = el('i', 'st-bar ' + key);
+      const fill = el('i');
+      fill.style.width = (100 * n) / top + '%';
+      track.append(fill);
+      return track;
+    };
+    for (const [key, label] of rows)
+      box.append(did(key, label, el('b', '', String(c[key])), bar(key, c[key])));
+    if (unknown > 0)
+      box.append(
+        line(
+          'st-did plain',
+          el('span', '', 'Not known'),
+          bar('', unknown),
+          el('b', '', String(unknown)),
+          el('em'),
+        ),
+        el('p', 'st-sub', 'Not known = sent before Stats started.'),
+      );
+    return box;
   }
 
   function caseView() {
+    const c = data.counts;
     const out = [money()];
-    if (!data.counts.messaged) {
-      const c = card();
-      c.append(
+    if (!c.messaged) {
+      const none = card();
+      none.append(
         el('p', 'st-empty', 'No donor DMs yet for this case. Numbers appear after you send.'),
       );
-      out.push(c);
-    } else out.push(funnel(), ...notes());
-    return out;
-  }
-
-  function chart() {
-    const week = span === '7';
-    const bars = data.bars.slice(week ? 0 : 1);
-    const box = card('st-chart');
-    const key = el('div', 'st-key');
-    for (const [cls, text] of [
-      ['grey', 'Messaged'],
-      ['blue', 'Answered'],
-    ]) {
-      const s = el('span');
-      s.append(el('i', cls), el('span', '', text));
-      key.append(s);
-    }
-    box.append(key);
-    const top = Math.max(1, ...bars.map((b) => b.messaged));
-    const row = el('div', 'st-days');
-    bars.forEach((bar, i) => {
-      const today = i === bars.length - 1;
-      const col = el('div', 'st-day' + (today ? ' today' : !week && i < 3 ? ' before' : ''));
-      const space = el('div', 'st-col');
-      const label = el('span', 'st-n');
-      label.append(el('span', '', String(bar.messaged)));
-      if (bar.messaged) label.append(el('b', '', String(bar.answered)));
-      space.append(label);
-      if (bar.messaged) {
-        const all = el('div', 'st-bar');
-        all.style.height = `calc(${(bar.messaged / top) * 100}% - ${(bar.messaged / top) * 20}px)`;
-        const part = el('i');
-        part.style.height = (100 * bar.answered) / bar.messaged + '%';
-        all.append(part);
-        space.append(all);
-      }
-      col.append(space, el('span', 'st-a', today ? 'Today' : weekday.format(dayOf(bar.day))));
-      col.setAttribute('role', 'img');
-      col.setAttribute(
-        'aria-label',
-        `${today ? 'Today' : dayMonth.format(dayOf(bar.day))}: ${bar.messaged} messaged, ${bar.answered} answered`,
+      out.push(none);
+    } else out.push(messaged());
+    const more = card('st-more');
+    const count = (n) => line('st-count', el('b', '', String(n)), people(n).replace(/^\d+/, ''));
+    if (c.messaged) more.append(did('donated', 'Donated', count(c.donated)));
+    if (c.stopped) more.append(did('stopped', 'Asked to stop', count(c.stopped)));
+    for (const row of data.custom)
+      more.append(
+        line('st-did plain', el('span', '', row.name), el('b', '', String(row.n)), el('em')),
       );
-      row.append(col);
-    });
-    box.append(row);
-    const groups = el('div', 'st-groups');
-    for (const [text, size, cls] of week
-      ? [
-          ['Last 7 days', 7, 'st-now'],
-          ['not yet', 1, 'st-later'],
-        ]
-      : [
-          ['3 days before', 3, ''],
-          ['Last 3 days', 3, 'st-now'],
-          ['not yet', 1, 'st-later'],
-        ]) {
-      const g = el('span', cls, text);
-      g.style.flex = size;
-      groups.append(g);
-    }
-    box.append(groups);
-    return box;
+    if (more.children.length) out.push(more);
+    if (c.messaged) out.push(el('p', 'st-note', 'Tap a line to see the names.'));
+    return out;
   }
 
   function daysView() {
     const p = data.periods[span];
+    const days = span === '7' ? '7 days' : '3 days';
     const seg = el('div', 'st-seg st-span');
     seg.append(
       ...segment(
@@ -301,82 +227,100 @@
         },
       ),
     );
-    const words = {
-      better: 'Better',
-      worse: 'Worse',
-      same: 'About the same',
-      few: 'Too few to compare',
+    const [title, why] = {
+      better: ['Better', 'A bigger part of them answered or donated'],
+      worse: ['Worse', 'A smaller part of them answered or donated'],
+      same: ['About the same', 'Nearly the same part answered or donated'],
+      few: ['Too few to compare', 'Needs 20 donors messaged in both'],
+    }[p.verdict];
+
+    const box = card('st-table');
+    const table = el('table');
+    const row = (tag, ...cells) => {
+      const tr = el('tr');
+      cells.forEach((text, i) => {
+        const cell = el(i ? tag : 'th', '', text);
+        if (tag === 'th' || !i) cell.scope = tag === 'th' ? 'col' : 'row';
+        tr.append(cell);
+      });
+      table.append(tr);
     };
-    const head = verdict(
-      p.verdict,
-      words[p.verdict],
-      p.verdict === 'few'
-        ? 'Needs 20 messaged in both periods'
-        : `Out of 100, against the ${span === '7' ? '7 days' : '3 days'} before`,
-    );
-    const three = card('st-three');
-    for (const [name, field] of [
-      ['Saw it', 'saw'],
+    row('th', '', days + ' before', 'Last ' + days);
+    for (const [name, key] of [
+      ['Messaged', 'messaged'],
       ['Answered', 'answered'],
       ['Donated', 'donated'],
-    ]) {
-      const cell = el('div');
-      const value = p.rates[field];
-      const top = el('div');
-      top.append(el('b', '', value === null ? '—' : String(value)));
-      if (p.verdict !== 'few') top.append(change(value, p.before[field]));
-      cell.append(top, el('small', '', name));
-      three.append(cell);
-    }
-    const out = [seg, head, chart(), three];
+    ])
+      row('td', name, ...[p.before, p.now].map((side) => String(side[key] ?? '—')));
+    box.append(table);
+    if (p.now.answered === null || p.before.answered === null)
+      box.append(el('p', 'st-sub', '— = sent before Stats started.'));
+
+    const bars = data.bars.slice(span === '7' ? 0 : 1);
+    const chart = card('st-chart');
+    chart.append(el('p', 'st-name', 'Answers each day'));
+    const top = Math.max(1, ...bars.map((b) => b.answered));
+    const cols = el('div', 'st-days');
+    bars.forEach((bar, i) => {
+      const day = dayOf(bar.day);
+      const col = el('div', 'st-day' + (span === '3' && i < 3 ? ' before' : ''));
+      const fill = el('i');
+      fill.style.height = `calc((100% - 24px) * ${bar.answered / top})`;
+      col.append(
+        line('st-col', el('b', '', String(bar.answered)), fill),
+        el('span', '', weekday.format(day)),
+      );
+      col.setAttribute('role', 'img');
+      col.setAttribute('aria-label', `${dayMonth.format(day)}: ${bar.answered} answered`);
+      cols.append(col);
+    });
+    chart.append(cols);
+    const out = [
+      seg,
+      verdict(p.verdict, title, why),
+      box,
+      chart,
+      el('p', 'st-note', 'Today is counted here from tomorrow.'),
+    ];
     if (data.best_hour) {
       const from = data.best_hour.from;
       const h = (n) => (n % 12 || 12) + (n % 24 < 12 ? ' AM' : ' PM');
-      const line = card('st-line');
-      line.append(
-        el('span', '', 'Most answers'),
-        el('b', '', `${h(from)} – ${h(from + 2)}`),
-        el('small', '', `${data.best_hour.of100} of 100`),
-      );
-      out.push(line);
+      const best = card('st-line');
+      best.append(el('span', '', 'Best hours for answers'));
+      best.append(el('b', '', `${h(from)} – ${h(from + 2)}`));
+      out.splice(4, 0, best);
     }
     return out;
   }
 
   function allView() {
     const list = data.cases.filter((c) => c.messaged);
-    if (!list.length) {
-      const c = card();
-      c.append(el('p', 'st-empty', 'No donor DMs yet.'));
-      return [c];
-    }
-    const top = Math.max(1, ...list.map((c) => c.rates.donated || 0));
-    const mine = list.find((c) => c.current);
-    const best = list.reduce((a, b) => ((b.rates.donated || 0) > (a.rates.donated || 0) ? b : a));
-    const out = [];
-    if (list.length > 1 && best.rates.donated)
-      out.push(
-        mine && mine.rates.donated === best.rates.donated
-          ? verdict('best', 'Your best case so far', 'Donors out of every 100 messaged')
-          : verdict('same', 'Best so far: ' + best.name, 'Donors out of every 100 messaged'),
-      );
     const box = card('st-cases');
+    if (!list.length) {
+      box.append(el('p', 'st-empty', 'No donor DMs yet.'));
+      return [box];
+    }
+    if (wide.matches) box.append(el('p', 'st-name', 'All cases'));
+    const top = Math.max(1, ...list.map((c) => c.donated));
     for (const c of list) {
       const row = el('div', 'st-case' + (c.current ? ' mine' : ''));
-      const head = el('div');
-      head.append(
-        el('span', '', c.current ? 'This case' : c.name),
-        el('small', '', c.raised ? rs(c.raised) : `${c.messaged} messaged`),
-        el('b', '', String(c.rates.donated)),
-        el('small', '', 'of 100'),
+      row.append(
+        line(
+          'st-case-top',
+          el('span', '', c.current ? 'This case' : c.name),
+          el('b', '', String(c.donated)),
+          el('small', '', 'donated'),
+        ),
+        el('small', '', `${c.messaged} messaged` + (c.raised ? ` · ${rs(c.raised)} raised` : '')),
       );
-      const bar = el('i');
-      bar.style.width = (100 * (c.rates.donated || 0)) / top + '%';
-      row.append(head, bar);
+      if (list.length > 1) {
+        const bar = el('i');
+        bar.style.width = (100 * c.donated) / top + '%';
+        row.append(bar);
+      }
       box.append(row);
     }
-    out.push(box);
-    return out;
+    return [box];
   }
 
   function render() {
@@ -453,11 +397,16 @@
         el(
           'small',
           '',
-          person.seen_at
-            ? 'Seen ' + when(person.seen_at)
-            : person.at
-              ? 'Sent ' + when(person.at)
-              : '',
+          [
+            person.seen_at
+              ? 'Seen ' + when(person.seen_at)
+              : person.at
+                ? 'Sent ' + when(person.at)
+                : '',
+            person.donated && kind !== 'donated' ? 'Donated ✓' : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
         ),
       );
       let stopped = person.stopped;

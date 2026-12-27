@@ -24,10 +24,10 @@ const open = async (page, w, h) => {
 const fromMore = async (page) => {
   await page.locator('.ui2-tab[data-tab="more"]').click();
   await page.locator('#ui2StatsTile').click();
-  await expect(page.locator('#stPage .st-funnel')).toBeVisible();
+  await expect(page.locator('#stPage .st-people')).toBeVisible();
 };
-const step = (page, name) => page.locator('#stPage .st-step', { hasText: name }).locator('b');
-const lost = (page, name) => page.locator('#stPage .st-lost', { hasText: name });
+const did = (page, name) => page.locator('#stPage .st-did', { hasText: name });
+const messaged = (page) => page.locator('#stPage .st-big');
 const closed = (page) => expect(page.locator('#stPage')).not.toHaveAttribute('open', '');
 
 test('phone: More opens Stats; the numbers, the days, all cases; Back goes one step', async ({
@@ -35,22 +35,32 @@ test('phone: More opens Stats; the numbers, the days, all cases; Back goes one s
 }) => {
   const errors = await open(page, 390, 760);
   await fromMore(page);
-  await expect(page.locator('.st-key')).toContainText('72 messaged');
+  await expect(messaged(page)).toHaveText('78donors messaged'); // today too
   await expect(page.locator('#stTitle')).toHaveCSS('box-shadow', 'none'); // no ring around "Stats"
-  await expect(step(page, 'Saw it')).toHaveText('67');
-  await expect(step(page, 'Answered')).toHaveText('33');
-  await expect(step(page, 'Donated')).toHaveText('10');
-  await expect(page.locator('#stPage .st-split')).toHaveText('Replied 14 · Reacted 10');
-  await expect(page.locator('#stPage .st-lost.most')).toHaveCount(1);
-  await expect(page.locator('#stPage .st-note')).toContainText('6 more were messaged today');
+  // one line each, and the lines add up to everybody
+  await expect(page.locator('#stPage .st-people .st-did')).toHaveText([
+    'Replied14›',
+    'Reacted11›',
+    'Left on seen25›',
+    'Not seen28›',
+  ]);
+  await expect(did(page, 'Donated')).toContainText('7 donors');
+  await expect(page.locator('#stPage')).not.toContainText('of 100');
   await page.locator('#stTabs button', { hasText: 'Days' }).click();
   await expect(page.locator('#stPage .st-verdict b')).toHaveText('Better');
-  await expect(page.locator('#stPage .st-day')).toHaveCount(7);
+  await expect(page.locator('#stPage .st-table tr')).toHaveText([
+    '3 days beforeLast 3 days',
+    'Messaged3042',
+    'Answered915',
+    'Donated25',
+  ]);
+  await expect(page.locator('#stPage .st-day')).toHaveCount(6);
   await page.locator('#stPage .st-span button', { hasText: 'Week' }).click();
-  await expect(page.locator('#stPage .st-day')).toHaveCount(8);
+  await expect(page.locator('#stPage .st-day')).toHaveCount(7);
   await expect(page.locator('#stPage .st-verdict b')).toHaveText('Too few to compare');
   await page.locator('#stTabs button', { hasText: 'All cases' }).click();
   await expect(page.locator('#stPage .st-case')).toHaveCount(1);
+  await expect(page.locator('#stPage .st-case')).toContainText('78 messaged');
   const back = await page.locator('#stPage .st-back').boundingBox();
   expect((back.x + back.width / 2) / 390).toBeGreaterThan(0.55);
   expect((back.x + back.width / 2) / 390).toBeLessThan(0.82);
@@ -65,24 +75,48 @@ test('phone: the names behind a number; asked to stop and undo; the phone Back c
 }) => {
   await open(page, 390, 760);
   await fromMore(page);
-  await lost(page, 'Left on seen').click();
+  await did(page, 'Left on seen').click();
   const sheet = page.locator('#stPeople');
-  await expect(sheet.locator('h3')).toContainText('Left on seen · 24');
-  await expect(sheet.locator('.st-person')).toHaveCount(24);
+  await expect(sheet.locator('h3')).toContainText('Left on seen · 25');
+  await expect(sheet.locator('.st-person')).toHaveCount(25);
   await expect(sheet.locator('.st-person').first()).toContainText('Seen ');
   const stop = sheet.locator('.st-stop').first();
   await stop.click();
   await expect(stop).toHaveText('Stopped ✓ Undo');
   await expect(sheet.locator('[role="status"]')).toContainText('left out of bulk DMs');
-  await expect(lost(page, 'Asked to stop')).toContainText('1');
+  await expect(did(page, 'Asked to stop')).toContainText('1 donor');
   await stop.click();
   await expect(stop).toHaveText('Asked to stop');
-  await expect(lost(page, 'Asked to stop')).toHaveCount(0);
+  await expect(did(page, 'Asked to stop')).toHaveCount(0);
   await page.goBack();
   await expect(sheet).not.toHaveAttribute('open', '');
   await expect(page.locator('#stPage')).toHaveAttribute('open', '');
+  await did(page, 'Donated').click();
+  await expect(sheet.locator('.st-person')).toHaveCount(7);
+  await sheet.locator('.st-go').click();
+  await did(page, 'Replied').click();
+  await expect(sheet).toContainText('Donated ✓'); // who answered and also gave
+  await sheet.locator('.st-go').click();
+  await page.waitForFunction(() => !window.history.state.dead); // Done has taken its own step
   await page.goBack();
   await closed(page);
+});
+
+test('phone: sent before Stats = plain words, no empty lines', async ({ page }) => {
+  await open(page, 390, 760);
+  await page.route('**/stats', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.counts.known = 0;
+    json.periods['3'].before.answered = null;
+    await route.fulfill({ response, json });
+  });
+  await fromMore(page);
+  await expect(page.locator('#stPage .st-people')).toContainText('sent before Stats started');
+  await expect(page.locator('#stPage .st-people .st-did')).toHaveCount(0);
+  await expect(did(page, 'Donated')).toContainText('7 donors');
+  await page.locator('#stTabs button', { hasText: 'Days' }).click();
+  await expect(page.locator('#stPage .st-table')).toContainText('— = sent before Stats started');
 });
 
 test('phone: typed numbers are checked, added, changed, deleted; the total shows what is raised', async ({
@@ -105,8 +139,9 @@ test('phone: typed numbers are checked, added, changed, deleted; the total shows
   await form.getByLabel('Number', { exact: true }).fill('3');
   await form.locator('button.st-go').click();
   await expect(form).not.toHaveAttribute('open', '');
-  await expect(page.locator('.st-key')).toContainText('72 messaged'); // typed today: counts from tomorrow
-  await expect(page.locator('#stPage div.st-lost')).toContainText('<img src=x onerror=__hit=1>');
+  await expect(messaged(page)).toContainText('88');
+  await expect(did(page, 'Replied')).toContainText('22');
+  await expect(page.locator('#stPage div.st-did')).toContainText('<img src=x onerror=__hit=1>');
   expect(await page.evaluate(() => window.__hit)).toBeUndefined();
   await page.locator('#stPage .st-foot .st-add').click();
   await form.locator('.st-old button.st-link', { hasText: 'Change' }).click();
@@ -123,7 +158,7 @@ test('phone: typed numbers are checked, added, changed, deleted; the total shows
   await del.click();
   await expect(form.locator('.st-old .st-person')).toHaveCount(0);
   await form.locator('.st-x').click();
-  await page.locator('#stPage .st-money button', { hasText: 'Add the total needed' }).click();
+  await page.locator('#stPage .st-money button', { hasText: 'Add total' }).click();
   const total = page.locator('#stTotal');
   await total.locator('input').fill('100');
   await total.locator('button.st-go').click();
@@ -141,14 +176,14 @@ test('computer: the side bar opens Stats, everything on one screen, the side bar
   const errors = await open(page, 1280, 720);
   const tab = page.locator('.ui2-tab[data-tab="stats"]');
   await tab.click();
-  await expect(page.locator('#stPage .st-funnel')).toBeVisible();
+  await expect(page.locator('#stPage .st-people')).toBeVisible();
   await expect(page.locator('#stPage .st-chart')).toBeVisible();
   await expect(page.locator('#stPage .st-cases')).toBeVisible();
   await expect(tab).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('#stPage .st-foot')).toBeHidden();
   await expect(page.locator('#stPage .st-add-top')).toBeVisible();
-  const funnel = await page.locator('#stPage .st-funnel').boundingBox();
-  expect(funnel.y + funnel.height).toBeLessThanOrEqual(720);
+  const box = await page.locator('#stPage .st-people').boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(720);
   const menu = await page.locator('.ui2-tab[data-tab="message"]').boundingBox();
   await page.mouse.click(menu.x + menu.width / 2, menu.y + menu.height / 2);
   await closed(page);
@@ -162,5 +197,5 @@ test('the Giki page opens Stats too', async ({ page }) => {
   await page.goto('/giki');
   await page.waitForFunction(() => !!window.GLStats);
   await page.evaluate(() => window.GLStats.open());
-  await expect(page.locator('#stPage .st-funnel')).toBeVisible();
+  await expect(page.locator('#stPage .st-people')).toBeVisible();
 });

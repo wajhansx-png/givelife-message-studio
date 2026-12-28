@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>My numbers</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/team.css">
+</head>
+<body>
+<main id="team">
+  <header>
+    <button type="button" id="older" aria-label="The day before">‹</button>
+    <h1><b id="day">Loading…</b><span id="date"></span></h1>
+    <button type="button" id="newer" aria-label="The next day">›</button>
+  </header>
+  <form id="numbers" hidden>
+    <p class="who"><b id="name"></b>, only from your own phone</p>
+    <label><span>Messaged<small>donors you wrote to</small></span><input name="messaged" enterkeyhint="next"></label>
+    <label><span>Answered<small>wrote back or reacted</small></span><input name="answered" enterkeyhint="next"></label>
+    <label><span>Left on seen<small>blue ticks, no answer</small></span><input name="left_seen" enterkeyhint="next"></label>
+    <div class="own"><span>Not seen<small>counted by itself</small></span><output id="rest">0</output></div>
+    <label><span>Donated<small>donors who gave on this day</small></span><input name="donated" enterkeyhint="done"></label>
+    <button id="save">Save</button>
+  </form>
+  <p id="say" role="status"></p>
+</main>
+<script src="/team.js"></script>
+</body>
+</html>

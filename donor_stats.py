@@ -1,8 +1,11 @@
-"""Stats: what happened to each donor DM of a case (arrived, seen, reacted, replied, donated), the numbers the owner
-types by hand, and the total a case needs. Nothing here ever sends anything.
+"""Stats: the numbers of each day and each case. Nothing here ever sends anything.
 
-"Seen", reactions and replies come from the WhatsApp gateway's webhook (server.py /wa-hook), so they exist only from the
-day this went live. Who was messaged and who donated come from the donor list, so old cases have those too."""
+The app counts by itself: who got a donor DM, what each one did with it (answered, left on seen, not seen), who donated
+and the money raised (every drop of the amount still left). The team adds only what they sent from their own phones: one
+record per teammate and day, through a personal link. Everything is added together, nothing replaces anything.
+
+"Seen" and answers come from the WhatsApp gateway's webhook (server.py /wa-hook). They, the day of a donation and the
+money of a day exist only from the day the app began to keep them; before that a number is None, never 0."""
 
 import datetime
 import hashlib
@@ -18,17 +21,15 @@ PEOPLE_PER_CASE = 4000
 IDS_PER_PERSON = 6
 ANSWER_WINDOW = 14 * 86400  # a reply or reaction later than this belongs to no message
 ARRIVE_WAIT = 86400  # no delivery tick after a day = did not arrive
-FEW = 20  # fewer messaged than this is too few to compare
-FIELDS = ("messaged", "donated", "replied", "reacted", "left_seen", "not_arrived", "stopped")
-PERIODS = (3, 7)
-BARS = 7  # days drawn; today is not one of them, it has not ended
-DID = (
-    "replied",
-    "reacted",
-    "left_seen",
-    "not_seen",
-    "not_arrived",
-)  # each person is in exactly one
+FIX_TIME = (
+    3600  # changes of the amount this close together are one change (a typing mistake put right)
+)
+DAYS_SENT = 14  # finished days the page gets: a week and the week before
+CASE_DAYS = 7  # days of a case drawn at once
+TEAM_DAYS = 7  # a teammate can still type or change the last week
+TEAM_SIZE = 20
+TYPED = ("messaged", "answered", "left_seen", "donated")
+NUMBERS = ("raised", "donated", "messaged", "answered", "left_seen", "not_seen", "unknown")
 
 
 def _digits(jid):
@@ -70,39 +71,16 @@ def _number(value, words, top=100_000):
     return number
 
 
-def clean_entry(raw, today):
-    """A typed row, checked. Refusals are in words the owner can read."""
+def clean_entry(raw):
+    """One teammate's numbers of one day, checked. Refusals are in words they can read."""
     if not isinstance(raw, dict):
         raise ValueError("Type the numbers first.")
-    entry = {k: _number(raw.get(k), "Use whole numbers only.") for k in FIELDS}
-    entry["rupees"] = _number(raw.get("rupees"), "Use whole rupees only.", 100_000_000)
-    try:
-        day = datetime.date.fromisoformat(str(raw.get("day") or today.isoformat()))
-    except ValueError:
-        raise ValueError("Choose the day.") from None
-    if day > today:
-        raise ValueError("The day cannot be in the future.")
-    entry["day"] = day.isoformat()
-    if not entry["messaged"]:
-        raise ValueError("Type how many were messaged.")
-    if (
-        sum(entry[k] for k in ("replied", "reacted", "left_seen", "not_arrived"))
-        > entry["messaged"]
-    ):
+    entry = {k: _number(raw.get(k), "Use whole numbers only.", 5000) for k in TYPED}
+    if entry["answered"] + entry["left_seen"] > entry["messaged"]:
         raise ValueError(
-            "Replied, Reacted, Left on seen and Did not arrive add up to more than Messaged."
+            "Answered and Left on seen are more than Messaged. "
+            "Put a late answer on the day you wrote to them (‹)."
         )
-    if entry["donated"] > entry["messaged"] or entry["stopped"] > entry["messaged"]:
-        raise ValueError("A number is bigger than Messaged.")
-    custom = []
-    for row in (raw.get("custom") if isinstance(raw.get("custom"), list) else [])[:3]:
-        if not isinstance(row, dict):
-            continue
-        name = " ".join(str(row.get("name") or "").split())[:30]
-        count = _number(row.get("n"), "Use whole numbers only.")
-        if name:
-            custom.append({"name": name, "n": count})
-    entry["custom"] = custom
     return entry
 
 
@@ -126,10 +104,16 @@ class DonorStats:
                     ("sends", {}),
                     ("totals", {}),
                     ("lids", {}),
-                    ("hand", []),
+                    ("hand", []),  # typed by the owner before the team had links
+                    ("team", []),
+                    ("typed", {}),  # {teammate: {day: numbers}}
+                    ("money", {}),  # {case: {day: rupees raised}}
                 ):
                     if not isinstance(self._data.get(name), type(empty)):
                         self._data[name] = empty
+                if not self._data.get("since"):  # the first day whose money and donations are known
+                    self._data["since"] = day_of(self.clock()).isoformat()
+                    self._later()
             return self._data
 
     def flush(self):
@@ -266,40 +250,109 @@ class DonorStats:
             if changed:
                 self._later()
 
-    # --- what the owner types
-    def add(self, case, raw, ident=None):
-        entry = clean_entry(raw, day_of(self.clock()))
+    def raised(self, case, old, new):
+        """The amount still left changed: what it went down is the money raised that day. Changes within an hour count
+        as one, so a typing mistake that is put right leaves nothing behind."""
         with self.lock:
-            hand = self.data()["hand"]
-            if ident:
-                old = next((x for x in hand if x["id"] == ident), None)
-                if not old:
-                    raise ValueError("Those numbers were not found.")
-                old.update(entry)
-            else:
-                if len(hand) >= 500:
-                    raise ValueError("Delete some old typed numbers first.")
-                hand.append({"id": uuid.uuid4().hex[:12], "case": str(case), **entry})
+            data, now = self.data(), self.clock()
+            step = data.get("step")
+            if not step or step["case"] != case or now - step["at"] > FIX_TIME:
+                step = {"case": case, "day": day_of(now).isoformat(), "from": old, "got": 0}
+            got = max(0, step["from"] - new)
+            days = data["money"].setdefault(case, {})
+            days[step["day"]] = days.get(step["day"], 0) + got - step["got"]
+            data["step"] = {**step, "got": got, "at": now}
+            self._later()
+
+    # --- the team's own numbers
+    def _mate(self, ident):
+        found = next(
+            (m for m in self.data()["team"] if m["id"] == ident and not m.get("gone")), None
+        )
+        if not found:
+            raise ValueError("That teammate was not found.")
+        return found
+
+    def link_key(self, mate):
+        """What the personal link carries. Made from our secret, so it is never stored."""
+        code = hmac.new(self.secret().encode(), ("team:" + mate["id"]).encode(), hashlib.sha256)
+        return mate["id"] + "-" + code.hexdigest()[:40]
+
+    def by_key(self, key):
+        """The teammate this link belongs to, or None (wrong, made up or removed)."""
+        with self.lock:
+            for mate in self.data()["team"]:
+                right = self.link_key(mate).encode()
+                if hmac.compare_digest(right, str(key).encode("utf-8", "replace")):
+                    return None if mate.get("gone") else mate
+        return None
+
+    def add_mate(self, name):
+        name = " ".join(str(name or "").split())
+        if not 1 <= len(name) <= 30:
+            raise ValueError("Type the name, up to 30 letters.")
+        with self.lock:
+            here = [m for m in self.data()["team"] if not m.get("gone")]
+            if any(m["name"].lower() == name.lower() for m in here):
+                raise ValueError("This name is already in the team.")
+            if len(here) >= TEAM_SIZE:
+                raise ValueError(f"The team can have {TEAM_SIZE} people.")
+            since = day_of(self.clock()).isoformat()
+            self.data()["team"].append({"id": uuid.uuid4().hex[:12], "name": name, "since": since})
             self.flush()
 
+    def remove_mate(self, ident):
+        """Their link stops working at once. The numbers they typed stay."""
+        with self.lock:
+            self._mate(ident)["gone"] = True
+            self.flush()
+
+    def type_day(self, ident, day, raw, case_on):
+        """One teammate's numbers of one day. Saved again = that day of theirs changed, nothing else.
+        case_on(day): the case those messages were for."""
+        entry, today = clean_entry(raw), day_of(self.clock())
+        try:
+            day = datetime.date.fromisoformat(str(day or ""))
+        except ValueError:
+            raise ValueError("Choose the day.") from None
+        if not 0 <= (today - day).days <= TEAM_DAYS:
+            raise ValueError("Only today and the last 7 days can be changed.")
+        with self.lock:
+            days = self.data()["typed"].setdefault(self._mate(ident)["id"], {})
+            old = days.get(day.isoformat())
+            days[day.isoformat()] = {**entry, "case": old["case"] if old else case_on(day)}
+            self.flush()
+
+    def week_of(self, mate):
+        """What this teammate typed, today and the last 7 days: {day: numbers}."""
+        first = (day_of(self.clock()) - datetime.timedelta(days=TEAM_DAYS)).isoformat()
+        with self.lock:
+            return {
+                day: {k: row[k] for k in TYPED}
+                for day, row in self.data()["typed"].get(mate["id"], {}).items()
+                if day >= first
+            }
+
+    def team(self):
+        """The team as the owner's page shows it."""
+        with self.lock:
+            return [
+                {
+                    "id": m["id"],
+                    "name": m["name"],
+                    "since": m["since"],
+                    "key": self.link_key(m),
+                    "days": self.week_of(m),
+                }
+                for m in self.data()["team"]
+                if not m.get("gone")
+            ]
+
     def delete(self, ident):
+        """Take away numbers the owner typed before the team had links."""
         with self.lock:
             data = self.data()
             data["hand"] = [x for x in data["hand"] if x["id"] != ident]
-            self.flush()
-
-    def set_total(self, case, total, left):
-        total = _number(total, "Type the total in rupees.", 100_000_000)
-        with self.lock:
-            totals = self.data()["totals"]
-            if not total:
-                totals.pop(str(case), None)
-            elif total < left:
-                raise ValueError(
-                    f"The total cannot be less than what is still left (Rs. {left:,})."
-                )
-            else:
-                totals[str(case)] = total
             self.flush()
 
 
@@ -331,109 +384,128 @@ def connect(url, secret, get, patch):
 # --- the numbers
 
 
-def _empty():
-    return dict.fromkeys((*FIELDS, "known", "answered", "not_seen", "rupees"), 0)
-
-
 def _person(mark, row, now, last_ack):
-    """One messaged donor as flags."""
+    """What the app knows of one donor in one case. did = the one thing they did with the message; "unknown" when it
+    was sent before the app followed messages."""
     row = row or {}
-    flags = {k: bool(row.get(k)) for k in ("d", "r", "e", "p")}
-    sent = row.get("t")
-    tracked = bool(sent) and (any(flags.values()) or last_ack >= sent - 30)
-    saw = flags["r"] or flags["e"] or flags["p"]
-    stamp = sent or mark.get("last_sent_at") or 0
+    stamp = row.get("t") or mark.get("last_sent_at") or 0
+    reached = any(row.get(k) for k in "drep")
+    if row.get("e") or row.get("p"):
+        did = "answered"
+    elif row.get("r"):
+        did = "left_seen"
+    elif row.get("t") and (reached or last_ack >= row["t"] - 30):
+        did = "not_seen"
+    else:
+        did = "unknown"
+    sent = bool(mark.get("dm_sent") or mark.get("delivery") == "Sent")
+    gave = mark.get("donated_at") if mark.get("donated") else None
     return {
-        "at": stamp,
-        "tracked": tracked,
-        "saw": saw,
-        "replied": flags["p"],
-        "reacted": flags["e"] and not flags["p"],
-        "answered": flags["p"] or flags["e"],
-        "donated": bool(mark.get("donated")),
-        "not_arrived": tracked and not any(flags.values()) and now - sent > ARRIVE_WAIT,
+        "at": stamp if sent else 0,
+        "sent": sent,
+        "day": day_of(stamp).isoformat() if sent and stamp else None,
+        "did": did,
+        "arrived": reached or did != "not_seen" or now - stamp <= ARRIVE_WAIT,
+        "how": "Replied" if row.get("p") else "Reacted" if row.get("e") else "",
         "seen_at": row.get("r"),
-        "stopped": False,
+        "donated": bool(mark.get("donated")),
+        "gave": day_of(gave).isoformat() if gave else None,
+        "amount": float(mark.get("amount") or 0),
     }
 
 
-def _did(person):
-    """The one thing this person did with the message, or "" when the app cannot know."""
-    if not person["tracked"]:
-        return ""
-    if person["not_arrived"]:
-        return "not_arrived"
-    if not person["saw"]:
-        return "not_seen"
-    if not person["answered"]:
-        return "left_seen"
-    return "replied" if person["replied"] else "reacted"
+def _typed(data):
+    """Everything typed by hand, in one form: the team's days and the owner's older rows."""
+    rows = [{**row, "day": day} for days in data["typed"].values() for day, row in days.items()]
+    for old in data["hand"]:
+        rows.append(
+            {
+                "case": old["case"],
+                "day": old["day"],
+                "messaged": old["messaged"],
+                "answered": old["replied"] + old["reacted"],
+                "left_seen": old["left_seen"],
+                "donated": old["donated"],
+            }
+        )
+    return rows
 
 
-def _count(people, hand):
-    total = _empty()
-    for person in people:
-        total["messaged"] += 1
-        total["donated"] += person["donated"]
-        total["stopped"] += person["stopped"]
-        if did := _did(person):
-            total["known"] += 1
-            total[did] += 1
-    for entry in hand:
-        for key in FIELDS:
-            total[key] += entry[key]
-        total["rupees"] += entry["rupees"]
-        total["known"] += entry["messaged"]
-        total["not_seen"] += entry["messaged"] - sum(entry[k] for k in DID if k != "not_seen")
-    total["answered"] = total["replied"] + total["reacted"]
-    return total
+def _ledger(people, typed, money):
+    """The numbers of each day: {day: {number: how many}}. A message counts on the day it was sent, also when the
+    answer came later; a donation and the money count on the day they came."""
+    days = {}
+
+    def add(day, key, n):
+        row = days.setdefault(day, dict.fromkeys(NUMBERS, 0))
+        row[key] += n
+
+    for p in people:
+        if p["day"]:
+            add(p["day"], "messaged", 1)
+            add(p["day"], p["did"], 1)
+        if p["gave"]:
+            add(p["gave"], "donated", 1)
+    for row in typed:
+        for key in TYPED:
+            add(row["day"], key, row[key])
+        add(row["day"], "not_seen", row["messaged"] - row["answered"] - row["left_seen"])
+    for log in money:
+        for day, rupees in log.items():
+            add(day, "raised", rupees)
+    return days
 
 
-def _of_100(part, base):
-    return round(100 * part / base) if base else None
+def _known(row, counting):
+    """The numbers as the page shows them: None = the app cannot know. counting = the app already kept the money and
+    the day of each donation."""
+    out = dict(row)
+    if not counting:
+        out["raised"] = out["raised"] or None
+        out["donated"] = out["donated"] or None
+    if out["unknown"] and out["unknown"] == out["messaged"]:
+        out["answered"] = out["left_seen"] = out["not_seen"] = None
+    return out
 
 
-def _verdict(now, before):
-    """Better, worse or the same, from the share who answered and who donated: more messages alone are not better."""
-    if now["messaged"] < FEW or before["messaged"] < FEW:
-        return "few"
-    change = 0
-    for key, base in (("answered", "known"), ("donated", "messaged")):
-        a, b = _of_100(now[key], now[base]), _of_100(before[key], before[base])
-        if a is not None and b is not None:
-            change += a - b
-    return "better" if change >= 4 else "worse" if change <= -4 else "same"
+def _run(case, people, typed, data, first, count):
+    """A case as a running total: the numbers up to the end of its days first … first + count - 1.
+    Day 1 = the first message or the first money."""
+    log = data["money"].get(case["id"], {})
+    days = _ledger(people, typed, [log])
+    begin, end = min(days), max(days)
+    counting = min(data["since"], end)  # money and donations without a day came before this one
+    base = {"donated": sum(p["donated"] and not p["gave"] for p in people), "raised": 0}
+    total = data["totals"].get(case["id"])
+    if total and case["left"] is not None:
+        base["raised"] = max(0, total - case["left"] - sum(log.values()))
+    elif begin < data["since"]:
+        old = [e["rupees"] for e in data["hand"] if e["case"] == case["id"]]
+        base["raised"] = round(sum(p["amount"] for p in people if p["donated"] and not p["gave"]))
+        base["raised"] += sum(old)
+    out = []
+    for number in range(first, first + count):
+        day = datetime.date.fromisoformat(begin) + datetime.timedelta(days=number - 1)
+        day = day.isoformat()
+        whole = dict.fromkeys(NUMBERS, 0)
+        for at, row in days.items():
+            if at <= day:
+                for key in NUMBERS:
+                    whole[key] += row[key]
+        ready = day >= counting
+        if ready:
+            for key, n in base.items():
+                whole[key] += n
+        whole = _known(whole, ready)
+        if begin < data["since"] and not whole["raised"]:
+            whole["raised"] = None  # an older case whose money the app never saw
+        out.append(whole)
+    return out
 
 
-def _between(people, hand, first, last):
-    rows = [p for p in people if p["at"] and first <= day_of(p["at"]) <= last]
-    typed = [e for e in hand if first.isoformat() <= e["day"] <= last.isoformat()]
-    return _count(rows, typed)
-
-
-def _shown(counts):
-    """A period as the table shows it; None = the app cannot know who answered."""
-    blind = counts["messaged"] and not counts["known"]
-    return {
-        "messaged": counts["messaged"],
-        "answered": None if blind else counts["answered"],
-        "donated": counts["donated"],
-    }
-
-
-def _best_hour(people):
-    """The two hours of the day whose messages got the most answers. Silent until two such hours can be compared."""
-    buckets = {}
-    for person in people:
-        if person["tracked"]:
-            hour = datetime.datetime.fromtimestamp(person["at"], ZONE).hour // 2 * 2
-            sent, answered = buckets.get(hour, (0, 0))
-            buckets[hour] = (sent + 1, answered + person["answered"])
-    usable = {h: _of_100(a, s) for h, (s, a) in buckets.items() if s >= 10}
-    if len(usable) < 2 or not max(usable.values()):
-        return None
-    best = max(usable, key=lambda h: usable[h])
-    return {"from": best}
+def _begin(case, people, typed, data):
+    """The first day anything happened in this case, or None."""
+    return min(_ledger(people, typed, [data["money"].get(case["id"], {})]), default=None)
 
 
 def view(data, cases, donors, opted_out, now):
@@ -441,113 +513,83 @@ def view(data, cases, donors, opted_out, now):
 
     cases: [{id, name, created_at, current, left, marks: {donor id: the case's marks}}]
     donors: {donor id: {name, phone}} of the people still in the list
-    opted_out(phone): True when this person asked not to be messaged (only asked for the open case)."""
+    opted_out(phone): True when this person asked not to be messaged."""
     last_ack = data.get("last_ack", 0)
     today = day_of(now)
+    week = (today - datetime.timedelta(days=TEAM_DAYS)).isoformat()
     current = next((c for c in cases if c["current"]), None)
     if current is None:
         raise ValueError("No case is open.")
-
-    def people_of(case, ask):
+    typed = _typed(data)
+    everyone, names = {}, []
+    for case in cases:
         sends = data["sends"].get(case["id"], {})
-        out = []
+        found = everyone[case["id"]] = []
         for ident, mark in case["marks"].items():
             donor = donors.get(ident)
-            if donor is None or not (mark.get("dm_sent") or mark.get("delivery") == "Sent"):
+            if donor is None:
                 continue
-            person = _person(mark, sends.get(donor["phone"]), now, last_ack)
-            person.update(id=ident, name=donor["name"], amount=float(mark.get("amount") or 0))
-            if ask and donor["phone"]:
-                person["stopped"] = bool(opted_out(donor["phone"]))
-            out.append(person)
-        return out
+            p = _person(mark, sends.get(donor["phone"]), now, last_ack)
+            if not p["sent"] and not p["donated"]:
+                continue
+            found.append(p)
+            if case["current"] or max(p["day"] or "", p["gave"] or "") >= week:
+                names.append(
+                    {
+                        "id": ident,
+                        "name": donor["name"],
+                        "current": case["current"],
+                        "stopped": bool(donor["phone"] and opted_out(donor["phone"])),
+                        **{k: v for k, v in p.items() if k != "amount"},
+                    }
+                )
 
-    def hand_of(case):
-        return [e for e in data["hand"] if e["case"] == case["id"]]
+    ledger = _ledger(
+        [p for found in everyone.values() for p in found], typed, data["money"].values()
+    )
+    nothing = dict.fromkeys(NUMBERS, 0)
+    days = []
+    for back in range(DAYS_SENT, -1, -1):
+        day = (today - datetime.timedelta(days=back)).isoformat()
+        days.append({"day": day, **_known(ledger.get(day, nothing), day >= data["since"])})
 
-    everyone = {c["id"]: people_of(c, c["current"]) for c in cases}
-    people, hand = everyone[current["id"]], hand_of(current)
-
-    custom = {}
-    for entry in hand:
-        for row in entry.get("custom", []):
-            custom[row["name"]] = custom.get(row["name"], 0) + row["n"]
-
-    def money(case, found, typed):
-        total = data["totals"].get(case["id"])
-        marked = sum(p["amount"] for p in found if p["donated"]) + sum(e["rupees"] for e in typed)
-        if total and case["left"] is not None:
-            return max(0, total - case["left"]), total
-        return (round(marked) or None), total
-
-    table = []
-    for case in sorted(cases, key=lambda c: -c["created_at"]):
-        found, typed = everyone[case["id"]], hand_of(case)
-        whole = _count(found, typed)
-        if not whole["messaged"] and not case["current"]:
-            continue
-        table.append(
-            {
-                "id": case["id"],
-                "name": case["name"],
-                "current": case["current"],
-                "created_at": case["created_at"],
-                "messaged": whole["messaged"],
-                "raised": money(case, found, typed)[0],
-                "donated": whole["donated"],
-            }
-        )
-    periods = {}
-    for days in PERIODS:
-        first = today - datetime.timedelta(days=days)
-        span = (people, hand, first, today - datetime.timedelta(days=1))
-        recent = _between(*span)
-        before = _between(
-            people,
-            hand,
-            first - datetime.timedelta(days=days),
-            first - datetime.timedelta(days=1),
-        )
-        periods[str(days)] = {
-            "verdict": _verdict(recent, before),
-            "now": _shown(recent),
-            "before": _shown(before),
+    hand = {c["id"]: [t for t in typed if t["case"] == c["id"]] for c in cases}
+    begin = {c["id"]: _begin(c, everyone[c["id"]], hand[c["id"]], data) for c in cases}
+    number = 1
+    if begin[current["id"]]:
+        number = (today - datetime.date.fromisoformat(begin[current["id"]])).days + 1
+    first = max(1, number - CASE_DAYS + 1)
+    runs = [
+        {
+            "id": case["id"],
+            "name": case["name"],
+            "current": case["current"],
+            "run": _run(case, everyone[case["id"]], hand[case["id"]], data, first, CASE_DAYS),
         }
-    bars = []
-    for back in range(BARS, 0, -1):
-        day = today - datetime.timedelta(days=back)
-        got = _between(people, hand, day, day)
-        bars.append({"day": day.isoformat(), "answered": got["answered"]})
-
-    lists = {k: [] for k in (*DID, "donated", "stopped")}
-    for person in sorted(people, key=lambda p: (-(p["at"] or 0), p["name"].lower())):
-        row = {
-            "id": person["id"],
-            "name": person["name"],
-            "at": person["at"] or None,
-            "seen_at": person["seen_at"],
-            "donated": person["donated"],
-            "stopped": person["stopped"],
-        }
-        for key in (_did(person), "donated", "stopped"):
-            if key in DID or (key and person[key]):
-                lists[key].append(row)
-
-    raised, total = money(current, people, hand)
+        for case in sorted(cases, key=lambda c: -c["created_at"])
+        if begin[case["id"]]
+    ]
     return {
         "today": today.isoformat(),
-        "case": {"id": current["id"], "name": current["name"]},
-        "money": {"raised": raised, "total": total, "left": current["left"]},
-        "counts": _count(people, hand),
+        "case": {"id": current["id"], "name": current["name"], "day": number, "first": first},
+        "days": days,
+        "cases": runs,
+        "people": sorted(names, key=lambda p: (-p["at"], p["name"].lower())),
+        "app_today": sum(
+            p["day"] == today.isoformat() for found in everyone.values() for p in found
+        ),
         "seen_works": bool(last_ack),
-        "custom": [{"name": k, "n": v} for k, v in custom.items()],
-        "lists": lists,
-        "periods": periods,
-        "bars": bars,
-        "best_hour": _best_hour(people),
-        "cases": table,
-        "hand": [e for e in reversed(hand)],
+        "hand": [{k: e[k] for k in ("id", "day", "messaged")} for e in reversed(data["hand"])],
     }
+
+
+def case_of(cases, day):
+    """The case that messages of this day were for: the open one today, else the newest that had begun by then."""
+    current = next(c for c in cases["cases"] if c["id"] == cases["current"])
+    if day >= day_of(time.time()):
+        return current["id"]
+    begun = [c for c in cases["cases"] if day_of(c.get("created_at") or 0) <= day]
+    return max(begun, key=lambda c: c.get("created_at") or 0, default=current)["id"]
 
 
 def gather(cases, book, left, phone_of):

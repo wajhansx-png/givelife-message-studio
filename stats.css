@@ -1,5 +1,5 @@
 /* Stats (stats.js). .UI2 becomes the strong prefix every new-design rule has (server.py).
-   Phone and tablet: title and three tabs on top, one column that scrolls, Back at the thumb. Computer: two columns. */
+   Phone and tablet: one screen, the graph takes what is left, Back at the thumb. Computer: two columns. */
 .UI2 dialog.st-page {
   position: fixed;
   inset: 0 0 0 var(--ui2-side, 0px);
@@ -55,10 +55,10 @@
   opacity: 0.5;
   cursor: default;
 }
-.UI2 :is(.st-page, .st-sheet) svg {
+.UI2 :is(.st-page, .st-sheet) svg.st-icon {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 .UI2 .st-top {
   flex: none;
@@ -103,9 +103,6 @@
   color: #fff !important;
   font-weight: 700 !important;
 }
-.UI2 .st-span {
-  flex: none;
-}
 .UI2 .st-body {
   flex: 1;
   min-height: 0;
@@ -114,25 +111,12 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 9px;
   width: 100%;
   max-width: 620px;
-  padding: 8px 14px 12px;
+  padding: 10px 16px 6px;
 }
 .UI2 .st-body > * {
   flex: none;
-}
-.UI2 .st-card {
-  box-sizing: border-box;
-  padding: 11px 13px;
-  border-radius: 13px;
-  background: #1c1c1e;
-}
-.UI2 .st-empty {
-  padding: 18px 4px !important;
-  text-align: center;
-  color: #b5b5ba !important;
-  font-size: 15px !important;
 }
 .UI2 .st-note {
   padding: 0 6px !important;
@@ -147,322 +131,198 @@
   color: #ff8a80 !important;
 }
 
-/* money */
-.UI2 .st-money {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  padding-block: 4px;
-}
-.UI2 .st-money b {
-  font-size: 21px;
-  font-weight: 700;
-  color: #fff;
-}
-.UI2 .st-money em {
-  margin-left: auto;
-  color: #b5b5ba;
-  font-style: normal;
-}
-.UI2 :is(.st-page, .st-sheet) button.st-link {
-  display: block;
-  width: auto;
-  min-height: 44px !important;
-  padding: 0 !important;
-  background: transparent !important;
-  color: #4aa3ff !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  text-align: left;
-}
-.UI2 .st-money button.st-link {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  margin-left: auto !important;
-}
-.UI2 .st-money em + button.st-link {
-  margin: 0 -13px 0 -6px !important;
-}
-
-/* how many were messaged, and the one thing each of them did */
-.UI2 .st-big {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 500;
-  color: #d5d5da;
-}
-.UI2 .st-big b {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #fff;
-}
-.UI2 .st-sub {
-  padding: 2px 0 6px !important;
-  color: #b5b5ba !important;
-  font-size: 14px !important;
-}
-.UI2 .st-why {
-  padding: 10px 0 0 !important;
-  font-size: 16px !important;
-  line-height: 1.45 !important;
-}
-.UI2 .st-why.strong {
-  padding-bottom: 4px !important;
-  font-weight: 600 !important;
-}
-.UI2 .st-page :is(button, div).st-did {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 52px !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: #f2f2f4 !important;
-  font-size: 16px !important;
-  font-weight: 500 !important;
-  text-align: left;
-}
-.UI2 .st-page .st-did:not(:first-child) {
-  border-top: 1px solid #38383a !important;
-}
-.UI2 .st-did > span {
-  flex: none;
-  width: 112px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.UI2 .st-did b {
-  min-width: 34px;
-  margin-left: auto;
-  font-size: 21px;
-  font-weight: 700;
-  text-align: right;
-  color: #fff;
-}
-.UI2 .st-did > em {
-  width: 10px;
-  color: #8e8e93;
-  font-style: normal;
-  font-size: 19px;
-  text-align: right;
-}
-.UI2 .st-bar {
-  flex: 1;
-  height: 14px;
-}
-.UI2 .st-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: #76767c;
-}
-.UI2 .st-bar.replied i {
-  background: #00a888;
-}
-.UI2 .st-bar.reacted i {
-  background: #338ced;
-}
-.UI2 .st-bar.left_seen i {
-  background: #d28e05;
-}
-.UI2 .st-more {
-  padding-block: 2px;
-}
-.UI2 .st-more .st-did > span {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-}
-.UI2 .st-count {
-  flex: none;
-  white-space: pre;
-  font-weight: 400;
-}
-
-/* days */
-.UI2 .st-verdict {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 3px 4px;
-}
-.UI2 .st-verdict > i {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #3a3a3d;
-  color: #efefef;
-}
-.UI2 .st-verdict > i svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 3;
-}
-.UI2 .st-verdict.better > i {
-  background: #1f5a2c;
-  color: #7be892;
-}
-.UI2 .st-verdict.worse > i {
-  background: #5a211f;
-  color: #ff8a80;
-}
-.UI2 .st-verdict b {
-  display: block;
-  font-size: 16.5px;
-  font-weight: 600;
-}
-.UI2 .st-verdict small {
-  display: block;
-  color: #b5b5ba;
-  font-size: 13px;
-}
-.UI2 .st-table {
-  padding-block: 8px 2px;
-}
-.UI2 .st-table table {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-collapse: collapse;
-  background: transparent;
-}
-.UI2 .st-table :is(th, td) {
-  height: 46px;
-  padding: 0;
-  border: 0;
-  border-top: 1px solid #38383a;
-  background: transparent;
-  color: #b5b5ba;
-  font-size: 21px;
-  font-weight: 400;
-  text-align: right;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.UI2 .st-table tr:first-child th {
-  width: 31%;
-  height: 28px;
-  border-top: 0;
-  font-size: 13.5px;
-}
-.UI2 .st-table tr:first-child th:last-child {
-  color: #fff;
-}
-.UI2 .st-table th:first-child {
-  color: #f2f2f4;
-  font-size: 16px;
-  font-weight: 500;
-  text-align: left;
-}
-.UI2 .st-table td:last-child {
-  color: #fff;
-  font-weight: 700;
-}
-.UI2 .st-name {
-  font-size: 16px !important;
-  font-weight: 500 !important;
-}
-.UI2 .st-days {
-  display: flex;
-}
-.UI2 .st-day {
-  flex: 1;
-  min-width: 0;
+/* the numbers: what is shown, the two colours, the graph, the same numbers in words */
+.UI2 .st-wait {
+  padding: 40px 4px;
   text-align: center;
-  font-size: 13px;
-  color: #c9c9ce;
+  color: #b5b5ba;
 }
-.UI2 .st-col {
+.UI2 .st-wait p {
+  padding-bottom: 16px !important;
+}
+.UI2 .st-left {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  height: 120px;
-  margin-bottom: 5px;
-  border-bottom: 1px solid #55555a;
-}
-.UI2 .st-col b {
-  height: 24px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-}
-.UI2 .st-col i {
-  flex: none;
-  width: min(28px, 74%);
-  border-radius: 4px 4px 0 0;
-  background: #338ced;
-}
-.UI2 .st-day.before .st-col i {
-  background: #76767c;
+  min-width: 0;
 }
 .UI2 .st-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 26px;
+}
+.UI2 .st-line h3 {
+  color: #f5f5f7 !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
 }
 .UI2 .st-line b {
-  margin-left: auto;
+  color: #f5f5f7;
+  font-size: 17px;
   font-weight: 600;
 }
-
-/* all cases */
-.UI2 .st-cases {
-  padding-block: 3px;
-}
-.UI2 .st-case {
-  padding: 8px 0 10px;
-}
-.UI2 .st-case + .st-case {
-  border-top: 1px solid #303033;
-}
-.UI2 .st-case-top {
+.UI2 .st-legend {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 18px;
+  min-height: 44px;
+  font-size: 15px;
   font-weight: 500;
 }
-.UI2 .st-case span {
+.UI2 .st-legend > span,
+.UI2 .st-other > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
+  color: #4a9bff;
+}
+.UI2 .st-legend .before {
+  color: #a0a0a8;
+}
+.UI2 .st-legend span span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.UI2 .st-case small {
+.UI2 .st-legend i {
   flex: none;
-  color: #b5b5ba;
-  font-size: 14px;
-  font-weight: 400;
+  width: 24px;
+  height: 11px;
+  background:
+    radial-gradient(circle, currentColor 5px, transparent 5.5px),
+    linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat;
 }
-.UI2 .st-case b {
-  margin-left: auto;
-  font-size: 21px;
+.UI2 .st-page .st-legend button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #f5f5f7 !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+.UI2 .st-page .st-legend .st-names {
+  flex: none;
+  justify-content: flex-end;
+  margin-left: auto !important;
+}
+.UI2 .st-other em {
+  font-style: normal;
+}
+.UI2 .st-graph {
+  flex: 1 1 176px;
+  min-height: 96px;
+  max-height: 260px;
+  overflow: hidden;
+}
+.UI2 .st-page .st-graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.UI2 .st-axis {
+  display: grid;
+  margin-top: 8px;
+  text-align: center;
+  color: #d0d0d5;
+  font-size: 13.5px;
+}
+.UI2 .st-axis :is(span, b, i) {
+  display: block;
+  white-space: nowrap;
+}
+.UI2 .st-axis b {
+  margin-top: 2px;
+  color: #4a9bff;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.UI2 .st-axis i {
+  color: #a0a0a8;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.UI2 .st-axis .here > span {
+  color: #fff;
   font-weight: 700;
 }
-.UI2 .st-case > i {
-  display: block;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 4px;
-  background: #76767c;
+.UI2 .st-axis .past :is(span, b) {
+  color: #8b8b93;
+  font-weight: 500;
 }
-.UI2 .st-case.mine > i {
-  background: #338ced;
+.UI2 .st-axis .before :is(span, b) {
+  color: #a0a0a8;
+  font-weight: 700;
+}
+.UI2 .st-axis .now span {
+  color: #4a9bff;
+}
+.UI2 .st-list {
+  padding-top: 10px;
+}
+.UI2 .st-page .st-list > :is(button, div) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(72px, auto);
+  align-items: center;
+  gap: 0 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  background: transparent !important;
+  color: #f5f5f7 !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  text-align: left;
+}
+.UI2 .st-page .st-list > .part {
+  padding-left: 28px !important;
+}
+.UI2 .st-page .st-list > button[aria-pressed='true'] {
+  background: #1c1c1f !important;
+  font-weight: 600 !important;
+}
+.UI2 .st-list :is(b, i) {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.UI2 .st-list b {
+  color: #4a9bff;
+  font-weight: 700;
+}
+.UI2 .st-list b:last-child {
+  grid-column: 3;
+}
+.UI2 .st-list i {
+  color: #a0a0a8;
+  font-style: normal;
+  font-weight: 500;
+}
+.UI2 .st-list hr {
+  height: 1px;
+  margin: 5px 12px;
+  border: 0;
+  background: #2c2c30;
+}
+.UI2 .st-list p {
+  padding: 4px 12px 0 !important;
+  color: #a0a0a8 !important;
+  font-size: 13px !important;
 }
 
-/* bottom row: + Add numbers, Main page, Back where the thumb rests */
+/* bottom row: Team, Main page, Back where the thumb rests */
 .UI2 .st-foot {
   flex: none;
   display: flex;
@@ -473,15 +333,14 @@
   max-width: 620px;
   padding: 4px 14px 0;
 }
-.UI2 :is(.st-page) button.st-add {
+.UI2 .st-page button.st-team {
   flex: none;
   min-height: 46px !important;
-  padding: 0 14px !important;
-  border-radius: 12px !important;
-  background: #2c2c2e !important;
+  padding: 0 2px !important;
+  background: transparent !important;
   color: #fff !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
   white-space: nowrap;
 }
 .UI2 :is(.st-page) button.st-home {
@@ -507,26 +366,18 @@
   margin-right: 14% !important;
   padding: 0 8px !important;
   background: transparent !important;
-  color: #4aa3ff !important;
+  color: #fff !important;
   font-size: 16px !important;
   font-weight: 600 !important;
 }
 .UI2 :is(.st-page) button.st-home:not([hidden]) + button.st-back {
   margin-left: 0 !important;
 }
-.UI2 :is(.st-page) .st-back svg {
-  width: 20px;
-  height: 20px;
-}
-.UI2 :is(.st-page) .st-home svg {
-  width: 20px;
-  height: 20px;
-}
-.UI2 .st-top button.st-add-top {
+.UI2 .st-top button.st-team {
   display: none;
 }
 
-/* the small sheets: the names behind a number, the total, Add numbers */
+/* the small sheets: the names behind a number, the cases, the team */
 .UI2 dialog.st-sheet {
   position: fixed;
   inset: auto 0 0 0;
@@ -566,16 +417,6 @@
   font-weight: 600 !important;
   color: #fff !important;
 }
-.UI2 .st-sheet button.st-x {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-height: 44px !important;
-  padding: 0 !important;
-  background: transparent !important;
-  color: #a8a8ad !important;
-}
 .UI2 .st-sheet-body {
   flex: 1;
   min-height: 0;
@@ -613,7 +454,7 @@
   flex: 1;
   min-width: 0;
 }
-.UI2 .st-person b {
+.UI2 :is(.st-person, .st-row) b {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -621,8 +462,9 @@
   font-size: 16px;
   font-weight: 500;
 }
-.UI2 .st-person small {
+.UI2 :is(.st-person, .st-row) small {
   display: block;
+  font-weight: 400;
   color: #a8a8ad;
   font-size: 13px;
 }
@@ -639,9 +481,76 @@
 .UI2 .st-sheet button.st-stop.st-on {
   color: #c9c9ce !important;
 }
-.UI2 .st-person button.st-link {
+.UI2 .st-sheet button.st-link {
   flex: none;
-  padding: 0 6px !important;
+  min-width: 44px;
+  min-height: 44px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+.UI2 .st-sheet em {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+}
+.UI2 .st-sheet button.st-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #f5f5f7 !important;
+  text-align: left;
+}
+.UI2 .st-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.UI2 #stCases .st-row + .st-row {
+  border-top: 1px solid #38383a !important;
+}
+.UI2 .st-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+.UI2 .st-sheet .st-new input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 46px !important;
+  text-align: left;
+}
+.UI2 .st-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+.UI2 .st-sheet button.st-soft {
+  min-height: 48px !important;
+  border-radius: 13px !important;
+  background: #2c2c2e !important;
+  color: #fff !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+.UI2 .st-sheet button.st-remove {
+  display: block;
+  width: 100%;
+  min-height: 48px !important;
+  background: transparent !important;
+  color: #ff8a80 !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
 }
 .UI2 .st-field {
   display: flex;
@@ -674,29 +583,27 @@
   font-size: 16px !important;
   text-align: right;
 }
-.UI2 .st-sheet .st-extra input:first-child {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  text-align: left;
-}
-.UI2 .st-sheet .st-extra input:last-child {
-  width: 84px;
-}
-.UI2 .st-sheet #stTotalInput {
-  width: 100%;
-  min-height: 52px !important;
-  font-size: 22px !important;
-  text-align: center;
-}
-.UI2 .st-old h4 {
-  padding: 16px 0 4px !important;
-  color: #a8a8ad !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-}
-
 @media (max-width: 359px) {
+  .UI2 :is(.st-graph, .st-axis) {
+    margin-inline: -8px;
+  }
+  .UI2 .st-axis {
+    font-size: 12px;
+  }
+  .UI2 .st-axis :is(b, i) {
+    font-size: 14px;
+  }
+  .UI2 .st-legend {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .UI2 .st-page .st-list > :is(button, div) {
+    gap: 0 10px;
+    font-size: 16px !important;
+  }
+  .UI2 .st-page button.st-team {
+    font-size: 14px !important;
+  }
   .UI2 .st-top {
     gap: 8px;
     padding-inline: 10px;
@@ -718,46 +625,34 @@
     max-width: 1060px;
     padding-inline: 26px;
   }
-  .UI2 .st-top #stTabs,
+  .UI2 .st-top #stTabs {
+    flex: none;
+    width: 400px;
+  }
   .UI2 .st-foot {
     display: none;
   }
-  .UI2 .st-top button.st-add-top {
+  .UI2 .st-top button.st-team:not([hidden]) {
     display: block;
     margin-left: auto !important;
   }
   .UI2 .st-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
     align-content: start;
-    gap: 16px;
+    gap: 44px;
+    padding-top: 20px;
   }
-  .UI2 .st-body > div {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
+  .UI2 .st-graph {
+    flex: none;
+    height: clamp(140px, 42vh, 380px);
+    max-height: none;
   }
-  .UI2 .st-body > .st-card {
-    grid-column: 1 / -1;
+  .UI2 .st-list {
+    padding-top: 44px;
   }
-  .UI2 .st-body > .st-note {
-    grid-column: 1 / -1;
-  }
-  .UI2 .st-page :is(button, div).st-did {
-    min-height: 46px !important;
-  }
-  .UI2 button.st-did:hover {
-    background: #26262a !important;
-  }
-  .UI2 .st-table :is(th, td) {
-    height: 38px;
-  }
-  .UI2 .st-col {
-    height: 100px;
-  }
-  .UI2 .st-seg button {
-    min-height: 34px !important;
+  .UI2 .st-page .st-list > button:hover {
+    background: #1c1c1f !important;
   }
   .UI2 dialog.st-sheet {
     inset: 0;

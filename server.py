@@ -75,6 +75,7 @@ from group_delivery import summarize
 from group_finder import Conflict
 from group_finder_integration import GroupFinder
 from group_research import ResearchError
+from cases import Cases
 from guess_limit import GuessLimit
 from http_runtime import BoundedHTTPServer
 from message_library import library_for
@@ -1366,6 +1367,7 @@ def set_left(left):
         task = workflow()
         custom = next((k for k in ("group", "dm") if task.current(k, before.get(k, ""))), None)
         write_left(left)
+        note_money(old, left)
         if int(left) <= 0:
             CAMPAIGN["stop"] = True
             if DONORS is not None and DONORS.jobs.active:
@@ -6646,6 +6648,7 @@ def donors():
 
 
 WRONG_KEYS = GuessLimit(tries=30)
+WRONG_LINKS = GuessLimit(tries=30)  # made-up links of the team page
 
 
 def not_a_number(word):
@@ -6660,7 +6663,8 @@ APP_FILES = (
     "case-writer.css case-writer.js comfort.css comfort.js compact-nav.css compact-nav.js connection.js "
     "donor-thanks.css donor-thanks.js donors.css donors.js focus-editor.css focus-editor.js format-toolbar.css "
     "format-toolbar.js format.js giki.css giki.js group-finder.css group-finder.js money-proof.js new-ui.css "
-    "new-ui.js notes.css notes.js receipts.css receipts.js replies.js responsive.css stats.css stats.js studio.css"
+    "new-ui.js notes.css notes.js receipts.css receipts.js replies.js responsive.css stats.css stats.js studio.css "
+    "team.css team.js"
 ).split()
 # Written with .UI2 where every rule needs the same strong prefix; expanded when the file is served.
 PREFIXED = {"case-setup.css", "giki.css", "new-ui.css", "receipts.css", "stats.css"}
@@ -6672,6 +6676,7 @@ PUBLIC_PAGES = {
     "/new/group-finder": "page_new_group_finder",
     "/group-finder": "page_plain",
     "/case-plan": "page_plain",
+    "/team": "page_plain",
     "/health": "page_health",
     **{page + slash: "page_giki" for page in GIKI_PAGES for slash in ("", "/")},
 }
@@ -6819,6 +6824,16 @@ def note_dm(body, result):
         print("[stats] not recorded: " + type(exc).__name__, flush=True)
 
 
+def note_money(old, left):
+    """The amount still left changed: Stats counts what came in on this day. Never stops the change itself."""
+    try:
+        case = (STORE.get(Cases.KEY) or {}).get("current") if STORE else None
+        if case:
+            stats().raised(case, int(old), int(left))
+    except Exception as exc:
+        print("[stats] money not recorded: " + type(exc).__name__, flush=True)
+
+
 def opted_out_among(phones):
     """Which of these numbers asked not to be messaged, read in one trip."""
     keys = {
@@ -6851,7 +6866,16 @@ def stats_view():
     with stats().lock:
         view = donor_stats.view(data, cases, people, opted.__contains__, time.time())
     view["seen_hook"] = SEEN_HOOK
+    view["team"] = stats().team()
     return view
+
+
+def type_day(mate, body):
+    """A teammate's numbers of one day, from their own page or typed for them on the Stats page."""
+    cases = donors().cases._load()
+    stats().type_day(
+        mate, body.get("day"), body.get("entry"), lambda day: donor_stats.case_of(cases, day)
+    )
 
 
 def seen_hook():
@@ -7362,6 +7386,8 @@ class Handler(BaseHTTPRequestHandler):
         public = PUBLIC.get(self.address)
         if public:
             return getattr(self, public)()
+        if self.address == "/team-day":
+            return self.team_day()
         if not self.authorized():
             return self.refuse()
         self.dispatch("GET")
@@ -7404,9 +7430,43 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({}, status=400)
         return self.reply({})
 
+    def team_day(self, posted=False):
+        """The team page: one teammate reads and types their own numbers. Only a personal link opens it, and it tells
+        nothing else: no donor, no case, no other teammate."""
+        who, key = self.client(), self.headers.get("X-Team-Link", "")
+        if who and WRONG_LINKS.blocked(who):
+            return self.reply({"error": "Too many tries. Wait 10 minutes."}, status=429)
+        mate = stats().by_key(key)
+        if not mate:
+            if who:
+                WRONG_LINKS.claim(who, key)
+            return self.reply({"error": "This link does not work. Ask for a new one."}, status=401)
+        if posted:
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if not self.from_our_page() or not 0 < length <= 2000:
+                    return self.reply({"error": "These numbers were refused."}, status=403)
+                body = json.loads(self.rfile.read(length))
+            except (ValueError, RecursionError):
+                body = None
+            try:
+                body = body if isinstance(body, dict) else {}
+                type_day(mate["id"], body)
+            except ValueError as e:
+                return self.reply({"error": str(e)}, status=400)
+        return self.reply(
+            {
+                "name": mate["name"],
+                "today": donor_stats.day_of(time.time()).isoformat(),
+                "days": stats().week_of(mate),
+            }
+        )
+
     def _post(self):
         if self.path == "/wa-hook":
             return self.wa_hook()
+        if self.path == "/team-day":
+            return self.team_day(posted=True)
         if not self.authorized():
             return self.refuse()
         if not self.from_our_page():
@@ -7785,18 +7845,14 @@ class Handler(BaseHTTPRequestHandler):
     @does("/stats")
     def post_stats(self, body):
         action, ident = body.get("action"), str(body.get("id") or "")
-        cases = donors().cases._load()
-        if action in ("add", "edit"):
-            case = str(body.get("case") or cases["current"])
-            if case not in {c["id"] for c in cases["cases"]}:
-                raise ValueError("Choose the case.")
-            if action == "edit" and not ident:
-                raise ValueError("Those numbers were not found.")
-            stats().add(case, body.get("entry"), ident if action == "edit" else None)
+        if action == "mate":
+            stats().add_mate(body.get("name"))
+        elif action == "unmate":
+            stats().remove_mate(ident)
+        elif action == "type":
+            type_day(ident, body)
         elif action == "delete":
             stats().delete(ident)
-        elif action == "total":
-            stats().set_total(cases["current"], body.get("total"), read_left())
         elif action == "stop":
             phone = norm_phone(donors().book.resolve(ident).get("phone") or "")
             if not phone:

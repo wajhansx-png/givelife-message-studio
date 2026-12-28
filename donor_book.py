@@ -721,6 +721,8 @@ class DonorBook:
                     changes[field] = None
                     if flag == "top_donor":
                         changes["top_pinned"] = False
+            if changes.get("donated") is True and not row.get("donated"):
+                changes["donated_at"] = time.time()  # Stats counts a donation on its day
             if (
                 changes.get("donated") is True
                 and not row.get("donated")
@@ -1059,6 +1061,7 @@ class DonorBook:
         "important_order": None,
         "important": False,
         "donated": False,
+        "donated_at": None,
         "amount": 0,
         "delivery": "Not contacted",
         "last_sent_at": None,

@@ -490,37 +490,77 @@ def preview_get(self):
 
 
 def stats_demo():
-    """Made-up donors, DMs of the last week and what became of them, for the Stats page."""
+    """Made-up numbers of two weeks for the Stats page: donor DMs and what became of them, donations, money, a team of
+    three and the case before this one. Fixed counts per day, so the tests know every sum."""
     hub, stats, now = server.donors(), server.stats(), time.time()
-    case = hub.cases._load()["current"]
+    cases = hub.cases._load()
+    case, before = cases["current"], "case-before"
+    day_of = server.donor_stats.day_of
+    noon = now - (now + 5 * 3600) % 86400 + 43200  # 12:00 in Pakistan
+    start = noon if noon < now else now - 60
+
+    def iso(back):
+        return day_of(now - back * 86400).isoformat()
+
     stats.flush()
     data = stats.data()
-    sends = data["sends"].setdefault(case, {})
-    data["last_ack"] = round(now)
-    # days ago -> how many, and of those: seen, answered, donated
-    plan = {6: (10, 6, 3, 1), 5: (12, 7, 4, 1), 4: (8, 5, 2, 0), 3: (14, 10, 6, 2), 2: (15, 11, 5, 2),
-            1: (13, 9, 4, 1), 0: (6, 2, 1, 0)}  # fmt: skip
+    data.update(last_ack=round(now), since=iso(30), sends={case: {}, before: {}})
+    data["money"] = {case: {}, before: {}}
+    # days ago -> messaged, answered, left on seen, donated, rupees
+    plan = {14: (6, 1, 2, 0, 3000), 13: (6, 1, 2, 1, 3000), 12: (6, 2, 1, 0, 2000), 11: (6, 2, 2, 1, 4000),
+            10: (6, 1, 2, 1, 3000), 9: (6, 1, 2, 0, 4000), 8: (6, 2, 2, 1, 3000),
+            7: (6, 1, 2, 0, 0), 6: (6, 1, 2, 1, 3000), 5: (6, 3, 2, 1, 5000), 4: (6, 1, 3, 0, 2000),
+            3: (6, 3, 1, 2, 6000), 2: (6, 4, 2, 1, 4000), 1: (6, 2, 3, 1, 4000), 0: (5, 2, 2, 1, 9000)}  # fmt: skip
     marks, n = {}, 0
-    for back, (count, seen, answered, donated) in plan.items():
+    for back, (count, answered, seen, donated, rupees) in plan.items():
+        where = case if back < 7 else before
+        data["money"][where][iso(back)] = rupees
         for i in range(count):
             n += 1
-            phone = "0300%07d" % n
+            phone = server.norm_phone("0300%07d" % n)
             hub.book.add("Sample Donor %02d" % n, phone)
-            at = round(now - back * 86400 - (0 if back == 0 else 3600))
-            row = sends[server.norm_phone(phone)] = {"t": at, "i": ["demo-%d" % n], "d": at + 5}
-            if i < seen:
-                row["r"] = at + 900
+            at = round(start - back * 86400)
+            row = data["sends"][where][phone] = {"t": at, "i": ["demo-%d" % n], "d": at + 5}
+            if i < answered + seen:
+                row["r"] = at + 9
             if i < answered:
-                row["p" if i % 3 else "e"] = at + 1800
-            marks[server.norm_phone(phone)] = (at, i < donated)
-    records = hub.book._load()
+                row["p" if i % 3 else "e"] = at + 20
+            marks[phone] = (where, at, i < donated)
+    records, old = hub.book._load(), {}
     for record in records["records"]:
         found = record.get("phone") and marks.get(server.norm_phone(record["phone"]))
-        if found:
-            record.update(delivery="Sent", dm_sent=True, last_sent_at=found[0])
-            if found[1]:
-                record.update(donated=True, amount=2000)
+        if not found:
+            continue
+        where, at, gave = found
+        done = {"delivery": "Sent", "dm_sent": True, "last_sent_at": at}
+        if gave:
+            done.update(donated=True, donated_at=at, amount=2000)
+        if where == case:
+            record.update(done)
+        else:
+            old[record["id"]] = done
     hub.book._save(records)
+    cases["cases"][0]["created_at"] = now - 6 * 86400
+    cases["cases"].append(
+        {
+            "id": before,
+            "name": "Sample case",
+            "created_at": now - 14 * 86400,
+            "snapshot": {"state": "LEFT: 0", "donors": old},
+        }
+    )
+    hub.cases._save(cases)
+    data["team"], data["typed"] = [], {}
+    for name in ("Ali", "Sara", "Omar"):
+        stats.add_mate(name)
+    for mate in data["team"]:
+        mate["since"] = iso(30)
+        days = data["typed"][mate["id"]] = {}
+        for back in range(15):
+            if mate["name"] == "Omar" and back in (0, 3):
+                continue  # has not typed today, and forgot one day
+            row = {"messaged": 2, "answered": 1, "left_seen": 0, "donated": 0}
+            days[iso(back)] = {**row, "case": case if back < 7 else before}
     stats._ids = None
     stats.flush()
 

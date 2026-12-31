@@ -152,6 +152,10 @@ class ImportantDonors(Base):
         self.assertEqual(job["rests"], [900.0])  # the existing pauses between batches
         self.assertNotIn(done["id"], job["ids"])  # already contacted: skipped by default
         self.assertTrue(self.wait(lambda: len(self.sent) >= 1))  # starts at once, no waiting
+        # WhatsApp has it a moment before the job has counted it and set the next time
+        self.assertTrue(
+            self.wait(lambda: self.view(IMPORTANT)["sent"] and self.view(IMPORTANT)["next_at"])
+        )
         view = self.view(IMPORTANT)
         self.assertTrue(view["on"])
         self.assertEqual((view["recipients"], view["sent"]), (14, 1))

@@ -3422,8 +3422,8 @@ const Sheets = (() => {
     // a file being downloaded is not a page being left
     if (!e.destination?.sameDocument && e.downloadRequest == null) leaving = true;
   });
-  // the phone donor menu and the message page's ⋯ More are sheets too (they are <details>)
-  const MENUS = 'details.donor-more,details.focus-rail-more';
+  // the donor row menu, the Donors ⋯ and the message page's ⋯ More are sheets too (they are <details>)
+  const MENUS = 'details.donor-more,details.focus-rail-more,#donorNavMore';
   const guarded = (d) =>
     d.tagName === 'DIALOG'
       ? !d.matches(ROUTED) && !d.querySelector('#cloudLogin')

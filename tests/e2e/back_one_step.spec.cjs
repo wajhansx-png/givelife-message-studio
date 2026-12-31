@@ -159,3 +159,116 @@ test.describe('computer 1440x900', () => {
     await atMain(page);
   });
 });
+
+/* owner, 2026-12-31: Back returns to the screen you came from. Found by a first-time user walking every page. */
+const tile = (page, name) => moreRow(page, name);
+const plan = (page) => page.locator('#casePage');
+const cases = (page) => page.locator('#suPage[data-at="cases"]');
+const toPlan = async (page) => {
+  await page.locator('#suPage button:visible', { hasText: 'Sending plan' }).click();
+  await expect(plan(page)).toBeVisible();
+  await page.waitForTimeout(600);
+};
+
+test.describe('one step back, inside the pages', () => {
+  test('Switch case › Sending plan: the phone’s Back and the plan’s own Back return to the cases', async ({
+    page,
+  }) => {
+    await home(page, 390, 844);
+    await tile(page, 'Switch case');
+    await expect(cases(page)).toBeVisible();
+    await toPlan(page);
+    await page.goBack();
+    await expect(cases(page)).toBeVisible();
+    await expect(plan(page)).toBeHidden();
+    await toPlan(page);
+    await page.locator('#crBack').click();
+    await expect(cases(page)).toBeVisible();
+    await page.goBack();
+    await atMain(page);
+  });
+
+  test('Sending plan: closed once by the phone’s Back, its own Back still leaves no address behind', async ({
+    page,
+  }) => {
+    await home(page, 390, 844);
+    await tile(page, 'Sending plan');
+    await expect(plan(page)).toBeVisible();
+    await page.goBack();
+    await atMain(page);
+    await tile(page, 'Sending plan');
+    await expect(plan(page)).toBeVisible();
+    await page.locator('#crBack').click();
+    await atMain(page);
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [1366, 768],
+  ])
+    test(`Sending plan › Tools › Thank donors at ${width}px opens it, and Back is the plan again`, async ({
+      page,
+    }) => {
+      await home(page, width, height);
+      await page.goto('/new#/case');
+      await expect(plan(page)).toBeVisible();
+      for (const way of ['phone', 'its own']) {
+        await page.locator('#crTools').click();
+        await page.locator('#caseSheet button', { hasText: 'Thank donors' }).click();
+        const thanks = page.locator('#donorThanksDialog');
+        await expect(thanks).toBeVisible();
+        await page.waitForTimeout(500);
+        if (way === 'phone') await page.goBack();
+        else
+          await thanks
+            .getByRole('button', { name: /close|back|done/i })
+            .first()
+            .click();
+        await expect(thanks).toBeHidden();
+        await expect(page.locator('#donorsPage')).toBeHidden();
+        await expect(plan(page)).toBeVisible();
+      }
+    });
+
+  for (const [width, height, msgs] of [
+    [390, 844, '#dpMsgs'],
+    [768, 1024, '#donorsPage .ui2-msgs-bottom'],
+  ])
+    test(`Donor messages at ${width}px: the phone’s Back is the list, the same as “Back to donors”`, async ({
+      page,
+    }) => {
+      await home(page, width, height);
+      await page.locator('.ui2-tab[data-tab="donors"]').click();
+      await expect(page.locator('#donorsPage')).toBeVisible();
+      const list = () => page.evaluate(() => location.hash);
+      for (const way of ['phone', 'its own']) {
+        await page.locator(msgs).click();
+        await expect.poll(list).toBe('#/donors/messages');
+        await page.waitForTimeout(400);
+        if (way === 'phone') await page.goBack();
+        else await page.locator('.ui2-bank-back').click();
+        await expect.poll(list).toBe('#/donors/all');
+        await expect(page.locator('#donorsPage')).toBeVisible();
+        await expect(page.locator('#donorMessages')).toBeHidden();
+      }
+      await page.goBack(); // one more step, and only one: the main screen
+      await atMain(page);
+    });
+
+  for (const [width, height, more] of [
+    [390, 844, '#dpMore'],
+    [1366, 768, '#donorNavMore > summary'],
+  ])
+    test(`Donors ⋯ at ${width}px: Back closes the menu and stays on Donors`, async ({ page }) => {
+      await home(page, width, height);
+      await page.locator('.ui2-tab[data-tab="donors"]').click();
+      await page.locator(more).click();
+      await expect(page.locator('#donorNavMore[open]')).toHaveCount(1);
+      await page.waitForTimeout(400);
+      await page.goBack();
+      await expect(page.locator('#donorNavMore[open]')).toHaveCount(0);
+      await expect(page.locator('#donorsPage')).toBeVisible();
+      await page.goBack();
+      await atMain(page);
+    });
+});

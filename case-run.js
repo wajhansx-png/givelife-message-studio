@@ -1169,7 +1169,7 @@
     ['Message and send', () => Nav.go('')],
     ['Chat', press('chatOpen')],
     ['Notes', press('donorNotesShortcut')],
-    ['Thank donors', () => window.DonorThanks?.open?.()],
+    ['Thank donors', () => window.ui2Thanks?.()],
     ['Reports', () => document.querySelector('.report-open')?.click()],
     ['Messages'],
     ['Message versions and tests', () => Nav.go('preview')],
@@ -1264,7 +1264,10 @@
     timer = setInterval(() => page.open && !document.hidden && !busy && !inflight && load(), 3000);
   }
   function show() {
-    if (!page.open) page.showModal();
+    if (!page.open) {
+      page.returnValue = ''; // 'route' from the last close would stop its own Back from moving the address back
+      page.showModal();
+    }
     load();
     poll();
   }

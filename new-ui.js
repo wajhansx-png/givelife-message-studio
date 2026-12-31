@@ -564,13 +564,15 @@ function ui2Observe(run, options) {
   /* Donors › Donated with the Thank donors screen on top (its address opens both). Side menu and More. */
   const toThanks = () => {
     if (typeof Nav === 'undefined') return;
-    // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it from here goes
-    // straight back to the main screen (one step).
-    const d = document.getElementById('donorThanksDialog');
-    if (d && Nav.path() === '') d.dataset.returnRoute = 'main';
+    // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it goes straight back
+    // to where it was asked from (one step): the main screen, or the Sending plan (its Tools).
+    const d = document.getElementById('donorThanksDialog'),
+      from = Nav.path();
+    if (d && (from === '' || from === 'case')) d.dataset.returnRoute = from || 'main';
     Nav.go('donors/donated/thanks');
     if (typeof renderNav === 'function') renderNav();
   };
+  window.ui2Thanks = toThanks;
   function tabs() {
     const foot = document.querySelector('.app > .foot');
     if (!foot || $('ui2Tabs')) return;

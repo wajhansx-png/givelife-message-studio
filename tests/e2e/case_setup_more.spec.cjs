@@ -76,7 +76,8 @@ test('the first donor DM of a new case: its message is shown once, Back sends no
   await expect(page.locator('#suPage')).toBeHidden();
   await expect.poll(async () => (await events()).length).toBeGreaterThan(before);
   expect((await setup()).look).toBe(false);
-  // the next one goes out with no question
+  // the next one goes out with no question (a tap while the first is still going out does nothing, so wait it out)
+  await expect(page.locator('#donorRows .donor-dm', { hasText: 'DM sent' }).first()).toBeVisible();
   const now = (await events()).length;
   await page.locator('#donorRows .donor-row .donor-dm:not(:disabled)').nth(1).click();
   await expect.poll(async () => (await events()).length).toBeGreaterThan(now);

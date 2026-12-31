@@ -1131,10 +1131,11 @@ function applyDrafts(d) {
   applyGreeting(false);
   render();
 }
+/* the money is changed right here at every size, never in Chat (the side menu first closes what lies over the page) */
 $('leftChip').onclick = () => {
-  openChat();
-  $('histCmd').placeholder = 'Amount left, e.g. 25000 or 25k';
-  $('histCmd').focus({ preventScroll: true });
+  const go = () => window.CaseRun?.amount?.();
+  if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
+  else go();
 };
 let gender = 'Brother';
 function logicalName(value) {
@@ -3421,8 +3422,8 @@ const Sheets = (() => {
     // a file being downloaded is not a page being left
     if (!e.destination?.sameDocument && e.downloadRequest == null) leaving = true;
   });
-  // the phone donor menu and the message page's ⋯ More are sheets too (they are <details>)
-  const MENUS = 'details.donor-more,details.focus-rail-more';
+  // the donor row menu, the Donors ⋯ and the message page's ⋯ More are sheets too (they are <details>)
+  const MENUS = 'details.donor-more,details.focus-rail-more,#donorNavMore';
   const guarded = (d) =>
     d.tagName === 'DIALOG'
       ? !d.matches(ROUTED) && !d.querySelector('#cloudLogin')

@@ -2378,6 +2378,18 @@
   /* Another case: every screen reads it once. Its name stands there until the app is back, never the old case. */
   const AFTER = 'givelife-after';
   let going = ''; // the page that was asked for: a button of the side bar, or 'plan'
+  /* Sending plan opened from the list of cases: Back goes back to that list. 'cases' = asked for, 'there' = the plan is
+     up. A tool opened from the plan keeps it (closing the tool is the plan again); a jump to the main screen forgets. */
+  let planFrom = '';
+  addEventListener('studio-navigate', () => {
+    if (Nav.path() === 'case') planFrom &&= 'there';
+    else if (Nav.path() === '') planFrom = '';
+  });
+  addEventListener('popstate', () => {
+    if (planFrom !== 'there' || Nav.path() !== '') return;
+    planFrom = '';
+    setTimeout(() => open({ cases: true }), 60);
+  });
   async function restart(key) {
     const cover = make('div', 'su-cover');
     cover.setAttribute('role', 'status');
@@ -2398,6 +2410,7 @@
     return undefined;
   }
   function leaveTo(key) {
+    if (key === 'plan') planFrom = 'cases'; // its button is on the list of cases
     trail = [];
     going = key;
     page.close();

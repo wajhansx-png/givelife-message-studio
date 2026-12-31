@@ -24986,3 +24986,19 @@ html
     height: 40px !important;
   }
 }
+
+/* More: Stats and Thanks share their row, half each, as high as the wide button (phone and tablet). */
+@media (max-width: 899.98px) {
+  html
+    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
+      #z9
+    ):not(#z10):not(#z11):not(#z12)
+    .ui2-sheet
+    .ui2-sheet-grid
+    > .ui2-tile[data-half='1'] {
+    grid-column: span 3;
+    flex-direction: row !important;
+    gap: 10px !important;
+    height: 56px !important;
+  }
+}

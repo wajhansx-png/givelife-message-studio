@@ -5435,13 +5435,21 @@
     volProgress();
   }
   function selectDonorTab(next) {
+    const was = tab,
+      under = window.history.state?.back || '';
     tab = next;
     el('donorSearch').value = '';
     try {
       sessionStorage.setItem('givelife-donor-search', '');
     } catch (e) {}
     clearTimeout(searchTimer);
-    Nav.go('donors/' + next, { replace: true });
+    /* Phone and tablet: Messages is a screen of its own ("Back to donors"), so it is one step in and the phone's Back
+       leaves it the same way. Leaving it by a button takes that step off first. On a computer it is a tab. */
+    const into =
+      next === 'messages' && was !== 'messages' && matchMedia('(max-width: 899.98px)').matches;
+    if (was === 'messages' && next !== 'messages' && under.startsWith('donors/'))
+      Nav.goBack(1, under);
+    Nav.go('donors/' + next, { replace: !into });
     applyFilters();
   }
   launch.onclick = open;

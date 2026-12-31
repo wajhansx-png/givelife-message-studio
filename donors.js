@@ -5435,8 +5435,7 @@
     volProgress();
   }
   function selectDonorTab(next) {
-    const was = tab,
-      under = window.history.state?.back || '';
+    const was = tab;
     tab = next;
     el('donorSearch').value = '';
     try {
@@ -5447,8 +5446,10 @@
        leaves it the same way. Leaving it by a button takes that step off first. On a computer it is a tab. */
     const into =
       next === 'messages' && was !== 'messages' && matchMedia('(max-width: 899.98px)').matches;
-    if (was === 'messages' && next !== 'messages' && under.startsWith('donors/'))
-      Nav.goBack(1, under);
+    if (was === 'messages' && next !== 'messages') {
+      const under = window.history.state?.back || '';
+      if (under.startsWith('donors/')) Nav.goBack(1, under);
+    }
     Nav.go('donors/' + next, { replace: !into });
     applyFilters();
   }

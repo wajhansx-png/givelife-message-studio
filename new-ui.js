@@ -561,6 +561,16 @@ function ui2Observe(run, options) {
       document.querySelector('[data-view-button="group"]')?.click();
     if (typeof Nav !== 'undefined') Nav.go('');
   }
+  /* Donors › Donated with the Thank donors screen on top (its address opens both). Side menu and More. */
+  const toThanks = () => {
+    if (typeof Nav === 'undefined') return;
+    // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it from here goes
+    // straight back to the main screen (one step).
+    const d = document.getElementById('donorThanksDialog');
+    if (d && Nav.path() === '') d.dataset.returnRoute = 'main';
+    Nav.go('donors/donated/thanks');
+    if (typeof renderNav === 'function') renderNav();
+  };
   function tabs() {
     const foot = document.querySelector('.app > .foot');
     if (!foot || $('ui2Tabs')) return;
@@ -613,21 +623,7 @@ function ui2Observe(run, options) {
       ['giki', ICONS.giki, 'Giki 1', () => (location.href = '/giki')],
       ['giki2', ICONS.giki, 'Giki 2', () => (location.href = '/giki2')],
       ['donors', ICONS.donors, 'Donors', press(() => $('openDonors'))],
-      /* Donors › Donated with the Thank donors screen on top (its address opens both) */
-      [
-        'thanks',
-        ICONS.thanks,
-        'Thank donors',
-        () => {
-          if (typeof Nav === 'undefined') return;
-          // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it from here goes
-          // straight back to the main screen (one step).
-          const d = document.getElementById('donorThanksDialog');
-          if (d && Nav.path() === '') d.dataset.returnRoute = 'main';
-          Nav.go('donors/donated/thanks');
-          if (typeof renderNav === 'function') renderNav();
-        },
-      ],
+      ['thanks', ICONS.thanks, 'Thank donors', toThanks],
       ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
       /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
       ['report', ICONS.report, 'Report', press(() => document.querySelector('.report-open'))],
@@ -839,6 +835,8 @@ function ui2Observe(run, options) {
   );
 
   const MORE_ICONS = {
+    thanks:
+      '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
     settings:
       '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
     report: '<path d="M4 4v16h16"/><path d="M9 16v-4M13.5 16V8M18 16v-6"/>',
@@ -900,7 +898,7 @@ function ui2Observe(run, options) {
         'aria-label',
         'Resume messages',
       );
-    tile('case', 'Case page', '', () => Nav.go('case'));
+    tile('case', 'Sending plan', '', () => Nav.go('case'));
     tile('plus', 'New case', '', newCase);
     const open =
       window.CaseRun?.brief?.()?.name || $('caseSelect')?.selectedOptions[0]?.textContent;
@@ -912,11 +910,17 @@ function ui2Observe(run, options) {
       'ui2-tile ui2-case',
     );
     tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
-    /* Stats (stats.js): how the donor DMs did. On a computer it is in the side bar. Alone in its row, it takes the row. */
+    /* Stats (stats.js) and Thank donors: on a computer both are in the side bar. A row that is not full of three is
+       filled: one button takes the row, two share it. */
     const stats = tile('stats', 'Stats', '', () => window.GLStats?.open());
     stats.id = 'ui2StatsTile';
     stats.dataset.dup = '1';
-    if (grid.children.length % 3 === 1) stats.dataset.wide = '1';
+    const thanks = tile('thanks', 'Thanks', '', toThanks);
+    thanks.id = 'ui2ThanksTile';
+    thanks.dataset.dup = '1';
+    const over = grid.children.length % 3;
+    if (over === 1) thanks.dataset.wide = '1';
+    if (over === 2) stats.dataset.half = thanks.dataset.half = '1';
     /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
     grid.classList.toggle('has-receipt', !!window.GLReceipt);
     if (window.GLReceipt) {
@@ -2421,13 +2425,18 @@ document.addEventListener('click', (e) => {
       if (typeof Nav !== 'undefined') Nav.go('preview');
     });
     rw.title = 'Rewrite: English, Urdu + English, Trigger, Style fix, Generate, Copy, Edit';
-    /* Pictures (money-proof.js): posters that take turns and money proof, one tap from the main screen */
     const PIC =
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
-    const pics = mk('ui2-gbtn ui2-pics', 'Pictures', PIC, () => window.GLMoneyProof?.open());
+    /* The button under the message opens Poster and files at every size; Pictures (money-proof.js: posters that take
+       turns, money proof) is one tap further in there, and in More */
+    const pics = mk('ui2-gbtn ui2-pics', 'Pictures', PIC, () => {
+      const d = $('posterDialog');
+      if (d) d.dataset.returnRoute = 'main'; // closing it goes back to the main screen
+      window.DonorHub?.openPoster?.();
+    });
     pics.id = 'ui2PicturesMain';
-    pics.title = 'Pictures: posters that take turns, money proof';
-    pics.setAttribute('aria-label', 'Pictures: posters and money proof');
+    pics.title = 'The poster and files that go with the message';
+    pics.setAttribute('aria-label', 'Pictures: poster and files');
     r.append(pics, rw);
     const ver = $('ui2VerNav');
     if (ver) r.append(ver);
@@ -3639,13 +3648,9 @@ document.addEventListener(
     if (label && label.textContent !== word) label.textContent = word;
     b.setAttribute(
       'aria-label',
-      wide.matches
-        ? 'Goes with the message: ' + goes + '. Change'
-        : 'Pictures: posters and money proof',
+      wide.matches ? 'Goes with the message: ' + goes + '. Change' : 'Pictures: poster and files',
     );
-    b.title = wide.matches
-      ? 'The poster and files that go with the message'
-      : 'Pictures: posters that take turns, money proof';
+    b.title = 'The poster and files that go with the message';
   }
   async function loadFiles() {
     try {
@@ -3699,34 +3704,6 @@ document.addEventListener(
     paintTimer();
     return true;
   }
-  const openPoster = () => {
-    const d = $('posterDialog');
-    if (d) d.dataset.returnRoute = 'main';
-    window.DonorHub?.openPoster?.();
-  };
-  const amount = () => {
-    const go = () => window.CaseRun?.amount?.();
-    if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
-    else go();
-  };
-  /* before the buttons' own handlers: on a computer the money is changed right here (never in Chat), and the files
-     button opens the poster and files screen */
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (!wide.matches) return;
-      const run = e.target.closest?.('#leftChip')
-        ? amount
-        : e.target.closest?.('#ui2PicturesMain')
-          ? openPoster
-          : null;
-      if (!run) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      run();
-    },
-    true,
-  );
   const fresh = () => {
     if (!place() || !wide.matches) return;
     loadCounts();

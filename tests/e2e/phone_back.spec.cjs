@@ -80,7 +80,7 @@ const OUT = [
   ['Receipt', more('Receipt'), '#rcBack'],
   ['Pictures', more('Pictures'), '#picturesDone'],
   ['Report', more('Report'), '.report-dialog [aria-label="Close"], .report-dialog footer button'],
-  ['Case page', more('Case page'), '#crBack'],
+  ['Sending plan', more('Sending plan'), '#crBack'],
   ['Settings', more('Settings'), '#setCloseBottom'],
   ['the message page', go('preview'), 'button:has-text("← Back")'],
 ];

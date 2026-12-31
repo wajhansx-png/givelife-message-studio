@@ -74,7 +74,7 @@ test('phone: Case opens from More (Notes took its tab), and Tools opens the exis
   const tabs = page.locator('#ui2Tabs .ui2-tab:visible');
   await expect(tabs.first()).toHaveText('Notes'); // owner's phone bar: Notes, Message, Donors, Chat, More
   await page.locator('#ui2Tabs .ui2-tab[data-tab="more"]').click();
-  await page.locator('#ui2Sheet .ui2-tile', { hasText: 'Case page' }).click();
+  await page.locator('#ui2Sheet .ui2-tile', { hasText: 'Sending plan' }).click();
   await expect(page.locator('#casePage')).toBeVisible();
   await page.locator('#crTools').click();
   await expect(page.locator('#crMenu .cr-tool-h')).toHaveText(['Daily', 'Messages', 'Setup']);

@@ -112,11 +112,11 @@ test.describe('phone 390x844', () => {
     await atMain(page);
   });
 
-  test('More › Case page, then Back: one step home (the closed More list leaves no extra step)', async ({
+  test('More › Sending plan, then Back: one step home (the closed More list leaves no extra step)', async ({
     page,
   }) => {
     await home(page, 390, 844);
-    await moreRow(page, 'Case page');
+    await moreRow(page, 'Sending plan');
     await expect(page.locator('#casePage')).toBeVisible();
     await page.goBack();
     await atMain(page);

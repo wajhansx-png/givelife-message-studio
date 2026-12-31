@@ -1131,10 +1131,11 @@ function applyDrafts(d) {
   applyGreeting(false);
   render();
 }
+/* the money is changed right here at every size, never in Chat (the side menu first closes what lies over the page) */
 $('leftChip').onclick = () => {
-  openChat();
-  $('histCmd').placeholder = 'Amount left, e.g. 25000 or 25k';
-  $('histCmd').focus({ preventScroll: true });
+  const go = () => window.CaseRun?.amount?.();
+  if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
+  else go();
 };
 let gender = 'Brother';
 function logicalName(value) {

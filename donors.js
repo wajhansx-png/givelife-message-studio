@@ -1473,17 +1473,6 @@
   launch.setAttribute('aria-label', 'Open Donors');
   /* Keep Donors at the bottom centre on every screen size. */
   document.querySelector('.foot')?.insertBefore(launch, document.getElementById('keyboardHelp'));
-  const settings = document.querySelector('#set .body');
-  if (settings) {
-    const row = make('div', 'row');
-    const text = make('div', 't');
-    text.append(make('b', '', 'Poster'));
-    const b = make('button', 'tool', 'Change poster');
-    b.type = 'button';
-    b.onclick = openPoster;
-    row.append(text, b);
-    settings.prepend(row);
-  }
   const tools = document.querySelector('.overflow-tools>div');
   if (tools) {
     const b = make('button', 'tool', 'Change poster');
@@ -2911,6 +2900,26 @@
     }, 1500);
   }
 
+  /* Leaving Messages keeps what was typed, as Done does on the message page: Back never drops it */
+  async function keepBankText() {
+    if (!bankData || bankRegenerating) return;
+    for (const [id, text] of [...bankEdits]) {
+      const item = bankData.items.find((x) => x.id === id);
+      if (!item || bankSaves.has(id)) continue;
+      if (text.trim() && text !== item.text) {
+        try {
+          await api('/donor-messages', { id, text });
+          item.text = text;
+          notice('✓ Message saved.');
+        } catch (e) {
+          notice(e.message, true);
+          continue;
+        }
+      }
+      if (bankEdits.get(id) === text) bankEdits.delete(id);
+      keepBankEdits();
+    }
+  }
   async function showMessages(force = false) {
     const box = el('donorMessages');
     const paint = ++bankPaint;
@@ -4620,6 +4629,7 @@
     if (name === 'not_donated') name = 'not_contacted';
     const next = TABS.includes(name) ? name : 'all';
     if (next !== tab) {
+      if (tab === 'messages') void keepBankText(); // the phone's Back leaves Messages this way
       tab = next;
       try {
         sessionStorage.setItem('givelife-donor-tab', tab);
@@ -4637,6 +4647,14 @@
      itself (the Esc key) needs Nav.leave here. */
   page.addEventListener('close', () => {
     clearTimeout(pollTimer);
+    if (!page.open) {
+      // left: what was typed in a donor message is kept, and the next visit shows the whole list, not an old search
+      void keepBankText();
+      el('donorSearch').value = '';
+      try {
+        sessionStorage.setItem('givelife-donor-search', '');
+      } catch (e) {}
+    }
     if (closedByCode > 0) return void closedByCode--;
     if (typeof Nav !== 'undefined') Nav.leave('donors');
   });
@@ -5408,13 +5426,11 @@
     back.onclick = () => {
       if (!GIKI) return selectDonorTab('all');
       /* Giki is its own page: go back to the main screen the page came from (no new history entry, so the phone's
-         Back never returns here); opened on its own, the main screen replaces it. */
-      let cameFromApp = false;
-      try {
-        cameFromApp = new URL(document.referrer).origin === location.origin;
-      } catch (e) {}
+         Back never returns here); opened on its own, the main screen replaces it. The pages send no referrer, so the
+         browser is asked whether one of our pages lies behind. */
+      const cameFromApp = window.navigation?.canGoBack ?? window.history.length > 1;
       // window.history: the bare name `history` is the chat log (app.js)
-      if (!cameFromApp || window.history.length < 2) return location.replace('/');
+      if (!cameFromApp) return location.replace('/');
       const here = location.pathname;
       window.history.back();
       setTimeout(() => location.pathname === here && location.replace('/'), 500);
@@ -5447,6 +5463,7 @@
     const into =
       next === 'messages' && was !== 'messages' && matchMedia('(max-width: 899.98px)').matches;
     if (was === 'messages' && next !== 'messages') {
+      void keepBankText();
       const under = window.history.state?.back || '';
       if (under.startsWith('donors/')) Nav.goBack(1, under);
     }

@@ -1,6 +1,7 @@
 /* One page to run the whole case (/new). Fake WhatsApp only: nothing here can reach a real chat. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
+const { more, sendingPlan } = require('./doors.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 401;
 let server;
 test.use({ baseURL: `http://127.0.0.1:${port}`, reducedMotion: 'reduce' });
@@ -33,7 +34,7 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ]) {
-  test(`the case page shows the six rows and the three main buttons at ${width}x${height}`, async ({
+  test(`the case page shows the six rows and its way out at ${width}x${height}`, async ({
     page,
   }) => {
     await open(page, width, height);
@@ -51,7 +52,7 @@ for (const [width, height] of [
       await page.locator('.cr-main').evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
       'the page should not need scrolling',
     ).toBe(true);
-    for (const id of ['#crSettings', '#crTools', '#crBack']) await inView(page, page.locator(id));
+    await inView(page, page.locator('#crBack'));
     await expect(page.locator('#casePage .cr-bar')).toBeHidden(); // no Start button: a row's switch starts it
     await expect(page.locator('.cr-row .cr-sw')).toHaveCount(6);
     for (const sw of await page.locator('.cr-row .cr-sw').all())
@@ -65,7 +66,7 @@ for (const [width, height] of [
   });
 }
 
-test('phone: Case opens from More (Notes took its tab), and Tools opens the existing tools and comes back', async ({
+test('phone: the sending plan opens from the case page, and has no second menu', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -73,26 +74,13 @@ test('phone: Case opens from More (Notes took its tab), and Tools opens the exis
   await page.goto('/new');
   const tabs = page.locator('#ui2Tabs .ui2-tab:visible');
   await expect(tabs.first()).toHaveText('Notes'); // owner's phone bar: Notes, Message, Donors, Chat, More
-  await page.locator('#ui2Tabs .ui2-tab[data-tab="more"]').click();
-  await page.locator('#ui2Sheet .ui2-tile', { hasText: 'Sending plan' }).click();
-  await expect(page.locator('#casePage')).toBeVisible();
-  await page.locator('#crTools').click();
-  await expect(page.locator('#crMenu .cr-tool-h')).toHaveText(['Daily', 'Messages', 'Setup']);
-  await expect(page.locator('#crMenu .cr-tool')).toContainText([
-    'Donors',
-    'Message and send',
-    'Chat',
-    'Notes',
-    'Reports',
-    'Message versions and tests',
-    'Case Writer',
-    'Find groups',
-  ]);
-  await page.locator('#crMenu').getByRole('button', { name: 'Donors', exact: true }).click();
-  await expect(page.locator('#donorsPage')).toBeVisible();
-  await page.locator('#dpBack:visible, #donorMainBottom:visible').first().click(); // phone: ‹ in the donors dock
-  await expect(page.locator('#donorsPage')).toBeHidden();
-  await expect(page.locator('#casePage')).toBeVisible(); // back exactly where you were
+  await sendingPlan(page);
+  await expect(
+    page.locator('#casePage').getByRole('button', { name: /^(Tools|Settings)$/ }),
+  ).toHaveCount(0);
+  await page.locator('#crBack').click();
+  await expect(page.locator('#casePage')).toBeHidden();
+  await expect(page.locator('#suPage')).toBeVisible(); // back exactly where you were
 });
 
 test('switching a row on asks once; Cancel starts nothing and the switch snaps back', async ({
@@ -352,14 +340,12 @@ test('Needs you: a payment claim is confirmed once with the amount the owner typ
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('one page controls the amount, the case and WhatsApp, and Tools reaches every other tool', async ({
+test('the sending plan reaches the amount, the case and WhatsApp; the rest is in Settings', async ({
   page,
 }) => {
   await open(page, 390, 844);
-  const sheet = page.locator('#caseSheet');
-  const settings = () => page.locator('#crSettings').click();
   /* the amount and the case live in Case setup; closing it is back here */
-  await page.locator('#crPrepare').click();
+  await page.evaluate(() => window.CaseSetup.open());
   await expect(page.locator('#suPage')).toBeVisible();
   await page.locator('#suMoney').click();
   await page.locator('#suSum').fill('19000');
@@ -369,34 +355,9 @@ test('one page controls the amount, the case and WhatsApp, and Tools reaches eve
   await page.locator('#suBack').click();
   await expect(page.locator('#suPage')).toBeHidden();
   await expect(page.locator('#casePage')).toBeVisible();
-  await page.locator('#crTools').click();
-  // other pages only: nothing here is also in Settings or Prepare case
-  await expect(page.locator('#crMenu .cr-tool')).toHaveText([
-    'Donors',
-    'Message and send',
-    'Chat',
-    'Notes',
-    'Thank donors',
-    'Reports',
-    'Message versions and tests',
-    'Case Writer',
-    'Volunteers',
-    'Resume group messages',
-    'Find groups',
-  ]);
-  await page.locator('#caseSheet #csFoot').getByRole('button', { name: 'Close' }).click();
   await page.locator('#crWa').click();
   await expect(page.locator('#whatsappDialog')).toBeVisible();
   await page.evaluate(() => document.getElementById('whatsappDialog').close());
-  // every Settings line is there, nothing to look for elsewhere
-  await settings();
-  await expect(sheet.locator('.cr-li b')).toHaveText([
-    'Sending hours',
-    'Alerts on my WhatsApp',
-    'WhatsApp',
-    'Auto replies',
-    'App settings',
-  ]);
 });
 
 test('GiveLife Group shows ON when the main page Auto is ON, and its switch turns that Auto OFF', async ({
@@ -506,11 +467,14 @@ test('Settings: sending hours and WhatsApp alerts change with one tap each, and 
 }) => {
   await api(port, '/cases', { action: 'new', name: 'Hours and alerts', left: 30000 });
   try {
-    await open(page, 390, 844);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
+    await page.goto('/new');
+    await expect(page.locator('#ui2SetupCase')).toBeVisible();
+    await more('Settings')(page);
     const sheet = page.locator('#caseSheet');
-    await page.locator('#crSettings').click();
-    const hours = sheet.locator('.cr-li', { hasText: 'Sending hours' });
-    await expect(hours.locator('.cr-cnt')).toHaveText('Any time'); // the fake preview sends at any hour
+    const hours = page.locator('#setHours');
+    await expect(hours.locator('small')).toHaveText('Any time'); // the fake preview sends at any hour
     await hours.getByRole('button', { name: 'Change' }).click();
     await expect(sheet.locator('#csTitle')).toHaveText('Sending hours');
     await expect(sheet.getByRole('button', { name: /^✓ Any time/ })).toHaveAttribute(
@@ -519,14 +483,14 @@ test('Settings: sending hours and WhatsApp alerts change with one tap each, and 
     );
     await sheet.getByRole('button', { name: /^Team hours/ }).click();
     await expect(sheet.getByRole('button', { name: '✓ Saved' })).toBeVisible();
-    await expect(sheet.locator('#csTitle')).toHaveText('Settings'); // back, showing the new choice
-    await expect(hours.locator('.cr-cnt')).toHaveText('Team hours');
+    await expect(sheet).toBeHidden(); // back in Settings, showing the new choice
+    await expect(hours.locator('small')).toHaveText('Team hours');
     expect((await api(port, '/case-run')).settings.hours).toBe('team');
-    const alerts = sheet.locator('.cr-li', { hasText: 'Alerts on my WhatsApp' });
-    await expect(alerts.locator('.cr-cnt')).toHaveText('Off');
-    await alerts.getByRole('button', { name: 'Turn on' }).click();
-    await expect(alerts.locator('.cr-cnt')).toHaveText('On');
-    expect((await api(port, '/case-run')).settings.alerts).toBe(true);
+    const alerts = page.locator('#swAlerts');
+    await expect(alerts).not.toBeChecked();
+    await alerts.click();
+    await expect(alerts).toBeChecked();
+    await expect.poll(async () => (await api(port, '/case-run')).settings.alerts).toBe(true);
   } finally {
     // the other specs run at any hour
     await api(port, '/case-run', { action: 'settings', settings: { hours: 'any', alerts: false } });
@@ -640,35 +604,26 @@ test('the next visit shows the last saved page at once on a slow connection, and
   await page.unroute(/\/case-run(\?|$)/);
 });
 
-test('Tools, Settings and Sending hours take the whole screen, the list sits low, nothing scrolls', async ({
+test('Sending hours takes the whole screen, the list sits low, nothing scrolls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
-  await page.goto('/new#/case');
-  await expect(page.locator('#casePage .cr-row')).toHaveCount(6);
+  await page.goto('/new');
+  await expect(page.locator('#ui2SetupCase')).toBeVisible();
+  await more('Settings')(page);
+  await page.locator('#setHours').getByRole('button', { name: 'Change' }).click();
   const sheet = page.locator('#caseSheet');
-  const check = async (name) => {
-    const box = await sheet.boundingBox();
-    expect(Math.round(box.width), name + ' width').toBe(390);
-    expect(Math.round(box.height), name + ' height').toBe(844);
-    const m = await page.evaluate(() => {
-      const body = document.querySelector('#csBody');
-      const list = body.firstElementChild.getBoundingClientRect();
-      const foot = document.querySelector('#caseSheet footer').getBoundingClientRect();
-      return { scroll: body.scrollHeight - body.clientHeight, gap: foot.top - list.bottom };
-    });
-    expect(m.scroll, name + ' scrolls').toBeLessThanOrEqual(1);
-    expect(m.gap, name + ' list sits low, near the thumb').toBeLessThanOrEqual(40);
-  };
-  await page.locator('#crTools').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Tools');
-  await check('Tools');
-  await sheet.locator('#csFoot').getByRole('button', { name: 'Close' }).click();
-  await page.locator('#crSettings').click();
-  await expect(sheet.locator('#csTitle')).toHaveText('Settings');
-  await check('Settings');
-  await sheet.getByRole('button', { name: 'Change' }).first().click();
   await expect(sheet.locator('#csTitle')).toHaveText('Sending hours');
-  await check('Sending hours');
+  const box = await sheet.boundingBox();
+  expect(Math.round(box.width), 'width').toBe(390);
+  expect(Math.round(box.height), 'height').toBe(844);
+  const m = await page.evaluate(() => {
+    const body = document.querySelector('#csBody');
+    const list = body.firstElementChild.getBoundingClientRect();
+    const foot = document.querySelector('#caseSheet footer').getBoundingClientRect();
+    return { scroll: body.scrollHeight - body.clientHeight, gap: foot.top - list.bottom };
+  });
+  expect(m.scroll, 'scrolls').toBeLessThanOrEqual(1);
+  expect(m.gap, 'list sits low, near the thumb').toBeLessThanOrEqual(40);
 });

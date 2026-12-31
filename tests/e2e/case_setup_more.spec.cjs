@@ -95,13 +95,13 @@ test('a donor message that was on this page is not shown again', async ({ page }
   expect(await page.evaluate(() => window.CaseSetup.look())).toBe(true);
 });
 
-test('Sending plan: one tap from the cases, Back is the main screen; its switches show the message once too', async ({
+test('Sending plan: one tap from the case page, Back is the case page; its switches show the message once too', async ({
   page,
 }) => {
   await ready('Noor');
   const before = (await events()).length;
-  await open(page, { cases: true });
-  await page.getByRole('button', { name: 'Sending plan' }).click();
+  await open(page, {});
+  await page.locator('#suPlan').click();
   await expect(page.locator('#casePage')).toBeVisible();
   await expect(page.locator('#suPage')).toBeHidden();
   const top = page.locator('.cr-row[data-key="top"] .cr-sw');
@@ -118,6 +118,10 @@ test('Sending plan: one tap from the cases, Back is the main screen; its switche
   await expect(page.locator('#caseSheet')).toBeHidden();
   // its own step is off the history first: a Back in the same few milliseconds would only take that one
   await expect.poll(() => page.evaluate(() => !Nav.pending && !history.state?.dead)).toBe(true);
+  await page.goBack(); // one step: the case page the plan was opened from
+  await expect(page.locator('#casePage')).toBeHidden();
+  await expect(page.locator('#suPage')).toBeVisible();
+  await page.waitForTimeout(600);
   await page.goBack();
   await nothingOpen(page);
   await expect.poll(() => page.evaluate(() => Nav.path())).toBe('');

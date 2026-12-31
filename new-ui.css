@@ -3552,7 +3552,7 @@
       [data-tab='settings'],
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='thanks']
+      [data-tab='receipt']
     ) {
     display: none;
   }
@@ -5617,6 +5617,10 @@
   padding: 0;
   text-align: center;
 }
+/* the one way out stands under the thumb, about two thirds across */
+.UI2 dialog.case-page #crBack {
+  grid-column: 2 / 4;
+}
 .UI2 dialog.case-page .cr-bar[hidden],
 .UI2 dialog.case-page .cr-bar button[hidden] {
   display: none !important;
@@ -6773,6 +6777,7 @@
   font-weight: 700;
   vertical-align: 1px;
 }
+.UI2 dialog.case-page .cr-num[hidden],
 .UI2 dialog.case-page .cr-prep-row .cr-li[data-todo='1'] > b::before {
   display: none;
 }

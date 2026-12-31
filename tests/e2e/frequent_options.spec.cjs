@@ -23,9 +23,7 @@ for (const [width, height] of [
   [1280, 720],
   [1920, 1080],
 ])
-  test(`computer ${width}: Giki 1, Giki 2 and Thank donors are in the left menu`, async ({
-    page,
-  }) => {
+  test(`computer ${width}: Giki 1 and Giki 2 are in the left menu`, async ({ page }) => {
     await open(page, width, height);
     // top to bottom, the way the owner sees the menu
     const shown = await page
@@ -36,17 +34,18 @@ for (const [width, height] of [
           .sort((a, b) => a.y - b.y),
       );
     const names = shown.map((x) => x.t);
-    // the approved picture: the case box, then Message · Donors · Chat, then the rest two in a row
+    // the approved picture: the case box, then Notes · Message · Donors · Chat, then the six of More two in a row
     for (const want of [
       'Current case',
+      'Notes',
       'Message',
       'Donors',
       'Chat',
+      'Receipt',
       'Giki 1',
       'Giki 2',
-      'Thanks',
       'Report',
-      'Notes',
+      'Stats',
       'Settings',
     ])
       expect(
@@ -55,6 +54,7 @@ for (const [width, height] of [
       ).toBe(true);
     const at = (w) => names.findIndex((n) => n.startsWith(w));
     expect(at('Current case')).toBe(0);
+    expect(at('Notes')).toBeLessThan(at('Message'));
     expect(at('Message')).toBeLessThan(at('Donors'));
     expect(at('Donors')).toBeLessThan(at('Chat'));
     expect(at('Chat')).toBeLessThan(at('Giki 1'));
@@ -83,9 +83,15 @@ for (const [width, height] of [
     expect(bar.map((t) => t.trim())).toEqual(['Notes', 'Message', 'Donors', 'Chat', 'More']);
     await expect(page.locator('#ui2Tabs .ui2-chip')).toHaveCount(0); // fewer buttons: no Giki row
     await page.locator('#ui2Tabs [data-tab="more"]').click();
-    const rows = page.locator('#ui2Sheet .ui2-tile');
-    await expect(rows.nth(-2)).toHaveText(/Giki 1/); // the last two rows, next to the thumb
-    await expect(rows.last()).toHaveText(/Giki 2/);
+    // the same six as the computer's side bar, in the same order
+    await expect(page.locator('#ui2Sheet .ui2-tile')).toHaveText([
+      'Receipt',
+      'Giki 1',
+      'Giki 2',
+      'Report',
+      'Stats',
+      'Settings',
+    ]);
     await page.keyboard.press('Escape');
     // the whole message is still visible: nothing scrolls on the page, and the card itself does not scroll
     const m = await page.evaluate(() => {

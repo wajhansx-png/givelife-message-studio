@@ -140,7 +140,22 @@
     icon('pic', 20),
     make('span', '', 'Poster and files'),
   );
-  $('suWay').append(toFiles, main);
+  /* The one door to the sending plan: on a phone left of Back; on a computer under the blue button, beside "Switch
+     case" (there the side bar names the case, so this page has no header) */
+  const toPlan = btn(
+    'su-pl',
+    () => !up && !busy && leaveTo('plan'),
+    make('span', '', 'Sending plan'),
+    icon('next', 16, 2.2),
+  );
+  toPlan.id = 'suPlan';
+  toPlan.hidden = true;
+  const toCases = btn('su-pl', () => !up && cases(), make('span', '', 'Switch case'));
+  toCases.id = 'suCases';
+  const doors = make('div', 'su-doors');
+  doors.hidden = true;
+  $('suFoot').append(doors);
+  $('suWay').append(toFiles, toPlan, main);
   $('suName').append(icon('down', 16, 2.2));
   $('suMoney').append(icon('pen', 15));
 
@@ -218,7 +233,17 @@
   let coming = null;
   const refresh = () =>
     (coming ??= ask()
-      .then(() => (paint(), poster()))
+      .then(() => {
+        paint();
+        // the money box opened before the case was read: the amount comes into it
+        const box = at === 'money' && !draft && !sum && v?.case.left > 0 && $('suSum');
+        if (box && !box.value) {
+          box.value = String(v.case.left);
+          box.dispatchEvent(new Event('input'));
+          box.select();
+        }
+        return poster();
+      })
       .catch(() => {
         if (v || !page.open) return;
         paint(); // nothing to show yet: say why and ask again until it is there
@@ -1247,9 +1272,16 @@
     const b = $('suBack');
     const home = WIDE.matches ? page.querySelector('.su-hd') : $('suWay');
     if (b.parentNode !== home) home[WIDE.matches ? 'prepend' : 'append'](b);
+    if (WIDE.matches && toPlan.parentNode !== doors) doors.append(toCases, toPlan);
+    else if (!WIDE.matches && toPlan.parentNode !== $('suWay'))
+      $('suWay').insertBefore(toPlan, main);
+    const first = at === 'home' && mode !== 'new' && !!v && ready() && !draft;
+    toPlan.hidden = !(first && filled());
+    doors.hidden = !(WIDE.matches && first);
     // another page is under this one (the Case page, Donors): Back goes there
     const under = [...document.querySelectorAll('dialog[open]')].some((d) => d !== page);
     main.hidden = WIDE.matches || at === 'look' || !(trail.length || under);
+    if (!WIDE.matches && !main.hidden) toPlan.hidden = true; // one button left of Back
   }
   function headPaint() {
     const title = INNER[at]?.() || (mode === 'new' ? 'New case' : '');
@@ -1834,9 +1866,6 @@
       sig = 'look';
       build = () =>
         make('span', 'su-hint', 'Read it once. Every donor gets it with their own name');
-    } else if (at === 'cases') {
-      sig = 'plan';
-      build = () => plan();
     } else if (at === 'edit' && editing) {
       const { kind, box, back } = editing;
       const signs = box.lost();
@@ -1983,8 +2012,6 @@
       }
     }
   }
-  const plan = () =>
-    btn('su-alt', () => leaveTo('plan'), make('span', '', 'Sending plan'), icon('next', 16, 2.2));
 
   /* ---- the blue button: always the next thing ---- */
   const following = () => TABS.slice(TABS.findIndex(([k]) => k === tab) + 1).find(([k]) => raw(k));
@@ -2378,8 +2405,8 @@
   /* Another case: every screen reads it once. Its name stands there until the app is back, never the old case. */
   const AFTER = 'givelife-after';
   let going = ''; // the page that was asked for: a button of the side bar, or 'plan'
-  /* Sending plan opened from the list of cases: Back goes back to that list. 'cases' = asked for, 'there' = the plan is
-     up. A tool opened from the plan keeps it (closing the tool is the plan again); a jump to the main screen forgets. */
+  /* The sending plan is opened from this page: Back from it is this page again. 'asked' = tapped, 'there' = the plan is
+     up. A page opened from the plan keeps it (closing that is the plan again); a jump to the main screen forgets. */
   let planFrom = '';
   addEventListener('studio-navigate', () => {
     if (Nav.path() === 'case') planFrom &&= 'there';
@@ -2388,7 +2415,7 @@
   addEventListener('popstate', () => {
     if (planFrom !== 'there' || Nav.path() !== '') return;
     planFrom = '';
-    setTimeout(() => open({ cases: true }), 60);
+    setTimeout(() => open(), 60);
   });
   async function restart(key) {
     const cover = make('div', 'su-cover');
@@ -2410,7 +2437,7 @@
     return undefined;
   }
   function leaveTo(key) {
-    if (key === 'plan') planFrom = 'cases'; // its button is on the list of cases
+    if (key === 'plan') planFrom = 'asked';
     trail = [];
     going = key;
     page.close();
@@ -2423,13 +2450,21 @@
     if (v && id && v.case?.id !== id) v = null; // the copy of another case is never shown
     fresh = false;
     mode = how.fresh ? 'new' : 'case';
-    at = how.cases ? 'cases' : how.look ? 'look' : 'home';
+    at = how.money ? 'money' : how.cases ? 'cases' : how.look ? 'look' : 'home';
     tab = how.look ? 'donor' : how.tools || 'group';
     trail = [];
     if (how.tools && raw(how.tools)) at = 'tools';
     page.showModal();
+    if (how.money) {
+      sum = v?.case.left > 0 ? String(v.case.left) : '';
+      void loadLines();
+    }
     paint();
     page.focus({ preventScroll: true });
+    if (how.money) {
+      $('suSum')?.focus();
+      $('suSum')?.select();
+    }
     void poster();
     void refresh().then(() => {
       if (page.open && how.tools && at === 'home' && !trail.length && raw(how.tools)) {
@@ -2470,7 +2505,7 @@
     !page.open || !ready()
       ? null
       : mode === 'new'
-        ? { name: 'New case', left: 0, why: 'Add the message' }
+        ? { name: 'New case', left: null, why: 'Add the message' }
         : {
             name: v.case.name,
             left: v.case.left,
@@ -2483,7 +2518,6 @@
     if (!['case', 'prepare', 'amount'].includes(key) || busy || mode === 'new')
       return mode === 'new' && key === 'amount';
     if (at === 'edit') return false;
-    if (key === 'case') return (at === 'cases' ? back() : cases(), true);
     if (key === 'amount') return (at === 'money' || money(), true);
     while (at !== 'home' && trail.length) step();
     return true;
@@ -2493,13 +2527,28 @@
   try {
     const key = sessionStorage.getItem(AFTER);
     sessionStorage.removeItem(AFTER);
+    const giki = sessionStorage.getItem('givelife-from-giki');
+    sessionStorage.removeItem('givelife-from-giki');
     if (key)
       setTimeout(() => {
         if (key === 'plan') window.CaseRun.open();
         else if (key === 'prepare') open();
+        else if (key === 'amount') open({ money: true });
         else document.querySelector(`.ui2-tab[data-tab="${key}"]`)?.click();
+        window.ui2FromGiki = !!giki;
       }, 300);
   } catch (e) {}
+  /* Asked for from a Giki page (computer): closing it is one step back to that page, not to a main screen that was
+     never visited. */
+  addEventListener('popstate', () =>
+    setTimeout(() => {
+      const at = window.history.state || {};
+      if (!window.ui2FromGiki || at.sheet || at.dead || Nav.path() !== '') return;
+      if (document.querySelector('dialog[open]')) return;
+      window.ui2FromGiki = false;
+      window.history.back();
+    }, 0),
+  );
   /* asked once, quietly, so the first opening is instant */
   setTimeout(() => !page.open && ask().catch(() => {}), 2500);
 })();

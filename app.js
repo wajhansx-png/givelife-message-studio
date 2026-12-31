@@ -1050,7 +1050,8 @@ let shownLeft = null,
   leftTween = 0;
 function paintLeft(value) {
   const c = $('leftChip');
-  value = window.CaseSetup?.brief()?.left ?? value; // Case setup is open beside the side bar: the money of its case
+  const made = window.CaseSetup?.brief(); // Case setup is open: the money of its case (a new one has none yet)
+  if (made) value = made.left;
   c.textContent = value == null ? 'Rs. …' : 'Rs. ' + fmt(Math.round(value));
   const w = document.createElement('span');
   w.className = 'lw';
@@ -1131,9 +1132,9 @@ function applyDrafts(d) {
   applyGreeting(false);
   render();
 }
-/* the money is changed right here at every size, never in Chat (the side menu first closes what lies over the page) */
+/* one money screen at every size, never Chat: the case page's (the side menu first closes what lies over the page) */
 $('leftChip').onclick = () => {
-  const go = () => window.CaseRun?.amount?.();
+  const go = () => window.CaseSetup?.open({ money: true });
   if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
   else go();
 };
@@ -1827,11 +1828,22 @@ async function fillEmptyCaption(kind) {
     }
   }
 }
+/* A double tap is one test, also when the send is over before the second tap; and its second tap is never the Stop
+   of a send that just began. Only the same message again counts as the same tap. */
+let testedAt = 0,
+  testStarted = 0,
+  testedWhat = '';
 async function sendTest(kind) {
   const key = 'test:' + kind,
     btn = kind === 'group' ? document.querySelector('.test-row') : null;
+  const what = [kind, $(kind)?.value, window.focusShownVersion].join('|'),
+    again = what === testedWhat;
+  if (again && Date.now() - testStarted < 700) return;
   if (tapStop(key)) return;
+  if (again && Date.now() - testedAt < 900) return;
   if (!lockSend(key, true)) return;
+  testStarted = Date.now();
+  testedWhat = what;
   const st = beginStop(key);
   st.onStop = () => (btn ? setButtonNote(btn, 'Stopping…') : setLiveNotice('Stopping…'));
   if (btn) {
@@ -1893,6 +1905,7 @@ async function sendTest(kind) {
       say('app', e.message || 'Could not send', 1);
     }
   } finally {
+    testedAt = Date.now();
     lockSend(key, false);
     busy(false);
   }
@@ -3205,7 +3218,9 @@ document.addEventListener('keydown', (e) => {
     document.activeElement.blur();
     return;
   }
-  if (inField || e.ctrlKey || e.metaKey || e.altKey || isPhone()) return;
+  // a message typed in its own box is a field too: its letters are never shortcuts
+  const typing = inField || document.activeElement.isContentEditable;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || isPhone()) return;
   const a = {
     '/': focusChatInput,
     '?': openKeyboardHelp,
@@ -3326,6 +3341,10 @@ async function renderNav() {
     // the poster screen opened from another page (Prepare case) keeps that page; Settings stays shut. A poster screen
     // already open is never covered by Settings (it opened on top after "Video removed")
     const poster = $('posterDialog');
+    // after a reload: it was asked from the main screen, so Done goes there and Settings is not put under it
+    const st = window.history.state;
+    if (path === 'settings/poster' && poster && !poster.open && st?.nav && st.from === '')
+      poster.dataset.returnRoute ||= 'main';
     const posterFrom = path === 'settings/poster' && (poster?.open || poster?.dataset.returnRoute);
     if (top === 'settings' && !$('set').open && !posterFrom) {
       $('set').showModal();
@@ -3423,7 +3442,8 @@ const Sheets = (() => {
     if (!e.destination?.sameDocument && e.downloadRequest == null) leaving = true;
   });
   // the donor row menu, the Donors ⋯ and the message page's ⋯ More are sheets too (they are <details>)
-  const MENUS = 'details.donor-more,details.focus-rail-more,#donorNavMore';
+  const MENUS =
+    'details.donor-more,details.focus-rail-more,details.ui2-bank-more,#donorNavMore,#focusWriting';
   const guarded = (d) =>
     d.tagName === 'DIALOG'
       ? !d.matches(ROUTED) && !d.querySelector('#cloudLogin')
@@ -3499,7 +3519,66 @@ const Sheets = (() => {
       shut(g.d);
     }
   });
+  /* coming back from another page (Giki, the group finder) can land on the entry of a sheet that was closed on the
+     way out: it is passed over, so one Back stays one visible step */
+  addEventListener('pageshow', (e) => {
+    leaving = false;
+    const st = window.history.state || {};
+    const came =
+      e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    if (came && !live.length && (st.dead || st.sheet)) window.history.back();
+  });
   return { live: tokens };
+})();
+/* The second tap of a double tap never sends what the first one put under the finger: the next donor's DM in a list
+   that moved, a time in the Timer box that just opened, a yes in a sheet (owner, 2026-12-31: a double tap DMed two
+   donors, or set a timer of 5 hours). Only buttons that send, set or switch are held back: moving around is never
+   slowed, and the same button tapped twice is untouched. */
+(() => {
+  let last = null,
+    swallow = false;
+  const SENDS =
+    '.donor-dm, .dp-dm-now, #tmSheet :is(button, input, label), #donorBatchPicker button, #donorResumeDialog button, ' +
+    '#caseSheet button, [data-test], #focusTest, #btnGivelife, #sendAll, #donorTest, input.sw, label:has(input.sw), ' +
+    '[role="switch"], .cr-sw, .donor-star, .donor-today';
+  const hit = (e) =>
+    e.target.closest?.('button, a, label, input, select, summary, [role="button"]') || e.target;
+  const name = (el) => el.tagName + '|' + (el.getAttribute('aria-label') || el.textContent);
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.isTrusted || !e.isPrimary) return;
+      swallow = false;
+      if (!last) return;
+      const el = hit(e);
+      const dm = el.matches?.('.donor-dm') && last.el.matches?.('.donor-dm'); // the list moves after a moment
+      swallow =
+        !!el.matches?.(SENDS) &&
+        e.timeStamp - last.time < (dm ? 900 : 450) &&
+        Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30 &&
+        el !== last.el &&
+        !el.contains(last.el) &&
+        !last.el.contains(el) &&
+        name(el) !== last.name;
+    },
+    true,
+  );
+  addEventListener(
+    'click',
+    (e) => {
+      if (!e.isTrusted || !e.detail) return; // keys and clicks made by the app pass
+      if (swallow) {
+        swallow = false;
+        if (last) last.time = e.timeStamp; // a third tap is still part of it
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      const el = hit(e);
+      last = { el, name: name(el), x: e.clientX, y: e.clientY, time: e.timeStamp };
+    },
+    true,
+  );
 })();
 function liveSheets() {
   try {

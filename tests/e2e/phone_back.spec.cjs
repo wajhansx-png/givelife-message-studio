@@ -2,6 +2,7 @@
    main page option", "modals when opened from down … could be swiped down". Real touch events. Fake WhatsApp only. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, KEY, api } = require('./own_server.cjs');
+const { more, sendingPlan, settingsRow, posterAndFiles, pictures } = require('./doors.cjs');
 const { story } = require('./case_message.cjs');
 const port = Number(process.env.GIVELIFE_TEST_PORT || 3011) + 3301;
 let server;
@@ -22,10 +23,6 @@ const go = (path) => (page) =>
     Nav.go(path);
     renderNav();
   }, path);
-const more = (word) => async (page) => {
-  await page.locator('.ui2-tab[data-tab="more"]').click();
-  await page.locator('#ui2Sheet').getByText(word, { exact: true }).click();
-};
 const tab = (name) => (page) => page.locator(`.ui2-tab[data-tab="${name}"]`).click();
 const setup = (how) => (page) => page.evaluate((how) => window.CaseSetup.open(how), how);
 
@@ -78,16 +75,16 @@ const OUT = [
   ['Donors', tab('donors'), '#donorsPage [aria-label="Back to main screen"]'],
   ['Chat', tab('chat'), '#histMain'],
   ['Receipt', more('Receipt'), '#rcBack'],
-  ['Pictures', more('Pictures'), '#picturesDone'],
+  ['Pictures', pictures, '#picturesDone', 1], // under it: poster and files
   ['Report', more('Report'), '.report-dialog [aria-label="Close"], .report-dialog footer button'],
-  ['Sending plan', more('Sending plan'), '#crBack'],
+  ['Sending plan', sendingPlan, '#crBack', 1], // under it: the case page
   ['Settings', more('Settings'), '#setCloseBottom'],
   ['the message page', go('preview'), 'button:has-text("← Back")'],
 ];
 test('Back is near the thumb on every screen', async ({ page }) => {
   await home(page);
   const wrong = [];
-  for (const [name, show, back] of OUT) {
+  for (const [name, show, back, under] of OUT) {
     await show(page);
     const b = page.locator(back).filter({ visible: true }).last();
     await expect(b, name).toBeVisible();
@@ -98,6 +95,10 @@ test('Back is near the thumb on every screen', async ({ page }) => {
     if (x < 45 || x > 85 || y < 80 || r.height < 43.5)
       wrong.push(`${name}: ${x}% ${y}% ${r.height}`);
     await b.click();
+    if (under) {
+      await expect.poll(async () => (await open(page)).length, name).toBe(1);
+      await page.goBack();
+    }
     await expect.poll(() => open(page), name).toEqual([]);
   }
   expect(wrong).toEqual([]);
@@ -160,19 +161,21 @@ test('Notes from Donors: Main page is one tap past Donors', async ({ page }) => 
   await atMain(page);
 });
 
-test('Pictures on the poster screen on Settings: Main page closes all three', async ({ page }) => {
+test('Pictures on the poster screen on the case page: Main page closes all three', async ({
+  page,
+}) => {
   await home(page);
-  await more('Settings')(page);
-  await page.locator('#set').getByRole('button', { name: 'Change' }).first().click();
+  await setup({ tools: 'group' })(page);
+  await page.locator('.su-fi').click();
   await expect(page.locator('#posterDialog')).toBeVisible();
   await expect(page.locator('#posterDialog .ui2-main')).toBeVisible();
   await page.locator('#picturesOpen').click();
   await expect(page.locator('#picturesPage')).toBeVisible();
   await page.locator('#picturesPage .ui2-main').click();
   await atMain(page);
-  await more('Pictures')(page);
-  await expect(page.locator('#picturesDone')).toBeVisible();
-  await expect(page.locator('#picturesPage .ui2-main')).toBeHidden();
+  await posterAndFiles(page);
+  await expect(page.locator('#posterDialog')).toBeVisible();
+  await expect(page.locator('#posterDialog .ui2-main')).toBeHidden(); // Back is the main page already
 });
 
 test('Report is never opened on top of a page that was opened just after the start', async ({
@@ -209,8 +212,8 @@ const SHEETS = [
   ['More', tab('more'), '#ui2Sheet'],
   ['Timer & groups', (page) => page.locator('#ui2GroupPicker').click(), '#tmSheet'],
   ['Settings', more('Settings'), '#set'],
-  ['Reply', more('Reply'), '.replies-dialog'],
-  ['Resume', more('Resume'), '.resume-groups-dialog'],
+  ['Reply', settingsRow('Auto replies'), '.replies-dialog'],
+  ['Resume', settingsRow('Resume paused groups'), '.resume-groups-dialog'],
   ['WhatsApp', go('whatsapp'), '#whatsappDialog'],
   ['Memory', go('settings/memory'), '#memoryDialog'],
   ['the poster', go('settings/poster'), '#posterDialog'],

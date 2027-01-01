@@ -118,11 +118,14 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
         .map((t) => t.textContent),
     }));
     expect(fit).toEqual({ scroll: 0, bad: [] });
-    await expect(sheet.locator('.ui2-tile')).toHaveCount(13);
-    await expect(sheet.locator('#ui2ThanksTile')).toBeVisible();
-    await expect(sheet.locator('#ui2PicturesTile')).toBeVisible();
-    await expect(sheet.locator('#ui2StatsTile')).toBeVisible();
-    await expect(sheet.locator('.ui2-tile').last()).toHaveText(/Giki 2/);
+    await expect(sheet.locator('.ui2-tile')).toHaveText([
+      'Receipt',
+      'Giki 1',
+      'Giki 2',
+      'Report',
+      'Stats',
+      'Settings',
+    ]);
     // the Giki tile: its own colour, and it opens /giki
     const giki = sheet.locator('#ui2GikiTile');
     await expect(giki).toBeVisible();
@@ -132,7 +135,7 @@ for (const width of [280, 320, 360, 390, 430, 768]) {
         getComputedStyle(b).backgroundImage,
       ]);
     const [gikiColor, gikiImage] = await look(giki);
-    const [plainColor] = await look(sheet.locator('.ui2-tile').first());
+    const [plainColor] = await look(sheet.locator('#ui2StatsTile'));
     expect(gikiColor).not.toBe(plainColor); // its own colour, so it is easy to find
     expect(gikiImage).toBe('none'); // one flat colour, no gradient (unslop review)
     await expect(sheet.locator('.ui2-sheet-x')).toBeVisible(); // a cross closes it
@@ -416,26 +419,25 @@ test('/new computer: every option is one clear button in the left menu, and noth
   await open(page, '/new', 1440, 900);
   const bar = page.locator('#ui2Tabs');
   await expect(bar).toBeVisible();
-  await expect(bar.locator('.ui2-tab')).toHaveText([
+  await expect(bar.locator('.ui2-tab:visible')).toHaveText([
     /Notes/,
     /case/i, // the case box: its name
     /Message/,
+    /Donors/,
+    /Chat/,
+    /Receipt/,
     /Giki 1/,
     /Giki 2/,
-    /Donors/,
-    /Thanks/,
-    /Chat/,
     /Report/,
     /Stats/,
     /Settings/,
-    /More/,
   ]);
   await expect(bar.locator('[data-tab="message"]')).toHaveAttribute('aria-current', 'true');
   const box = await bar.boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(900);
   expect(box.x).toBeLessThan(40); // the computer's left menu (owner: desktop left menu)
   expect(box.height).toBeGreaterThan(600);
-  for (const b of await bar.locator('.ui2-tab').all()) {
+  for (const b of await bar.locator('.ui2-tab:visible').all()) {
     const r = await b.boundingBox();
     expect(r.height).toBeGreaterThanOrEqual(40); // computer menu: taps 40px+ (owner rule)
     expect(r.width).toBeGreaterThanOrEqual(80); // two in a row under Message · Donors · Chat
@@ -457,7 +459,7 @@ test('/new computer: every option is one clear button in the left menu, and noth
     ['notes', '#foundationNotes'],
     ['report', '.report-dialog'],
     ['settings', '#set'],
-    ['more', '#ui2Sheet'],
+    ['receipt', '#rcPage'],
   ]) {
     await open(page, '/new', 1440, 900);
     await page.locator(`#ui2Tabs [data-tab="${tab}"]`).click();
@@ -1253,7 +1255,7 @@ test('/new phone: every button in the bottom bar has an icon above its word', as
   await expect(page.getByRole('button', { name: 'Donors', exact: true }).first()).toBeVisible();
 });
 
-test('/new More: New case opens Case setup, and nothing is saved until a message is pasted', async ({
+test('/new: New case opens from the list of cases, and nothing is saved until a message is pasted', async ({
   page,
 }) => {
   await open(page, '/new', 390);
@@ -1265,14 +1267,13 @@ test('/new More: New case opens Case setup, and nothing is saved until a message
       r.method() === 'POST' &&
       posts.push(r.postDataJSON()),
   );
-  await page.locator('#ui2Tabs [data-tab="more"]').click();
-  const tile = page.locator('#ui2Sheet button.ui2-tile', { hasText: 'New case' });
-  await expect(tile).toBeVisible();
-  await tile.click();
+  await page.locator('#ui2SetupCase').click(); // the case page
+  await page.locator('#suName').click(); // its name: the list of cases
+  await page.locator('#suGo').click(); // New case
   await expect(page.locator('#suPage #suTitle')).toHaveText('New case');
   await expect(page.locator('#suGo')).toHaveText('Paste message');
   await page.locator('#suBack').click();
-  await expect(page.locator('#suPage')).toBeHidden();
+  await expect(page.locator('#suPage #suTitle')).toHaveText('Cases');
   expect(posts).toEqual([]);
 });
 

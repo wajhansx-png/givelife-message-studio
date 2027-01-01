@@ -14,7 +14,7 @@ test.beforeAll(async () => {
 test.afterAll(() => server?.kill());
 test.use({ viewport: { width: 1280, height: 593 } });
 
-const PAGES = ['message', 'case', 'donors', 'receipt', 'chat', 'report', 'notes', 'settings'];
+const PAGES = ['message', 'case', 'donors', 'thanks', 'chat', 'report', 'notes', 'settings'];
 async function open(page, path = '/new') {
   await page.addInitScript((k) => localStorage.setItem('givelife-cloud-key', k), KEY);
   await page.goto(base + path);
@@ -27,10 +27,10 @@ async function menu(page, key) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
-// the case name opens the case page (Case setup): a box of its own, no menu button is lit
+// the case name opens the list of cases (Case setup): a box of its own, no menu button is lit
 const on = (page, key) =>
   key === 'case'
-    ? expect(page.locator('#suPage[open][data-at="home"]')).toBeVisible()
+    ? expect(page.locator('#suPage[open] #suTitle')).toHaveText('Cases')
     : expect(page.locator(`.ui2-tab[data-tab="${key}"]`)).toHaveAttribute('aria-current', 'true');
 
 for (const from of PAGES)
@@ -46,6 +46,8 @@ for (const from of PAGES)
       await on(page, to);
       await page.waitForTimeout(250);
     }
+    await menu(page, 'more');
+    await expect(page.locator('dialog.ui2-sheet[open]')).toBeVisible();
   });
 
 test('the Giki pages: every menu button opens the real page', async ({ page }) => {
@@ -54,7 +56,7 @@ test('the Giki pages: every menu button opens the real page', async ({ page }) =
     ['/giki', 'message'],
     ['/giki', 'case'],
     ['/giki', 'donors'],
-    ['/giki2', 'receipt'],
+    ['/giki2', 'thanks'],
     ['/giki2', 'chat'],
     ['/giki2', 'notes'],
     ['/giki2', 'settings'],

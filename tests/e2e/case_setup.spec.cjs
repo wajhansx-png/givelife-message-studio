@@ -334,12 +334,11 @@ test('Back is always one step, and a changed text is never lost', async ({ page 
   await expect(page.locator('#suPage')).toBeHidden();
   await expect(page.locator('#groupPreview')).toBeVisible();
   expect((await setup()).texts.group).toBe(story('Yousuf', 20000));
-  // the main message opens the message page, as Rewrite does; Back is the main screen again
+  // the main message opens its tools at once; Back is the main screen again
   await page.locator('#groupPreview').click();
-  await expect(page.locator('#messageFocus')).toBeVisible();
-  await page.waitForTimeout(300);
+  await expect(page.locator('#suTools')).toBeVisible();
   await page.goBack();
-  await expect(page.locator('#messageFocus')).toBeHidden();
+  await expect(page.locator('#suPage')).toBeHidden();
 });
 
 test('a message with its tools: no picture, and Next goes through the messages to Done', async ({
@@ -350,8 +349,9 @@ test('a message with its tools: no picture, and Next goes through the messages t
   await page.locator('#ui2SetupCase').click();
   await expect(page.locator('.su-po img')).toBeVisible(); // the first page has the poster
   const place = await spot(page);
-  // the message of the case page: only its words, its tools and Next
-  await page.locator('.su-bub .su-msg').click();
+  await page.goBack();
+  // the message of the main screen: only its words, its tools and Next
+  await page.locator('#groupPreview').click();
   const tools = page.locator('#suTools');
   const title = page.locator('#suTop');
   const msg = page.locator('.su-bub .su-msg');
@@ -512,9 +512,8 @@ test.describe('computer', () => {
     page,
   }) => {
     await open(page);
-    // the case box of the side bar: the name = the case page; its Switch case = the list of cases
+    // the case box of the side bar: the name = the list of cases
     await page.locator('.ui2-tab[data-tab="case"]').click();
-    await page.locator('#suCases').click();
     await expect(page.locator('#suTitle')).toHaveText('Cases');
     await go(page).click();
     const box = (q) => page.locator('#ui2Tabs ' + q);
@@ -546,8 +545,7 @@ test.describe('computer', () => {
     await expect(page.locator('#suTitle')).toHaveText('Money left');
     await page.keyboard.press('Escape');
     // another button of the side bar leaves, and opens its own page
-    const donors = await box('[data-tab="donors"]').boundingBox();
-    await page.mouse.click(donors.x + donors.width / 2, donors.y + donors.height / 2);
+    await page.mouse.click(80, 230);
     await expect(page.locator('#donorsPage')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#suPage')).toBeHidden();
     await expect(box('[data-tab="case"]')).toHaveText('Fatima');

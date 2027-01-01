@@ -507,18 +507,9 @@
     label();
     requestAnimationFrame(fit);
   }
-  /* Editing is one step of its own (app.js Sheets gives it a history entry): the phone's Back ends it the way Done
-     does, so the text is never lost, and only the next Back leaves the page */
-  const editStep = document.createElement('details');
-  editStep.id = 'focusWriting';
-  editStep.hidden = true;
-  editStep.innerHTML = '<summary></summary>';
-  document.body.append(editStep);
-  editStep.addEventListener('toggle', () => !editStep.open && editing && edit(false));
   function edit(on, keep) {
     const wasEditing = editing;
     editing = on;
-    if (editStep.open !== on) editStep.open = on;
     $('focusText').hidden = !on;
     $('focusFormatted').hidden = on;
     $('focusEdit').textContent = on ? 'Done' : 'Edit';
@@ -650,7 +641,6 @@
     if (location.hash.replace(/^#\/?/, '') === 'preview') {
       if (screen.hidden) open();
     } else if (!screen.hidden) {
-      if (editing) edit(false); // left some other way: what was typed is saved
       screen.hidden = true;
       placeDmPanel(false);
       placeGroupPanel(false);
@@ -711,11 +701,9 @@
   $('focusFormatted').ondblclick = () => ready && edit(true);
   $('focusBack').onclick = async () => {
     try {
-      const typing = editing;
-      if (typing) edit(false);
+      if (editing) edit(false);
       await save();
       sessionStorage.removeItem('focus-draft-' + kind);
-      if (typing) return; // Back is one step, as the phone's: the editor closes, the message page stays
       /* go back in history (no new entry), so the phone Back never lands on a stale page */
       if (typeof Nav !== 'undefined' && Nav.top() === 'preview') Nav.leave('preview');
       else location.hash = '';

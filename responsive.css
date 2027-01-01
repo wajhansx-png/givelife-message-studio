@@ -11981,72 +11981,6 @@ html
   }
 }
 
-/* Two lines (tablet): in a narrow column, or in the top bar (a short screen, or a message too long for the line to fit
-   above it): the name, and under it what is missing, so both stay readable */
-@media (min-width: 600px) and (max-width: 899.98px) {
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 0 6px;
-    line-height: 1.25;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two
-    > svg {
-    grid-area: 1 / 1 / 3 / 2;
-    align-self: center;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two
-    > .cl-name {
-    grid-area: 1 / 2;
-    font-size: 14px;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two
-    > .cl-why {
-    grid-area: 2 / 2 / 3 / 4;
-    font-size: 12px;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two
-    > .cl-go {
-    grid-area: 1 / 3;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two
-    > .cl-go
-    > i {
-    display: none;
-  }
-  html
-    body.ui2:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l)
-    #ui2SetupCase.ui2-caseline.is-two[hidden] {
-    display: none;
-  }
-}
 /* Phone and tablet: the message area keeps 52px on top for the case line (44px + 8px), so it always shows */
 @media (max-width: 899px) {
   html
@@ -12380,7 +12314,7 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
       #k
     ):not(#l)
-    #donorsPage#donorsPage.gl-dp[data-panel]
+    #donorsPage#donorsPage.gl-dp
     .donor-bottom
     > .donor-thanks {
     font-size: 15px !important;
@@ -19195,15 +19129,6 @@ html body:not(#a):not(#b):not(#c) #caseWriterUse:disabled {
     ):not(#l):not(.giki)
     #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
     #donorMessages
-    .ui2-desktop-edit[aria-label='Save message']:not(#x):not(#y):not(#z)::after {
-    content: 'Save' / '';
-  }
-  html
-    body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(
-      #k
-    ):not(#l):not(.giki)
-    #donorsPage#donorsPage:not(#m):not(.donor-expanded):has(#donorMessagesTab[aria-selected='true'])
-    #donorMessages
     .ui2-desktop-copy:not(#x):not(#y):not(#z)::after {
     content: 'Copy' / '';
     font-size: 12.5px;
@@ -22954,7 +22879,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > svg {
     display: none !important;
   }
-  /* the name opens the case page: a small › says so */
+  /* the name opens the list of cases (Case setup): a small ⌄ says so */
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
@@ -23126,12 +23051,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab:is(
-      [data-tab='notes'],
-      [data-tab='message'],
-      [data-tab='donors'],
-      [data-tab='chat']
-    ) {
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat']) {
     grid-column: 1 / 3 !important;
     justify-content: flex-start !important;
     gap: 12px !important;
@@ -23147,7 +23067,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab:is([data-tab='notes'], [data-tab='message'], [data-tab='donors'], [data-tab='chat'])
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat'])
     > svg {
     width: 20px !important;
     height: 20px !important;
@@ -23157,6 +23077,14 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     .app:not(.ui2-rail-min)
     #ui2Tabs
     > .ui2-tab[data-tab='message'] {
+    grid-row: 4 !important;
+    margin-top: 12px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='donors'] {
     grid-row: 5 !important;
     margin-top: 4px !important;
   }
@@ -23164,16 +23092,8 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab[data-tab='donors'] {
-    grid-row: 6 !important;
-    margin-top: 4px !important;
-  }
-  html
-    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
-    .app:not(.ui2-rail-min)
-    #ui2Tabs
     > .ui2-tab[data-tab='chat'] {
-    grid-row: 7 !important;
+    grid-row: 6 !important;
     margin-top: 4px !important;
   }
   html
@@ -23195,9 +23115,10 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > .ui2-tab:is(
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
+      [data-tab='notes'],
       [data-tab='settings']
     ) {
     justify-content: center !important;
@@ -23218,9 +23139,10 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > .ui2-tab:is(
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
+      [data-tab='notes'],
       [data-tab='settings']
     )
     > svg {
@@ -23231,24 +23153,8 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab[data-tab='notes'] {
-    grid-area: 4 / 1 / 5 / 3 !important;
-    margin-top: 12px !important;
-  }
-  html
-    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
-    .app:not(.ui2-rail-min)
-    #ui2Tabs
-    > .ui2-tab[data-tab='receipt'] {
-    grid-area: 8 / 1 / 9 / 2 !important;
-    margin-top: 21px !important;
-  }
-  html
-    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
-    .app:not(.ui2-rail-min)
-    #ui2Tabs
     > .ui2-tab[data-tab='giki'] {
-    grid-area: 8 / 2 / 9 / 3 !important;
+    grid-area: 7 / 1 / 8 / 2 !important;
     margin-top: 21px !important;
   }
   html
@@ -23256,28 +23162,43 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     .app:not(.ui2-rail-min)
     #ui2Tabs
     > .ui2-tab[data-tab='giki2'] {
-    grid-area: 9 / 1 / 10 / 2 !important;
+    grid-area: 7 / 2 / 8 / 3 !important;
+    margin-top: 21px !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='thanks'] {
+    grid-area: 8 / 1 / 9 / 2 !important;
   }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
     > .ui2-tab[data-tab='report'] {
-    grid-area: 9 / 2 / 10 / 3 !important;
+    grid-area: 8 / 2 / 9 / 3 !important;
   }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
     > .ui2-tab[data-tab='stats'] {
-    grid-area: 10 / 1 / 11 / 2 !important;
+    grid-area: 9 / 1 / 10 / 2 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='notes'] {
+    grid-area: 9 / 2 / 10 / 3 !important;
   }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
     > .ui2-tab[data-tab='settings'] {
-    grid-area: 10 / 2 / 11 / 3 !important;
+    grid-area: 10 / 1 / 11 / 2 !important;
   }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
@@ -23287,7 +23208,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     content: '' !important;
     display: block !important;
     position: static !important;
-    grid-area: 8 / 1 / 9 / 3 !important;
+    grid-area: 7 / 1 / 8 / 3 !important;
     align-self: start !important;
     width: auto !important;
     height: 1px !important;
@@ -23304,7 +23225,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
       [data-tab='chat'],
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
       [data-tab='notes'],
@@ -23323,7 +23244,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
       [data-tab='chat'],
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
       [data-tab='notes'],
@@ -23336,7 +23257,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-rail-hide {
+    > :is(.ui2-tab[data-tab='more'], .ui2-rail-hide) {
     grid-row: 12 !important;
     flex-direction: column !important;
     justify-content: center !important;
@@ -23348,6 +23269,13 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     color: #a8abb8 !important;
     font-size: 11px !important;
     font-weight: 600 !important;
+  }
+  html
+    body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
+    .app:not(.ui2-rail-min)
+    #ui2Tabs
+    > .ui2-tab[data-tab='more'] {
+    grid-column: 1 !important;
   }
   html
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
@@ -24142,12 +24070,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab:is(
-      [data-tab='notes'],
-      [data-tab='message'],
-      [data-tab='donors'],
-      [data-tab='chat']
-    ) {
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat']) {
     height: 56px !important;
     font-size: 20px !important;
   }
@@ -24155,7 +24078,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-tab:is([data-tab='notes'], [data-tab='message'], [data-tab='donors'], [data-tab='chat'])
+    > .ui2-tab:is([data-tab='message'], [data-tab='donors'], [data-tab='chat'])
     > svg {
     width: 24px !important;
     height: 24px !important;
@@ -24175,9 +24098,10 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > .ui2-tab:is(
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
+      [data-tab='notes'],
       [data-tab='settings']
     ) {
     height: 54px !important;
@@ -24190,9 +24114,10 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > .ui2-tab:is(
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
+      [data-tab='notes'],
       [data-tab='settings']
     )
     > svg {
@@ -24203,7 +24128,7 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     body.ui2.ui2-desk:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
     .app:not(.ui2-rail-min)
     #ui2Tabs
-    > .ui2-rail-hide {
+    > :is(.ui2-tab[data-tab='more'], .ui2-rail-hide) {
     height: 56px !important;
     font-size: 13px !important;
   }
@@ -24549,9 +24474,10 @@ html body #donorsPage#donorsPage[data-stale='1'] :is(.donor-dm, .send-important,
     > .ui2-tab:is(
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
+      [data-tab='notes'],
       [data-tab='settings']
     ) {
     gap: 5px !important;
@@ -25051,330 +24977,12 @@ html
       [data-tab='chat'],
       [data-tab='giki'],
       [data-tab='giki2'],
-      [data-tab='receipt'],
+      [data-tab='thanks'],
       [data-tab='report'],
       [data-tab='stats'],
       [data-tab='notes'],
       [data-tab='settings']
     ) {
     height: 40px !important;
-  }
-}
-
-/* More: Stats and Thanks share their row, half each, as high as the wide button (phone and tablet). */
-@media (max-width: 899.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12)
-    .ui2-sheet
-    .ui2-sheet-grid
-    > .ui2-tile[data-half='1'] {
-    grid-column: span 3;
-    flex-direction: row !important;
-    gap: 10px !important;
-    height: 56px !important;
-  }
-}
-
-/* A computer has no More (owner, 2026-12-31): everything it held is in the side bar, the case page or Settings. */
-@media (min-width: 900px) {
-  html
-    body.ui2:not(#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x)
-    #ui2Tabs
-    > .ui2-tab[data-tab='more'] {
-    display: none !important;
-  }
-}
-
-/* Phone header (owner, 2026-12-31: "money: tap the amount on phone, tablet, computer"): the amount is its own button
-   beside Auto; the line under the case name says only what is missing. */
-@media (max-width: 599.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip {
-    display: inline-flex !important;
-    order: 3 !important;
-    flex: none !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: auto !important;
-    max-width: none !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    margin: 0 4px 0 0 !important;
-    padding: 0 10px !important;
-    border: 0 !important;
-    border-radius: 22px !important;
-    background: #202c33 !important;
-    box-shadow: none !important;
-    color: #e9edef !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    white-space: nowrap !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip::before {
-    content: none !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip::after {
-    content: none !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #live {
-    order: 4 !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #ui2SetupCase.ui2-caseline
-    > .cl-left {
-    display: none !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #ui2SetupCase.ui2-caseline
-    > .cl-why {
-    grid-area: 2 / 1 / 3 / 4 !important;
-  }
-}
-/* common phones: the word "left" gives its room to the case name, so neither line is cut */
-@media (max-width: 419.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip
-    > .lw {
-    display: none !important;
-  }
-}
-@media (max-width: 359.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip {
-    margin-right: 0 !important;
-    padding: 0 4px !important;
-    font-size: 12px !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #ui2SetupCase.ui2-caseline {
-    padding: 0 3px !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #ui2SetupCase.ui2-caseline
-    > .cl-name {
-    font-size: 14.5px !important;
-  }
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #ui2SetupCase.ui2-caseline
-    > .cl-why {
-    font-size: 11.5px !important;
-  }
-}
-/* the narrowest screens: the money chip gives room back, so the case stays a 44px target */
-@media (max-width: 279.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20):not(#z21)
-    .app.ui2-message-home
-    > .ui2-status-row
-    > #leftChip {
-    margin: 0 !important;
-    padding: 0 2px !important;
-    font-size: 11px !important;
-  }
-}
-/* narrow tablets (600-659): the message column is too narrow for three buttons with words; Pictures is its icon */
-@media (min-width: 600px) and (max-width: 659.98px) {
-  html
-    body.ui2:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(
-      #z9
-    ):not(#z10):not(#z11):not(#z12):not(#z13):not(#z14):not(#z15):not(#z16):not(#z17):not(#z18):not(
-      #z19
-    ):not(#z20)
-    #ui2PicturesMain:not([hidden]) {
-    flex: none !important;
-    gap: 0 !important;
-    width: 46px !important;
-    min-width: 46px !important;
-    padding: 0 !important;
-    font-size: 0 !important;
-  }
-}
-/* computer, side bar hidden: the same order as when it is open (the case, the four, then the six) */
-@media (min-width: 900px) {
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='case'] {
-    order: 1 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='notes'] {
-    order: 2 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='message'] {
-    order: 3 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='donors'] {
-    order: 4 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='chat'] {
-    order: 5 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='receipt'] {
-    order: 6 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='giki'] {
-    order: 7 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='giki2'] {
-    order: 8 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='report'] {
-    order: 9 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='stats'] {
-    order: 10 !important;
-  }
-  html
-    body.ui2.ui2-desk:not(
-      #x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x#x
-    )
-    .app.ui2-rail-min
-    #ui2Tabs
-    > .ui2-tab[data-tab='settings'] {
-    order: 11 !important;
   }
 }

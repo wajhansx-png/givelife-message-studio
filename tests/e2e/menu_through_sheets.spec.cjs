@@ -1,4 +1,4 @@
-/* Desktop: Settings and Report leave the left menu showing beside them. A tap on Donors (or any menu item) there
+/* Desktop: Settings and the More sheet leave the left menu showing beside them. A tap on Donors (or any menu item) there
    closes the sheet and opens the page; it used to only close the sheet, so Donors looked "not clickable". Fake WhatsApp only. */
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, api, KEY } = require('./own_server.cjs');
@@ -26,7 +26,7 @@ for (const [width, height] of [
   [1440, 900],
   [1024, 768],
 ])
-  for (const from of ['Settings', 'Report'])
+  for (const from of ['Settings', 'More'])
     test(`${width}px: with ${from} open, a tap on Donors opens Donors and Back goes home`, async ({
       page,
     }) => {

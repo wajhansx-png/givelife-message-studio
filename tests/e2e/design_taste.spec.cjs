@@ -60,6 +60,15 @@ for (const [w, h] of [
       await page.goto('/new#/case');
       await expect(page.locator('.cr-row')).toHaveCount(6); // Group, Giki 1, Giki 2, Top, Volunteers, Important
       expect(await audit(page, '#casePage')).toEqual([]);
+      await page.locator('#crTools').click();
+      await page.waitForTimeout(300);
+      const box = await page
+        .locator('#caseSheet')
+        .boundingBox()
+        .catch(() => null);
+      expect(await audit(page, '#caseSheet')).toEqual([]);
+      if (w < 900) expect(box.y + box.height).toBeGreaterThan(h - 2); // a bottom sheet, not a menu dropping from the top
+      await page.evaluate(() => document.getElementById('caseSheet').close());
       for (const [name, open] of [
         ['start', '.cr-row[data-key="group"] .cr-sw'],
         ['row', '.cr-row[data-key="top"] .cr-name b'],
@@ -67,10 +76,6 @@ for (const [w, h] of [
         await page.locator(open).click();
         await page.waitForTimeout(500);
         expect(await audit(page, '#caseSheet'), name).toEqual([]);
-        if (w < 900) {
-          const box = await page.locator('#caseSheet').boundingBox();
-          expect(box.y + box.height).toBeGreaterThan(h - 2); // a bottom sheet, not a menu dropping from the top
-        }
         await page.evaluate(() => document.getElementById('caseSheet').close());
       }
       await page.goto('/new#/');

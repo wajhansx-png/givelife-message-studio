@@ -601,10 +601,3 @@
   urlState();
   load();
 })();
-
-// Back is one step: to the page this one was opened from. Opened by itself, the link goes to the app.
-addEventListener('click', (e) => {
-  if (!e.target.closest?.('a.back, a.ui2-gf-back') || !window.navigation?.canGoBack) return;
-  e.preventDefault();
-  window.history.back();
-});

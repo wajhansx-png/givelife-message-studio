@@ -82,14 +82,7 @@ const SCREENS = [
 const ON_A_PHONE = [
   ['Receipt', '/new', more('Receipt')],
   ['Report', '/new', more('Report')],
-  [
-    'Pictures',
-    '/new',
-    async (page) => {
-      await press(page, page.locator('#ui2PicturesMain'));
-      await press(page, page.locator('#picturesOpen'));
-    },
-  ],
+  ['Pictures', '/new', more('Pictures')],
 ];
 
 for (const width of [390, 1280])

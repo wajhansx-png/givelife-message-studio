@@ -425,8 +425,7 @@ function ui2Observe(run, options) {
     for (const t of box.querySelectorAll(':scope > button.tool')) {
       if (ui2Wide.matches && t.matches('[data-bank-save-id], .bank-copy')) continue;
       const x = t.textContent.trim();
-      // Edit turns into Save: it never goes into More
-      if (t.matches('[data-bank-save-id]') || x === 'Done' || x === 'Copy') {
+      if (x === 'Edit' || x === 'Done' || x === 'Copy') {
         t.style.setProperty('order', x === 'Copy' ? '2' : '1', 'important');
         continue;
       }
@@ -597,8 +596,8 @@ function ui2Observe(run, options) {
       giki: ico(
         '<path class="d" d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
       ),
-      receipt: ico(
-        '<path class="d" d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z"/><path d="M9.5 8.5h5M9.5 12h5"/>',
+      thanks: ico(
+        '<path class="d" d="M20 12v9H4v-9"/><path d="M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
       ),
       more: ico(
         '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
@@ -607,15 +606,30 @@ function ui2Observe(run, options) {
     const items = [
       /* Notes first: on the phone it takes Case's place (Case stays in More) */
       ['notes', ICONS.notes, 'Notes', press(() => $('donorNotesShortcut'))],
-      /* computer: the case box = the case page (messages, poster, cases, sending plan), its one door there */
-      ['case', ICONS.case, 'Case', () => window.CaseSetup?.open()],
+      /* computer: the case name = the list of cases (Case setup); the sending plan is one tap from there */
+      ['case', ICONS.case, 'Case', () => window.CaseSetup?.open({ cases: true })],
       ['message', ICONS.message, 'Message', toMessage],
-      ['donors', ICONS.donors, 'Donors', press(() => $('openDonors'))],
-      ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
-      /* Computer only (the phone keeps these in More): the same six, in the same order */
-      ['receipt', ICONS.receipt, 'Receipt', () => window.GLReceipt?.open()],
+      /* Computer only (the phone shows Giki 1 and Giki 2 as two small buttons above the bar) */
       ['giki', ICONS.giki, 'Giki 1', () => (location.href = '/giki')],
       ['giki2', ICONS.giki, 'Giki 2', () => (location.href = '/giki2')],
+      ['donors', ICONS.donors, 'Donors', press(() => $('openDonors'))],
+      /* Donors › Donated with the Thank donors screen on top (its address opens both) */
+      [
+        'thanks',
+        ICONS.thanks,
+        'Thank donors',
+        () => {
+          if (typeof Nav === 'undefined') return;
+          // a new address alone opens nothing (no hashchange): show it, as a refresh would. Closing it from here goes
+          // straight back to the main screen (one step).
+          const d = document.getElementById('donorThanksDialog');
+          if (d && Nav.path() === '') d.dataset.returnRoute = 'main';
+          Nav.go('donors/donated/thanks');
+          if (typeof renderNav === 'function') renderNav();
+        },
+      ],
+      ['chat', ICONS.chat, 'Chat', press(() => $('chatOpen'))],
+      /* Computer only (the phone keeps these in More): every top-bar option is also one clear button here. */
       ['report', ICONS.report, 'Report', press(() => document.querySelector('.report-open'))],
       ['stats', ICONS.stats, 'Stats', () => window.GLStats?.open()],
       ['settings', ICONS.settings, 'Settings', press(() => $('gear'))],
@@ -648,12 +662,12 @@ function ui2Observe(run, options) {
         ? 'giki'
         : '';
     const thanks = document.getElementById('donorThanksDialog')?.open;
-    // the Giki pages light their own row, not Donors; Case setup belongs to the case box above
+    // the Giki pages and Thank donors light their own row, not Donors; Case setup belongs to the case box above
     const on =
       giki ||
       (window.CaseSetup?.isOpen() ? 'setup' : '') ||
+      (thanks ? 'thanks' : '') ||
       (document.getElementById('stPage')?.open ? 'stats' : '') ||
-      (document.getElementById('rcPage')?.open ? 'receipt' : '') ||
       (report
         ? 'report'
         : path === 'case'
@@ -675,7 +689,7 @@ function ui2Observe(run, options) {
     }
   }
 
-  /* Desktop: the left menu stays beside every page (Case, Donors, Chat, Report, Notes, Receipt, Stats). They sit to the
+  /* Desktop: the left menu stays beside every page (Case, Donors, Thank donors, Chat, Report, Notes). They sit to the
      right of it (--ui2-side). A menu button first closes what is open, then opens its own page. */
   const SIDE_PAGES = {
     case: '#casePage',
@@ -683,7 +697,6 @@ function ui2Observe(run, options) {
     chat: '#hist',
     report: 'dialog.report-dialog',
     stats: '#stPage',
-    receipt: '#rcPage',
   };
   const sideFoot = () => document.querySelector('.app > .foot');
   function paintSide() {
@@ -706,7 +719,7 @@ function ui2Observe(run, options) {
     message: '/',
     case: '/', // Case setup opens there by itself
     donors: '/#/donors/all',
-    receipt: '/',
+    thanks: '/#/donors/donated/thanks',
     chat: '/#/chat',
     notes: '/#/notes',
     settings: '/#/settings',
@@ -715,22 +728,17 @@ function ui2Observe(run, options) {
   };
   async function sideSwitch(key, fn, all = ui2Wide.matches) {
     if (/^\/giki2?\b/.test(location.pathname)) {
-      // opened on the main app by case-setup.js, once it is there
-      if (['case', 'prepare', 'receipt', 'amount'].includes(key)) {
-        sessionStorage.setItem('givelife-after', key);
-        sessionStorage.setItem('givelife-from-giki', '1');
-      }
+      if (key === 'case' || key === 'prepare') sessionStorage.setItem('givelife-after', key); // case-setup.js
       if (FROM_GIKI[key]) return void (location.href = FROM_GIKI[key]);
       return fn();
     }
-    window.ui2FromGiki = false; // on to another page of the app: Back is the app's own again
     if (window.CaseSetup?.isOpen() && window.CaseSetup.side(key)) return; // its own name, money or case row
     const turn = ++switching; // a newer click wins: the older one never opens its page on top of it
     const open = all ? openDialogs() : [];
     if (!open.length) return fn();
-    const pages = { ...SIDE_PAGES, notes: '#foundationNotes' };
-    const here = key === 'case' ? '' : pages[key]; // the case box opens the case page, from everywhere
-    const mine = (d) => d.matches(here);
+    const pages = { ...SIDE_PAGES, notes: '#foundationNotes', thanks: '#donorThanksDialog' };
+    const here = key === 'case' ? '' : pages[key]; // the case name opens the list of cases, from everywhere
+    const mine = (d) => d.matches(here) || (key === 'thanks' && d.id === 'donorsPage');
     // Case setup first: a changed text that is not saved yet stays, with its question
     if (window.CaseSetup?.isOpen() && !window.CaseSetup.leave(key)) return;
     if (here && open[0].matches(here) && open.every(mine)) return; // already there
@@ -758,8 +766,6 @@ function ui2Observe(run, options) {
         return;
       }
     }
-    // the pages that were closed leave the history: the phone's or browser's Back never opens one of them again
-    if (typeof Nav !== 'undefined') Nav.home();
     setTimeout(() => turn === switching && fn(), 80);
   }
   /* A window opened with showModal() makes the rest of the page dead, the menu too: the browser hands a click on the
@@ -833,8 +839,6 @@ function ui2Observe(run, options) {
   );
 
   const MORE_ICONS = {
-    thanks:
-      '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
     settings:
       '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/>',
     report: '<path d="M4 4v16h16"/><path d="M9 16v-4M13.5 16V8M18 16v-6"/>',
@@ -883,17 +887,44 @@ function ui2Observe(run, options) {
       grid.append(b);
       return b;
     };
+    const amount = ($('leftChip')?.textContent || 'Rs.').trim().replace(/\s*left$/i, '');
     const tap = (q) => press(() => document.querySelector(q));
-    /* One door for each thing (owner, 2026-12-31): a case (messages, poster, pictures, new, switch, sending plan) is
-       the case name; money is the amount; Thank donors is in Donors; auto replies, resume and sending hours are in
-       Settings. What is left stands here, the same six as the computer's side bar. */
+    tile('settings', 'Settings', '', tap('#gear')).dataset.dup = '1';
+    tile('report', 'Report', '', tap('.report-open')).dataset.dup = '1';
+    tile('reply', 'Reply', '', tap('.reply-open'));
+    /* Pictures (money-proof.js): posters that take turns and payment screenshots, one tap from anywhere */
+    tile('pictures', 'Pictures', '', () => window.GLMoneyProof?.open()).id = 'ui2PicturesTile';
+    const resume = document.querySelector('.resume-open');
+    if (resume)
+      tile('play', 'Resume', '', () => resume.click(), 'ui2-resume').setAttribute(
+        'aria-label',
+        'Resume messages',
+      );
+    tile('case', 'Case page', '', () => Nav.go('case'));
+    tile('plus', 'New case', '', newCase);
+    const open =
+      window.CaseRun?.brief?.()?.name || $('caseSelect')?.selectedOptions[0]?.textContent;
+    tile(
+      'change',
+      'Switch case',
+      (open || 'Current case').trim(),
+      () => window.CaseSetup?.open({ cases: true }),
+      'ui2-tile ui2-case',
+    );
+    tile('money', 'Amount left', amount, tap('#leftChip')).dataset.last = '1';
+    /* Stats (stats.js): how the donor DMs did. On a computer it is in the side bar. Alone in its row, it takes the row. */
+    const stats = tile('stats', 'Stats', '', () => window.GLStats?.open());
+    stats.id = 'ui2StatsTile';
+    stats.dataset.dup = '1';
+    if (grid.children.length % 3 === 1) stats.dataset.wide = '1';
+    /* Donation receipt (receipts.js): used each time someone gives, so it is in the row next to the thumb. */
     grid.classList.toggle('has-receipt', !!window.GLReceipt);
     if (window.GLReceipt) {
       const t = tile('receipt', 'Receipt', '', () => window.GLReceipt.open());
       t.id = 'ui2ReceiptTile';
       t.classList.add('ui2-tile-receipt');
     }
-    /* The Giki pages (each with its own list and WhatsApp) */
+    /* The Giki pages (each with its own list and WhatsApp). On a computer they are in the left menu (data-dup). */
     for (const [n, id, to] of [
       ['Giki 1', 'ui2GikiTile', '/giki'],
       ['Giki 2', 'ui2Giki2Tile', '/giki2'],
@@ -901,10 +932,8 @@ function ui2Observe(run, options) {
       const g = tile('giki', n, '', () => (location.href = to));
       g.id = id;
       g.classList.add('ui2-tile-giki');
+      g.dataset.dup = '1';
     }
-    tile('report', 'Report', '', tap('.report-open'));
-    tile('stats', 'Stats', '', () => window.GLStats?.open()).id = 'ui2StatsTile';
-    tile('settings', 'Settings', '', tap('#gear'));
     d.showModal();
     /* the most used rows (Giki 1 · Giki 2) are at the bottom: on a short phone the list opens scrolled to them */
     if (d.scrollHeight > d.clientHeight) d.scrollTop = d.scrollHeight;
@@ -2392,18 +2421,13 @@ document.addEventListener('click', (e) => {
       if (typeof Nav !== 'undefined') Nav.go('preview');
     });
     rw.title = 'Rewrite: English, Urdu + English, Trigger, Style fix, Generate, Copy, Edit';
+    /* Pictures (money-proof.js): posters that take turns and money proof, one tap from the main screen */
     const PIC =
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
-    /* The button under the message opens Poster and files at every size; Pictures (money-proof.js: posters that take
-       turns, money proof) is one tap further in there, and in More */
-    const pics = mk('ui2-gbtn ui2-pics', 'Pictures', PIC, () => {
-      const d = $('posterDialog');
-      if (d) d.dataset.returnRoute = 'main'; // closing it goes back to the main screen
-      window.DonorHub?.openPoster?.();
-    });
+    const pics = mk('ui2-gbtn ui2-pics', 'Pictures', PIC, () => window.GLMoneyProof?.open());
     pics.id = 'ui2PicturesMain';
-    pics.title = 'The poster and files that go with the message';
-    pics.setAttribute('aria-label', 'Pictures: poster and files');
+    pics.title = 'Pictures: posters that take turns, money proof';
+    pics.setAttribute('aria-label', 'Pictures: posters and money proof');
     r.append(pics, rw);
     const ver = $('ui2VerNav');
     if (ver) r.append(ver);
@@ -3481,9 +3505,8 @@ document.addEventListener(
     // before the case page has answered (or on the Giki pages) the side bar row still says where it goes
     const why = d ? d.why || (desk ? 'Case ready' : 'Ready ✓') : desk ? 'Prepare case' : '';
     if (nameEl.textContent !== name) nameEl.textContent = name;
-    const own = desk || phone.matches || b.classList.contains('is-two'); // the words stand on a line of their own
-    const short = own ? why.replace(/^Check the /, 'Check ') : why;
-    const w = why ? (own ? '' : '· ') + short : ''; // short on a phone and in the side bar
+    const short = phone.matches || desk ? why.replace(/^Check the /, 'Check ') : why;
+    const w = why ? (desk ? '' : '· ') + short : ''; // short on a phone and in the side bar
     if (whyEl.textContent !== w) whyEl.textContent = w;
     whyEl.classList.toggle('is-ok', !!d && !d.why);
     whyEl.classList.toggle('is-plain', !d);
@@ -3515,35 +3538,20 @@ document.addEventListener(
       if (b.hidden !== !menu) b.hidden = !menu;
       return;
     }
-    if (!main) {
+    if (!main || !r?.height) {
       if (!b.hidden) b.hidden = true;
       return;
     }
     if (b.parentElement !== document.body) document.body.append(b);
-    /* Above the message. When a long message or a short screen leaves no room there, the line stands in the top bar,
-       between WhatsApp and the money: it is the one door to the case page, so it is never missing. */
+    /* a long message reaches the top bar: the line waits */
+    const top = Math.round(r.top - 52); // 8px above the message
     const card = $('card')?.getBoundingClientRect();
-    let top = r?.height ? Math.round(r.top - 52) : -1; // 8px above the message
-    let left = r?.left,
-      width = r?.width;
-    const inBar = top < (card ? card.top : 56) - 4;
-    if (inBar) {
-      const wa = $('whatsappConnection')?.getBoundingClientRect();
-      const money = $('leftChip')?.getBoundingClientRect();
-      if (!wa?.width || !money?.width) return void (b.hidden = true);
-      top = Math.round(wa.top + (wa.height - 44) / 2);
-      left = wa.right + 8;
-      width = money.left - 8 - left;
-    }
-    const two = inBar || width < 360; // too narrow for one line: the name, and what is missing under it
-    if (two !== b.classList.contains('is-two')) {
-      b.classList.toggle('is-two', two);
-      paint(); // the words are written for how the line stands
-    }
-    if (b.hidden) b.hidden = false;
+    const show = top >= (card ? card.top : 56) - 4;
+    if (b.hidden !== !show) b.hidden = !show;
+    if (!show) return;
     put('top', top + 'px');
-    put('left', Math.round(left) + 'px');
-    put('width', Math.round(width) + 'px');
+    put('left', Math.round(r.left) + 'px');
+    put('width', Math.round(r.width) + 'px');
   };
   addEventListener('case-run-data', paint);
   addEventListener('case-setup', paint);
@@ -3598,14 +3606,18 @@ document.addEventListener(
     const c = tab('case');
     if (c) {
       set(c.querySelector('span'), name);
-      c.setAttribute('aria-label', name === 'Case' ? 'Case' : 'Case: ' + name + '. Open the case');
-      c.title = 'Messages, poster, cases and sending plan';
+      c.setAttribute(
+        'aria-label',
+        name === 'Case' ? 'Case' : 'Case: ' + name + '. Change the case',
+      );
+      c.title = 'Change the case, or start a new one';
       if (!c.querySelector('.ui2-down'))
         c.insertAdjacentHTML(
           'beforeend',
-          '<svg class="ui2-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+          '<svg class="ui2-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
         );
     }
+    set(tab('thanks')?.querySelector('span'), wide.matches ? 'Thanks' : 'Thank donors');
   }
   async function loadCounts() {
     const d = tab('donors');
@@ -3627,9 +3639,13 @@ document.addEventListener(
     if (label && label.textContent !== word) label.textContent = word;
     b.setAttribute(
       'aria-label',
-      wide.matches ? 'Goes with the message: ' + goes + '. Change' : 'Pictures: poster and files',
+      wide.matches
+        ? 'Goes with the message: ' + goes + '. Change'
+        : 'Pictures: posters and money proof',
     );
-    b.title = 'The poster and files that go with the message';
+    b.title = wide.matches
+      ? 'The poster and files that go with the message'
+      : 'Pictures: posters that take turns, money proof';
   }
   async function loadFiles() {
     try {
@@ -3683,6 +3699,34 @@ document.addEventListener(
     paintTimer();
     return true;
   }
+  const openPoster = () => {
+    const d = $('posterDialog');
+    if (d) d.dataset.returnRoute = 'main';
+    window.DonorHub?.openPoster?.();
+  };
+  const amount = () => {
+    const go = () => window.CaseRun?.amount?.();
+    if (window.ui2SideSwitch) window.ui2SideSwitch('amount', go);
+    else go();
+  };
+  /* before the buttons' own handlers: on a computer the money is changed right here (never in Chat), and the files
+     button opens the poster and files screen */
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!wide.matches) return;
+      const run = e.target.closest?.('#leftChip')
+        ? amount
+        : e.target.closest?.('#ui2PicturesMain')
+          ? openPoster
+          : null;
+      if (!run) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      run();
+    },
+    true,
+  );
   const fresh = () => {
     if (!place() || !wide.matches) return;
     loadCounts();
@@ -3692,7 +3736,8 @@ document.addEventListener(
   xl.addEventListener('change', () => (place(), dispatchEvent(new Event('resize'))));
   addEventListener('case-run-data', paintMenu);
   addEventListener('case-setup', () => {
-    if (wide.matches) paintMenu();
+    if (!wide.matches) return;
+    paintMenu();
     if (typeof paintLeft === 'function') paintLeft(left); // its money, while Case setup is open
   });
   addEventListener('group-extras-changed', loadFiles);
@@ -3864,7 +3909,6 @@ document.addEventListener(
     const search = button('dpSearch', 'Search donors', ICON.search, () =>
       $('ui2DonorSearch')?.click(),
     );
-    search.addEventListener('mousedown', (e) => e.preventDefault()); // or a second tap reopens it
     const more = button('dpMore', 'More: test, auto, add donors', '⋯', (e) => {
       e.stopPropagation();
       const nav = $('donorNavMore');

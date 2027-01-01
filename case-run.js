@@ -131,7 +131,9 @@
     '<footer class="cr-foot"><div class="cr-bar" hidden><button type="button" id="crResume" class="cr-go">Resume all</button>' +
     '<button type="button" id="crPause" class="cr-stop">Pause all</button>' +
     '<button type="button" id="crFinish" class="cr-end">Finish case</button></div>' +
-    '<nav class="cr-nav" aria-label="Case menu"><button type="button" id="crBack" class="cr-link">Close</button></nav></footer></div>';
+    '<nav class="cr-nav" aria-label="Case menu"><button type="button" id="crTools" class="cr-link">Tools</button>' +
+    '<button type="button" id="crSettings" class="cr-link">Settings</button>' +
+    '<button type="button" id="crBack" class="cr-link">Close</button></nav></footer></div>';
   document.body.append(page);
   const sheet = make('dialog', 'case-sheet');
   sheet.id = 'caseSheet';
@@ -282,8 +284,6 @@
         : 'First finish step 1. Then switch a row on and it starts sending.';
     $('crPrepare').replaceChildren(make('span', 'cr-open', 'Open'));
     li.dataset.todo = ready ? '0' : '1';
-    li.parentElement.hidden = ready;
-    $('crPlanH').querySelector('.cr-num').hidden = ready; // no step 1 on screen = no lone "2"
     $('crPrepare').setAttribute('aria-label', why ? 'Prepare case: ' + why : 'Prepare case');
     paintNeeds();
     paintRows();
@@ -1134,46 +1134,111 @@
     return out.join('');
   };
 
-  /* ---------------------------------------------------------------- how it runs: rows of the app's one Settings */
+  function amountSheet(after) {
+    const input = make('input');
+    input.type = 'number';
+    input.min = '0';
+    input.inputMode = 'numeric';
+    input.value = data.case.left;
+    openSheet('Amount still needed', field('Rs. left for this case', input), [
+      [
+        'Save',
+        'cr-go',
+        async () => {
+          const out = await post({ action: 'left', left: Number(input.value) });
+          after?.();
+          return out;
+        },
+      ],
+      ['Cancel', 'cr-soft', null],
+    ]);
+    setTimeout(() => input.select(), 50);
+  }
+
+  /* ---------------------------------------------------------------- tools menu (the existing tools) */
   const press = (id) => () => document.getElementById(id)?.click();
-  const HOURS = [
-    ['team', 'Team hours', '12–3:30 PM and 6–10:30 PM'],
-    ['day', '9 AM–10:30 PM', 'One long window'],
-    ['any', 'Any time', 'Day and night, also at 2 AM'],
+  /* Nav.go only records a route; each page opens from its own button, so press the same buttons the tabs press. */
+  const donors = (tab) => () => {
+    document.getElementById('openDonors')?.click();
+    if (tab)
+      setTimeout(() => document.querySelector(`#donorsPage [data-tab="${tab}"]`)?.click(), 700);
+  };
+  const TOOLS = [
+    ['Daily'],
+    ['Donors', donors()],
+    ['Message and send', () => Nav.go('')],
+    ['Chat', press('chatOpen')],
+    ['Notes', press('donorNotesShortcut')],
+    ['Thank donors', () => window.DonorThanks?.open?.()],
+    ['Reports', () => document.querySelector('.report-open')?.click()],
+    ['Messages'],
+    ['Message versions and tests', () => Nav.go('preview')],
+    ['Case Writer', () => window.CaseWriter?.open?.()],
+    ['Volunteers', donors('volunteers')],
+    ['Setup'],
+    ['Resume group messages', () => document.querySelector('.resume-open')?.click()],
+    ['Find groups', () => (location.href = '/new/group-finder')],
   ];
-  /* A setting saved: what was tapped answers ("Saving…", then "✓ Saved") */
+  /* Each thing lives in one place: Prepare case = the case (amount, poster, messages), Settings = how it runs,
+     Tools = the other pages. */
+  function settingsSheet() {
+    const mk = (label, value, action, fn) => {
+      const row = make('div', 'cr-li');
+      row.append(make('b', '', label));
+      if (value) row.append(make('span', 'cr-cnt', value));
+      row.append(btn(action, 'cr-tx', fn));
+      return row;
+    };
+    const close = (fn) => () => (sheet.close(), fn());
+    const alerts = data.settings.alerts;
+    const body = make('div', 'cr-list');
+    body.append(
+      mk('Sending hours', data.settings.hours_text, 'Change', () => hoursSheet()),
+      /* turning alerts on sends a first message, with what can be replied from WhatsApp */
+      mk('Alerts on my WhatsApp', alerts ? 'On' : 'Off', alerts ? 'Turn off' : 'Turn on', (e) =>
+        saveSetting({ alerts: !alerts }, e.currentTarget),
+      ),
+      mk('WhatsApp', data.whatsapp ? 'On' : 'Off', 'Open', close(press('whatsappConnection'))),
+      mk(
+        'Auto replies',
+        '',
+        'Open',
+        close(() => document.querySelector('.reply-open')?.click()),
+      ),
+      mk('App settings', '', 'Open', close(press('gear'))),
+    );
+    openSheet('Settings', body, [['Close', 'cr-soft', null]], true);
+  }
+  /* A setting saved from a sheet: the tapped button answers ("Saving…", then "✓ Saved"), then Settings shows it. */
   async function saveSetting(change, b) {
+    const title = $('csTitle').textContent;
     b.disabled = true;
     b.textContent = 'Saving…';
     $('csError').textContent = '';
     try {
       take(await post({ action: 'settings', settings: change }));
       b.textContent = '✓ Saved';
-      return true;
+      setTimeout(() => sheet.open && $('csTitle').textContent === title && settingsSheet(), 700);
     } catch (e) {
       $('csError').textContent = e.message;
       b.disabled = false;
       b.textContent = 'Try again';
-      return false;
     }
   }
+  const HOURS = [
+    ['team', 'Team hours', '12–3:30 PM and 6–10:30 PM'],
+    ['day', '9 AM–10:30 PM', 'One long window'],
+    ['any', 'Any time', 'Day and night, also at 2 AM'],
+  ];
   function hoursSheet() {
     const body = make('div', 'cr-sum');
     body.append(make('p', '', 'Automatic sends use these hours. Pakistan time.'));
     const list = make('div', 'cr-menu cr-one');
     for (const [key, label, note] of HOURS) {
       const chosen = data.settings.hours === key;
-      const b = btn('', 'cr-tool', async (e) => {
-        if (chosen) return void sheet.close();
-        const at = e.currentTarget;
-        if (await saveSetting({ hours: key }, at)) {
-          paintRuns();
-          setTimeout(
-            () => sheet.open && $('csTitle').textContent === 'Sending hours' && sheet.close(),
-            700,
-          );
-        }
-      });
+      const b = btn('', 'cr-tool', (e) =>
+        chosen ? settingsSheet() : saveSetting({ hours: key }, e.currentTarget),
+      );
       b.append(make('b', '', (chosen ? '✓ ' : '') + label), make('small', '', note));
       b.setAttribute('aria-pressed', chosen ? 'true' : 'false');
       list.append(b);
@@ -1181,79 +1246,16 @@
     body.append(list);
     openSheet('Sending hours', body, [['Close', 'cr-soft', null]], true);
   }
-  /* Sending hours, WhatsApp alerts, auto replies and resume live in Settings, the one place for how the app runs */
-  const runs = (() => {
-    const body = document.querySelector('#set .body');
-    if (!body) return null;
-    const row = (title, control, note = true) => {
-      const r = make('div', 'row cr-runs');
-      const t = make('div', 't');
-      t.append(make('b', '', title));
-      if (note) t.append(make('small', '', ''));
-      r.append(t, control);
-      return r;
-    };
-    const tool = (word, fn) => {
-      const b = make('button', 'tool', word);
-      b.type = 'button';
-      b.onclick = fn;
-      return b;
-    };
-    const hours = row(
-      'Sending hours',
-      tool('Change', async () => {
-        if (!data) await load();
-        if (data) hoursSheet();
-      }),
-    );
-    hours.id = 'setHours';
-    const sw = make('input', 'sw');
-    sw.type = 'checkbox';
-    sw.id = 'swAlerts';
-    sw.setAttribute('aria-label', 'Alerts on my WhatsApp');
-    const alerts = row('Alerts on my WhatsApp', sw, false);
-    /* turning alerts on sends a first message, with what can be replied from WhatsApp */
-    sw.onchange = async () => {
-      sw.disabled = true;
-      try {
-        if (!data) await load();
-        take(await post({ action: 'settings', settings: { alerts: sw.checked } }));
-      } catch (e) {
-        alerts.querySelector('b').textContent = e.message;
-        setTimeout(() => (alerts.querySelector('b').textContent = 'Alerts on my WhatsApp'), 4000);
-      }
-      sw.disabled = false;
-      paintRuns();
-    };
-    const replies = row(
-      'Auto replies',
-      tool('Open', () => document.querySelector('.reply-open')?.click()),
-      false,
-    );
-    const resume = row(
-      'Resume paused groups',
-      tool('Open', () => document.querySelector('.resume-open')?.click()),
-      false,
-    );
-    // they stand under Sending safety, above the Tools heading
-    const tools = document.getElementById('openMemory')?.closest('.row');
-    const head = tools?.previousElementSibling;
-    const spot = head?.classList.contains('ui2-set-head') ? head : tools || null;
-    for (const r of [hours, alerts, replies, resume]) body.insertBefore(r, spot);
-    return { hours, sw };
-  })();
-  function paintRuns() {
-    if (!runs || !data?.settings) return;
-    runs.hours.querySelector('small').textContent = data.settings.hours_text;
-    if (!runs.sw.disabled) runs.sw.checked = !!data.settings.alerts;
+  /* Tools opens as a bottom sheet (never a menu dropping from the top) */
+  function toolsSheet() {
+    const list = make('div', 'cr-menu');
+    list.id = 'crMenu';
+    for (const [label, fn] of TOOLS)
+      list.append(
+        fn ? btn(label, 'cr-tool', () => (sheet.close(), fn())) : make('h3', 'cr-tool-h', label),
+      );
+    openSheet('Tools', list, [['Close', 'cr-soft', null]], true);
   }
-  const setDialog = $('set');
-  if (setDialog)
-    new MutationObserver(async () => {
-      if (!setDialog.open) return;
-      await load();
-      paintRuns();
-    }).observe(setDialog, { attributes: true, attributeFilter: ['open'] });
 
   /* ---------------------------------------------------------------- open / close with the address */
   const path = () => (typeof Nav !== 'undefined' ? Nav.path() : '');
@@ -1262,10 +1264,7 @@
     timer = setInterval(() => page.open && !document.hidden && !busy && !inflight && load(), 3000);
   }
   function show() {
-    if (!page.open) {
-      page.returnValue = ''; // 'route' from the last close would stop its own Back from moving the address back
-      page.showModal();
-    }
+    if (!page.open) page.showModal();
     load();
     poll();
   }
@@ -1297,6 +1296,8 @@
   );
   $('crBack').onclick = () => page.close();
   $('crPrepare').onclick = () => window.CaseSetup.open();
+  $('crTools').onclick = toolsSheet;
+  $('crSettings').onclick = () => data && settingsSheet();
   $('crWa').onclick = press('whatsappConnection');
   $('crResume').onclick = () => data && resumeAll();
   $('crPause').onclick = () => data && pauseAll();
@@ -1320,9 +1321,7 @@
         return;
       e.preventDefault();
       e.stopPropagation();
-      // the same page as Rewrite; with no message yet there is nothing to work on: the case is made first
-      if (data?.written === false) groupStep();
-      else Nav.go('preview');
+      groupStep();
     },
     true,
   );
@@ -1336,12 +1335,18 @@
             : prepText({ ...(data.checks || {}), written: data.written }),
         }
       : null;
+  /* the pencil on the computer side bar: change the money left right there, then the message follows */
+  const amount = async () => {
+    if (!data) await load();
+    if (data) amountSheet(() => window.syncChatBalanceCaptions?.());
+  };
   window.CaseRun = {
     open: () => Nav.go('case'),
     load,
     prepare,
     groupStep,
     brief,
+    amount,
     /* for Case setup */
     id: () => (page.dataset.stale === '1' ? null : data?.case?.id),
     words: prepText,

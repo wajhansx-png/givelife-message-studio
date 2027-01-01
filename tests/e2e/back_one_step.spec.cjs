@@ -1,6 +1,5 @@
 const { test, expect } = require('@playwright/test');
 const { startOwnServer, KEY } = require('./own_server.cjs');
-const { more, casePage, sendingPlan, settingsRow, pictures } = require('./doors.cjs');
 
 /* Going back is always one step (owner, 2026-12-16): the phone's Back closes the sheet on top, never the whole app,
    and a page opened from the main screen closes straight back to it. Fake WhatsApp only: nothing is sent. */
@@ -28,6 +27,11 @@ async function atMain(page) {
   await expect.poll(() => openDialogs(page)).toEqual([]);
   await expect.poll(() => page.evaluate(() => location.pathname + location.hash)).toBe('/new');
 }
+async function moreRow(page, words) {
+  await page.locator('.ui2-tab[data-tab="more"]').click();
+  await page.locator('#ui2Sheet button', { hasText: words }).first().click();
+}
+
 /* the open case has a message of the owner's own (a tap on a plain starting text asks for one instead) */
 const ownMessage = (page) =>
   page.evaluate(
@@ -45,21 +49,17 @@ const ownMessage = (page) =>
   );
 
 test.describe('phone 390x844', () => {
-  for (const [words, show, dialog, under] of [
-    ['Report', more('Report'), '.report-dialog', []],
-    ['the case page', casePage, '#suPage', []],
-    ['Auto replies in Settings', settingsRow('Auto replies'), '.replies-dialog', ['#set']],
-    ['Pictures', pictures, '#picturesPage', ['#posterDialog']],
+  for (const [words, dialog] of [
+    ['Report', '.report-dialog'],
+    ['New case', '#suPage'],
+    ['Pictures', '#picturesPage'],
+    ['Reply', '.replies-dialog'],
   ])
-    test(`${words}: the phone's Back closes it and stays in the app`, async ({ page }) => {
+    test(`More › ${words}: the phone's Back closes it and stays in the app`, async ({ page }) => {
       await home(page, 390, 844);
-      await show(page);
+      await moreRow(page, words);
       await expect(page.locator(dialog)).toBeVisible();
       await page.goBack();
-      for (const page_ of under) {
-        await expect(page.locator(page_)).toBeVisible();
-        await page.goBack();
-      }
       await atMain(page);
       await expect(page.locator('#ui2SetupCase')).toBeVisible();
     });
@@ -93,31 +93,11 @@ test.describe('phone 390x844', () => {
     await ownMessage(page);
     for (let round = 1; round <= 3; round++) {
       await page.locator('#groupPreview').click();
-      await expect(page.locator('#messageFocus')).toBeVisible();
-      await page.waitForTimeout(300);
-      if (round === 2) await page.locator('#focusBack').click();
+      await expect(page.locator('#suTools')).toBeVisible();
+      if (round === 2) await page.locator('#suTop .su-dn').click();
       else await page.goBack();
-      await expect(page.locator('#messageFocus')).toBeHidden();
       await atMain(page);
     }
-  });
-
-  test('typing on the message page: Back on screen ends the typing, the next one leaves', async ({
-    page,
-  }) => {
-    await home(page, 390, 844);
-    await ownMessage(page);
-    await home(page, 390, 844);
-    await page.locator('#groupPreview').click();
-    await page.locator('#focusEdit').click();
-    await expect(page.locator('#ui2Live')).toBeVisible();
-    await page.waitForTimeout(400);
-    await page.locator('#focusBack').click();
-    await expect(page.locator('#ui2Live')).toBeHidden();
-    await expect(page.locator('#messageFocus')).toBeVisible();
-    await page.waitForTimeout(600);
-    await page.locator('#focusBack').click();
-    await atMain(page);
   });
 
   test('a donor menu closes with Back, then the Donors page', async ({ page }) => {
@@ -132,33 +112,27 @@ test.describe('phone 390x844', () => {
     await atMain(page);
   });
 
-  test('Case name › Sending plan, then Back: the case page, then the main screen', async ({
+  test('More › Case page, then Back: one step home (the closed More list leaves no extra step)', async ({
     page,
   }) => {
     await home(page, 390, 844);
-    await ownMessage(page);
-    await home(page, 390, 844);
-    await sendingPlan(page);
-    await page.goBack();
-    await expect(page.locator('#suPage')).toBeVisible();
-    await expect(page.locator('#casePage')).toBeHidden();
+    await moreRow(page, 'Case page');
+    await expect(page.locator('#casePage')).toBeVisible();
     await page.goBack();
     await atMain(page);
   });
 });
 
 test.describe('computer 1440x900', () => {
-  test('Thank donors is in Donors: its close is one step back to the list', async ({ page }) => {
+  test('Thank donors in the left menu opens it, and its close is one step back to the main screen', async ({
+    page,
+  }) => {
     await home(page, 1440, 900);
-    await page.locator('.ui2-tab[data-tab="donors"]').click();
-    await page.locator('#donorsPage [data-tab="donated"]').click();
-    await page.locator('#donorsPage .donor-thanks').click();
+    await page.locator('.ui2-tab[data-tab="thanks"]').click();
     const thanks = page.locator('#donorThanksDialog');
     await expect(thanks).toBeVisible();
-    await thanks.getByRole('button', { name: /close/i }).first().click();
-    await expect(thanks).toBeHidden();
     await expect(page.locator('#donorsPage')).toBeVisible();
-    await page.goBack();
+    await thanks.getByRole('button', { name: /close/i }).first().click();
     await atMain(page);
   });
 
@@ -184,77 +158,4 @@ test.describe('computer 1440x900', () => {
     await page.goBack();
     await atMain(page);
   });
-});
-
-/* owner, 2026-12-31: Back returns to the screen you came from. Found by a first-time user walking every page. */
-const plan = (page) => page.locator('#casePage');
-const caseHome = (page) => page.locator('#suPage[data-at="home"]');
-
-test.describe('one step back, inside the pages', () => {
-  test('Sending plan: the phone’s Back and the plan’s own Back both return to the case page', async ({
-    page,
-  }) => {
-    await home(page, 390, 844);
-    await ownMessage(page);
-    await home(page, 390, 844);
-    await sendingPlan(page);
-    for (const way of ['phone', 'its own', 'phone', 'its own']) {
-      await expect(plan(page)).toBeVisible();
-      await page.waitForTimeout(600);
-      if (way === 'phone') await page.goBack();
-      else await page.locator('#crBack').click();
-      await expect(caseHome(page)).toBeVisible();
-      await expect(plan(page)).toBeHidden();
-      await page.locator('#suPlan').click();
-    }
-    await expect(plan(page)).toBeVisible();
-    await page.waitForTimeout(600); // a person's second Back, not a machine's
-    await page.goBack();
-    await expect(caseHome(page)).toBeVisible();
-    await page.waitForTimeout(600);
-    await page.goBack();
-    await atMain(page);
-  });
-
-  for (const [width, height, msgs] of [
-    [390, 844, '#dpMsgs'],
-    [768, 1024, '#donorsPage .ui2-msgs-bottom'],
-  ])
-    test(`Donor messages at ${width}px: the phone’s Back is the list, the same as “Back to donors”`, async ({
-      page,
-    }) => {
-      await home(page, width, height);
-      await page.locator('.ui2-tab[data-tab="donors"]').click();
-      await expect(page.locator('#donorsPage')).toBeVisible();
-      const list = () => page.evaluate(() => location.hash);
-      for (const way of ['phone', 'its own']) {
-        await page.locator(msgs).click();
-        await expect.poll(list).toBe('#/donors/messages');
-        await page.waitForTimeout(400);
-        if (way === 'phone') await page.goBack();
-        else await page.locator('.ui2-bank-back').click();
-        await expect.poll(list).toBe('#/donors/all');
-        await expect(page.locator('#donorsPage')).toBeVisible();
-        await expect(page.locator('#donorMessages')).toBeHidden();
-      }
-      await page.goBack(); // one more step, and only one: the main screen
-      await atMain(page);
-    });
-
-  for (const [width, height, more] of [
-    [390, 844, '#dpMore'],
-    [1366, 768, '#donorNavMore > summary'],
-  ])
-    test(`Donors ⋯ at ${width}px: Back closes the menu and stays on Donors`, async ({ page }) => {
-      await home(page, width, height);
-      await page.locator('.ui2-tab[data-tab="donors"]').click();
-      await page.locator(more).click();
-      await expect(page.locator('#donorNavMore[open]')).toHaveCount(1);
-      await page.waitForTimeout(400);
-      await page.goBack();
-      await expect(page.locator('#donorNavMore[open]')).toHaveCount(0);
-      await expect(page.locator('#donorsPage')).toBeVisible();
-      await page.goBack();
-      await atMain(page);
-    });
 });

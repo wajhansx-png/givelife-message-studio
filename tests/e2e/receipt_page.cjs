@@ -1,16 +1,12 @@
-/* Opens Receipt on a private server (own_server.cjs), as the owner does: More on a phone or tablet, the side bar on a
-   computer. */
+/* Opens More -> Receipt on a private server (own_server.cjs), as the owner does. */
 const { expect } = require('@playwright/test');
 const { KEY } = require('./own_server.cjs');
 async function fromMore(page) {
-  if (page.viewportSize().width >= 900) await page.locator('.ui2-tab[data-tab="receipt"]').click();
-  else {
-    await page
-      .locator('button:visible', { hasText: /^More$/ })
-      .first()
-      .click();
-    await page.locator('#ui2ReceiptTile').click();
-  }
+  await page
+    .locator('button:visible', { hasText: /^More$/ })
+    .first()
+    .click();
+  await page.locator('#ui2ReceiptTile').click();
   await expect(page.locator('#rcPage')).toBeVisible();
 }
 async function openReceipt(page, port, w = 386, h = 641) {

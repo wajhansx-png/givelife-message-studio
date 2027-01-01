@@ -40,6 +40,7 @@ for (const [w, h] of [
       '.ui2-tab[data-tab="chat"]',
       '.ui2-tab[data-tab="giki"]',
       '.ui2-tab[data-tab="settings"]',
+      '.ui2-tab[data-tab="more"]',
       '#ui2RailHide',
       '.ui2-status-row #whatsappConnection',
       '.ui2-status-row #auto',
@@ -104,9 +105,10 @@ test('"Donors" is never cut by the number of people to DM', async ({ page }) => 
 test('the pencil changes the money left right there, never in Chat', async ({ page }) => {
   await open(page);
   await page.locator('#leftChip').click();
-  await expect(page.locator('#suPage[data-at="money"]')).toBeVisible();
-  await page.locator('#suSum').fill('59500');
-  await page.locator('#suGo').click();
+  const sheet = page.locator('dialog[open]').filter({ hasText: 'Amount still needed' });
+  await expect(sheet).toBeVisible();
+  await sheet.locator('input').fill('59500');
+  await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('#leftChip')).toContainText('59,500');
   await expect(page.locator('#groupPreview')).toContainText('59,500');
   expect(await page.evaluate(() => Nav.path())).not.toBe('chat');

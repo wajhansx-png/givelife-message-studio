@@ -62,7 +62,7 @@ async function add(page, tid, amount, { ours = false, expectMsg } = {}) {
   await expect(page.locator('#proofReview')).toBeHidden();
 }
 
-test('easy to reach: the row in Poster and files opens Pictures; Back and Done close it', async ({
+test('easy to reach: More › Pictures and the row in Poster and files open it; Back and Done close it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -78,16 +78,19 @@ test('easy to reach: the row in Poster and files opens Pictures; Back and Done c
   expect(mb.x + mb.width).toBeLessThanOrEqual(390);
   const rw = await page.locator('#ui2GnavMain .ui2-rewrite').boundingBox();
   expect(mb.x + mb.width).toBeLessThanOrEqual(rw.x); // never on top of Rewrite
-  await main.click(); // Poster and files, as on a computer; Pictures is one tap further in there
-  await expect(page.locator('#posterDialog')).toBeVisible();
-  await expect(page.locator('#picturesPage')).toBeHidden();
-  await page.locator('#posterClose').click();
-  await expect(page.locator('#posterDialog')).toBeHidden();
   await main.click();
+  await expect(page.locator('#picturesPage')).toBeVisible();
+  await page.locator('#picturesDone').click();
+  await page.locator('.ui2-tab[data-tab="more"]').click();
+  await page.locator('#ui2PicturesTile').click();
+  await expect(page.locator('#picturesPage')).toBeVisible();
+  await expect(page.locator('#picturesTitle')).toHaveText('Pictures');
+  await page.locator('#picturesDone').click();
+  await expect(page.locator('#picturesPage')).toBeHidden();
+  await page.evaluate(() => window.DonorHub.openPoster());
   await expect(page.locator('#picturesOpen')).toBeVisible();
   await page.locator('#picturesOpen').click();
   await expect(page.locator('#picturesPage')).toBeVisible();
-  await expect(page.locator('#picturesTitle')).toHaveText('Pictures');
   await page.locator('#picturesDone').click();
   await expect(page.locator('#picturesPage')).toBeHidden();
   await expect(page.locator('#posterDialog')).toBeVisible(); // back where it was opened
